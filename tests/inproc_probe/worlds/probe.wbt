@@ -1,0 +1,47 @@
+#VRML_SIM R2025a utf8
+
+WorldInfo {
+  title "Ironlark Webots In-Process ABI v2 Probe"
+  basicTimeStep 2
+  FPS 30
+  randomSeed 7
+}
+Viewpoint {
+  orientation -0.2 0.3 0.9 1.0
+  position -3 -3 2
+}
+Background {
+  skyColor [ 0.5 0.6 0.7 ]
+}
+DirectionalLight {
+  direction -0.4 0.3 -1
+  intensity 1
+}
+Solid {
+  translation 0 0 -0.1
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.3 0.3 0.3
+        roughness 1
+        metalness 0
+      }
+      geometry Box { size 10 10 0.2 }
+    }
+  ]
+  name "ground"
+  boundingObject Box { size 10 10 0.2 }
+}
+DEF PROBE_BOT Robot {
+  translation 0 0 0.1
+  name "probe_bot"
+  supervisor TRUE
+  controller "probe_ctrl"
+  children [
+    InertialUnit { name "iu" }
+    Gyro { name "gyro" }
+    Accelerometer { name "acc" }
+  ]
+  boundingObject Box { size 0.2 0.2 0.1 }
+  physics Physics { mass 1.0 }
+}
