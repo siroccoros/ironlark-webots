@@ -16,6 +16,7 @@
 #include "WbSimulationState.hpp"
 
 #include "WbDragSolidEvent.hpp"
+#include "WbIronlarkProf.hpp"
 #include "WbLensFlare.hpp"
 #include "WbLightRepresentation.hpp"
 #include "WbLog.hpp"
@@ -33,7 +34,6 @@
 #include "WbWrenPostProcessingEffects.hpp"
 #include "WbWrenShaders.hpp"
 #include "WbWrenTextureOverlay.hpp"
-#include "WbIronlarkProf.hpp"
 
 #include <wren/config.h>
 #include <wren/frame_buffer.h>
@@ -57,7 +57,10 @@ static bool isIronlarkNoWindow() {
 }
 
 static void ironlarkEffectiveSize(int winW, int winH, int &outW, int &outH) {
-  if (isIronlarkNoWindow()) {
+  if (!WbSimulationState::instance()->isRendering()) {
+    outW = 16;
+    outH = 16;
+  } else if (isIronlarkNoWindow()) {
     static const int envW = std::getenv("IRONLARK_OFFSCREEN_WIDTH") ? std::atoi(std::getenv("IRONLARK_OFFSCREEN_WIDTH")) : 1920;
     static const int envH =
       std::getenv("IRONLARK_OFFSCREEN_HEIGHT") ? std::atoi(std::getenv("IRONLARK_OFFSCREEN_HEIGHT")) : 1080;
@@ -205,7 +208,6 @@ void WbWrenWindow::initialize() {
   wr_scene_set_shadow_volume_program(wr_scene_get_instance(), WbWrenShaders::shadowVolumeShader());
 
   WbWrenOpenGlContext::doneWren();
-  WbWrenPostProcessingEffects::loadResources();
   updateWrenViewportDimensions();
 }
 
