@@ -60,10 +60,14 @@ WrTexture2d *loadReadOnlyTexture(const QString &path) {
 }
 
 void WbWrenPostProcessingEffects::loadResources() {
-  lensFlareLenTexture = loadReadOnlyTexture("gl:textures/lens_flare.png");
-  smaaAreaTexture = loadReadOnlyTexture("gl:textures/smaa_area_texture.png");
-  smaaSearchTexture = loadReadOnlyTexture("gl:textures/smaa_search_texture.png");
-  gtaoNoiseTexture = loadReadOnlyTexture("gl:textures/gtao_noise_texture.png");
+  if (!lensFlareLenTexture)
+    lensFlareLenTexture = loadReadOnlyTexture("gl:textures/lens_flare.png");
+  if (!smaaAreaTexture)
+    smaaAreaTexture = loadReadOnlyTexture("gl:textures/smaa_area_texture.png");
+  if (!smaaSearchTexture)
+    smaaSearchTexture = loadReadOnlyTexture("gl:textures/smaa_search_texture.png");
+  if (!gtaoNoiseTexture)
+    gtaoNoiseTexture = loadReadOnlyTexture("gl:textures/gtao_noise_texture.png");
 }
 
 void WbWrenPostProcessingEffects::clearResources() {
@@ -79,6 +83,8 @@ void WbWrenPostProcessingEffects::clearResources() {
 }
 
 WrPostProcessingEffect *WbWrenPostProcessingEffects::lensFlare(float width, float height, int blurIterations) {
+  if (!lensFlareLenTexture)
+    lensFlareLenTexture = loadReadOnlyTexture("gl:textures/lens_flare.png");
   WrPostProcessingEffect *lensFlareEffect = wr_post_processing_effect_new();
 
   wr_post_processing_effect_set_drawing_index(lensFlareEffect, WbWrenRenderingContext::PP_LENS_FLARE);
@@ -323,6 +329,10 @@ WrPostProcessingEffect *WbWrenPostProcessingEffects::noiseMask(float width, floa
 }
 
 WrPostProcessingEffect *WbWrenPostProcessingEffects::smaa(float width, float height, WrTextureInternalFormat textureFormat) {
+  if (!smaaAreaTexture)
+    smaaAreaTexture = loadReadOnlyTexture("gl:textures/smaa_area_texture.png");
+  if (!smaaSearchTexture)
+    smaaSearchTexture = loadReadOnlyTexture("gl:textures/smaa_search_texture.png");
   WrPostProcessingEffect *smaaEffect = wr_post_processing_effect_new();
   wr_post_processing_effect_set_drawing_index(smaaEffect, WbWrenRenderingContext::PP_SMAA);
 
@@ -387,6 +397,8 @@ WrPostProcessingEffect *WbWrenPostProcessingEffects::smaa(float width, float hei
 
 WrPostProcessingEffect *WbWrenPostProcessingEffects::gtao(float width, float height, WrTextureInternalFormat textureFormat,
                                                           WrTexture *depthTexture, WrTexture *normalTexture, bool halfRes) {
+  if (!gtaoNoiseTexture)
+    gtaoNoiseTexture = loadReadOnlyTexture("gl:textures/gtao_noise_texture.png");
   WrPostProcessingEffect *gtaoEffect = wr_post_processing_effect_new();
   wr_post_processing_effect_set_drawing_index(gtaoEffect, WbWrenRenderingContext::PP_GTAO);
 
