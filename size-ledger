@@ -1,0 +1,3 @@
+# Deliberate growth of a shipped Ironlark-Webots binary: one line each, tab-separated.
+#   binary	+bytes	date	reason
+# Monotone budgets.json remains strict; unaccounted growth fails and runs symbol blame.

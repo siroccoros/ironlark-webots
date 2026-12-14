@@ -363,9 +363,10 @@ def build(args: argparse.Namespace) -> None:
         cc_cmd = cc
         cxx_cmd = cxx
 
-    common_opt = "-O3 -DNDEBUG -march=native -mtune=native -fno-plt -ffunction-sections -fdata-sections"
+    prefix_map = f"-ffile-prefix-map={ROOT}=."
+    common_opt = f"-O3 -DNDEBUG -march=native -mtune=native -fno-plt -ffunction-sections -fdata-sections {prefix_map}"
     cold_opt = (
-        "-Os -DNDEBUG -march=native -mtune=native -fno-plt -ffunction-sections -fdata-sections"
+        f"-Os -DNDEBUG -march=native -mtune=native -fno-plt -ffunction-sections -fdata-sections {prefix_map}"
         if args.cold_o1
         else common_opt
     )
@@ -473,7 +474,7 @@ def build(args: argparse.Namespace) -> None:
     glad_o = obj_dir / "glad.o"
     glad_a = SRC_GLAD / "libglad.a"
     ninja.append(f"build {nesc(glad_o)}: cc_rule {nesc(SRC_GLAD / 'glad.c')}")
-    ninja.append(f"  flags = -fPIC {common_opt} -I{ROOT}/include -I{ROOT}/include/glad")
+    ninja.append(f"  flags = -fPIC {cold_opt} -fno-asynchronous-unwind-tables -fno-unwind-tables -I{ROOT}/include -I{ROOT}/include/glad")
     ninja.append("  desc = glad.c")
     ninja.append(f"build {nesc(glad_a)}: ar_rule {nesc(glad_o)}")
     ninja.append("  desc = libglad.a")
@@ -519,7 +520,9 @@ def build(args: argparse.Namespace) -> None:
     ctrl_so = ROOT / "lib" / "controller" / "libController.so"
     ninja.append(f"build {nesc(ctrl_so)}: link_so {' '.join(nesc(o) for o in ctrl_objs)}")
     ninja.append(f"  linker = {cc}")
-    ninja.append("  flags = -shared -Wl,-soname,libController.so -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed")
+    ninja.append(
+        f"  flags = -shared -Wl,-soname,libController.so -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,--Map={bdir}/libController.map"
+    )
     ninja.append("  libs = -lm -lpthread -ldl -lrt")
     ninja.append("  desc = libController.so")
 
@@ -527,16 +530,20 @@ def build(args: argparse.Namespace) -> None:
     # 3. libode.so
     # ------------------------------------------------------------------
     ode_c_files = sorted(list((SRC_ODE / "libccd" / "src").glob("*.c")) + list((SRC_ODE / "ode" / "src").glob("*.c")))
-    ode_cpp_files = sorted(
-        list((SRC_ODE / "ode" / "src").glob("*.cpp"))
-        + list((SRC_ODE / "ode" / "src" / "joints").glob("*.cpp"))
-        + list((SRC_ODE / "ode" / "src" / "ode_MT").glob("*.cpp"))
-        + list((SRC_ODE / "ode" / "src" / "ode_MT").glob("*/*.cpp"))
-        + list((SRC_ODE / "OPCODE").glob("*.cpp"))
-        + list((SRC_ODE / "OPCODE" / "Ice").glob("*.cpp"))
-        + list((SRC_ODE / "ode" / "src" / "fluid_dynamics").glob("*.cpp"))
-        + list((SRC_ODE / "ode" / "src" / "fluid_dynamics" / "immersion_link").glob("*.cpp"))
-    )
+    ode_cpp_files = [
+        p
+        for p in sorted(
+            list((SRC_ODE / "ode" / "src").glob("*.cpp"))
+            + list((SRC_ODE / "ode" / "src" / "joints").glob("*.cpp"))
+            + list((SRC_ODE / "ode" / "src" / "ode_MT").glob("*.cpp"))
+            + list((SRC_ODE / "ode" / "src" / "ode_MT").glob("*/*.cpp"))
+            + list((SRC_ODE / "OPCODE").glob("*.cpp"))
+            + list((SRC_ODE / "OPCODE" / "Ice").glob("*.cpp"))
+            + list((SRC_ODE / "ode" / "src" / "fluid_dynamics").glob("*.cpp"))
+            + list((SRC_ODE / "ode" / "src" / "fluid_dynamics" / "immersion_link").glob("*.cpp"))
+        )
+        if p.name != "export-dif.cpp"
+    ]
     ode_inc = (
         f"-I{ROOT}/include/ode -I{ROOT}/include/ode/ode/fluid_dynamics "
         f"-I{SRC_ODE}/ode/src -I{SRC_ODE}/ode/src/fluid_dynamics "
@@ -601,7 +608,7 @@ def build(args: argparse.Namespace) -> None:
     ninja.append(f"build {nesc(ode_so)}: link_so {' '.join(nesc(o) for o in ode_objs)}")
     ninja.append(f"  linker = {cxx}")
     ninja.append(
-        "  flags = -shared -Wl,-soname,libode.so -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,-z,pack-relative-relocs"
+        f"  flags = -shared -Wl,-soname,libode.so -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,-z,pack-relative-relocs -Wl,--Map={bdir}/libode.map"
     )
     ninja.append("  libs = -lpthread -lm")
     ninja.append("  desc = libode.so")
@@ -784,7 +791,7 @@ def build(args: argparse.Namespace) -> None:
 
     webots_bin = ROOT / "bin" / "webots-bin"
     wb_libs = (
-        f"{wren_a} {glad_a} -Wl,-rpath,{ROOT}/lib/webots -L{ROOT}/lib/webots "
+        f"{wren_a} {glad_a} -Wl,-rpath,'$$ORIGIN/../lib/webots' -L{ROOT}/lib/webots "
         "-lQt6Core -lQt6Network -lQt6Gui -lQt6OpenGL -lQt6OpenGLWidgets "
         "-lQt6Widgets -lQt6Qml "
         "-lGL -ldl -lfreetype -lpng16 -ljpeg -lz -lassimp -lrt -lode -lpthread"
@@ -793,7 +800,7 @@ def build(args: argparse.Namespace) -> None:
         f"build {nesc(webots_bin)}: link_bin {' '.join(nesc(o) for o in wb_objs)} | {nesc(wren_a)} {nesc(glad_a)} {nesc(ode_so)}"
     )
     ninja.append(
-        f"  flags = -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,--icf=safe -Wl,-z,pack-relative-relocs -L{ROOT}/dependencies"
+        f"  flags = -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,--icf=safe -Wl,-z,pack-relative-relocs -Wl,--Map={bdir}/webots-bin.map -L{ROOT}/dependencies"
     )
     ninja.append(f"  libs = {wb_libs}")
     ninja.append("  desc = webots-bin")
@@ -825,12 +832,14 @@ def build(args: argparse.Namespace) -> None:
         probe_so = probe_src.with_name("probe_ctrl.wbplugin.so")
         ninja.append(f"build {nesc(probe_o)}: cxx_rule {nesc(probe_src)}")
         ninja.append(
-            f"  flags = -std=c++20 -fPIC {common_opt} {no_exc} -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wextra -Werror -Wno-unknown-warning-option -Wno-invalid-feature-combination -I{ROOT}/include/controller/c"
+            f"  flags = -std=c++20 -fPIC {cold_opt} {no_exc} -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wextra -Werror -Wno-unknown-warning-option -Wno-invalid-feature-combination -I{ROOT}/include/controller/c"
         )
         ninja.append("  desc = probe_ctrl.cpp")
         ninja.append(f"build {nesc(probe_so)}: link_so {nesc(probe_o)}")
         ninja.append(f"  linker = {cxx}")
-        ninja.append("  flags = -shared -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,-z,pack-relative-relocs")
+        ninja.append(
+            f"  flags = -shared -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,-z,pack-relative-relocs -Wl,--Map={bdir}/probe_ctrl.map"
+        )
         ninja.append("  libs = -lm")
         ninja.append("  desc = probe_ctrl.wbplugin.so")
         default_targets.append(probe_so)

@@ -2,45 +2,45 @@
   "elf": {
     "bin/webots-bin": {
       "dt_needed_count": 18,
-      "eh_frame_bytes": 143772,
+      "eh_frame_bytes": 143616,
       "exported_dynsyms": 15,
-      "file_bytes": 4026728,
+      "file_bytes": 4001272,
       "rela_dyn_bytes": 161272,
-      "text_bytes": 3135310
+      "text_bytes": 3110005
     },
     "lib/controller/libController.so": {
       "dt_needed_count": 2,
       "eh_frame_bytes": 51368,
       "exported_dynsyms": 936,
-      "file_bytes": 405208,
+      "file_bytes": 405176,
       "rela_dyn_bytes": 7800,
       "text_bytes": 232115
     },
     "lib/webots/libode.so": {
       "dt_needed_count": 3,
       "eh_frame_bytes": 16,
-      "exported_dynsyms": 2262,
-      "file_bytes": 1099632,
-      "rela_dyn_bytes": 35344,
-      "text_bytes": 872317
+      "exported_dynsyms": 2253,
+      "file_bytes": 1060808,
+      "rela_dyn_bytes": 34768,
+      "text_bytes": 835965
     },
     "tests/inproc_probe/controllers/probe_ctrl/probe_ctrl.wbplugin.so": {
       "dt_needed_count": 3,
       "eh_frame_bytes": 16,
-      "exported_dynsyms": 4,
-      "file_bytes": 10256,
+      "exported_dynsyms": 3,
+      "file_bytes": 8968,
       "rela_dyn_bytes": 648,
-      "text_bytes": 3454
+      "text_bytes": 2950
     }
   },
   "runtime": {
-    "cpu_ms": 338,
-    "load_to_first_step_ms": 305,
+    "cpu_ms": 325,
+    "load_to_first_step_ms": 301.3,
     "max_fds": 48,
     "max_threads": 7,
-    "peak_pss_kb": 114524,
+    "peak_pss_kb": 114343,
     "peak_threads": 8,
     "peak_vram_kb": 11051,
-    "step_us_mean": 17.5
+    "step_us_mean": 16.9
   }
 }
