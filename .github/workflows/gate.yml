@@ -42,10 +42,18 @@ jobs:
           git show "${{ github.event.pull_request.base.sha }}:budgets.json" > /tmp/base-budgets.json
           ./bin/webots-gate --check-monotone /tmp/base-budgets.json
 
-      - name: Fast ELF64 & static boundary gate
+      - name: Fast ELF64, leak & static boundary gate
         run: ./bin/webots-gate --fast --ci
+
+      - name: Gate self-verification (tear + planted bugs)
+        run: ./bin/webots-gate --verify-checks
 
       - name: Runtime headless ABI v2 probe gate
         env:
           LP_NUM_THREADS: "1"
         run: ./bin/webots-gate --runtime --ci --samples 3
+
+      - name: WREN offscreen camera, shadow & --twice determinism gate
+        env:
+          LP_NUM_THREADS: "1"
+        run: ./bin/webots-gate --render-probe --ci
