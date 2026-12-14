@@ -832,7 +832,7 @@ def build(args: argparse.Namespace) -> None:
         probe_so = probe_src.with_name("probe_ctrl.wbplugin.so")
         ninja.append(f"build {nesc(probe_o)}: cxx_rule {nesc(probe_src)}")
         ninja.append(
-            f"  flags = -std=c++20 -fPIC {common_opt} {no_exc} -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wextra -Werror -Wno-unknown-warning-option -Wno-invalid-feature-combination -I{ROOT}/include/controller/c"
+            f"  flags = -std=c++20 -fPIC {cold_opt} {no_exc} -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wextra -Werror -Wno-unknown-warning-option -Wno-invalid-feature-combination -I{ROOT}/include/controller/c"
         )
         ninja.append("  desc = probe_ctrl.cpp")
         ninja.append(f"build {nesc(probe_so)}: link_so {nesc(probe_o)}")

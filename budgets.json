@@ -28,8 +28,8 @@
       "dt_needed_count": 3,
       "eh_frame_bytes": 16,
       "exported_dynsyms": 3,
-      "file_bytes": 9184,
-      "rela_dyn_bytes": 624,
+      "file_bytes": 8968,
+      "rela_dyn_bytes": 648,
       "text_bytes": 2950
     }
   },
