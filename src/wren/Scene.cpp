@@ -563,14 +563,12 @@ namespace wren {
     glReadBuffer(GL_NONE);
     glstate::bindFrameBuffer(0);
 
-    static const char *kDepthVert =
-      "#version 330 core\n"
-      "layout(location = 0) in vec3 vCoord;\n"
-      "uniform mat4 lightMVP;\n"
-      "void main() { gl_Position = lightMVP * vec4(vCoord, 1.0); }\n";
-    static const char *kDepthFrag =
-      "#version 330 core\n"
-      "void main() {}\n";
+    static const char *kDepthVert = "#version 330 core\n"
+                                    "layout(location = 0) in vec3 vCoord;\n"
+                                    "uniform mat4 lightMVP;\n"
+                                    "void main() { gl_Position = lightMVP * vec4(vCoord, 1.0); }\n";
+    static const char *kDepthFrag = "#version 330 core\n"
+                                    "void main() {}\n";
 
     GLuint vs = glCreateShader(GL_VERTEX_SHADER);
     glShaderSource(vs, 1, &kDepthVert, NULL);
@@ -622,20 +620,27 @@ namespace wren {
     initShadowMap();
 
     constexpr int kShadowRes = 2048;
-    constexpr float kSplit0 = 28.0f;
+    constexpr float kSplit0 = 22.0f;
     constexpr float kSplit1 = 140.0f;
 
     Camera *camera = mCurrentViewport->camera();
     const DirectionalLight *dirLight = mDirectionalLightsActive[dirLightIdx];
     const glm::vec3 lightDir = glm::normalize(dirLight->direction());
-    const glm::vec3 lightUp =
-      (std::abs(lightDir.z) > 0.99f) ? glm::vec3(0.0f, 1.0f, 0.0f) : glm::vec3(0.0f, 0.0f, 1.0f);
+    const glm::vec3 lightUp = (std::abs(lightDir.z) > 0.99f) ? glm::vec3(0.0f, 1.0f, 0.0f) : glm::vec3(0.0f, 0.0f, 1.0f);
 
-    const glm::mat4 invView = glm::inverse(camera->view());
+    // Anchor lightView at world origin so light-space axes and texel grid never drift with camera motion.
+    const glm::mat4 lightViewBase = glm::lookAt(glm::vec3(0.0f), lightDir, lightUp);
+
+    // Camera view is orthonormal rigid [R|t] (even with flipY): R^T recovers camPos & camForward without 4x4 inverse.
+    const glm::mat4 &camView = camera->view();
+    const glm::vec3 camTx(camView[3]);
+    const glm::vec3 camPos(-glm::dot(glm::vec3(camView[0]), camTx), -glm::dot(glm::vec3(camView[1]), camTx),
+                           -glm::dot(glm::vec3(camView[2]), camTx));
+    const glm::vec3 camForward(-camView[0][2], -camView[1][2], -camView[2][2]);
     const float camNear = std::max(0.05f, camera->nearDistance());
     const float camFar = std::min(kSplit1, std::max(kSplit0 + 1.0f, camera->farDistance()));
     const float split0 = std::min(kSplit0, camFar * 0.45f);
-    const float sliceNear[2] = {camNear, split0 * 0.92f};
+    const float sliceNear[2] = {camNear, split0 * 0.82f};
     const float sliceFar[2] = {split0, camFar};
 
     const bool isPerspective = (camera->projectionMode() == WR_CAMERA_PROJECTION_MODE_PERSPECTIVE);
@@ -643,6 +648,8 @@ namespace wren {
     const float aspect = camera->aspectRatio();
     const float orthoHalfH = 0.5f * camera->height();
     const float orthoHalfW = orthoHalfH * aspect;
+    const float cornerScale2 = tanHalfY * tanHalfY * (1.0f + aspect * aspect);
+    const float orthoR2 = orthoHalfW * orthoHalfW + orthoHalfH * orthoHalfH;
 
     // Depth clip-space convention: WREN sets GL_ZERO_TO_ONE via glClipControl when ARB_clip_control is available.
 #ifndef __EMSCRIPTEN__
@@ -650,11 +657,8 @@ namespace wren {
 #else
     const bool zeroToOne = false;
 #endif
-    const glm::mat4 biasMatrix(
-      0.5f, 0.0f, 0.0f, 0.0f,
-      0.0f, 0.5f, 0.0f, 0.0f,
-      0.0f, 0.0f, zeroToOne ? 1.0f : 0.5f, 0.0f,
-      0.5f, 0.5f, zeroToOne ? 0.0f : 0.5f, 1.0f);
+    const glm::mat4 biasMatrix(0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, zeroToOne ? 1.0f : 0.5f, 0.0f, 0.5f,
+                               0.5f, zeroToOne ? 0.0f : 0.5f, 1.0f);
 
     glstate::bindFrameBuffer(mShadowMapFbo);
     glViewport(0, 0, kShadowRes, kShadowRes);
@@ -673,55 +677,47 @@ namespace wren {
     for (int c = 0; c < 2; ++c) {
       const float zn = sliceNear[c];
       const float zf = sliceFar[c];
-      glm::vec3 corners[8];
+      const float len = zf - zn;
+
+      // Analytic minimal bounding sphere in view space: strictly invariant to camera position & rotation.
+      float zc;
+      float radius;
       if (isPerspective) {
-        const float hn = zn * tanHalfY, wn = hn * aspect;
-        const float hf = zf * tanHalfY, wf = hf * aspect;
-        corners[0] = glm::vec3(invView * glm::vec4(-wn, -hn, -zn, 1.0f));
-        corners[1] = glm::vec3(invView * glm::vec4( wn, -hn, -zn, 1.0f));
-        corners[2] = glm::vec3(invView * glm::vec4( wn,  hn, -zn, 1.0f));
-        corners[3] = glm::vec3(invView * glm::vec4(-wn,  hn, -zn, 1.0f));
-        corners[4] = glm::vec3(invView * glm::vec4(-wf, -hf, -zf, 1.0f));
-        corners[5] = glm::vec3(invView * glm::vec4( wf, -hf, -zf, 1.0f));
-        corners[6] = glm::vec3(invView * glm::vec4( wf,  hf, -zf, 1.0f));
-        corners[7] = glm::vec3(invView * glm::vec4(-wf,  hf, -zf, 1.0f));
+        const float r2n = zn * zn * cornerScale2;
+        const float r2f = zf * zf * cornerScale2;
+        zc = 0.5f * (zn + zf) + (r2f - r2n) / (2.0f * len);
+        if (zc > zf) {
+          zc = zf;
+          radius = std::sqrt(r2f);
+        } else {
+          const float dz = zf - zc;
+          radius = std::sqrt(dz * dz + r2f);
+        }
       } else {
-        corners[0] = glm::vec3(invView * glm::vec4(-orthoHalfW, -orthoHalfH, -zn, 1.0f));
-        corners[1] = glm::vec3(invView * glm::vec4( orthoHalfW, -orthoHalfH, -zn, 1.0f));
-        corners[2] = glm::vec3(invView * glm::vec4( orthoHalfW,  orthoHalfH, -zn, 1.0f));
-        corners[3] = glm::vec3(invView * glm::vec4(-orthoHalfW,  orthoHalfH, -zn, 1.0f));
-        corners[4] = glm::vec3(invView * glm::vec4(-orthoHalfW, -orthoHalfH, -zf, 1.0f));
-        corners[5] = glm::vec3(invView * glm::vec4( orthoHalfW, -orthoHalfH, -zf, 1.0f));
-        corners[6] = glm::vec3(invView * glm::vec4( orthoHalfW,  orthoHalfH, -zf, 1.0f));
-        corners[7] = glm::vec3(invView * glm::vec4(-orthoHalfW,  orthoHalfH, -zf, 1.0f));
+        zc = 0.5f * (zn + zf);
+        const float halfLen = 0.5f * len;
+        radius = std::sqrt(halfLen * halfLen + orthoR2);
       }
+      radius += 0.05f;
 
-      glm::vec3 center(0.0f);
-      for (int i = 0; i < 8; ++i)
-        center += corners[i];
-      center *= 0.125f;
+      const glm::vec3 center = camPos + camForward * zc;
+      const glm::vec3 lsCenter = glm::vec3(lightViewBase * glm::vec4(center, 1.0f));
 
-      float radius = 0.0f;
-      for (int i = 0; i < 8; ++i)
-        radius = std::max(radius, glm::length(corners[i] - center));
-      radius = std::ceil(radius * 4.0f) * 0.25f;
-
-      const float zBack = std::max(radius, 90.0f);
-      const glm::mat4 lightView = glm::lookAt(center - lightDir * zBack, center, lightUp);
-
-      // Texel-snap ortho projection center to eliminate shadow edge shimmering during camera motion
+      // Snap cascade XY to exact integer multiples of texelSize in world-anchored light space, and quantize Z.
       const float texelSize = (2.0f * radius) / static_cast<float>(kShadowRes);
-      glm::vec4 lsCenter = lightView * glm::vec4(center, 1.0f);
-      lsCenter.x = std::floor(lsCenter.x / texelSize) * texelSize;
-      lsCenter.y = std::floor(lsCenter.y / texelSize) * texelSize;
+      const float snapX = std::round(lsCenter.x / texelSize) * texelSize;
+      const float snapY = std::round(lsCenter.y / texelSize) * texelSize;
+      const float snapZ = std::round(lsCenter.z * 0.25f) * 4.0f;
 
-      const float minX = lsCenter.x - radius;
-      const float maxX = lsCenter.x + radius;
-      const float minY = lsCenter.y - radius;
-      const float maxY = lsCenter.y + radius;
-      const float zNearL = 0.5f;
-      const float zFarL = zBack + radius + 50.0f;
-      const glm::mat4 lightProj = glm::ortho(minX, maxX, minY, maxY, zNearL, zFarL);
+      // Keep ortho bounds symmetric [-radius, +radius] so projection scale 1/(2*radius) never suffers subtraction drift.
+      glm::mat4 lightView = lightViewBase;
+      lightView[3].x -= snapX;
+      lightView[3].y -= snapY;
+      lightView[3].z -= snapZ;
+
+      const float zBack = std::max(radius + 10.0f, 120.0f);
+      const float zFarL = radius + 54.0f;
+      const glm::mat4 lightProj = glm::ortho(-radius, radius, -radius, radius, -zBack, zFarL);
       const glm::mat4 lightVP = lightProj * lightView;
       mShadowMapData.mLightSpaceMatrix[c] = biasMatrix * lightVP;
 
@@ -731,12 +727,10 @@ namespace wren {
       for (Renderable *r : mShadowCasters) {
         if (!(mCurrentViewport->visibilityMask() & r->visibilityFlags()))
           continue;
-        // Fast bounding-sphere vs ortho box cull in light space
+        // Fast bounding-sphere vs ortho box cull in snapped light space (never cull upstream casters)
         const primitive::Sphere &bs = r->boundingSphere();
         const glm::vec3 lsPos = glm::vec3(lightView * glm::vec4(bs.mCenter, 1.0f));
-        if (lsPos.x + bs.mRadius < minX || lsPos.x - bs.mRadius > maxX ||
-            lsPos.y + bs.mRadius < minY || lsPos.y - bs.mRadius > maxY ||
-            -lsPos.z - bs.mRadius > zFarL)
+        if (std::abs(lsPos.x) > radius + bs.mRadius || std::abs(lsPos.y) > radius + bs.mRadius || -lsPos.z - bs.mRadius > zFarL)
           continue;
 
         const glm::mat4 mvp = lightVP * r->parentMatrix();
@@ -746,7 +740,7 @@ namespace wren {
     }
 
     mShadowMapData.mCascadeSplits = glm::vec4(split0, camFar, 1.0f, static_cast<float>(dirLightIdx));
-    mShadowMapData.mTexelSizeAndBias = glm::vec4(1.0f / static_cast<float>(kShadowRes), 0.035f, 0.0005f, 0.0f);
+    mShadowMapData.mTexelSizeAndBias = glm::vec4(1.0f / static_cast<float>(kShadowRes), 0.028f, 0.0004f, 0.0f);
 
     glstate::setPolygonOffset(false, 0.0f, 0.0f);
     glstate::setDepthClamp(false);
