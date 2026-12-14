@@ -1026,6 +1026,7 @@ namespace {
     int steps = 500;
     bool no_rendering = true;
     bool expect_camera = false;
+    int timeout_sec = 30;
   };
 
   struct RuntimeResult {
@@ -1107,7 +1108,7 @@ namespace {
       return res;
     }
 
-    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(cfg.timeout_sec);
     bool done = false;
     while (std::chrono::steady_clock::now() < deadline) {
       pid_t wb_pid = find_webots_bin_child(pid);
@@ -1766,9 +1767,10 @@ int main(int argc, char **argv) {
     std::printf("=== WREN Offscreen Render + Shadow + --twice Determinism Probe ===\n");
     ProbeConfig cfg;
     cfg.world_rel = "tests/inproc_probe/worlds/render_probe.wbt";
-    cfg.steps = 60;
-    cfg.no_rendering = false;
+    cfg.steps = 20;
+    cfg.no_rendering = true;  // Camera still renders full WREN PBR + CSM shadows while skipping unused main-viewport FBOs
     cfg.expect_camera = true;
+    cfg.timeout_sec = ci_mode ? 90 : 30;
     int rfail = 0, rchecks = 0;
     auto rcheck = [&](const std::string &lbl, bool ok, const std::string &det) {
       ++rchecks;

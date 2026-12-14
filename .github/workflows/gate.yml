@@ -54,6 +54,4 @@ jobs:
         run: ./bin/webots-gate --runtime --ci --samples 3
 
       - name: WREN offscreen camera, shadow & --twice determinism gate
-        env:
-          LP_NUM_THREADS: "1"
         run: ./bin/webots-gate --render-probe --ci
