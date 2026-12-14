@@ -24,7 +24,6 @@
 
 #include <QtCore/QDir>
 #include <QtCore/QFile>
-#include <QtCore/QProcess>
 #include <QtCore/QRegularExpressionMatch>
 #include <QtCore/QStandardPaths>
 
@@ -122,16 +121,21 @@ WbPreferences::~WbPreferences() {
 void WbPreferences::setDefaultPythonCommand() {
 #ifdef _WIN32
   const QString command = "python";
+  const char sep = ';';
 #else
   const QString command = "python3";
+  const char sep = ':';
 #endif
-  QProcess process;
-  process.start(command + WbStandardPaths::executableExtension(), QStringList() << "-c"
-                                                                                << "print('PYTHON_COMMAND_FOUND');");
-  process.waitForFinished();
-  if (process.readAll().startsWith("PYTHON_COMMAND_FOUND")) {
-    setDefault("General/pythonCommand", command);
-    return;
+  const QString exe = command + WbStandardPaths::executableExtension();
+  const char *pathEnv = std::getenv("PATH");
+  if (pathEnv) {
+    const QStringList dirs = QString::fromUtf8(pathEnv).split(sep, Qt::SkipEmptyParts);
+    for (const QString &dir : dirs) {
+      if (QFile::exists(dir + '/' + exe)) {
+        setDefault("General/pythonCommand", command);
+        return;
+      }
+    }
   }
   setDefault("General/pythonCommand", "");
 }

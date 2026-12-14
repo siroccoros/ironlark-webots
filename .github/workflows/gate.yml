@@ -35,6 +35,13 @@ jobs:
       - name: Cold build (zero cache)
         run: python3 tools/build.py --no-cache
 
+      - name: Enforce monotone budgets.json ratchet vs base
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+          git show "${{ github.event.pull_request.base.sha }}:budgets.json" > /tmp/base-budgets.json
+          ./bin/webots-gate --check-monotone /tmp/base-budgets.json
+
       - name: Fast ELF64 & static boundary gate
         run: ./bin/webots-gate --fast --ci
 
