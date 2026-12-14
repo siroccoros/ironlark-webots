@@ -78,27 +78,47 @@ layout(std140) uniform ShadowMap {
 }
 shadowData;
 
+const vec2 kShadowPoisson[12] = vec2[12](
+  vec2(-0.326212, -0.405810), vec2(-0.840144, -0.073580),
+  vec2(-0.695914,  0.457137), vec2(-0.203345,  0.620716),
+  vec2( 0.962340, -0.194983), vec2( 0.473434, -0.480026),
+  vec2( 0.519456,  0.767022), vec2( 0.185461, -0.893124),
+  vec2( 0.507431,  0.064425), vec2( 0.896420,  0.412458),
+  vec2(-0.321940, -0.932615), vec2(-0.791559, -0.597710)
+);
+
+float sampleCascade(int c, vec3 worldPos, vec3 worldN) {
+  float nBias = shadowData.texelSizeAndBias.y * (c == 0 ? 1.0 : 3.2);
+  vec4 ls = shadowData.lightSpaceMatrix[c] * vec4(worldPos + worldN * nBias, 1.0);
+  vec3 proj = ls.xyz / ls.w;
+  if (proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0 || proj.z < 0.0 || proj.z > 1.0)
+    return 1.0;
+
+  float depth = proj.z - shadowData.texelSizeAndBias.z * (c == 0 ? 1.0 : 2.0);
+  float radius = shadowData.texelSizeAndBias.x * (c == 0 ? 1.75 : 1.25);
+  float layer = float(c);
+  float sum = 0.0;
+  for (int i = 0; i < 12; ++i)
+    sum += texture(shadowMap, vec4(proj.xy + kShadowPoisson[i] * radius, layer, depth));
+  return sum * (1.0 / 12.0);
+}
+
 float computeDirectionalShadow(vec3 worldPos, vec3 worldN, float viewDepth) {
   if (shadowData.cascadeSplits.z < 0.5 || viewDepth > shadowData.cascadeSplits.y)
     return 1.0;
 
-  int c = (viewDepth < shadowData.cascadeSplits.x) ? 0 : 1;
-  float nBias = shadowData.texelSizeAndBias.y * (c == 0 ? 1.0 : 3.0);
-  vec4 ls = shadowData.lightSpaceMatrix[c] * vec4(worldPos + worldN * nBias, 1.0);
-  vec3 proj = ls.xyz / ls.w;
-  if (proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0 || proj.z > 1.0)
-    return 1.0;
-
-  float depth = proj.z - shadowData.texelSizeAndBias.z * (c == 0 ? 1.0 : 2.0);
-  float texel = shadowData.texelSizeAndBias.x;
-  float layer = float(c);
-  float sum = 0.0;
-  for (int dy = -1; dy <= 1; ++dy) {
-    for (int dx = -1; dx <= 1; ++dx) {
-      sum += texture(shadowMap, vec4(proj.xy + vec2(dx, dy) * texel, layer, depth));
-    }
+  float split0 = shadowData.cascadeSplits.x;
+  float blendStart = split0 * 0.85;
+  float shadow;
+  if (viewDepth < blendStart) {
+    shadow = sampleCascade(0, worldPos, worldN);
+  } else if (viewDepth < split0) {
+    float t = (viewDepth - blendStart) / max(split0 - blendStart, 0.001);
+    shadow = mix(sampleCascade(0, worldPos, worldN), sampleCascade(1, worldPos, worldN), t);
+  } else {
+    shadow = sampleCascade(1, worldPos, worldN);
   }
-  float shadow = sum * (1.0 / 9.0);
+
   float fadeStart = shadowData.cascadeSplits.y * 0.85;
   float fade = clamp((viewDepth - fadeStart) / max(shadowData.cascadeSplits.y - fadeStart, 0.001), 0.0, 1.0);
   return mix(shadow, 1.0, fade);
