@@ -815,7 +815,7 @@ def build(args: argparse.Namespace) -> None:
         ninja.append(
             "  flags = -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,--icf=safe -Wl,-z,pack-relative-relocs"
         )
-        ninja.append("  libs = -pthread -lm")
+        ninja.append("  libs = -pthread -lm -ldl")
         ninja.append("  desc = bin/webots-gate")
         default_targets.append(gate_bin)
 

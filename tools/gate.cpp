@@ -10,11 +10,13 @@
 //   3. include/controller/c/webots/inproc.h ABI v2 contract verification.
 //   4. Runtime headless probe (--runtime or default): boots probe.wbt with probe_ctrl.wbplugin.so
 //      under IRONLARK_NO_WINDOW=1 (multi-sample), verifies zero child controller processes,
-//      ABI v2 load, cold world-load latency (ms), per-step latency (us), peak PSS (KB), threads, FDs.
+//      ABI v2 load, cold world-load latency (ms), per-step latency (us), total process CPU time (ms),
+//      peak PSS (KB), hardware GPU VRAM (KB, when available), threads, and FDs.
 //   5. One-way --ratchet mode (inspired by vercel-labs/fx): tightens budgets.json only downward,
 //      refusing to loosen any ceiling or lower any floor.
 
 #include <dirent.h>
+#include <dlfcn.h>
 #include <elf.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -33,6 +35,7 @@
 #include <filesystem>
 #include <map>
 #include <mutex>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -311,14 +314,26 @@ namespace {
     FILE *fp = std::fopen(p.c_str(), "rb");
     if (!fp)
       return {};
-    std::fseek(fp, 0, SEEK_END);
-    long sz = std::ftell(fp);
-    std::rewind(fp);
     std::string out;
-    if (sz > 0) {
-      out.resize(static_cast<size_t>(sz));
-      size_t n = std::fread(out.data(), 1, out.size(), fp);
-      out.resize(n);
+    if (std::fseek(fp, 0, SEEK_END) == 0) {
+      long sz = std::ftell(fp);
+      if (sz > 0) {
+        std::rewind(fp);
+        out.resize(static_cast<size_t>(sz));
+        size_t n = std::fread(out.data(), 1, out.size(), fp);
+        out.resize(n);
+        std::fclose(fp);
+        return out;
+      }
+      std::rewind(fp);
+    }
+    // Virtual files (e.g. /proc/*) report size 0 on SEEK_END: stream directly.
+    char buf[8192];
+    for (;;) {
+      size_t n = std::fread(buf, 1, sizeof(buf), fp);
+      if (n == 0)
+        break;
+      out.append(buf, n);
     }
     std::fclose(fp);
     return out;
@@ -422,8 +437,158 @@ namespace {
   }
 
   // ============================================================================
-  // Process & /proc measurement helpers
+  // Process, /proc CPU & hardware GPU VRAM measurement helpers
   // ============================================================================
+
+  // Optional zero-dependency hardware GPU VRAM sampler:
+  //   1. NVIDIA GPUs via dlopen("libnvidia-ml.so.1") (zero DT_NEEDED / build dep).
+  //   2. AMD / Intel Linux GPUs via /proc/<pid>/fdinfo/* drm-memory-vram.
+  //   3. Returns 0 cleanly under software GL (llvmpipe / CI).
+  class GpuVramSampler {
+  public:
+    GpuVramSampler() { init_nvml(); }
+    ~GpuVramSampler() {
+      if (nvml_initialized_ && nvml_shutdown_)
+        nvml_shutdown_();
+      if (nvml_dl_)
+        ::dlclose(nvml_dl_);
+    }
+    GpuVramSampler(const GpuVramSampler &) = delete;
+    GpuVramSampler &operator=(const GpuVramSampler &) = delete;
+
+    int64_t sample_pid_kb(pid_t pid) const {
+      if (pid <= 0)
+        return 0;
+      if (nvml_initialized_) {
+        int64_t nv = query_nvml_kb(static_cast<unsigned int>(pid));
+        if (nv > 0)
+          return nv;
+      }
+      return query_drm_fdinfo_kb(pid);
+    }
+
+  private:
+    struct NvmlProcessInfoV2 {
+      unsigned int pid;
+      unsigned long long usedGpuMemory;
+      unsigned int gpuInstanceId;
+      unsigned int computeInstanceId;
+    };
+    using FnInit = int (*)();
+    using FnShutdown = int (*)();
+    using FnGetCount = int (*)(unsigned int *);
+    using FnGetHandle = int (*)(unsigned int, void **);
+    using FnGetProcs = int (*)(void *, unsigned int *, NvmlProcessInfoV2 *);
+
+    void *nvml_dl_ = nullptr;
+    bool nvml_initialized_ = false;
+    FnShutdown nvml_shutdown_ = nullptr;
+    FnGetProcs nvml_gfx_procs_ = nullptr;
+    FnGetProcs nvml_cmp_procs_ = nullptr;
+    std::vector<void *> nvml_devs_;
+
+    void init_nvml() {
+      nvml_dl_ = ::dlopen("libnvidia-ml.so.1", RTLD_LAZY);
+      if (!nvml_dl_)
+        return;
+      auto fn_init = reinterpret_cast<FnInit>(::dlsym(nvml_dl_, "nvmlInit_v2"));
+      nvml_shutdown_ = reinterpret_cast<FnShutdown>(::dlsym(nvml_dl_, "nvmlShutdown"));
+      auto fn_count = reinterpret_cast<FnGetCount>(::dlsym(nvml_dl_, "nvmlDeviceGetCount_v2"));
+      auto fn_handle = reinterpret_cast<FnGetHandle>(::dlsym(nvml_dl_, "nvmlDeviceGetHandleByIndex_v2"));
+      nvml_gfx_procs_ = reinterpret_cast<FnGetProcs>(::dlsym(nvml_dl_, "nvmlDeviceGetGraphicsRunningProcesses_v3"));
+      if (!nvml_gfx_procs_)
+        nvml_gfx_procs_ = reinterpret_cast<FnGetProcs>(::dlsym(nvml_dl_, "nvmlDeviceGetGraphicsRunningProcesses_v2"));
+      nvml_cmp_procs_ = reinterpret_cast<FnGetProcs>(::dlsym(nvml_dl_, "nvmlDeviceGetComputeRunningProcesses_v3"));
+      if (!nvml_cmp_procs_)
+        nvml_cmp_procs_ = reinterpret_cast<FnGetProcs>(::dlsym(nvml_dl_, "nvmlDeviceGetComputeRunningProcesses_v2"));
+      if (!fn_init || !nvml_shutdown_ || !fn_count || !fn_handle || (!nvml_gfx_procs_ && !nvml_cmp_procs_))
+        return;
+      if (fn_init() != 0)
+        return;
+      nvml_initialized_ = true;
+      unsigned int dev_count = 0;
+      if (fn_count(&dev_count) != 0)
+        return;
+      for (unsigned int i = 0; i < dev_count; ++i) {
+        void *dev = nullptr;
+        if (fn_handle(i, &dev) == 0 && dev)
+          nvml_devs_.push_back(dev);
+      }
+    }
+
+    static unsigned long long query_nvml_list(FnGetProcs fn, void *dev, unsigned int target_pid) {
+      if (!fn)
+        return 0;
+      unsigned int cnt = 64;
+      std::vector<NvmlProcessInfoV2> buf(cnt);
+      int rc = fn(dev, &cnt, buf.data());
+      if (rc == 7 /* NVML_ERROR_INSUFFICIENT_SIZE */ && cnt > 0) {
+        buf.resize(cnt);
+        rc = fn(dev, &cnt, buf.data());
+      }
+      if (rc != 0)
+        return 0;
+      constexpr unsigned long long kNotAvailable = ~0ULL;
+      for (unsigned int i = 0; i < cnt; ++i) {
+        if (buf[i].pid == target_pid && buf[i].usedGpuMemory != kNotAvailable)
+          return buf[i].usedGpuMemory;
+      }
+      return 0;
+    }
+
+    int64_t query_nvml_kb(unsigned int target_pid) const {
+      unsigned long long total_bytes = 0;
+      for (void *dev : nvml_devs_) {
+        unsigned long long g = query_nvml_list(nvml_gfx_procs_, dev, target_pid);
+        unsigned long long c = query_nvml_list(nvml_cmp_procs_, dev, target_pid);
+        total_bytes += std::max(g, c);
+      }
+      return static_cast<int64_t>(total_bytes / 1024ULL);
+    }
+
+    static int64_t query_drm_fdinfo_kb(pid_t pid) {
+      std::string dir = "/proc/" + std::to_string(pid) + "/fdinfo";
+      DIR *d = opendir(dir.c_str());
+      if (!d)
+        return 0;
+      std::set<std::string> seen_clients;
+      int64_t total_kb = 0;
+      while (auto *ent = readdir(d)) {
+        if (ent->d_name[0] == '.')
+          continue;
+        std::string txt = read_file(dir + "/" + ent->d_name);
+        if (txt.find("drm-memory-vram:") == std::string::npos)
+          continue;
+        std::string client_id;
+        if (auto cp = txt.find("drm-client-id:"); cp != std::string::npos) {
+          auto eol = txt.find('\n', cp);
+          client_id = txt.substr(cp + 14, (eol == std::string::npos ? txt.size() : eol) - (cp + 14));
+          if (!seen_clients.insert(client_id).second)
+            continue;
+        }
+        auto vp = txt.find("drm-memory-vram:");
+        if (vp != std::string::npos) {
+          const char *p = txt.c_str() + vp + 16;
+          char *end = nullptr;
+          long long val = std::strtoll(p, &end, 10);
+          if (end && val > 0) {
+            while (*end == ' ' || *end == '\t')
+              ++end;
+            if (std::strncmp(end, "GiB", 3) == 0)
+              total_kb += val * 1024LL * 1024LL;
+            else if (std::strncmp(end, "MiB", 3) == 0)
+              total_kb += val * 1024LL;
+            else if (std::strncmp(end, "KiB", 3) == 0 || std::strncmp(end, "kB", 2) == 0)
+              total_kb += val;
+            else
+              total_kb += val / 1024LL;
+          }
+        }
+      }
+      closedir(d);
+      return total_kb;
+    }
+  };
 
   struct ProcStats {
     int64_t pss_kb = 0;
@@ -431,6 +596,8 @@ namespace {
     int64_t threads = 0;
     int64_t fds = 0;
     int64_t child_procs = 0;
+    double cpu_ms = 0.0;
+    int64_t vram_kb = 0;
   };
 
   int count_direct_children(pid_t ppid) {
@@ -454,7 +621,7 @@ namespace {
     return count;
   }
 
-  ProcStats sample_proc(pid_t pid) {
+  ProcStats sample_proc(pid_t pid, const GpuVramSampler *vram = nullptr) {
     ProcStats ps;
     std::string smaps = read_file("/proc/" + std::to_string(pid) + "/smaps_rollup");
     auto parse_kb = [&](const char *key) -> int64_t {
@@ -470,6 +637,15 @@ namespace {
     if (auto pos = status.find("Threads:"); pos != std::string::npos) {
       ps.threads = std::strtoll(status.c_str() + pos + 8, nullptr, 10);
     }
+    std::string stat = read_file("/proc/" + std::to_string(pid) + "/stat");
+    if (auto rparen = stat.rfind(')'); rparen != std::string::npos && rparen + 2 < stat.size()) {
+      unsigned long long utime = 0, stime = 0;
+      if (std::sscanf(stat.c_str() + rparen + 2, "%*c %*d %*d %*d %*d %*d %*u %*lu %*lu %*lu %*lu %llu %llu", &utime, &stime) ==
+          2) {
+        static const double clk_tck = static_cast<double>(std::max<long>(1, ::sysconf(_SC_CLK_TCK)));
+        ps.cpu_ms = static_cast<double>(utime + stime) * 1000.0 / clk_tck;
+      }
+    }
     std::string fd_dir = "/proc/" + std::to_string(pid) + "/fd";
     if (DIR *d = opendir(fd_dir.c_str())) {
       while (auto *e = readdir(d)) {
@@ -479,6 +655,8 @@ namespace {
       closedir(d);
     }
     ps.child_procs = count_direct_children(pid);
+    if (vram)
+      ps.vram_kb = vram->sample_pid_kb(pid);
     return ps;
   }
 
@@ -533,13 +711,16 @@ namespace {
     std::string error;
     double load_to_first_step_ms = 0.0;
     double step_us_mean = 0.0;
+    double cpu_ms = 0.0;
     int64_t peak_pss_kb = 0;
-    int64_t max_threads = 0;
+    int64_t peak_vram_kb = 0;
+    int64_t max_threads = 0;   // steady-state simulation threads (from in-proc probe)
+    int64_t peak_threads = 0;  // peak threads across boot + simulation (from live /proc polling)
     int64_t max_fds = 0;
     int64_t max_controller_children = 0;
   };
 
-  RuntimeResult run_single_probe(const fs::path &root, int sample_idx) {
+  RuntimeResult run_single_probe(const fs::path &root, int sample_idx, const GpuVramSampler *vram) {
     RuntimeResult res;
     fs::path tmp_dir = fs::temp_directory_path() / ("wb-gate-" + std::to_string(getpid()) + "-" + std::to_string(sample_idx));
     std::error_code ec;
@@ -588,18 +769,22 @@ namespace {
     while (std::chrono::steady_clock::now() < deadline) {
       pid_t wb_pid = find_webots_bin_child(pid);
       if (wb_pid > 0) {
-        ProcStats ps = sample_proc(wb_pid);
+        ProcStats ps = sample_proc(wb_pid, vram);
+        res.cpu_ms = std::max(res.cpu_ms, ps.cpu_ms);
         res.peak_pss_kb = std::max(res.peak_pss_kb, ps.pss_kb);
-        res.max_threads = std::max(res.max_threads, ps.threads);
+        res.peak_vram_kb = std::max(res.peak_vram_kb, ps.vram_kb);
+        res.peak_threads = std::max(res.peak_threads, ps.threads);
         res.max_fds = std::max(res.max_fds, ps.fds);
         res.max_controller_children = std::max(res.max_controller_children, ps.child_procs);
       }
       if (fs::is_regular_file(probe_out)) {
         // Sample once more at completion
         if (wb_pid > 0) {
-          ProcStats ps = sample_proc(wb_pid);
+          ProcStats ps = sample_proc(wb_pid, vram);
+          res.cpu_ms = std::max(res.cpu_ms, ps.cpu_ms);
           res.peak_pss_kb = std::max(res.peak_pss_kb, ps.pss_kb);
-          res.max_threads = std::max(res.max_threads, ps.threads);
+          res.peak_vram_kb = std::max(res.peak_vram_kb, ps.vram_kb);
+          res.peak_threads = std::max(res.peak_threads, ps.threads);
           res.max_fds = std::max(res.max_fds, ps.fds);
           res.max_controller_children = std::max(res.max_controller_children, ps.child_procs);
         }
@@ -635,7 +820,8 @@ namespace {
       res.load_to_first_step_ms = static_cast<double>(first_ns - t_launch_ns) * 1e-6;
       res.step_us_mean = j.at("step_us_mean").num();
       res.peak_pss_kb = std::max(res.peak_pss_kb, j.at("pss_kb").i64());
-      res.max_threads = std::max(res.max_threads, j.at("threads").i64());
+      res.max_threads = j.at("threads").i64();
+      res.peak_threads = std::max(res.peak_threads, res.max_threads);
       res.max_fds = std::max(res.max_fds, j.at("fds").i64());
       res.max_controller_children = std::max(res.max_controller_children, j.at("children").i64());
       std::string wlog = read_file(log_out);
@@ -666,12 +852,48 @@ namespace {
     return v[v.size() / 2];
   }
 
+  void check_monotone_obj(const JVal &base, const JVal &head, const std::string &prefix, int &checked,
+                          std::vector<std::string> &violations) {
+    if (!base.is_obj() || !head.is_obj()) {
+      violations.push_back(prefix + ": expected JSON object");
+      return;
+    }
+    for (const auto &[k, bv] : base.obj()) {
+      std::string path = prefix.empty() ? k : (prefix + "." + k);
+      if (!head.has(k)) {
+        violations.push_back(path + ": deleted existing budget key");
+        continue;
+      }
+      const JVal &hv = head.at(k);
+      if (bv.is_obj()) {
+        check_monotone_obj(bv, hv, path, checked, violations);
+      } else if (bv.is_num() && hv.is_num()) {
+        ++checked;
+        bool is_floor = (k.size() >= 4 && k.compare(k.size() - 4, 4, "_min") == 0);
+        if (is_floor) {
+          if (hv.num() < bv.num() - 1e-9) {
+            char buf[256];
+            std::snprintf(buf, sizeof(buf), "%s: floor lowered (%.4f -> %.4f)", path.c_str(), bv.num(), hv.num());
+            violations.emplace_back(buf);
+          }
+        } else {
+          if (hv.num() > bv.num() + 1e-9) {
+            char buf[256];
+            std::snprintf(buf, sizeof(buf), "%s: ceiling loosened (%.4f -> %.4f)", path.c_str(), bv.num(), hv.num());
+            violations.emplace_back(buf);
+          }
+        }
+      }
+    }
+  }
+
 }  // namespace
 
 int main(int argc, char **argv) {
   auto t_start = std::chrono::steady_clock::now();
   fs::path root;
   fs::path budget_path;
+  fs::path monotone_base;
   bool fast_only = false;
   bool ratchet = false;
   bool dump_measured = false;
@@ -690,6 +912,8 @@ int main(int argc, char **argv) {
       dump_measured = true;
     else if (a == "--ci")
       ci_mode = true;
+    else if (a == "--check-monotone" && i + 1 < argc)
+      monotone_base = argv[++i];
     else if (a == "--root" && i + 1 < argc)
       root = argv[++i];
     else if (a == "--budgets" && i + 1 < argc)
@@ -698,7 +922,8 @@ int main(int argc, char **argv) {
       samples = std::max(1, std::atoi(argv[++i]));
     else {
       std::fprintf(stderr,
-                   "Usage: %s [--fast|--runtime] [--ratchet] [--dump] [--ci] [--root DIR] [--budgets FILE] [--samples N]\n",
+                   "Usage: %s [--fast|--runtime] [--ratchet] [--dump] [--ci] [--check-monotone BASE_JSON] [--root DIR] "
+                   "[--budgets FILE] [--samples N]\n",
                    argv[0]);
       return 2;
     }
@@ -729,6 +954,26 @@ int main(int argc, char **argv) {
   } else if (!dump_measured) {
     std::fprintf(stderr, "FAIL: missing %s (run with --dump to generate initial measurements)\n", budget_path.c_str());
     return 1;
+  }
+
+  if (!monotone_base.empty()) {
+    try {
+      JVal base_j = JParser(read_file(monotone_base)).parse();
+      int checked = 0;
+      std::vector<std::string> violations;
+      check_monotone_obj(base_j, budgets, "", checked, violations);
+      if (violations.empty()) {
+        std::printf("monotone-ratchet: PASS (%d budget keys verified <= base)\n", checked);
+        return 0;
+      }
+      for (const auto &v : violations)
+        std::fprintf(stderr, "  [FAIL] monotone-ratchet: %s\n", v.c_str());
+      std::fprintf(stderr, "monotone-ratchet: FAIL (%zu violation(s) across %d keys)\n", violations.size(), checked);
+      return 1;
+    } catch (const std::exception &ex) {
+      std::fprintf(stderr, "FAIL: monotone check failed: %s\n", ex.what());
+      return 1;
+    }
   }
 
   int failures = 0;
@@ -894,11 +1139,13 @@ int main(int argc, char **argv) {
   RuntimeResult rt_med;
   if (!fast_only) {
     std::printf("=== 3. Headless Runtime & ABI v2 Probe (%d samples) ===\n", samples);
-    std::vector<double> load_ms, step_us;
-    std::vector<int64_t> pss_kb, threads, fds, children;
+    GpuVramSampler vram_sampler;
+    const GpuVramSampler *vram_ptr = ci_mode ? nullptr : &vram_sampler;
+    std::vector<double> load_ms, step_us, cpu_ms;
+    std::vector<int64_t> pss_kb, vram_kb, threads, peak_threads, fds, children;
     bool all_ok = true;
     for (int s = 0; s < samples; ++s) {
-      auto r = run_single_probe(root, s);
+      auto r = run_single_probe(root, s, vram_ptr);
       if (!r.ok) {
         check_bool("runtime_probe[" + std::to_string(s) + "]", false, r.error);
         all_ok = false;
@@ -906,8 +1153,12 @@ int main(int argc, char **argv) {
       }
       load_ms.push_back(r.load_to_first_step_ms);
       step_us.push_back(r.step_us_mean);
+      cpu_ms.push_back(r.cpu_ms);
       pss_kb.push_back(r.peak_pss_kb);
+      if (r.peak_vram_kb > 0)
+        vram_kb.push_back(r.peak_vram_kb);
       threads.push_back(r.max_threads);
+      peak_threads.push_back(r.peak_threads);
       fds.push_back(r.max_fds);
       children.push_back(r.max_controller_children);
     }
@@ -915,8 +1166,11 @@ int main(int argc, char **argv) {
       rt_med.ok = true;
       rt_med.load_to_first_step_ms = median(load_ms);
       rt_med.step_us_mean = median(step_us);
+      rt_med.cpu_ms = median(cpu_ms);
       rt_med.peak_pss_kb = median_i64(pss_kb);
+      rt_med.peak_vram_kb = vram_kb.empty() ? 0 : median_i64(vram_kb);
       rt_med.max_threads = *std::max_element(threads.begin(), threads.end());
+      rt_med.peak_threads = *std::max_element(peak_threads.begin(), peak_threads.end());
       rt_med.max_fds = *std::max_element(fds.begin(), fds.end());
       rt_med.max_controller_children = *std::max_element(children.begin(), children.end());
 
@@ -927,15 +1181,32 @@ int main(int argc, char **argv) {
         check_max_dbl("runtime load_to_first_step_ms", rt_med.load_to_first_step_ms,
                       rb.at("load_to_first_step_ms").num() * rt_mul);
         check_max_dbl("runtime step_us_mean", rt_med.step_us_mean, rb.at("step_us_mean").num() * rt_mul);
+        if (rb.has("cpu_ms")) {
+          // Under --ci, headless Xvfb runs software Mesa llvmpipe (CPU GL rasterizer + LLVM shader JIT).
+          const double cpu_mul = ci_mode ? 4.5 : 1.0;
+          check_max_dbl("runtime cpu_ms", rt_med.cpu_ms, rb.at("cpu_ms").num() * cpu_mul);
+        }
         // Under --ci, headless Xvfb runs software Mesa llvmpipe (libLLVM ~180 MB PSS + worker threads).
         check_max_i64("runtime peak_pss_kb", rt_med.peak_pss_kb, rb.at("peak_pss_kb").i64() + (ci_mode ? 240000 : 0));
+        if (rb.has("peak_vram_kb")) {
+          if (!ci_mode && rt_med.peak_vram_kb > 0) {
+            check_max_i64("runtime peak_vram_kb", rt_med.peak_vram_kb, rb.at("peak_vram_kb").i64());
+          } else {
+            std::printf("  [skip] %-42s (no hardware GPU VRAM counter / --ci)\n", "runtime peak_vram_kb");
+          }
+        }
         check_max_i64("runtime max_threads", rt_med.max_threads, rb.at("max_threads").i64() + (ci_mode ? 12 : 0));
+        if (rb.has("peak_threads")) {
+          check_max_i64("runtime peak_threads", rt_med.peak_threads, rb.at("peak_threads").i64() + (ci_mode ? 12 : 0));
+        }
         check_max_i64("runtime max_fds", rt_med.max_fds, rb.at("max_fds").i64() + (ci_mode ? 8 : 0));
       } else {
-        std::printf("  [info] load_ms=%.2f step_us=%.2f pss_kb=%lld threads=%lld fds=%lld children=%lld\n",
-                    rt_med.load_to_first_step_ms, rt_med.step_us_mean, static_cast<long long>(rt_med.peak_pss_kb),
-                    static_cast<long long>(rt_med.max_threads), static_cast<long long>(rt_med.max_fds),
-                    static_cast<long long>(rt_med.max_controller_children));
+        std::printf("  [info] load_ms=%.2f step_us=%.2f cpu_ms=%.1f pss_kb=%lld vram_kb=%lld threads=%lld "
+                    "peak_threads=%lld fds=%lld children=%lld\n",
+                    rt_med.load_to_first_step_ms, rt_med.step_us_mean, rt_med.cpu_ms,
+                    static_cast<long long>(rt_med.peak_pss_kb), static_cast<long long>(rt_med.peak_vram_kb),
+                    static_cast<long long>(rt_med.max_threads), static_cast<long long>(rt_med.peak_threads),
+                    static_cast<long long>(rt_med.max_fds), static_cast<long long>(rt_med.max_controller_children));
       }
     }
   }
@@ -963,8 +1234,12 @@ int main(int argc, char **argv) {
       JObj rt;
       rt["load_to_first_step_ms"] = JVal(std::round(rt_med.load_to_first_step_ms * 1.25 * 10.0) / 10.0);
       rt["step_us_mean"] = JVal(std::round(rt_med.step_us_mean * 1.35 * 10.0) / 10.0);
+      rt["cpu_ms"] = JVal(std::round(rt_med.cpu_ms * 1.30 * 10.0) / 10.0);
       rt["peak_pss_kb"] = JVal(static_cast<int64_t>(std::llround(rt_med.peak_pss_kb * 1.12)));
+      if (rt_med.peak_vram_kb > 0)
+        rt["peak_vram_kb"] = JVal(static_cast<int64_t>(std::llround(rt_med.peak_vram_kb * 1.08)));
       rt["max_threads"] = JVal(rt_med.max_threads);
+      rt["peak_threads"] = JVal(rt_med.peak_threads + 1);
       rt["max_fds"] = JVal(rt_med.max_fds + 4);
       root_j["runtime"] = JVal(std::move(rt));
     }
@@ -1014,8 +1289,12 @@ int main(int argc, char **argv) {
       auto &rb = budgets.obj_mut()["runtime"].obj_mut();
       tighten_dbl(rb, "load_to_first_step_ms", std::round(rt_med.load_to_first_step_ms * 1.25 * 10.0) / 10.0);
       tighten_dbl(rb, "step_us_mean", std::round(rt_med.step_us_mean * 1.35 * 10.0) / 10.0);
+      tighten_dbl(rb, "cpu_ms", std::round(rt_med.cpu_ms * 1.30 * 10.0) / 10.0);
       tighten_i64(rb, "peak_pss_kb", static_cast<int64_t>(std::llround(rt_med.peak_pss_kb * 1.12)));
+      if (rt_med.peak_vram_kb > 0)
+        tighten_i64(rb, "peak_vram_kb", static_cast<int64_t>(std::llround(rt_med.peak_vram_kb * 1.08)));
       tighten_i64(rb, "max_threads", rt_med.max_threads);
+      tighten_i64(rb, "peak_threads", rt_med.peak_threads + 1);
       tighten_i64(rb, "max_fds", rt_med.max_fds + 4);
     }
     if (tightened > 0) {
