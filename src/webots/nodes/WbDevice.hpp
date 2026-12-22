@@ -47,6 +47,11 @@ public:
   // for sensors only
   virtual bool refreshSensorIfNeeded() { return false; }
 
+  // Zero-serialization hooks for in-process native controller plugins (.wbplugin.so)
+  virtual void configureInproc() {}
+  virtual void stepInproc() { refreshSensorIfNeeded(); }
+  virtual bool setInprocSamplingPeriod(int) { return false; }
+
 protected:
   // all constructors are reserved for derived classes only
   WbDevice();

@@ -82,6 +82,9 @@ public:
   static void resetStaticCounters() { cCameraNumber = 0; }
 
   const unsigned char *constImage() const { return image(); }
+  void configureInproc() override;
+  void stepInproc() override;
+  bool setInprocSamplingPeriod(int ms) override;
 
 signals:
   void enabled(WbAbstractCamera *camera, bool isActive);

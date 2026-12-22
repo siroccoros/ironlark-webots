@@ -389,3 +389,19 @@ void WbGps::writeConfigure(WbDataStream &stream) {
   mSensor->connectToRobotSignal(robot());
   addConfigureToStream(stream);
 }
+
+void WbGps::configureInproc() {
+  mSensor->connectToRobotSignal(robot());
+  mNeedToUpdateCoordinateSystem = false;
+}
+
+void WbGps::stepInproc() {
+  if (refreshSensorIfNeeded() || mSensor->hasPendingValue())
+    mSensor->resetPendingValue();
+  mNeedToUpdateCoordinateSystem = false;
+}
+
+bool WbGps::setInprocSamplingPeriod(int ms) {
+  mSensor->setRefreshRate(ms);
+  return true;
+}

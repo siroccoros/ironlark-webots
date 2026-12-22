@@ -75,6 +75,9 @@ public:
   int height() const override;
   double fieldOfView() const override { return actualFieldOfView(); }
   const WbLidarPoint *inprocPointCloud() { return pointArray(); }
+  void stepInproc() override;
+  bool setInprocSamplingPeriod(int ms) override;
+  void enableInprocPointCloud() { mIsPointCloudEnabled = true; }
 
   WbSolid *solidEndPoint() const;
 

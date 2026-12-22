@@ -42,6 +42,10 @@ public:
   bool refreshSensorIfNeeded() override;
   const double *getAngularVelocity() const { return mValues; }
 
+  void configureInproc() override;
+  void stepInproc() override;
+  bool setInprocSamplingPeriod(int ms) override;
+
 private:
   // user accessible fields
   WbMFVector3 *mLookupTable;

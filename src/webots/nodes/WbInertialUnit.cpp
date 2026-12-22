@@ -119,6 +119,22 @@ void WbInertialUnit::writeConfigure(WbDataStream &stream) {
   addConfigure(stream);
 }
 
+void WbInertialUnit::configureInproc() {
+  mSensor->connectToRobotSignal(robot());
+  mNeedToReconfigure = false;
+}
+
+void WbInertialUnit::stepInproc() {
+  if (refreshSensorIfNeeded() || mSensor->hasPendingValue())
+    mSensor->resetPendingValue();
+  mNeedToReconfigure = false;
+}
+
+bool WbInertialUnit::setInprocSamplingPeriod(int ms) {
+  mSensor->setRefreshRate(ms);
+  return true;
+}
+
 bool WbInertialUnit::refreshSensorIfNeeded() {
   if (isPowerOn() && mSensor->needToRefresh()) {
     computeValue();

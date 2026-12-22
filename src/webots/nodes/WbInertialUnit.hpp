@@ -41,6 +41,10 @@ public:
   bool refreshSensorIfNeeded() override;
   const WbQuaternion &quaternion() const { return mQuaternion; }
 
+  void configureInproc() override;
+  void stepInproc() override;
+  bool setInprocSamplingPeriod(int ms) override;
+
 private:
   // user accessible fields
   WbSFBool *mXAxis, *mYAxis, *mZAxis;
