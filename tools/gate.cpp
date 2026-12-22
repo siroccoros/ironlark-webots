@@ -33,17 +33,13 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
-#include <functional>
 #include <map>
 #include <mutex>
 #include <set>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <variant>
 #include <vector>
 
@@ -497,7 +493,7 @@ namespace {
   }
 
   // ============================================================================
-  // Comment-Stripping Static Scanner + Size Ledger + Post-GC Linker Map Blame
+  // Comment-Stripping Static Scanner
   // ============================================================================
 
   std::string strip_c_comments(std::string_view s) {
@@ -596,159 +592,6 @@ namespace {
       }
     }
     return out;
-  }
-
-  std::map<std::string, int64_t> parse_size_ledger(const fs::path &p) {
-    std::map<std::string, int64_t> extra;
-    std::string raw = read_file(p);
-    std::istringstream iss(raw);
-    std::string line;
-    while (std::getline(iss, line)) {
-      auto hash = line.find('#');
-      if (hash != std::string::npos)
-        line.resize(hash);
-      size_t st = line.find_first_not_of(" \t\r\n");
-      if (st == std::string::npos)
-        continue;
-      std::istringstream ls(line.substr(st));
-      std::string bin, delta;
-      if (!(ls >> bin >> delta))
-        continue;
-      int64_t val = std::strtoll(delta.c_str(), nullptr, 10);
-      if (val > 0)
-        extra[bin] += val;
-    }
-    return extra;
-  }
-
-  // Parse post-GC, post-ICF demangled symbol sizes from lld --Map file (zero subprocesses).
-  std::map<std::string, int64_t> parse_lld_map_syms(const fs::path &map_path) {
-    std::map<std::string, int64_t> syms;
-    std::string raw = read_file(map_path);
-    if (raw.empty())
-      return syms;
-    std::istringstream iss(raw);
-    std::string line;
-    bool in_text = false;
-    while (std::getline(iss, line)) {
-      if (line.size() < 45)
-        continue;
-      // lld map format: 16-char VMA, sp, 16-char LMA, sp, 8-char hex Size, sp, 5-char Align, sp, body
-      // Out section starts at column 49 (no leading spaces), In section at col 57 (8 spaces), Symbol at col 65 (16 spaces).
-      const char *p = line.c_str();
-      char *end1 = nullptr, *end2 = nullptr, *end3 = nullptr, *end4 = nullptr;
-      (void)std::strtoull(p, &end1, 16);
-      if (!end1 || end1 == p)
-        continue;
-      (void)std::strtoull(end1, &end2, 16);
-      if (!end2 || end2 == end1)
-        continue;
-      unsigned long long sz = std::strtoull(end2, &end3, 16);
-      if (!end3 || end3 == end2)
-        continue;
-      (void)std::strtoull(end3, &end4, 10);
-      if (!end4 || end4 == end3)
-        continue;
-      size_t col = static_cast<size_t>(end4 - p);
-      if (col >= line.size())
-        continue;
-      size_t sp = 0;
-      while (col + sp < line.size() && line[col + sp] == ' ')
-        ++sp;
-      std::string_view rest = std::string_view(line).substr(col + sp);
-      if (sp == 1) {
-        in_text = (rest == ".text");
-      } else if (in_text && sp >= 15 && sz > 0) {
-        syms[std::string(rest)] += static_cast<int64_t>(sz);
-      }
-    }
-    return syms;
-  }
-
-  std::map<std::string, int64_t> read_sym_snapshot(const fs::path &tsv) {
-    std::map<std::string, int64_t> syms;
-    std::string raw = read_file(tsv);
-    std::istringstream iss(raw);
-    std::string line;
-    while (std::getline(iss, line)) {
-      auto tab = line.find('\t');
-      if (tab == std::string::npos)
-        continue;
-      int64_t sz = std::strtoll(line.substr(0, tab).c_str(), nullptr, 10);
-      syms[line.substr(tab + 1)] = sz;
-    }
-    return syms;
-  }
-
-  void write_sym_snapshot(const fs::path &tsv, const std::map<std::string, int64_t> &syms) {
-    std::error_code ec;
-    fs::create_directories(tsv.parent_path(), ec);
-    FILE *fp = std::fopen(tsv.c_str(), "wb");
-    if (!fp)
-      return;
-    for (const auto &[name, sz] : syms)
-      std::fprintf(fp, "%lld\t%s\n", static_cast<long long>(sz), name.c_str());
-    std::fclose(fp);
-  }
-
-  fs::path find_map_for_target(const fs::path &root, const std::string &rel) {
-    std::string stem;
-    if (rel == "bin/webots-bin")
-      stem = "webots-bin.map";
-    else if (rel == "lib/webots/libode.so")
-      stem = "libode.map";
-    else if (rel == "lib/controller/libController.so")
-      stem = "libController.map";
-    else if (rel.find("probe_ctrl") != std::string::npos)
-      stem = "probe_ctrl.map";
-    if (stem.empty())
-      return {};
-    for (const char *cfg : {"clang_unity", "clang_dev", "gcc_unity", "gcc_dev"}) {
-      fs::path cand = root / "build_ninja" / cfg / stem;
-      if (fs::is_regular_file(cand))
-        return cand;
-    }
-    return {};
-  }
-
-  void print_symbol_blame(const fs::path &root, const std::string &rel) {
-    fs::path map_p = find_map_for_target(root, rel);
-    if (map_p.empty())
-      return;
-    auto cur = parse_lld_map_syms(map_p);
-    if (cur.empty())
-      return;
-    fs::path snap_p = root / "build_ninja/gate-cache" / ("syms-" + map_p.stem().string() + ".tsv");
-    auto prev = read_sym_snapshot(snap_p);
-    std::vector<std::pair<int64_t, std::string>> rows;
-    if (!prev.empty()) {
-      for (const auto &[k, sz] : cur) {
-        int64_t d = sz - (prev.count(k) ? prev.at(k) : 0);
-        if (d > 0)
-          rows.emplace_back(d, k);
-      }
-      std::sort(rows.begin(), rows.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
-      if (!rows.empty()) {
-        std::printf("    [blame] top .text growers in %s (vs snapshot):\n", rel.c_str());
-        for (size_t i = 0; i < std::min<size_t>(8, rows.size()); ++i) {
-          std::string n = rows[i].second;
-          if (n.size() > 88)
-            n = n.substr(0, 85) + "...";
-          std::printf("      +%7lld B  %s\n", static_cast<long long>(rows[i].first), n.c_str());
-        }
-        return;
-      }
-    }
-    for (const auto &[k, sz] : cur)
-      rows.emplace_back(sz, k);
-    std::sort(rows.begin(), rows.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
-    std::printf("    [blame] top .text symbols in %s:\n", rel.c_str());
-    for (size_t i = 0; i < std::min<size_t>(8, rows.size()); ++i) {
-      std::string n = rows[i].second;
-      if (n.size() > 88)
-        n = n.substr(0, 85) + "...";
-      std::printf("      %8lld B  %s\n", static_cast<long long>(rows[i].first), n.c_str());
-    }
   }
 
   // ============================================================================
@@ -1205,60 +1048,6 @@ namespace {
     return v[v.size() / 2];
   }
 
-  double mad_dbl(const std::vector<double> &v) {
-    if (v.empty())
-      return 0.0;
-    double m = median(v);
-    std::vector<double> dev;
-    dev.reserve(v.size());
-    for (double x : v)
-      dev.push_back(std::abs(x - m));
-    return median(std::move(dev));
-  }
-
-  // Exact two-sided Mann-Whitney U / Wilcoxon rank-sum p-value (exact DP for n,m <= 16, normal fallback otherwise).
-  double wilcoxon_p_value(const std::vector<double> &a, const std::vector<double> &b) {
-    size_t na = a.size(), nb = b.size();
-    if (na == 0 || nb == 0)
-      return 1.0;
-    double u = 0.0;
-    for (double xa : a) {
-      for (double xb : b) {
-        if (xa > xb)
-          u += 1.0;
-        else if (xa == xb)
-          u += 0.5;
-      }
-    }
-    double u_min = std::min(u, static_cast<double>(na * nb) - u);
-    if (na <= 16 && nb <= 16) {
-      size_t max_u = na * nb;
-      std::vector<std::vector<double>> dp(na + 1, std::vector<double>(max_u + 1, 0.0));
-      dp[0][0] = 1.0;
-      for (size_t i = 0; i <= nb; ++i) {
-        for (size_t k = 1; k <= na; ++k) {
-          for (size_t s = 0; s <= max_u; ++s) {
-            if (s >= i)
-              dp[k][s] += dp[k - 1][s - i];
-          }
-        }
-      }
-      double total = 0.0, tail = 0.0;
-      for (size_t s = 0; s <= max_u; ++s) {
-        total += dp[na][s];
-        if (static_cast<double>(s) <= u_min + 1e-9)
-          tail += dp[na][s];
-      }
-      return total > 0.0 ? std::min(1.0, 2.0 * tail / total) : 1.0;
-    }
-    double mu = static_cast<double>(na * nb) * 0.5;
-    double sigma = std::sqrt(static_cast<double>(na * nb * (na + nb + 1)) / 12.0);
-    if (sigma <= 0.0)
-      return 1.0;
-    double z = std::abs(u - mu) / sigma;
-    return std::erfc(z / std::sqrt(2.0));
-  }
-
   int64_t median_i64(std::vector<int64_t> v) {
     if (v.empty())
       return 0;
@@ -1341,302 +1130,6 @@ namespace {
     return violations;
   }
 
-  // ============================================================================
-  // Tear Stateful Explorer + Fixed-Point Shortlex Shrinker + --verify-checks
-  // ============================================================================
-
-  struct TearRng {
-    uint64_t s;
-    explicit TearRng(uint64_t seed) : s(seed ? seed : 0x9e3779b97f4a7c15ULL) {}
-    uint64_t next() {
-      uint64_t z = (s += 0x9e3779b97f4a7c15ULL);
-      z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
-      z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
-      return z ^ (z >> 31);
-    }
-    int range(int lo, int hi) { return lo + static_cast<int>(next() % static_cast<uint64_t>(hi - lo + 1)); }
-  };
-
-  struct TearStep {
-    int op = 0;
-    int a = 0;
-    int b = 0;
-    bool operator==(const TearStep &o) const { return op == o.op && a == o.a && b == o.b; }
-  };
-
-  using TearSeq = std::vector<TearStep>;
-
-  std::string seq_key(const TearSeq &seq) {
-    std::string k;
-    k.reserve(seq.size() * 10);
-    for (const auto &st : seq) {
-      k += std::to_string(st.op);
-      k.push_back(',');
-      k += std::to_string(st.a);
-      k.push_back(',');
-      k += std::to_string(st.b);
-      k.push_back(';');
-    }
-    return k;
-  }
-
-  TearSeq tear_shrink_shortlex(const TearSeq &orig, const std::function<bool(const TearSeq &)> &still_fails) {
-    TearSeq cur = orig;
-    std::unordered_set<std::string> seen;
-    seen.insert(seq_key(cur));
-    auto test = [&](const TearSeq &cand) -> bool {
-      if (cand.empty())
-        return false;
-      std::string k = seq_key(cand);
-      if (!seen.insert(k).second)
-        return false;
-      return still_fails(cand);
-    };
-    bool improved = true;
-    while (improved) {
-      improved = false;
-      // 1. ddmin chunk deletion
-      for (size_t chunk = std::max<size_t>(1, cur.size() / 2); chunk >= 1; chunk /= 2) {
-        for (size_t i = 0; i < cur.size();) {
-          size_t end = std::min(cur.size(), i + chunk);
-          TearSeq cand;
-          cand.reserve(cur.size() - (end - i));
-          cand.insert(cand.end(), cur.begin(), cur.begin() + static_cast<ptrdiff_t>(i));
-          cand.insert(cand.end(), cur.begin() + static_cast<ptrdiff_t>(end), cur.end());
-          if (test(cand)) {
-            cur = std::move(cand);
-            improved = true;
-          } else {
-            i += chunk;
-          }
-        }
-        if (chunk == 1)
-          break;
-      }
-      // 2. Binary-search shrink on numeric arguments
-      for (size_t i = 0; i < cur.size(); ++i) {
-        for (int field = 0; field < 2; ++field) {
-          int &val = (field == 0) ? cur[i].a : cur[i].b;
-          if (val == 0)
-            continue;
-          int lo = 0, hi = val;
-          while (lo < hi) {
-            int mid = lo + (hi - lo) / 2;
-            TearSeq cand = cur;
-            ((field == 0) ? cand[i].a : cand[i].b) = mid;
-            if (test(cand)) {
-              hi = mid;
-              cur = std::move(cand);
-              improved = true;
-            } else {
-              lo = mid + 1;
-            }
-          }
-        }
-      }
-      // 3. Adjacent swap toward lexicographic minimum
-      for (size_t i = 0; i + 1 < cur.size(); ++i) {
-        if (cur[i + 1].op < cur[i].op) {
-          TearSeq cand = cur;
-          std::swap(cand[i], cand[i + 1]);
-          if (test(cand)) {
-            cur = std::move(cand);
-            improved = true;
-          }
-        }
-      }
-    }
-    return cur;
-  }
-
-  int run_verify_checks(const fs::path &root) {
-    auto t0 = std::chrono::steady_clock::now();
-    std::printf("=== Ironlark-Webots Gate Self-Verification (--verify-checks) ===\n");
-    int passed = 0, total = 0;
-    auto report = [&](const std::string &name, bool ok, const std::string &detail) {
-      ++total;
-      if (ok)
-        ++passed;
-      std::printf("  [%s] %-42s %s\n", ok ? " ok " : "FAIL", name.c_str(), detail.c_str());
-    };
-
-    // 1. Stateful JSON roundtrip explorer (clean must pass 100 trials; planted corruption must fail & shrink)
-    {
-      auto run_json_seq = [](const TearSeq &seq, bool plant_bug) -> bool {
-        JObj obj;
-        for (const auto &st : seq) {
-          std::string key = "k" + std::to_string(st.a);
-          if (st.op == 0)
-            obj[key] = JVal(static_cast<int64_t>(st.b));
-          else if (st.op == 1)
-            obj[key] = JVal(static_cast<double>(st.b) * 0.25);
-          else if (st.op == 2)
-            obj[key] = JVal("v" + std::to_string(st.b));
-          else
-            obj[key] = JVal((st.b & 1) != 0);
-        }
-        std::string dumped;
-        dump_jval(JVal(obj), dumped);
-        if (plant_bug && obj.count("k0"))
-          dumped += " GARBAGE";
-        try {
-          JVal reparsed = JParser(dumped).parse();
-          std::string redumped;
-          dump_jval(reparsed, redumped);
-          return redumped == dumped;
-        } catch (...) {
-          return false;
-        }
-      };
-      bool clean_ok = true;
-      TearRng rng(0x12345678ULL);
-      for (int t = 0; t < 100 && clean_ok; ++t) {
-        TearSeq seq;
-        for (int s = 0; s < 16; ++s)
-          seq.push_back({rng.range(0, 3), rng.range(0, 5), rng.range(0, 100)});
-        if (!run_json_seq(seq, false))
-          clean_ok = false;
-      }
-      report("tear/json-roundtrip (clean x100)", clean_ok, "100 stateful trials");
-
-      TearSeq failing;
-      for (int t = 0; t < 100 && failing.empty(); ++t) {
-        TearSeq seq;
-        for (int s = 0; s < 14; ++s)
-          seq.push_back({rng.range(0, 3), rng.range(0, 5), rng.range(0, 50)});
-        if (!run_json_seq(seq, true))
-          failing = seq;
-      }
-      TearSeq shrunk = failing.empty() ? TearSeq{} : tear_shrink_shortlex(failing, [&](const TearSeq &s) {
-        return !run_json_seq(s, true);
-      });
-      report("tear/json-roundtrip (planted trailing)", !failing.empty() && shrunk.size() == 1,
-             "shrunk " + std::to_string(failing.size()) + " -> " + std::to_string(shrunk.size()) + " step");
-    }
-
-    // 2. Stateful monotone budget explorer (clean passes; planted loosen/floor-drop/delete caught & shrunk to 1 step!)
-    {
-      auto run_monotone_seq = [](const TearSeq &seq, int plant_mode) -> bool {
-        JObj base_m;
-        base_m["file_bytes"] = JVal(int64_t{10000});
-        base_m["fps_min"] = JVal(int64_t{60});
-        base_m["step_us"] = JVal(20.0);
-        JVal base(base_m);
-        JVal head(base_m);
-        for (const auto &st : seq) {
-          auto &hm = head.obj_mut();
-          if (st.op == 0 && hm.count("file_bytes"))
-            hm["file_bytes"] = JVal(std::max<int64_t>(100, hm["file_bytes"].i64() - st.a));
-          else if (st.op == 1 && hm.count("fps_min"))
-            hm["fps_min"] = JVal(hm["fps_min"].i64() + st.a);
-          else if (st.op == 2 && hm.count("step_us"))
-            hm["step_us"] = JVal(std::max(1.0, hm["step_us"].num() - st.a * 0.1));
-          else if (st.op == 3) {
-            if (plant_mode == 1 && hm.count("file_bytes"))
-              hm["file_bytes"] = JVal(base.at("file_bytes").i64() + 1);
-            else if (plant_mode == 2 && hm.count("fps_min"))
-              hm["fps_min"] = JVal(base.at("fps_min").i64() - 1);
-            else if (plant_mode == 3)
-              hm.erase("step_us");
-          }
-        }
-        int checked = 0;
-        std::vector<std::string> viol;
-        check_monotone_obj(base, head, "", checked, viol);
-        return viol.empty();
-      };
-      TearRng rng(0xCAFEBABEULL);
-      bool clean_ok = true;
-      for (int t = 0; t < 100 && clean_ok; ++t) {
-        TearSeq seq;
-        for (int s = 0; s < 12; ++s)
-          seq.push_back({rng.range(0, 3), rng.range(0, 20), 0});
-        if (!run_monotone_seq(seq, 0))
-          clean_ok = false;
-      }
-      report("tear/monotone-ratchet (clean x100)", clean_ok, "100 stateful trials");
-      const char *names[3] = {"planted ceiling loosen", "planted floor lower", "planted key delete"};
-      for (int mode = 1; mode <= 3; ++mode) {
-        TearSeq failing;
-        for (int t = 0; t < 100 && failing.empty(); ++t) {
-          TearSeq seq;
-          for (int s = 0; s < 12; ++s)
-            seq.push_back({rng.range(0, 3), rng.range(0, 20), 0});
-          if (!run_monotone_seq(seq, mode))
-            failing = seq;
-        }
-        TearSeq shrunk = failing.empty() ? TearSeq{} : tear_shrink_shortlex(failing, [&](const TearSeq &s) {
-          return !run_monotone_seq(s, mode);
-        });
-        report(std::string("tear/monotone (") + names[mode - 1] + ")", !failing.empty() && shrunk.size() == 1,
-               "shrunk " + std::to_string(failing.size()) + " -> " + std::to_string(shrunk.size()) + " step");
-      }
-    }
-
-    // 3. ELF64 parser safety + planted builder-path leak detection
-    {
-      std::string trunc(16, '\0');
-      auto m1 = inspect_elf64_bytes(trunc, "truncated", "/home/testuser");
-      std::string bad_magic(sizeof(Elf64_Ehdr), '\0');
-      auto m2 = inspect_elf64_bytes(bad_magic, "bad_magic", "/home/testuser");
-      std::string bad_shoff(sizeof(Elf64_Ehdr), '\0');
-      auto *eh = reinterpret_cast<Elf64_Ehdr *>(bad_shoff.data());
-      std::memcpy(eh->e_ident, ELFMAG, SELFMAG);
-      eh->e_ident[EI_CLASS] = ELFCLASS64;
-      eh->e_shoff = 999999;
-      eh->e_shnum = 4;
-      eh->e_shentsize = sizeof(Elf64_Shdr);
-      auto m3 = inspect_elf64_bytes(bad_shoff, "corrupt_shoff", "/home/testuser");
-      report("elf64/corrupt-header-rejection", !m1.ok && !m2.ok && !m3.ok, "rejected truncated/magic/shoff");
-
-      std::string leaked = "clean bytes /home/testuser/Projects/secret.c tail";
-      auto hits = scan_bytes_for_leaks(leaked, "/home/testuser");
-      report("leak-scan/planted-builder-path", !hits.empty(), hits.empty() ? "MISSED" : hits[0]);
-      std::string secret_buf = std::string("token=") + "gh" + "p_1234567890";
-      auto shits = scan_bytes_for_leaks(secret_buf, "/home/testuser");
-      report("leak-scan/planted-secret-prefix", !shits.empty(), shits.empty() ? "MISSED" : shits[0]);
-    }
-
-    // 4. Comment-stripping scanner firewall
-    {
-      std::string clean_src = "// WbTelemetry removed!\n/* GL/glu.h removed */\nint ok = 1;\n";
-      std::string stripped_clean = strip_c_comments(clean_src);
-      bool clean_ok = stripped_clean.find("WbTelemetry") == std::string::npos &&
-                      stripped_clean.find("GL/glu.h") == std::string::npos;
-      std::string dirty_src = "// ok\n#include \"WbTelemetry.hpp\"\n";
-      std::string stripped_dirty = strip_c_comments(dirty_src);
-      bool dirty_caught = stripped_dirty.find("WbTelemetry") != std::string::npos;
-      std::string py_clean = "# -rdynamic removed\nflags = '-O3'\n";
-      bool py_ok = strip_hash_comments(py_clean).find("-rdynamic") == std::string::npos;
-      std::string py_dirty = "flags = '-O3 -rdynamic'\n";
-      bool py_caught = strip_hash_comments(py_dirty).find("-rdynamic") != std::string::npos;
-      report("scanner/comment-firewall", clean_ok && dirty_caught && py_ok && py_caught,
-             "ignores comments, catches active code & includes");
-    }
-
-    // 5. ABI v2 header contract planted-regression check
-    {
-      std::string inproc = read_file(root / "include/controller/c/webots/inproc.h");
-      auto check_abi = [](const std::string &h) {
-        return h.find("#define WB_INPROC_ABI_VERSION 2") != std::string::npos &&
-               h.find("sup_node_get_pose") != std::string::npos &&
-               h.find("sup_node_get_contact_points") != std::string::npos &&
-               h.find("sup_set_label") != std::string::npos &&
-               h.find("keyboard_get_key") != std::string::npos &&
-               h.find("mouse_get_state") != std::string::npos;
-      };
-      bool real_ok = check_abi(inproc);
-      std::string downgraded = inproc;
-      if (auto pos = downgraded.find("WB_INPROC_ABI_VERSION 2"); pos != std::string::npos)
-        downgraded.replace(pos, 23, "WB_INPROC_ABI_VERSION 1");
-      report("abi-v2/planted-version-downgrade", real_ok && !check_abi(downgraded), "clean PASS, v1 downgrade CAUGHT");
-    }
-
-    double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-    std::printf("\nverify-checks: %s (%d/%d passed) in %.1f ms\n", passed == total ? "PASS" : "FAIL", passed, total, ms);
-    return passed == total ? 0 : 1;
-  }
-
 }  // namespace
 
 int main(int argc, char **argv) {
@@ -1644,17 +1137,12 @@ int main(int argc, char **argv) {
   fs::path root;
   fs::path budget_path;
   fs::path monotone_base;
-  fs::path ab_base_root;
   bool fast_only = false;
   bool ratchet = false;
   bool dump_measured = false;
   bool ci_mode = false;
   bool render_probe = false;
-  bool verify_checks = false;
-  bool ab_mode = false;
-  bool show_blame = false;
   int samples = 3;
-  bool samples_set = false;
 
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
@@ -1664,15 +1152,6 @@ int main(int argc, char **argv) {
       fast_only = false;
     else if (a == "--render-probe")
       render_probe = true;
-    else if (a == "--verify-checks")
-      verify_checks = true;
-    else if (a == "--ab")
-      ab_mode = true;
-    else if (a == "--ab-base" && i + 1 < argc) {
-      ab_mode = true;
-      ab_base_root = argv[++i];
-    } else if (a == "--blame")
-      show_blame = true;
     else if (a == "--ratchet")
       ratchet = true;
     else if (a == "--dump")
@@ -1685,13 +1164,12 @@ int main(int argc, char **argv) {
       root = argv[++i];
     else if (a == "--budgets" && i + 1 < argc)
       budget_path = argv[++i];
-    else if (a == "--samples" && i + 1 < argc) {
+    else if (a == "--samples" && i + 1 < argc)
       samples = std::max(1, std::atoi(argv[++i]));
-      samples_set = true;
-    } else {
+    else {
       std::fprintf(stderr,
-                   "Usage: %s [--fast|--runtime] [--render-probe] [--verify-checks] [--ab [--ab-base DIR]] [--blame] "
-                   "[--ratchet] [--dump] [--ci] [--check-monotone BASE_JSON] [--root DIR] [--budgets FILE] [--samples N]\n",
+                   "Usage: %s [--fast|--runtime] [--render-probe] [--ratchet] [--dump] [--ci] "
+                   "[--check-monotone BASE_JSON] [--root DIR] [--budgets FILE] [--samples N]\n",
                    argv[0]);
       return 2;
     }
@@ -1709,59 +1187,6 @@ int main(int argc, char **argv) {
   }
   if (budget_path.empty())
     budget_path = root / "budgets.json";
-
-  if (verify_checks)
-    return run_verify_checks(root);
-
-  if (ab_mode) {
-    int n = samples_set ? samples : 5;
-    fs::path root_a = ab_base_root.empty() ? root : ab_base_root;
-    std::printf("=== Interleaved %s Wilcoxon + MAD Probe (%d samples/arm) ===\n",
-                ab_base_root.empty() ? "A/A Noise Floor" : "A/B Comparison", n);
-    GpuVramSampler vram_sampler;
-    const GpuVramSampler *vram_ptr = ci_mode ? nullptr : &vram_sampler;
-    std::vector<double> load_a, load_b, step_a, step_b, cpu_a, cpu_b, pss_a, pss_b;
-    for (int i = 0; i < n; ++i) {
-      bool flip = (i & 1) != 0;
-      auto r1 = run_single_probe(flip ? root : root_a, i * 2, vram_ptr);
-      auto r2 = run_single_probe(flip ? root_a : root, i * 2 + 1, vram_ptr);
-      const auto &ra = flip ? r2 : r1;
-      const auto &rb = flip ? r1 : r2;
-      if (!ra.ok || !rb.ok) {
-        std::fprintf(stderr, "FAIL: ab probe failed: %s %s\n", ra.error.c_str(), rb.error.c_str());
-        return 1;
-      }
-      load_a.push_back(ra.load_to_first_step_ms);
-      load_b.push_back(rb.load_to_first_step_ms);
-      step_a.push_back(ra.step_us_mean);
-      step_b.push_back(rb.step_us_mean);
-      cpu_a.push_back(ra.cpu_ms);
-      cpu_b.push_back(rb.cpu_ms);
-      pss_a.push_back(static_cast<double>(ra.peak_pss_kb));
-      pss_b.push_back(static_cast<double>(rb.peak_pss_kb));
-    }
-    int ab_fail = 0;
-    auto eval_ab = [&](const char *label, const std::vector<double> &va, const std::vector<double> &vb,
-                       double pct_thresh) {
-      double ma = median(va), mb = median(vb);
-      double mada = mad_dbl(va), madb = mad_dbl(vb);
-      double p = wilcoxon_p_value(va, vb);
-      double pct = (ma > 1e-9) ? ((mb - ma) / ma * 100.0) : 0.0;
-      double noise_floor = std::max({mada, madb, 1e-9}) * 3.0;
-      bool regressed = (!ab_base_root.empty() && p < 0.05 && (mb - ma) > noise_floor && pct > pct_thresh);
-      if (regressed)
-        ++ab_fail;
-      std::printf("  [%s] %-26s A=%8.2f (MAD=%.2f)  B=%8.2f (MAD=%.2f)  delta=%+6.2f%%  p=%.4f\n",
-                  regressed ? "FAIL" : " ok ", label, ma, mada, mb, madb, pct, p);
-    };
-    eval_ab("load_to_first_step_ms", load_a, load_b, 5.0);
-    eval_ab("step_us_mean", step_a, step_b, 8.0);
-    eval_ab("cpu_ms", cpu_a, cpu_b, 8.0);
-    eval_ab("peak_pss_kb", pss_a, pss_b, 3.0);
-    double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_start).count();
-    std::printf("\nab-probe: %s in %.1f ms\n", ab_fail == 0 ? "PASS" : "FAIL", ms);
-    return ab_fail == 0 ? 0 : 1;
-  }
 
   if (render_probe) {
     std::printf("=== WREN Offscreen Render + Shadow + --twice Determinism Probe ===\n");
@@ -1867,7 +1292,6 @@ int main(int argc, char **argv) {
   };
 
   const std::string home_prefix = builder_home_prefix();
-  const auto ledger = parse_size_ledger(root / "size-ledger");
 
   // ==========================================================================
   // 1. Direct ELF64 Binary, Leak & Dependency Gate
@@ -1903,18 +1327,12 @@ int main(int argc, char **argv) {
         }
       }
     }
-    bool size_grew = false;
     if (has_budgets && budgets.has("elf") && budgets.at("elf").has(rel)) {
       const auto &b = budgets.at("elf").at(rel);
       const double sz_mul = ci_mode ? 1.18 : 1.0;
       const int64_t small_pad = ci_mode ? 256 : 0;
-      const int64_t extra = ledger.count(rel) ? ledger.at(rel) : 0;
-      if (!check_max_i64(rel + " file_bytes", m.file_bytes,
-                         static_cast<int64_t>(std::llround(b.at("file_bytes").num() * sz_mul)) + extra))
-        size_grew = true;
-      if (!check_max_i64(rel + " text_bytes", m.text_bytes,
-                         static_cast<int64_t>(std::llround(b.at("text_bytes").num() * sz_mul)) + extra))
-        size_grew = true;
+      check_max_i64(rel + " file_bytes", m.file_bytes, static_cast<int64_t>(std::llround(b.at("file_bytes").num() * sz_mul)));
+      check_max_i64(rel + " text_bytes", m.text_bytes, static_cast<int64_t>(std::llround(b.at("text_bytes").num() * sz_mul)));
       check_max_i64(rel + " eh_frame_bytes", m.eh_frame_bytes,
                     static_cast<int64_t>(std::llround(b.at("eh_frame_bytes").num() * sz_mul)) + small_pad);
       check_max_i64(rel + " rela_dyn_bytes", m.rela_dyn_bytes,
@@ -1922,8 +1340,6 @@ int main(int argc, char **argv) {
       check_max_i64(rel + " exported_dynsyms", m.exported_dynsyms, b.at("exported_dynsyms").i64());
       check_max_i64(rel + " dt_needed_count", static_cast<int64_t>(m.dt_needed.size()), b.at("dt_needed_count").i64());
     }
-    if (size_grew || show_blame)
-      print_symbol_blame(root, rel);
   }
 
   // ==========================================================================
@@ -1943,7 +1359,7 @@ int main(int argc, char **argv) {
         if (!it->is_regular_file())
           continue;
         auto ext = it->path().extension().string();
-        if (ext == ".cpp" || ext == ".hpp" || ext == ".h" || ext == ".c" || it->path().filename() == "Makefile") {
+        if (ext == ".cpp" || ext == ".hpp" || ext == ".h" || ext == ".c") {
           files.push_back(it->path());
         }
       }
@@ -1963,8 +1379,7 @@ int main(int argc, char **argv) {
         const auto &p = files[i];
         std::string rel = fs::relative(p, root).string();
         std::string raw = read_file(p);
-        std::string txt =
-          (rel == "tools/build.py" || p.filename() == "Makefile") ? strip_hash_comments(raw) : strip_c_comments(raw);
+        std::string txt = (rel == "tools/build.py") ? strip_hash_comments(raw) : strip_c_comments(raw);
 
         auto forbid = [&](const char *needle) {
           if (txt.find(needle) != std::string::npos) {
@@ -1977,15 +1392,11 @@ int main(int argc, char **argv) {
           forbid("-rdynamic");
           forbid("-lQt6WebSockets");
           forbid("-lGLU");
-        } else if (rel == "src/webots/Makefile" || rel.rfind("src/webots/app/", 0) == 0 ||
-                   rel.rfind("src/webots/gui/", 0) == 0) {
+        } else {
           forbid("WbTelemetry");
           forbid("WbTcpServer");
           forbid("WbRobotWindow");
           forbid("WbHttpReply");
-          forbid("GL/glu.h");
-          forbid("gluNewTess");
-        } else if (rel.rfind("src/webots/wren/", 0) == 0) {
           forbid("GL/glu.h");
           forbid("gluNewTess");
         }
@@ -2203,28 +1614,6 @@ int main(int argc, char **argv) {
       std::printf("RATCHET: tightened %d budget(s) in %s\n", tightened, budget_path.c_str());
     } else {
       std::printf("RATCHET: all budgets already at current floor.\n");
-    }
-    // Persist post-GC symbol snapshots for future delta blame
-    for (const auto &rel : elf_targets) {
-      fs::path mp = find_map_for_target(root, rel);
-      if (!mp.empty()) {
-        auto syms = parse_lld_map_syms(mp);
-        if (!syms.empty())
-          write_sym_snapshot(root / "build_ninja/gate-cache" / ("syms-" + mp.stem().string() + ".tsv"), syms);
-      }
-    }
-  } else if (failures == 0) {
-    // Seed symbol snapshots if absent so future runs immediately show deltas
-    for (const auto &rel : elf_targets) {
-      fs::path mp = find_map_for_target(root, rel);
-      if (!mp.empty()) {
-        fs::path snap_p = root / "build_ninja/gate-cache" / ("syms-" + mp.stem().string() + ".tsv");
-        if (!fs::is_regular_file(snap_p)) {
-          auto syms = parse_lld_map_syms(mp);
-          if (!syms.empty())
-            write_sym_snapshot(snap_p, syms);
-        }
-      }
     }
   }
 

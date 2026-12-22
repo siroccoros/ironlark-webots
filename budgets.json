@@ -3,10 +3,10 @@
     "bin/webots-bin": {
       "dt_needed_count": 18,
       "eh_frame_bytes": 143616,
-      "exported_dynsyms": 15,
-      "file_bytes": 4001272,
-      "rela_dyn_bytes": 161272,
-      "text_bytes": 3110005
+      "exported_dynsyms": 14,
+      "file_bytes": 3993480,
+      "rela_dyn_bytes": 161208,
+      "text_bytes": 3101609
     },
     "lib/controller/libController.so": {
       "dt_needed_count": 2,
@@ -30,7 +30,7 @@
       "exported_dynsyms": 3,
       "file_bytes": 8968,
       "rela_dyn_bytes": 648,
-      "text_bytes": 2950
+      "text_bytes": 2685
     }
   },
   "runtime": {
