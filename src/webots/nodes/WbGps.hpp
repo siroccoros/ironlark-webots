@@ -45,6 +45,10 @@ public:
   const WbVector3 &measuredPosition() const { return mMeasuredPosition; }
   const WbVector3 &speedVector() const { return mSpeedVector; }
 
+  void configureInproc() override;
+  void stepInproc() override;
+  bool setInprocSamplingPeriod(int ms) override;
+
 private:
   // user accessible fields
   WbSFString *mType;

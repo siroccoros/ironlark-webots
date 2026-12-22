@@ -113,6 +113,22 @@ void WbAccelerometer::writeConfigure(WbDataStream &stream) {
   addConfigure(stream);
 }
 
+void WbAccelerometer::configureInproc() {
+  mSensor->connectToRobotSignal(robot());
+  mNeedToReconfigure = false;
+}
+
+void WbAccelerometer::stepInproc() {
+  if (refreshSensorIfNeeded() || mSensor->hasPendingValue())
+    mSensor->resetPendingValue();
+  mNeedToReconfigure = false;
+}
+
+bool WbAccelerometer::setInprocSamplingPeriod(int ms) {
+  mSensor->setRefreshRate(ms);
+  return true;
+}
+
 void WbAccelerometer::addConfigure(WbDataStream &stream) {
   stream << (short unsigned int)tag();
   stream << (unsigned char)C_CONFIGURE;

@@ -346,6 +346,34 @@ void WbAbstractCamera::writeConfigure(WbDataStream &stream) {
   addConfigureToStream(stream);
 }
 
+void WbAbstractCamera::configureInproc() {
+  mSensor->connectToRobotSignal(robot());
+  mNeedToConfigure = false;
+  mMemoryMappedFileReset = false;
+}
+
+void WbAbstractCamera::stepInproc() {
+  if (mImageChanged) {
+    copyImageToMemoryMappedFile(mWrenCamera, image());
+    mSensor->resetPendingValue();
+    mImageChanged = false;
+  }
+  mNeedToConfigure = false;
+  mSendMemoryMappedFile = false;
+}
+
+bool WbAbstractCamera::setInprocSamplingPeriod(int ms) {
+  mRefreshRate = static_cast<short>(ms);
+  mSensor->setRefreshRate(mRefreshRate);
+  applyMotionBlurToWren();
+  emit enabled(this, isEnabled());
+  if (!hasBeenSetup())
+    setup();
+  mHasExternControllerChanged = false;
+  mSendMemoryMappedFile = false;
+  return true;
+}
+
 void WbAbstractCamera::writeAnswer(WbDataStream &stream) {
   if (mImageChanged) {
     if (mIsRemoteExternController) {

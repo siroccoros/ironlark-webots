@@ -46,6 +46,9 @@ public:
     mValues[2] = z;
   }
   const double *getAcceleration() const { return mValues; }
+  void configureInproc() override;
+  void stepInproc() override;
+  bool setInprocSamplingPeriod(int ms) override;
 
 private:
   // user accessible fields

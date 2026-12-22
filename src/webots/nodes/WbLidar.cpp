@@ -272,6 +272,28 @@ void WbLidar::addConfigureToStream(WbDataStream &stream, bool reconfigure) {
   stream << (double)actualHorizontalResolution();
 }
 
+void WbLidar::stepInproc() {
+  if (mImageChanged) {
+    mImageChanged = false;
+    mSensor->resetPendingValue();
+    if (!mIsActuallyRotating && mSensor->isEnabled())
+      copyAllLayersToMemoryMappedFile();
+  }
+  mNeedToConfigure = false;
+  mSendMemoryMappedFile = false;
+}
+
+bool WbLidar::setInprocSamplingPeriod(int ms) {
+  mRefreshRate = mIsActuallyRotating ? static_cast<short>(WbWorld::instance()->basicTimeStep()) : static_cast<short>(ms);
+  mSensor->setRefreshRate(mRefreshRate);
+  emit enabled(this, mSensor->isEnabled());
+  if (!hasBeenSetup())
+    setup();
+  mHasExternControllerChanged = false;
+  mSendMemoryMappedFile = false;
+  return true;
+}
+
 void WbLidar::writeAnswer(WbDataStream &stream) {
   if (mImageChanged) {
     mImageChanged = false;  // prevent AbstractCamera from copying the whole content of the camera in the memory mapped file

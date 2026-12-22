@@ -167,7 +167,7 @@ void inprocDeviceEnable(void *robotPtr, WbDeviceTag tag, int samplingPeriodMs) {
   if (!robot)
     return;
   WbDevice *d = robot->findDevice(tag);
-  if (!d)
+  if (!d || d->setInprocSamplingPeriod(samplingPeriodMs))
     return;
   QByteArray buf;
   {
@@ -251,18 +251,9 @@ const double *inprocGpsGetSpeedVector(void *robotPtr, WbDeviceTag tag) {
 
 void inprocLidarEnablePointCloud(void *robotPtr, WbDeviceTag tag) {
   WbRobot *robot = static_cast<WbRobot *>(robotPtr);
-  WbDevice *d = robot ? robot->findDevice(tag) : NULL;
-  if (!d)
-    return;
-  QByteArray buf;
-  {
-    QDataStream out(&buf, QIODevice::WriteOnly);
-    out.setByteOrder(QDataStream::LittleEndian);
-    out << static_cast<unsigned char>(C_LIDAR_ENABLE_POINT_CLOUD);
-  }
-  QDataStream in(buf);
-  in.setByteOrder(QDataStream::LittleEndian);
-  d->handleMessage(in);
+  WbLidar *dev = robot ? dynamic_cast<WbLidar *>(robot->findDevice(tag)) : NULL;
+  if (dev)
+    dev->enableInprocPointCloud();
 }
 
 int inprocLidarGetHorizontalResolution(void *robotPtr, WbDeviceTag tag) {
@@ -860,10 +851,8 @@ bool WbController::startInprocPlugin(const QString &pluginPath) {
   mIpcPath = WbStandardPaths::webotsTmpPath() + "ipc/" + mRobot->encodedName();
   QDir().mkpath(mIpcPath);
 
-  // Assign device tags and connect every WbSensor to WbRobot's step signal synchronously.
-  mRobot->setConfigureRequest(true);
-  mInprocStream.resize(0);
-  mRobot->dispatchAnswer(mInprocStream);
+  // Assign device tags and connect every WbSensor to WbRobot's step signal synchronously (zero dummy serialization).
+  mRobot->configureInprocDevices();
 
   mInprocHandle = handle;
   mInprocCreate = createFn;
@@ -1690,8 +1679,7 @@ void WbController::writeAnswer(bool immediateAnswer) {
     if (immediateAnswer)
       return;
     mHasPendingImmediateAnswer = false;
-    mInprocStream.resize(0);
-    mRobot->dispatchAnswer(mInprocStream);
+    mRobot->stepInprocDevices();
     mRobot->inprocResetKeyCursor();
     mProcessingRequest = true;
     const int nextDt = mInprocStep(mInprocCtx, static_cast<int>(mDeltaTimeRequested));

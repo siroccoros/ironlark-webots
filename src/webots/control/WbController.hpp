@@ -118,7 +118,6 @@ private:
   WbInprocCreateFn mInprocCreate;
   WbInprocStepFn mInprocStep;
   WbInprocDestroyFn mInprocDestroy;
-  WbDataStream mInprocStream;
   bool startInprocPlugin(const QString &pluginPath);
   void cleanupInproc();
 

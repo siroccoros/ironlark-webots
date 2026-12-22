@@ -125,6 +125,22 @@ void WbGyro::writeConfigure(WbDataStream &stream) {
   addConfigure(stream);
 }
 
+void WbGyro::configureInproc() {
+  mSensor->connectToRobotSignal(robot());
+  mNeedToReconfigure = false;
+}
+
+void WbGyro::stepInproc() {
+  if (refreshSensorIfNeeded() || mSensor->hasPendingValue())
+    mSensor->resetPendingValue();
+  mNeedToReconfigure = false;
+}
+
+bool WbGyro::setInprocSamplingPeriod(int ms) {
+  mSensor->setRefreshRate(ms);
+  return true;
+}
+
 void WbGyro::addConfigure(WbDataStream &stream) {
   stream << (short unsigned int)tag();
   stream << (unsigned char)C_CONFIGURE;
