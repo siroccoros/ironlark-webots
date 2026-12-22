@@ -451,7 +451,7 @@ def build(args: argparse.Namespace) -> None:
     ninja += [
         f"build {nesc(ctrl_so)}: link_rule {' '.join(nesc(o) for o in ctrl_objs)}",
         f"  linker = {cc}",
-        f"  flags = -shared -Wl,-soname,libController.so -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,--Map={bdir}/libController.map",
+        f"  flags = -shared -Wl,-soname,libController.so -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed",
         "  libs = -lm -lpthread -ldl -lrt",
         "  desc = libController.so",
     ]
@@ -498,7 +498,7 @@ def build(args: argparse.Namespace) -> None:
     ninja += [
         f"build {nesc(ode_so)}: link_rule {' '.join(nesc(o) for o in ode_objs)}",
         f"  linker = {cxx}",
-        f"  flags = -shared -Wl,-soname,libode.so -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,-z,pack-relative-relocs -Wl,--Map={bdir}/libode.map",
+        f"  flags = -shared -Wl,-soname,libode.so -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,-z,pack-relative-relocs",
         "  libs = -lpthread -lm",
         "  desc = libode.so",
     ]
@@ -628,7 +628,7 @@ def build(args: argparse.Namespace) -> None:
     ninja += [
         f"build {nesc(webots_bin)}: link_rule {' '.join(nesc(o) for o in wb_objs)} | {nesc(wren_a)} {nesc(glad_a)} {nesc(ode_so)}",
         f"  linker = {cxx}",
-        f"  flags = -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,--exclude-libs,ALL -Wl,--icf=safe -Wl,-z,pack-relative-relocs -Wl,--Map={bdir}/webots-bin.map -L{ROOT}/dependencies",
+        f"  flags = -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,--exclude-libs,ALL -Wl,--icf=safe -Wl,-z,pack-relative-relocs -L{ROOT}/dependencies",
         f"  libs = {wb_libs}",
         "  desc = webots-bin",
     ]
@@ -661,7 +661,7 @@ def build(args: argparse.Namespace) -> None:
             "  desc = probe_ctrl.cpp",
             f"build {nesc(probe_so)}: link_rule {nesc(probe_o)}",
             f"  linker = {cxx}",
-            f"  flags = -shared -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,-z,pack-relative-relocs -Wl,--Map={bdir}/probe_ctrl.map",
+            f"  flags = -shared -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,-z,pack-relative-relocs",
             "  libs = -lm",
             "  desc = probe_ctrl.wbplugin.so",
         ]

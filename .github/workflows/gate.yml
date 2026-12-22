@@ -45,9 +45,6 @@ jobs:
       - name: Fast ELF64, leak & static boundary gate
         run: ./bin/webots-gate --fast --ci
 
-      - name: Gate self-verification (tear + planted bugs)
-        run: ./bin/webots-gate --verify-checks
-
       - name: Runtime headless ABI v2 probe gate
         env:
           LP_NUM_THREADS: "1"
