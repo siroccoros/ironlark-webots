@@ -32,7 +32,6 @@
 #include "PointLight.hpp"
 #include "Renderable.hpp"
 #include "ShaderProgram.hpp"
-#include "ShadowVolumeCaster.hpp"
 #include "SpotLight.hpp"
 #include "Transform.hpp"
 #include "UniformBuffer.hpp"
@@ -302,8 +301,6 @@ namespace wren {
         renderable->drawingOrder() == WR_RENDERABLE_DRAWING_ORDER_MAIN &&
         renderable->drawingMode() == WR_RENDERABLE_DRAWING_MODE_TRIANGLES) {
       mShadowCasters.push_back(renderable);
-      if (renderable->shadowVolumeCaster())
-        mShadowVolumeQueue.push_back(renderable->shadowVolumeCaster());
     }
   }
 
@@ -320,7 +317,6 @@ namespace wren {
     mSkybox(NULL),
     mHdrClearQuad(NULL),
     mFogProgram(NULL),
-    mShadowVolumeProgram(NULL),
     mShadowMapFbo(0),
     mShadowMapTex(0),
     mShadowDepthProgram(0),
@@ -362,13 +358,11 @@ namespace wren {
     for (RenderQueue &renderQueue : mRenderQueues)
       renderQueue.clear();
 
-    mShadowVolumeQueue.clear();
     mShadowCasters.clear();
 
     mRoot->updateFromParent();
 
-    // cppcheck-suppress reademptycontainer
-    DEBUG("Number of shadow-casting Renderables: " << mShadowVolumeQueue.size());
+    DEBUG("Number of shadow-casting Renderables: " << mShadowCasters.size());
 
     // Update fog uniform buffer
     updateFogUniformBuffer();
@@ -796,13 +790,6 @@ namespace wren {
     return std::partition(first, last, [](const Renderable *r) -> bool { return !r->receiveShadows(); });
   }
 
-  Scene::ShadowVolumeIterator Scene::partitionShadowsByVisibility(ShadowVolumeIterator first, ShadowVolumeIterator last,
-                                                                  LightNode *light) {
-    return std::partition(first, last, [this, &light](ShadowVolumeCaster *shadowVolume) -> bool {
-      return mCurrentViewport->camera()->isAabbVisible(shadowVolume->aabb(light));
-    });
-  }
-
   void Scene::sortRenderQueueByState(RenderQueueIterator first, RenderQueueIterator last) {
     std::sort(first, last, [](const Renderable *a, const Renderable *b) -> bool { return a->sortingId() > b->sortingId(); });
   }
@@ -832,223 +819,6 @@ namespace wren {
 
     for (auto it = first; it < last; ++it) {
       assert((*it)->defaultMaterial());
-
-      (*it)->effectiveMaterial()->setEffectiveProgram(Material::MATERIAL_PROGRAM_DEFAULT);
-      (*it)->render();
-    }
-  }
-
-  static bool affectedByLight(Renderable *renderable, LightNode *light) {
-    bool visible = true;
-    // Light culling
-    if (light->type() != LightNode::TYPE_DIRECTIONAL) {
-      PositionalLight *positionalLight = static_cast<PositionalLight *>(light);
-      const primitive::Sphere &boundingSphere = renderable->boundingSphere();
-      const float distance = glm::distance(boundingSphere.mCenter, positionalLight->position());
-      const float radius = positionalLight->radius() + boundingSphere.mRadius;
-      // Check if light is too far away
-      visible = (distance <= radius &&
-                 (distance < boundingSphere.mRadius ||  // Light is inside the boundingSphere, necessary because pow(distance -
-                                                        // boundingSphere.mRadius, 2) can be very big in this case.
-                  positionalLight->attenuationConstant() +
-                      (distance - boundingSphere.mRadius) *
-                        (positionalLight->attenuationLinear() +
-                         (distance - boundingSphere.mRadius) * positionalLight->attenuationQuadratic()) <
-                    2000.0f));
-      // In the shaders, the attenuation is used as such:
-      // attenuationFactor = 1/(attenuation[0] + distanceToLight * (attenuation[1] + distanceToLight * attenuation[2])
-      // color = 1/attenuationFactor * color * ...
-      // Due to this there is no well-defined upper bound for the attenuationFactor.
-      // 2000 is a trade-off value in which the remaining light is very weak but still visible. The light become really
-      // invisible around 8000.
-    }
-    return visible;
-  }
-
-  void Scene::renderStencilPerLight(LightNode *light, RenderQueueIterator first, RenderQueueIterator firstShadowReceiver,
-                                    RenderQueueIterator last) {
-    if (light->castShadows()) {
-      assert(mShadowVolumeProgram);
-      mShadowVolumeProgram->bind();
-
-      Camera *camera = mCurrentViewport->camera();
-      const primitive::Plane &farPlane = camera->frustum().plane(Frustum::FRUSTUM_PLANE_FAR);
-
-      const primitive::Aabb &cameraAabb = camera->aabb();
-      glm::vec3 cameraToLightInv;
-      if (light->type() != LightNode::TYPE_DIRECTIONAL) {
-        const PositionalLight *positionalLight = static_cast<PositionalLight *>(light);
-        cameraToLightInv = 1.0f / glm::normalize(positionalLight->position() - camera->position());
-      } else {
-        const DirectionalLight *directionalLight = static_cast<DirectionalLight *>(light);
-        cameraToLightInv = 1.0f / -directionalLight->direction();
-      }
-
-      ShadowVolumeIterator firstInvisibleShadowVolume =
-        partitionShadowsByVisibility(mShadowVolumeQueue.begin(), mShadowVolumeQueue.end(), light);
-      for (ShadowVolumeIterator it = mShadowVolumeQueue.begin(); it < firstInvisibleShadowVolume; ++it) {
-        const primitive::Aabb renderableAabb = (*it)->renderable()->aabb();
-
-        // Check if the renderable is affected by current light
-        if (!affectedByLight((*it)->renderable(), light) || !primitive::isAabbAbovePlane(farPlane, renderableAabb))
-          continue;
-
-        // Use depth fail if camera stands in the shadow volume
-        if (primitive::aabbCollision(cameraAabb, (*it)->aabb(light)) ||
-            primitive::rayIntersectAabb(camera->position(), cameraToLightInv, renderableAabb, false))
-          renderStencilShadowVolumesDepthFail(*it, light);
-        else
-          renderStencilShadowVolumesDepthPass(*it, light);
-
-        if (config::showShadowAabbs()) {
-          config::drawAabb((*it)->aabb(light));
-          mShadowVolumeProgram->bind();
-        }
-      }
-
-      if (first != firstShadowReceiver)
-        renderStencilDiffuseSpecular(first, firstShadowReceiver, light, false);
-      renderStencilDiffuseSpecular(firstShadowReceiver, last, light);
-
-      glClear(GL_STENCIL_BUFFER_BIT);
-    } else
-      renderStencilDiffuseSpecular(first, last, light, false);
-  }
-
-  void Scene::renderStencilShadowVolumesDepthPass(ShadowVolumeCaster *shadowVolume, LightNode *light) {
-    glstate::setDepthClamp(true);
-    glstate::setDepthMask(false);
-    glstate::setDepthTest(true);
-    glstate::setDepthFunc(GL_LESS);
-    glstate::setStencilTest(true);
-    glstate::setStencilFunc(GL_ALWAYS, 0, ~0);
-    glstate::setCullFace(false);
-    glstate::setColorMask(false, false, false, false);
-
-    // Special case for cw triangles
-    if (shadowVolume->renderable()->invertFrontFace()) {
-      glstate::setStencilOpFront(GL_KEEP, GL_KEEP, GL_DECR_WRAP);
-      glstate::setStencilOpBack(GL_KEEP, GL_KEEP, GL_INCR_WRAP);
-    } else {
-      glstate::setStencilOpFront(GL_KEEP, GL_KEEP, GL_INCR_WRAP);
-      glstate::setStencilOpBack(GL_KEEP, GL_KEEP, GL_DECR_WRAP);
-    }
-
-    // Compute silhouette without caps
-    shadowVolume->computeSilhouette(light, false);
-
-    glUniformMatrix4fv(mShadowVolumeProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM), 1, false,
-                       glm::value_ptr(shadowVolume->renderable()->parent()->matrix()));
-    shadowVolume->renderSides(light);
-  }
-
-  void Scene::renderStencilShadowVolumesDepthFail(ShadowVolumeCaster *shadowVolume, LightNode *light) {
-    glstate::setDepthClamp(true);
-    glstate::setDepthMask(false);
-    glstate::setDepthTest(true);
-    glstate::setDepthFunc(GL_GEQUAL);
-    glstate::setStencilTest(true);
-    glstate::setStencilFunc(GL_ALWAYS, 0, ~0);
-    glstate::setCullFace(false);
-    glstate::setColorMask(false, false, false, false);
-
-    // Special case for cw triangles
-    if (shadowVolume->renderable()->invertFrontFace()) {
-      glstate::setStencilOpFront(GL_KEEP, GL_KEEP, GL_INCR_WRAP);
-      glstate::setStencilOpBack(GL_KEEP, GL_KEEP, GL_DECR_WRAP);
-    } else {
-      glstate::setStencilOpFront(GL_KEEP, GL_KEEP, GL_DECR_WRAP);
-      glstate::setStencilOpBack(GL_KEEP, GL_KEEP, GL_INCR_WRAP);
-    }
-
-    // Compute silhouette with caps
-    shadowVolume->computeSilhouette(light, true);
-
-    glUniformMatrix4fv(mShadowVolumeProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM), 1, false,
-                       glm::value_ptr(shadowVolume->renderable()->parent()->matrix()));
-    shadowVolume->renderSides(light);
-
-    shadowVolume->renderCaps(light);
-  }
-
-  void Scene::renderStencilAmbientEmissive(RenderQueueIterator first, RenderQueueIterator last) {
-    glstate::setBlend(false);
-    glstate::setDepthClamp(false);
-    glstate::setDepthMask(true);
-    glstate::setDepthTest(true);
-    glstate::setDepthFunc(GL_LESS);
-    glstate::setStencilTest(false);
-    glstate::setCullFace(true);
-    glstate::setColorMask(true, true, true, true);
-
-    for (auto it = first; it < last; ++it) {
-      assert((*it)->effectiveMaterial()->stencilAmbientEmissiveProgram());
-
-      (*it)->effectiveMaterial()->setEffectiveProgram(Material::MATERIAL_PROGRAM_STENCIL_AMBIENT_EMISSIVE);
-      (*it)->render();
-    }
-  }
-
-  void Scene::renderStencilDiffuseSpecular(RenderQueueIterator first, RenderQueueIterator last, LightNode *light,
-                                           bool applyShadows) {
-    glstate::setBlend(true);
-    glstate::setBlendEquation(GL_FUNC_ADD);
-    glstate::setBlendFunc(GL_ONE, GL_ONE);
-    glstate::setDepthClamp(false);
-    glstate::setDepthMask(false);
-    glstate::setDepthTest(true);
-    glstate::setDepthFunc(GL_LEQUAL);
-    glstate::setCullFace(true);
-    glstate::setColorMask(true, true, true, true);
-
-    if (applyShadows) {
-      glstate::setStencilTest(true);
-      glstate::setStencilFunc(GL_EQUAL, 0, ~0);
-      glstate::setStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
-    } else
-      glstate::setStencilTest(false);
-
-    for (auto it = first; it < last; ++it) {
-      if (!affectedByLight(*it, light))
-        continue;
-
-      assert((*it)->effectiveMaterial()->stencilDiffuseSpecularProgram());
-
-      (*it)->effectiveMaterial()->setEffectiveProgram(Material::MATERIAL_PROGRAM_STENCIL_DIFFUSE_SPECULAR);
-      (*it)->render();
-    }
-  }
-
-  void Scene::renderStencilFog(RenderQueueIterator first, RenderQueueIterator last) const {
-    glstate::setBlend(true);
-    glstate::setBlendEquation(GL_FUNC_ADD);
-    glstate::setBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glstate::setDepthClamp(false);
-    glstate::setDepthMask(false);
-    glstate::setDepthTest(true);
-    glstate::setDepthFunc(GL_LEQUAL);
-    glstate::setStencilTest(false);
-    glstate::setCullFace(true);
-    glstate::setColorMask(true, true, true, true);
-
-    for (auto it = first; it < last; ++it)
-      (*it)->renderWithoutMaterial(mFogProgram);
-  }
-
-  void Scene::renderStencilWithoutProgram(RenderQueueIterator first, RenderQueueIterator last) {
-    glstate::setBlend(true);
-    glstate::setBlendEquation(GL_FUNC_ADD);
-    glstate::setBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glstate::setDepthClamp(false);
-    glstate::setDepthMask(true);
-    glstate::setDepthTest(true);
-    glstate::setDepthFunc(GL_LESS);
-    glstate::setStencilTest(false);
-    glstate::setCullFace(true);
-    glstate::setColorMask(true, true, true, true);
-
-    for (auto it = first; it < last; ++it) {
-      assert((*it)->effectiveMaterial());
 
       (*it)->effectiveMaterial()->setEffectiveProgram(Material::MATERIAL_PROGRAM_DEFAULT);
       (*it)->render();
@@ -1178,8 +948,7 @@ void wr_scene_set_fog_program(WrScene *scene, WrShaderProgram *program) {
   reinterpret_cast<wren::Scene *>(scene)->setFogProgram(reinterpret_cast<wren::ShaderProgram *>(program));
 }
 
-void wr_scene_set_shadow_volume_program(WrScene *scene, WrShaderProgram *program) {
-  reinterpret_cast<wren::Scene *>(scene)->setShadowVolumeProgram(reinterpret_cast<wren::ShaderProgram *>(program));
+void wr_scene_set_shadow_volume_program(WrScene *, WrShaderProgram *) {
 }
 
 void wr_scene_enable_depth_reset(WrScene *scene, bool enable) {

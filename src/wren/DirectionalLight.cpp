@@ -15,7 +15,6 @@
 #include "DirectionalLight.hpp"
 
 #include "Scene.hpp"
-#include "ShadowVolumeCaster.hpp"
 
 #include <wren/directional_light.h>
 
@@ -26,9 +25,6 @@ namespace wren {
       return;
 
     mDirection = direction;
-
-    for (auto entry : mShadowListeners)
-      entry.second->notifyLightDirty(this);
   }
 
   DirectionalLight::DirectionalLight() : mDirection(gVec3UnitZ) {

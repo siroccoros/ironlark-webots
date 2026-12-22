@@ -29,7 +29,6 @@ namespace wren {
   class FrameBuffer;
   class PointLight;
   class ShaderProgram;
-  class ShadowVolumeCaster;
   class SpotLight;
   class TextureRtt;
 
@@ -56,9 +55,6 @@ namespace wren {
     void setIntensity(float intensity) { mIntensity = intensity; }
     void setAmbientIntensity(float ambientIntensity) { mAmbientIntensity = ambientIntensity; }
 
-    void registerShadowListener(ShadowVolumeCaster *listener) { mShadowListeners.emplace(listener, listener); }
-    void unregisterShadowListener(ShadowVolumeCaster *listener) { mShadowListeners.erase(listener); }
-
     const glm::vec3 &color() const { return mColor; }
     float intensity() const { return mIntensity; }
     float ambientIntensity() const { return mAmbientIntensity; }
@@ -72,8 +68,6 @@ namespace wren {
     virtual ~LightNode() override;
 
     static std::vector<int> cActiveLightsCastingShadows;
-
-    std::unordered_map<ShadowVolumeCaster *, ShadowVolumeCaster *> mShadowListeners;
 
   private:
     void enableShadowCasting();

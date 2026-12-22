@@ -23,7 +23,6 @@
 #include "PointLight.hpp"
 #include "Scene.hpp"
 #include "ShaderProgram.hpp"
-#include "ShadowVolumeCaster.hpp"
 #include "SpotLight.hpp"
 #include "StaticMesh.hpp"
 #include "Transform.hpp"
@@ -86,7 +85,6 @@ namespace wren {
   void Renderable::setCastShadows(bool castShadows) {
     // GPU shadow maps support meshes of ANY triangle count (no 65535-vert stencil cap!)
     mCastShadows = castShadows;
-    updateShadowVolumeCaster();
   }
 
   const glm::mat4 &Renderable::parentMatrix() const {
@@ -217,9 +215,6 @@ namespace wren {
 
   void Renderable::setMatrixDirty() const {
     Node::setMatrixDirty();
-
-    if (mShadowVolumeCaster)
-      mShadowVolumeCaster->notifyRenderableDirty();
   }
 
   Renderable::Renderable() :
@@ -228,7 +223,6 @@ namespace wren {
     mFastOptionalMaterials{NULL, NULL, NULL, NULL},
     mOptionalMaterials(),
     mMesh(NULL),
-    mShadowVolumeCaster(NULL),
     mDrawingMode(WR_RENDERABLE_DRAWING_MODE_TRIANGLES),
     mDrawingOrder(WR_RENDERABLE_DRAWING_ORDER_MAIN),
     mVisibilityFlags(0xFFFFFFFF),
@@ -243,7 +237,6 @@ namespace wren {
   }
 
   Renderable::~Renderable() {
-    delete mShadowVolumeCaster;
   }
 
   void Renderable::setupAndRender(const ShaderProgram *program) {
@@ -277,12 +270,6 @@ namespace wren {
 
     if (mDefaultMaterial->hasPremultipliedAlpha())
       glstate::setBlendFunc(blendSrcFactor, blendDestFactor);
-  }
-
-  void Renderable::updateShadowVolumeCaster() {
-    // GPU shadow maps replace CPU stencil shadow volumes; no per-renderable ShadowVolumeCaster needed.
-    delete mShadowVolumeCaster;
-    mShadowVolumeCaster = NULL;
   }
 
 }  // namespace wren

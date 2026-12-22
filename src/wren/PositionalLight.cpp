@@ -15,7 +15,6 @@
 #include "PositionalLight.hpp"
 
 #include "Debug.hpp"
-#include "ShadowVolumeCaster.hpp"
 #include "Transform.hpp"
 
 namespace wren {
@@ -34,15 +33,10 @@ namespace wren {
     mPositionRelative = position;
     mIsPositionDirty = true;
     mIsAabbDirty = mIsBoundingSphereDirty = true;
-
-    for (auto entry : mShadowListeners)
-      entry.second->notifyLightDirty(this);
   }
 
   void PositionalLight::setRadius(float radius) {
     mRadius = radius;
-    for (auto entry : mShadowListeners)
-      entry.second->notifyLightDirty(this, true);
   }
 
   void PositionalLight::setAttenuation(float attenuationConstant, float attenuationLinear, float attenuationQuadratic) {

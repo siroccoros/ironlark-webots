@@ -31,7 +31,6 @@ namespace wren {
   class Material;
   class Mesh;
   class ShaderProgram;
-  class ShadowVolumeCaster;
 
   // Container class consisting of a Material, a Mesh and a drawing mode.
   // Inherits from Node and can be attached to a Transform for positioning.
@@ -84,7 +83,6 @@ namespace wren {
     bool castShadows() const { return mCastShadows; }
     bool receiveShadows() const { return mReceiveShadows; }
     bool sceneCulling() const { return mSceneCulling; }
-    ShadowVolumeCaster *shadowVolumeCaster() { return mShadowVolumeCaster; }
     WrRenderableDrawingMode drawingMode() const { return mDrawingMode; }
     WrRenderableDrawingOrder drawingOrder() const { return mDrawingOrder; }
     bool isInViewSpace() const { return mInViewSpace; }
@@ -113,7 +111,6 @@ namespace wren {
     virtual ~Renderable() override;
 
     void setupAndRender(const ShaderProgram *program);
-    void updateShadowVolumeCaster();
     void computeMostInfluentialLights();
 
     void recomputeAabb() const override;
@@ -125,8 +122,6 @@ namespace wren {
     std::unordered_map<std::string, Material *> mOptionalMaterials;
 
     Mesh *mMesh;
-
-    ShadowVolumeCaster *mShadowVolumeCaster;
 
     WrRenderableDrawingMode mDrawingMode;
     WrRenderableDrawingOrder mDrawingOrder;

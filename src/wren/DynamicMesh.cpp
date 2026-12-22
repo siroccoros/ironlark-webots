@@ -40,7 +40,7 @@ namespace wren {
     mAabbComputed = false;
     mBoundingSphereDirty = true;
 
-    if (mShadowVolume || forceShadowCoords) {
+    if (forceShadowCoords) {
       mShadowCoords.push_back(glm::vec4(coord, 1.0f));
       mShadowCoords.push_back(glm::vec4(coord, 0.0f));
       mShadowCoordsDirty = true;
@@ -92,7 +92,6 @@ namespace wren {
     mGlNameBufferColors(0),
     mGlNameVertexArrayObjectShadow(0),
     mGlNameBufferShadowCoords(0),
-    mShadowVolume(NULL),
     mSkeleton(NULL) {
     Mesh::setup();
   }
@@ -109,16 +108,6 @@ namespace wren {
   void DynamicMesh::release() {
     glstate::releaseVertexArrayObject(mGlNameVertexArrayObject);
     glstate::releaseElementArrayBuffer(mGlNameBufferIndices);
-  }
-
-  void DynamicMesh::bindShadowVolume() {
-    glstate::bindVertexArrayObject(mGlNameVertexArrayObjectShadow);
-
-    updateGlShadow();
-  }
-
-  void DynamicMesh::releaseShadowVolume() {
-    glstate::releaseVertexArrayObject(mGlNameVertexArrayObjectShadow);
   }
 
   void DynamicMesh::render(unsigned int drawingMode) {
@@ -253,16 +242,6 @@ namespace wren {
                                                          GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT));
     }
 
-    float *shadowData = NULL;
-    if (mShadowVolume) {
-      mShadowVolume->notifyRenderableDirty();
-
-      glBindBuffer(GL_ARRAY_BUFFER, mGlNameBufferShadowCoords);
-      glBufferData(GL_ARRAY_BUFFER, mShadowCoords.size() * sizeof(glm::vec4), NULL, GL_STREAM_DRAW);
-      shadowData = static_cast<float *>(glMapBufferRange(GL_ARRAY_BUFFER, 0, mShadowCoords.size() * sizeof(glm::vec4),
-                                                         GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT));
-    }
-
     mAabb = gAabbEmpty;
     for (size_t i = 0; i < mCoords.size(); ++i) {
       const glm::mat4 matrix = mSkeleton->vertexMatrix(this, i);
@@ -280,28 +259,7 @@ namespace wren {
         normalData[index + 2] = mNormals[i][2];
       }
 
-      if (mShadowVolume) {
-        mShadowCoords[2 * i] = glm::vec4(mCoords[i], 1.0f);
-        mShadowCoords[2 * i + 1] = glm::vec4(mCoords[i], 0.0f);
-
-        const size_t shadowIndex = i * 8;
-        shadowData[shadowIndex] = mCoords[i][0];
-        shadowData[shadowIndex + 1] = mCoords[i][1];
-        shadowData[shadowIndex + 2] = mCoords[i][2];
-        shadowData[shadowIndex + 3] = 1.0f;
-
-        shadowData[shadowIndex + 4] = mCoords[i][0];
-        shadowData[shadowIndex + 5] = mCoords[i][1];
-        shadowData[shadowIndex + 6] = mCoords[i][2];
-        shadowData[shadowIndex + 7] = 0.0f;
-      }
       mAabb.extend(mCoords[i]);
-    }
-
-    if (mShadowVolume) {
-      glUnmapBuffer(GL_ARRAY_BUFFER);
-      glBindBuffer(GL_ARRAY_BUFFER, mGlNameBufferNormals);
-      mShadowCoordsDirty = false;
     }
 
     if (mHasNormals) {
@@ -493,31 +451,6 @@ namespace wren {
   }
 
   void DynamicMesh::updateGlShadow() {
-    // Update shadow volume
-    if (mShadowVolume && config::areShadowsEnabled()) {
-      if (mShadowIndicesDirty || mTriangles.size() == 0) {
-        mTriangles.clear();
-        mEdges.clear();
-        if (mCoords.size() < config::maxVerticesPerMeshForShadowRendering()) {
-          computeTrianglesAndEdges();
-          mSupportShadows = true;
-        } else
-          mSupportShadows = false;
-        mShadowIndicesDirty = false;
-      }
-
-      if (mShadowCoordsDirty) {
-        mShadowVolume->notifyRenderableDirty();
-
-        glBindBuffer(GL_ARRAY_BUFFER, mGlNameBufferShadowCoords);
-        glBufferData(GL_ARRAY_BUFFER, mShadowCoords.size() * sizeof(glm::vec4), NULL, GL_STREAM_DRAW);
-        void *data = glMapBufferRange(GL_ARRAY_BUFFER, 0, mShadowCoords.size() * sizeof(glm::vec4),
-                                      GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
-        memcpy(data, &mShadowCoords[0], mShadowCoords.size() * sizeof(glm::vec4));
-        glUnmapBuffer(GL_ARRAY_BUFFER);
-        mShadowCoordsDirty = false;
-      }
-    }
   }
 
   static void createOrCompleteEdge(size_t triangleIndex, unsigned int vertexIndex0, unsigned int vertexIndex1,

@@ -99,9 +99,6 @@ namespace wren {
       mUnwrappedTexCoords.clear();
     };
 
-    virtual void bindShadowVolume() = 0;
-    virtual void releaseShadowVolume() = 0;
-
     virtual size_t sortingId() const = 0;
 
     virtual primitive::Aabb recomputeAabb(const glm::vec3 &scale = gVec3Ones) = 0;

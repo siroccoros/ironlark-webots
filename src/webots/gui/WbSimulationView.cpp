@@ -991,7 +991,7 @@ void WbSimulationView::updatePlayButtons() {
 void WbSimulationView::updateRendering() {
   WbActionManager::instance()->updateRenderingButton();
   updateBlackRenderingOverlay();
-  mView3D->resizeWren(mView3D->width(), mView3D->height());
+  mView3D->updateRenderingState();
 }
 
 void WbSimulationView::updateSoundButtons() {

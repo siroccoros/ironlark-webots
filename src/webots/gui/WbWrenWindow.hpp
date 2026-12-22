@@ -32,6 +32,7 @@ class WbWrenWindow : public QWindow {
 public:
   static WbWrenWindow *instance();
   static bool isNoWindowMode();
+  static void offscreenSize(int &outW, int &outH);
   static void flipAndScaleDownImageBuffer(const unsigned char *source, unsigned char *destination, int sourceWidth,
                                           int sourceHeight, int scaleDownFactor);
 
@@ -50,6 +51,7 @@ public:
   void requestGrabWindowBuffer();
 
   void updateWrenViewportDimensions();
+  void updateRenderingState();
 
   void blitMainFrameBufferToScreen();
 

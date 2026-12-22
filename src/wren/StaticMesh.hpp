@@ -70,9 +70,6 @@ namespace wren {
     void release() override;
     void render(unsigned int drawingMode) override;
 
-    void bindShadowVolume() override;
-    void releaseShadowVolume() override;
-
     size_t sortingId() const override;
 
     primitive::Aabb recomputeAabb(const glm::vec3 &scale = gVec3Ones) override;

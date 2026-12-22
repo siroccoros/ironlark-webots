@@ -19,7 +19,6 @@
 #include "Id.hpp"
 #include "Mesh.hpp"
 #include "Primitive.hpp"
-#include "ShadowVolumeCaster.hpp"
 #include "Skeleton.hpp"
 
 #include <vector>
@@ -55,10 +54,6 @@ namespace wren {
       Mesh::clear();
     }
     void clear(bool vertices, bool normals, bool textureCoordinates, bool colors);
-
-    void bindShadowVolume() override;
-    void releaseShadowVolume() override;
-    void setShadowVolume(ShadowVolumeCaster *shadowVolume) { mShadowVolume = shadowVolume; }
 
     const std::vector<glm::vec4> &shadowCoords() const override { return mShadowCoords; }
     virtual unsigned int glNameShadowCoords() const { return mGlNameBufferShadowCoords; }
@@ -139,8 +134,6 @@ namespace wren {
     primitive::Aabb mAabb;
     primitive::Sphere mBoundingSphere;
     IdMesh mMeshId;
-
-    ShadowVolumeCaster *mShadowVolume;
 
     Skeleton *mSkeleton;
   };
