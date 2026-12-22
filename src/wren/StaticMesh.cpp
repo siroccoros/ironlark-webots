@@ -1702,19 +1702,6 @@ namespace wren {
     glstate::releaseElementArrayBuffer(mCacheData->mGlNameBufferIndices);
   }
 
-  void StaticMesh::bindShadowVolume() {
-    assert(mCacheData);
-    if (!mCacheData->mShadowDataPrepared)
-      ensureShadowData();
-
-    glstate::bindVertexArrayObject(mCacheData->mGlNameVertexArrayObjectShadow);
-  }
-
-  void StaticMesh::releaseShadowVolume() {
-    if (mCacheData->mGlNameVertexArrayObjectShadow)
-      glstate::releaseVertexArrayObject(mCacheData->mGlNameVertexArrayObjectShadow);
-  }
-
   void StaticMesh::render(unsigned int drawingMode) {
     assert(mCacheData && mCacheData->mNumUsers > 0);
 
@@ -1990,10 +1977,8 @@ namespace wren {
     if (!mCacheData->mNumUsers) {
       if (mCacheData->mGlNameVertexArrayObject) {
         release();
-        if (mCacheData->mGlNameVertexArrayObjectShadow) {
-          releaseShadowVolume();
+        if (mCacheData->mGlNameVertexArrayObjectShadow)
           glDeleteVertexArrays(1, &mCacheData->mGlNameVertexArrayObjectShadow);
-        }
 
         glDeleteVertexArrays(1, &mCacheData->mGlNameVertexArrayObject);
         glDeleteBuffers(1, &mCacheData->mGlNameBufferCoords);

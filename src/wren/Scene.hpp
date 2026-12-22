@@ -33,7 +33,6 @@ namespace wren {
   class Transform;
   class Viewport;
   class ShaderProgram;
-  class ShadowVolumeCaster;
 
   // Contains all elements making up a Scene.
   // The same Scene may be rendered through different viewports at different points in time.
@@ -70,7 +69,6 @@ namespace wren {
     void setHdrClearQuad(Renderable *renderable);
 
     void setFogProgram(ShaderProgram *program) { mFogProgram = program; }
-    void setShadowVolumeProgram(ShaderProgram *program) { mShadowVolumeProgram = program; }
 
     void enableDepthReset(bool enabled) { mClearDepth = enabled; }
     void enableSkybox(bool enabled) { mRenderSkybox = enabled; }
@@ -97,7 +95,6 @@ namespace wren {
 
   private:
     typedef std::vector<Renderable *>::iterator RenderQueueIterator;
-    typedef std::vector<ShadowVolumeCaster *>::iterator ShadowVolumeIterator;
     typedef std::vector<Renderable *> RenderQueue;
 
     Scene();
@@ -118,21 +115,10 @@ namespace wren {
     static RenderQueueIterator partitionByStencilProgram(RenderQueueIterator first, RenderQueueIterator last);
     static RenderQueueIterator partitionByShadowReceiving(RenderQueueIterator first, RenderQueueIterator last);
 
-    ShadowVolumeIterator partitionShadowsByVisibility(ShadowVolumeIterator first, ShadowVolumeIterator last, LightNode *light);
-
     static void sortRenderQueueByState(RenderQueueIterator first, RenderQueueIterator last);
     void sortRenderQueueByDistance(RenderQueueIterator first, RenderQueueIterator last) const;
 
     static void renderDefault(RenderQueueIterator first, RenderQueueIterator last, bool disableDepthTest = false);
-    void renderStencilPerLight(LightNode *light, RenderQueueIterator first, RenderQueueIterator firstShadowReceiver,
-                               RenderQueueIterator last);
-    void renderStencilShadowVolumesDepthPass(ShadowVolumeCaster *shadowVolume, LightNode *light);
-    void renderStencilShadowVolumesDepthFail(ShadowVolumeCaster *shadowVolume, LightNode *light);
-    static void renderStencilAmbientEmissive(RenderQueueIterator first, RenderQueueIterator last);
-    static void renderStencilDiffuseSpecular(RenderQueueIterator first, RenderQueueIterator last, LightNode *light,
-                                             bool applyShadows = true);
-    void renderStencilFog(RenderQueueIterator first, RenderQueueIterator last) const;
-    static void renderStencilWithoutProgram(RenderQueueIterator first, RenderQueueIterator last);
     static void renderTranslucent(RenderQueueIterator first, RenderQueueIterator last, bool disableDepthTest = false);
 
     static Scene *cInstance;
@@ -154,13 +140,11 @@ namespace wren {
     GlslLayout::LightRenderable mLightRenderable;
 
     std::vector<void (*)()> mListeners;
-    std::vector<ShadowVolumeCaster *> mShadowVolumeQueue;
     std::vector<Renderable *> mShadowCasters;
     std::vector<RenderQueue> mRenderQueues;
     Renderable *mSkybox;
     Renderable *mHdrClearQuad;
     ShaderProgram *mFogProgram;
-    ShaderProgram *mShadowVolumeProgram;
 
     // 2-cascade directional GPU shadow map (replaces 15-pass CPU stencil shadows)
     unsigned int mShadowMapFbo;

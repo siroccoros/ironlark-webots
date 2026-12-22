@@ -93,14 +93,9 @@
 #include <cstdlib>
 
 static void ironlarkView3DSize(int winW, int winH, int &outW, int &outH) {
-  static const bool noWindow = (std::getenv("IRONLARK_NO_WINDOW") && std::getenv("IRONLARK_NO_WINDOW")[0] == '1');
-  if (noWindow) {
-    static const int envW = std::getenv("IRONLARK_OFFSCREEN_WIDTH") ? std::atoi(std::getenv("IRONLARK_OFFSCREEN_WIDTH")) : 1920;
-    static const int envH =
-      std::getenv("IRONLARK_OFFSCREEN_HEIGHT") ? std::atoi(std::getenv("IRONLARK_OFFSCREEN_HEIGHT")) : 1080;
-    outW = (envW > 0) ? envW : 1920;
-    outH = (envH > 0) ? envH : 1080;
-  } else {
+  if (WbWrenWindow::isNoWindowMode())
+    WbWrenWindow::offscreenSize(outW, outH);
+  else {
     outW = winW;
     outH = winH;
   }
@@ -1480,7 +1475,7 @@ void WbView3D::resizeWren(int width, int height) {
   if (!wr_gl_state_is_initialized())
     return;
 
-  if (mWorld) {
+  if (mWorld && height > 0) {
     mAspectRatio = (double)width / height;
     mWorld->viewpoint()->updateAspectRatio(mAspectRatio);
   }

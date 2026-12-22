@@ -1135,6 +1135,8 @@ void WbViewpoint::updatePostProcessingEffects() {
     return;
 
   if (!WbSimulationState::instance()->isRendering()) {
+    if (lensFlare())
+      lensFlare()->detachFromViewport();
     if (mWrenSmaa)
       mWrenSmaa->detachFromViewport();
     if (mWrenHdr)
@@ -1187,7 +1189,7 @@ void WbViewpoint::updatePostProcessingEffects() {
 }
 
 void WbViewpoint::updatePostProcessingParameters() {
-  if (!areWrenObjectsInitialized())
+  if (!areWrenObjectsInitialized() || !WbSimulationState::instance()->isRendering())
     return;
 
   if (mWrenHdr)

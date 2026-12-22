@@ -1092,7 +1092,7 @@ void WbRobot::handleMessage(QDataStream &stream) {
     mSupervisorUtilities->handleMessage(stream);
 }
 
-void WbRobot::configureInprocDevices() {
+void WbRobot::configureInprocDevices() noexcept {
   assignDeviceTags(true);
   mBatterySensor->connectToRobotSignal(this);
   for (WbDevice *const d : mDevices) {
@@ -1106,7 +1106,7 @@ void WbRobot::configureInprocDevices() {
   mConfigureRequest = false;
 }
 
-void WbRobot::stepInprocDevices() {
+void WbRobot::stepInprocDevices() noexcept {
   for (WbDevice *const d : mDevices) {
     assert(d->hasTag());
     d->stepInproc();

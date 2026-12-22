@@ -23,7 +23,6 @@
 #include "GlState.hpp"
 #include "PointLight.hpp"
 #include "Scene.hpp"
-#include "ShadowVolumeCaster.hpp"
 #include "SpotLight.hpp"
 #include "TextureRtt.hpp"
 #include "Transform.hpp"
@@ -152,10 +151,6 @@ namespace wren {
   }
 
   LightNode::~LightNode() {
-    if (mOn && mCastShadows) {
-      for (auto entry : mShadowListeners)
-        entry.second->notifyLightRemoved(this);
-    }
   }
 
   void LightNode::enableShadowCasting() {
@@ -164,10 +159,6 @@ namespace wren {
 
   void LightNode::disableShadowCasting() {
     --LightNode::cActiveLightsCastingShadows[this->type()];
-    for (auto entry : mShadowListeners)
-      entry.second->notifyLightRemoved(this);
-
-    mShadowListeners.clear();
   }
 
 }  // namespace wren

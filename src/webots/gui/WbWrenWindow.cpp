@@ -52,20 +52,20 @@ bool WbWrenWindow::isNoWindowMode() {
   return enabled;
 }
 
-static bool isIronlarkNoWindow() {
-  return WbWrenWindow::isNoWindowMode();
+void WbWrenWindow::offscreenSize(int &outW, int &outH) {
+  static const int envW = std::getenv("IRONLARK_OFFSCREEN_WIDTH") ? std::atoi(std::getenv("IRONLARK_OFFSCREEN_WIDTH")) : 1920;
+  static const int envH =
+    std::getenv("IRONLARK_OFFSCREEN_HEIGHT") ? std::atoi(std::getenv("IRONLARK_OFFSCREEN_HEIGHT")) : 1080;
+  outW = (envW > 0) ? envW : 1920;
+  outH = (envH > 0) ? envH : 1080;
 }
 
 static void ironlarkEffectiveSize(int winW, int winH, int &outW, int &outH) {
   if (!WbSimulationState::instance()->isRendering()) {
     outW = 16;
     outH = 16;
-  } else if (isIronlarkNoWindow()) {
-    static const int envW = std::getenv("IRONLARK_OFFSCREEN_WIDTH") ? std::atoi(std::getenv("IRONLARK_OFFSCREEN_WIDTH")) : 1920;
-    static const int envH =
-      std::getenv("IRONLARK_OFFSCREEN_HEIGHT") ? std::atoi(std::getenv("IRONLARK_OFFSCREEN_HEIGHT")) : 1080;
-    outW = (envW > 0) ? envW : 1920;
-    outH = (envH > 0) ? envH : 1080;
+  } else if (WbWrenWindow::isNoWindowMode()) {
+    WbWrenWindow::offscreenSize(outW, outH);
   } else {
     outW = winW;
     outH = winH;
@@ -205,7 +205,6 @@ void WbWrenWindow::initialize() {
   updateFrameBuffer();
 
   wr_scene_set_fog_program(wr_scene_get_instance(), WbWrenShaders::fogShader());
-  wr_scene_set_shadow_volume_program(wr_scene_get_instance(), WbWrenShaders::shadowVolumeShader());
 
   WbWrenOpenGlContext::doneWren();
   updateWrenViewportDimensions();
@@ -215,6 +214,16 @@ void WbWrenWindow::updateWrenViewportDimensions() {
   const int ratio = (int)devicePixelRatio();
   wr_viewport_set_pixel_ratio(wr_scene_get_viewport(wr_scene_get_instance()), ratio);
   WbVideoRecorder::instance()->setScreenPixelRatio(ratio);
+}
+
+void WbWrenWindow::updateRenderingState() {
+  if (!wr_gl_state_is_initialized())
+    return;
+  WbWrenOpenGlContext::makeWrenCurrent();
+  updateFrameBuffer();
+  if (WbWorld::instance() && WbWorld::instance()->viewpoint())
+    WbWorld::instance()->viewpoint()->updatePostProcessingEffects();
+  WbWrenOpenGlContext::doneWren();
 }
 
 void WbWrenWindow::blitMainFrameBufferToScreen() {
@@ -229,7 +238,7 @@ void WbWrenWindow::renderLater() {
 }
 
 void WbWrenWindow::renderNow(bool culling, bool offScreen) {
-  const bool effectiveOffScreen = offScreen || isIronlarkNoWindow();
+  const bool effectiveOffScreen = offScreen || WbWrenWindow::isNoWindowMode();
   if ((!isExposed() && !effectiveOffScreen) || !wr_gl_state_is_initialized())
     return;
   if (!offScreen && !WbSimulationState::instance()->isRendering())
