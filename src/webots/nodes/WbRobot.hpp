@@ -131,8 +131,7 @@ public:
   void keyReleased(int key);
 
   // direct in-process controller plugin helpers
-  void configureInprocDevices() noexcept;
-  void stepInprocDevices() noexcept;
+  void prepareInprocStart();
   void inprocEnableKeyboard(int periodMs);
   void inprocResetKeyCursor() { mInprocKeyCursor = 0; }
   int inprocPopKeyboardKey();

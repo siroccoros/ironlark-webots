@@ -829,6 +829,16 @@ void WbController::cleanupInproc() {
 #endif
 }
 
+void WbRobot::prepareInprocStart() {
+  assignDeviceTags(true);
+  mBatterySensor->connectToRobotSignal(this);
+  mNewlyAddedDevices.clear();
+  mShowWindowMessage = false;
+  mUpdateWindowMessage = false;
+  mShowWindowCalled = true;
+  mConfigureRequest = false;
+}
+
 bool WbController::startInprocPlugin(const QString &pluginPath) {
 #ifdef _WIN32
   Q_UNUSED(pluginPath);
@@ -852,7 +862,11 @@ bool WbController::startInprocPlugin(const QString &pluginPath) {
   QDir().mkpath(mIpcPath);
 
   // Assign device tags and connect every WbSensor to WbRobot's step signal synchronously (zero dummy serialization).
-  mRobot->configureInprocDevices();
+  mRobot->prepareInprocStart();
+  for (int i = 0, n = mRobot->deviceCount(); i < n; ++i) {
+    if (WbDevice *d = mRobot->device(i))
+      d->configureInproc();
+  }
 
   mInprocHandle = handle;
   mInprocCreate = createFn;
@@ -1679,7 +1693,10 @@ void WbController::writeAnswer(bool immediateAnswer) {
     if (immediateAnswer)
       return;
     mHasPendingImmediateAnswer = false;
-    mRobot->stepInprocDevices();
+    for (int i = 0, n = mRobot->deviceCount(); i < n; ++i) {
+      if (WbDevice *d = mRobot->device(i))
+        d->stepInproc();
+    }
     mRobot->inprocResetKeyCursor();
     mProcessingRequest = true;
     const int nextDt = mInprocStep(mInprocCtx, static_cast<int>(mDeltaTimeRequested));

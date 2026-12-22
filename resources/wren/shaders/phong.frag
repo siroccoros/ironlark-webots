@@ -88,13 +88,14 @@ const vec2 kShadowPoisson[12] = vec2[12](
 );
 
 float sampleCascade(int c, vec3 worldPos, vec3 worldN) {
-  float nBias = shadowData.texelSizeAndBias.y * (c == 0 ? 1.0 : 3.2);
+  float worldTexel = (c == 0) ? shadowData.texelSizeAndBias.y : shadowData.texelSizeAndBias.z;
+  float nBias = 1.5 * worldTexel;
   vec4 ls = shadowData.lightSpaceMatrix[c] * vec4(worldPos + worldN * nBias, 1.0);
   vec3 proj = ls.xyz / ls.w;
   if (proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0 || proj.z < 0.0 || proj.z > 1.0)
     return 1.0;
 
-  float depth = proj.z - shadowData.texelSizeAndBias.z * (c == 0 ? 1.0 : 2.0);
+  float depth = proj.z - shadowData.texelSizeAndBias.w * (c == 0 ? 1.0 : 2.0);
   float radius = shadowData.texelSizeAndBias.x * (c == 0 ? 1.75 : 1.25);
   float layer = float(c);
   float sum = 0.0;

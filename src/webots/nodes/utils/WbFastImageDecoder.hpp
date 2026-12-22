@@ -61,8 +61,14 @@ namespace WbFastImageDecoder {
     void finish();
 
   private:
+    enum Status : uint8_t {
+      STATUS_QUEUED = 0,
+      STATUS_DECODING = 1,
+      STATUS_READY = 2,
+      STATUS_CONSUMED = 3,
+    };
     struct EntryState {
-      uint8_t status;
+      Status status;
       uint8_t mode;
     };
     void workerLoop();
@@ -492,7 +498,7 @@ namespace WbFastImageDecoder {
       auto it = mState.find(diskPath);
       if (it != mState.end())
         return;
-      mState[diskPath] = {0, mode};
+      mState[diskPath] = {STATUS_QUEUED, mode};
       mFiles.emplace_back(diskPath, mode);
     }
     mCvWork.notify_one();
@@ -514,8 +520,11 @@ namespace WbFastImageDecoder {
     rawKey.append(scope.toUtf8().constData());
     rawKey.push_back('|');
     rawKey.append(raw.toUtf8().constData());
-    if (!mSeenUrlKeys.insert(std::move(rawKey)).second)
-      return;
+    {
+      std::lock_guard<std::mutex> lk(mMutex);
+      if (!mSeenUrlKeys.insert(std::move(rawKey)).second)
+        return;
+    }
 
     const QString completeUrl = WbUrl::computePath(tex, "url", raw, false);
     if (completeUrl.isEmpty() || completeUrl == WbUrl::missingTexture())
@@ -569,22 +578,20 @@ namespace WbFastImageDecoder {
     auto st = mState.find(diskPath);
     if (st == mState.end())
       return false;
-    if (st->second.status == 0) {
-      st->second.status = 3;
+    if (st->second.status == STATUS_QUEUED) {
+      st->second.status = STATUS_CONSUMED;
       lk.unlock();
       return decodeFile(diskPath, mQuality, expectedMode, out);
     }
-    while (st->second.status == 1 && !mStop.load(std::memory_order_relaxed))
+    while (st->second.status == STATUS_DECODING && !mStop.load(std::memory_order_relaxed))
       mCvReady.wait(lk);
-    if (st->second.status == 2) {
+    if (st->second.status == STATUS_READY) {
       auto it = mReady.find(diskPath);
-      st->second.status = 3;
+      st->second.status = STATUS_CONSUMED;
       if (it != mReady.end()) {
         const size_t sz = it->second.pixels.size() + it->second.compressedData.size();
         out = std::move(it->second);
         mReady.erase(it);
-        if (mInFlight > 0)
-          --mInFlight;
         mReadyBytes = (mReadyBytes >= sz) ? (mReadyBytes - sz) : 0;
         mCvWork.notify_one();
         if (out.ok && out.mode == expectedMode)
@@ -640,8 +647,8 @@ namespace WbFastImageDecoder {
         while (mNextIdx < mFiles.size()) {
           const size_t idx = mNextIdx++;
           auto st = mState.find(mFiles[idx].first);
-          if (st != mState.end() && st->second.status == 0) {
-            st->second.status = 1;
+          if (st != mState.end() && st->second.status == STATUS_QUEUED) {
+            st->second.status = STATUS_DECODING;
             ++mInFlight;
             path = mFiles[idx].first;
             mode = st->second.mode;
@@ -658,23 +665,19 @@ namespace WbFastImageDecoder {
       const bool ok = decodeFile(path, mQuality, mode, img);
       {
         std::lock_guard<std::mutex> lk(mMutex);
+        if (mInFlight > 0)
+          --mInFlight;
         auto st = mState.find(path);
-        if (st != mState.end() && st->second.status == 1) {
+        if (st != mState.end() && st->second.status == STATUS_DECODING) {
           if (ok) {
             mReadyBytes += img.pixels.size() + img.compressedData.size();
             mReady.emplace(path, std::move(img));
-            st->second.status = 2;
+            st->second.status = STATUS_READY;
           } else {
-            st->second.status = 3;
-            if (mInFlight > 0)
-              --mInFlight;
-            mCvWork.notify_one();
+            st->second.status = STATUS_CONSUMED;
           }
-        } else {
-          if (mInFlight > 0)
-            --mInFlight;
-          mCvWork.notify_one();
         }
+        mCvWork.notify_one();
       }
       mCvReady.notify_all();
     }

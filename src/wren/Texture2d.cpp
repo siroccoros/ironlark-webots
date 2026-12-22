@@ -41,6 +41,23 @@ namespace {
     static PfnGlTexStorage2D fn = NULL;
     if (!resolved) {
       resolved = true;
+      GLint major = 0, minor = 0;
+      glGetIntegerv(GL_MAJOR_VERSION, &major);
+      glGetIntegerv(GL_MINOR_VERSION, &minor);
+      bool supported = (major > 4) || (major == 4 && minor >= 2);
+      if (!supported) {
+        GLint nExt = 0;
+        glGetIntegerv(GL_NUM_EXTENSIONS, &nExt);
+        for (GLint i = 0; i < nExt; ++i) {
+          const char *ext = reinterpret_cast<const char *>(glGetStringi(GL_EXTENSIONS, i));
+          if (ext && std::strcmp(ext, "GL_ARB_texture_storage") == 0) {
+            supported = true;
+            break;
+          }
+        }
+      }
+      if (!supported)
+        return NULL;
       void *glx = dlsym(RTLD_DEFAULT, "glXGetProcAddressARB");
       if (!glx)
         glx = dlsym(RTLD_DEFAULT, "glXGetProcAddress");
