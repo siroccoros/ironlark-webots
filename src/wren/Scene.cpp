@@ -567,15 +567,25 @@ namespace wren {
     GLuint vs = glCreateShader(GL_VERTEX_SHADER);
     glShaderSource(vs, 1, &kDepthVert, NULL);
     glCompileShader(vs);
+    GLint ok = 0;
+    glGetShaderiv(vs, GL_COMPILE_STATUS, &ok);
     GLuint fs = glCreateShader(GL_FRAGMENT_SHADER);
     glShaderSource(fs, 1, &kDepthFrag, NULL);
     glCompileShader(fs);
+    GLint fsOk = 0;
+    glGetShaderiv(fs, GL_COMPILE_STATUS, &fsOk);
     mShadowDepthProgram = glCreateProgram();
     glAttachShader(mShadowDepthProgram, vs);
     glAttachShader(mShadowDepthProgram, fs);
     glLinkProgram(mShadowDepthProgram);
+    GLint linkOk = 0;
+    glGetProgramiv(mShadowDepthProgram, GL_LINK_STATUS, &linkOk);
     glDeleteShader(vs);
     glDeleteShader(fs);
+    if (!ok || !fsOk || !linkOk) {
+      cleanupShadowMap();
+      return;
+    }
     mShadowLightMvpLoc = glGetUniformLocation(mShadowDepthProgram, "lightMVP");
   }
 
@@ -668,6 +678,7 @@ namespace wren {
     glstate::setPolygonOffset(true, 1.5f, 4.0f);
     glstate::bindProgram(mShadowDepthProgram);
 
+    float cascadeTexel[2] = {0.02f, 0.08f};
     for (int c = 0; c < 2; ++c) {
       const float zn = sliceNear[c];
       const float zf = sliceFar[c];
@@ -699,6 +710,7 @@ namespace wren {
 
       // Snap cascade XY to exact integer multiples of texelSize in world-anchored light space, and quantize Z.
       const float texelSize = (2.0f * radius) / static_cast<float>(kShadowRes);
+      cascadeTexel[c] = texelSize;
       const float snapX = std::round(lsCenter.x / texelSize) * texelSize;
       const float snapY = std::round(lsCenter.y / texelSize) * texelSize;
       const float snapZ = std::round(lsCenter.z * 0.25f) * 4.0f;
@@ -734,7 +746,8 @@ namespace wren {
     }
 
     mShadowMapData.mCascadeSplits = glm::vec4(split0, camFar, 1.0f, static_cast<float>(dirLightIdx));
-    mShadowMapData.mTexelSizeAndBias = glm::vec4(1.0f / static_cast<float>(kShadowRes), 0.028f, 0.0004f, 0.0f);
+    mShadowMapData.mTexelSizeAndBias =
+      glm::vec4(1.0f / static_cast<float>(kShadowRes), cascadeTexel[0], cascadeTexel[1], 0.0004f);
 
     glstate::setPolygonOffset(false, 0.0f, 0.0f);
     glstate::setDepthClamp(false);

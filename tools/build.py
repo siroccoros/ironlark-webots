@@ -81,7 +81,6 @@ HOT_WEBOTS_FILES = {
     "nodes/WbRotationalMotor.cpp",
     "nodes/WbImageTexture.cpp",
     "nodes/utils/WbWorld.cpp",
-    "nodes/utils/WbDxtCompressor.cpp",
     "nodes/utils/WbTriangleMesh.cpp",
     "wren/WbWrenCamera.cpp",
     "wren/WbWrenOpenGlContext.cpp",
@@ -629,7 +628,7 @@ def build(args: argparse.Namespace) -> None:
     ninja += [
         f"build {nesc(webots_bin)}: link_rule {' '.join(nesc(o) for o in wb_objs)} | {nesc(wren_a)} {nesc(glad_a)} {nesc(ode_so)}",
         f"  linker = {cxx}",
-        f"  flags = -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,--icf=safe -Wl,-z,pack-relative-relocs -Wl,--Map={bdir}/webots-bin.map -L{ROOT}/dependencies",
+        f"  flags = -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,--exclude-libs,ALL -Wl,--icf=safe -Wl,-z,pack-relative-relocs -Wl,--Map={bdir}/webots-bin.map -L{ROOT}/dependencies",
         f"  libs = {wb_libs}",
         "  desc = webots-bin",
     ]

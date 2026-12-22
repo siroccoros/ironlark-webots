@@ -1092,27 +1092,6 @@ void WbRobot::handleMessage(QDataStream &stream) {
     mSupervisorUtilities->handleMessage(stream);
 }
 
-void WbRobot::configureInprocDevices() noexcept {
-  assignDeviceTags(true);
-  mBatterySensor->connectToRobotSignal(this);
-  for (WbDevice *const d : mDevices) {
-    assert(d->hasTag());
-    d->configureInproc();
-  }
-  mNewlyAddedDevices.clear();
-  mShowWindowMessage = false;
-  mUpdateWindowMessage = false;
-  mShowWindowCalled = true;
-  mConfigureRequest = false;
-}
-
-void WbRobot::stepInprocDevices() noexcept {
-  for (WbDevice *const d : mDevices) {
-    assert(d->hasTag());
-    d->stepInproc();
-  }
-}
-
 void WbRobot::dispatchAnswer(WbDataStream &stream, bool includeDevices) {
   if (mConfigureRequest) {
     assignDeviceTags(true);
