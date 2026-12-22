@@ -14,6 +14,8 @@
 
 #include "WbWorld.hpp"
 #include "WbFastImageDecoder.hpp"
+#include "WbImageTexture.hpp"
+#include "WbSimulationState.hpp"
 #include "WbIronlarkProf.hpp"
 
 #include "WbApplication.hpp"
@@ -115,8 +117,11 @@ WbWorld::WbWorld(WbTokenizer *tokenizer) :
     mPerspective = new WbPerspective(mFileName);
     mPerspective->load();
 
-    // Start background texture decoding & BC1/BC3/BC5 compression BEFORE readNodes() so cores 1..N overlap with parsing!
-    WbFastImageDecoder::PreloadPool::instance().beginAsync();
+    // Only preload textures during world load when main rendering is enabled (headless LiDAR worlds load textures lazily).
+    WbImageTexture::resetDeferredState();
+    const bool preloadTextures = WbSimulationState::instance()->isRendering();
+    if (preloadTextures)
+      WbFastImageDecoder::PreloadPool::instance().beginAsync();
 
     // read/create nodes
     WbIronlarkProf &prof = WbIronlarkProf::instance();
@@ -125,9 +130,12 @@ WbWorld::WbWorld(WbTokenizer *tokenizer) :
     WbApplication::instance()->setWorldLoadingStatus(tr("Parsing nodes"));
     connect(&reader, &WbNodeReader::readNodesHasProgressed, WbApplication::instance(), &WbApplication::setWorldLoadingProgress);
     connect(WbApplication::instance(), &WbApplication::worldLoadingWasCanceled, &reader, &WbNodeReader::cancelReadNodes);
-    QList<WbNode *> nodes = reader.readNodes(tokenizer, mFileName, [](WbNode *node) {
-      WbFastImageDecoder::PreloadPool::instance().enqueueSubtree(node);
-    });
+    QList<WbNode *> nodes = reader.readNodes(
+      tokenizer, mFileName,
+      preloadTextures ? static_cast<void (*)(WbNode *)>([](WbNode *node) {
+        WbFastImageDecoder::PreloadPool::instance().enqueueSubtree(node);
+      }) :
+                        nullptr);
     // Free the multi-MB world token stream immediately now that all nodes are constructed
     tokenizer->clear();
     prof.phase("reader.readNodes", tRead);

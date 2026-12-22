@@ -23,6 +23,7 @@
 #include "WbFieldChecker.hpp"
 #include "WbFocus.hpp"
 #include "WbLens.hpp"
+#include "WbImageTexture.hpp"
 #include "WbLensFlare.hpp"
 #include "WbLight.hpp"
 #include "WbNetwork.hpp"
@@ -901,6 +902,9 @@ void WbCamera::removeOccludedRecognizedObjects() {
 }
 
 void WbCamera::createWrenCamera() {
+  // Realize any deferred PBR textures now that a color camera will render the scene.
+  WbImageTexture::flushDeferredTextures();
+
   // Safely detach lens flare postProcessingEffect from camera viewport (before it is deleted)
   if (lensFlare())
     lensFlare()->detachFromViewport();

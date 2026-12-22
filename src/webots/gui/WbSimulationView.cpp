@@ -28,6 +28,7 @@
 #include "WbRobot.hpp"
 #include "WbSceneTree.hpp"
 #include "WbSelection.hpp"
+#include "WbImageTexture.hpp"
 #include "WbSimulationState.hpp"
 #include "WbSimulationStateIndicator.hpp"
 #include "WbSimulationWorld.hpp"
@@ -623,6 +624,7 @@ void WbSimulationView::showRenderingIfNecessary() {
   // remove "No Rendering" overlay if necessary
   if (!WbSimulationState::instance()->isRendering()) {
     WbSimulationState::instance()->setRendering(true);
+    WbImageTexture::flushDeferredTextures();
     mView3D->hideBlackRenderingOverlay();
     mNeedToRestoreBlackRenderingOverlay = true;
   }
@@ -805,6 +807,7 @@ void WbSimulationView::disableRendering(bool disabled) {
   } else if (mNeedToRestoreRendering) {
     mNeedToRestoreRendering = false;
     WbSimulationState::instance()->setRendering(true);
+    WbImageTexture::flushDeferredTextures();
   }
 
   WbActionManager::instance()->action(WbAction::RENDERING)->setEnabled(!disabled);
@@ -812,7 +815,10 @@ void WbSimulationView::disableRendering(bool disabled) {
 }
 
 void WbSimulationView::toggleRendering() {
-  WbSimulationState::instance()->setRendering(!WbSimulationState::instance()->isRendering());
+  const bool next = !WbSimulationState::instance()->isRendering();
+  WbSimulationState::instance()->setRendering(next);
+  if (next)
+    WbImageTexture::flushDeferredTextures();
 }
 
 void WbSimulationView::updateBlackRenderingOverlay() {

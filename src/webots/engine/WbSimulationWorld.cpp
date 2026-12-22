@@ -112,11 +112,14 @@ WbSimulationWorld::WbSimulationWorld(WbTokenizer *tokenizer) :
   const uint64_t tFin0 = WbIronlarkProf::instance().enabled ? WbIronlarkProf::now_ns() : 0;
   // Concurrently decode & BC1/BC3-compress world textures across worker cores while main thread finalizes.
   // Keep WREN OpenGL context current across finalize() to eliminate ~1500 redundant glXMakeCurrent driver calls.
-  WbFastImageDecoder::PreloadPool::instance().start(root());
+  const bool preloadTextures = WbSimulationState::instance()->isRendering();
+  if (preloadTextures)
+    WbFastImageDecoder::PreloadPool::instance().start(root());
   WbWrenOpenGlContext::makeWrenCurrent();
   root()->finalize();
   WbWrenOpenGlContext::doneWren();
-  WbFastImageDecoder::PreloadPool::instance().finish();
+  if (preloadTextures)
+    WbFastImageDecoder::PreloadPool::instance().finish();
   finalize();
   if (WbIronlarkProf::instance().enabled) {
     fprintf(stderr, "[ironlark-prof] world finalize=%.1fms RSS=%.1fMiB (before=%.1fMiB, topSolids=%d)\n",

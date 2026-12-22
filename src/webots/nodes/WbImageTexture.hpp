@@ -72,6 +72,9 @@ public:
 
   void exportShallowNode(const WbWriter &writer) const;
 
+  static void flushDeferredTextures();
+  static void resetDeferredState();
+
   QStringList fieldsToSynchronizeWithW3d() const override;
 
 signals:
@@ -102,6 +105,7 @@ private:
   QImage *mImage;
   int mUsedFiltering;
   bool mIsMainTextureTransparent;
+  bool mDeferredLoad;
   QString mRole;  // Role in a PBR appearance.
   WbDownloader *mDownloader;
 

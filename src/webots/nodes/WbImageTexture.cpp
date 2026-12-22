@@ -31,6 +31,7 @@
 #include "WbPreferences.hpp"
 #include "WbRgb.hpp"
 #include "WbSFBool.hpp"
+#include "WbSimulationState.hpp"
 #include "WbStandardPaths.hpp"
 #include "WbUrl.hpp"
 #include "WbViewpoint.hpp"
@@ -52,6 +53,36 @@
 #include <utility>
 
 // Zero retained CPU QImages after GPU upload! pickColor() reloads lazily only if ever invoked.
+// When --no-rendering is active, defer PBR texture decoding & GL upload until a color camera or color viewport actually needs them.
+static bool gDeferTextureLoads = true;
+static QList<WbImageTexture *> gDeferredTextures;
+
+void WbImageTexture::resetDeferredState() {
+  gDeferTextureLoads = true;
+  gDeferredTextures.clear();
+}
+
+void WbImageTexture::flushDeferredTextures() {
+  if (!gDeferTextureLoads && gDeferredTextures.isEmpty())
+    return;
+  gDeferTextureLoads = false;
+  if (gDeferredTextures.isEmpty())
+    return;
+  QList<WbImageTexture *> pending;
+  pending.swap(gDeferredTextures);
+  WbFastImageDecoder::PreloadPool::instance().beginAsync();
+  for (WbImageTexture *tex : pending)
+    WbFastImageDecoder::PreloadPool::instance().enqueueTextureNode(tex);
+  WbWrenOpenGlContext::makeWrenCurrent();
+  for (WbImageTexture *tex : pending) {
+    tex->mDeferredLoad = false;
+    tex->updateWrenTexture();
+    if (tex->isPostFinalizedCalled())
+      emit tex->changed();
+  }
+  WbWrenOpenGlContext::doneWren();
+  WbFastImageDecoder::PreloadPool::instance().finish();
+}
 
 void WbImageTexture::init() {
   mWrenTexture = NULL;
@@ -64,6 +95,7 @@ void WbImageTexture::init() {
   mUsedFiltering = 0;
   mWrenTextureIndex = 0;
   mIsMainTextureTransparent = true;
+  mDeferredLoad = false;
   mRole = "";
   mDownloader = NULL;
 }
@@ -106,6 +138,10 @@ WbImageTexture::WbImageTexture(const aiMaterial *material, aiTextureType texture
 }
 
 WbImageTexture::~WbImageTexture() {
+  if (mDeferredLoad) {
+    gDeferredTextures.removeOne(this);
+    mDeferredLoad = false;
+  }
   destroyWrenTexture();
 
   if (mIsShallowNode) {
@@ -236,6 +272,14 @@ void WbImageTexture::updateWrenTexture() {
 
   if (mUrl->size() == 0)
     return;
+
+  if (!WbSimulationState::instance()->isRendering() && gDeferTextureLoads) {
+    if (!mDeferredLoad) {
+      mDeferredLoad = true;
+      gDeferredTextures.append(this);
+    }
+    return;
+  }
 
   const QString &completeUrl = WbUrl::computePath(this, "url", mUrl->item(0), true);
   if (completeUrl.isEmpty())
