@@ -22,6 +22,7 @@
 #include "WbRgb.hpp"
 #include "WbSensor.hpp"
 #include "WbSimulationState.hpp"
+#include "WbViewpoint.hpp"
 #include "WbWorld.hpp"
 #include "WbWrenCamera.hpp"
 #include "WbWrenRenderingContext.hpp"
@@ -37,6 +38,7 @@
 #include <wren/material.h>
 #include <wren/node.h>
 #include <wren/renderable.h>
+#include <wren/scene.h>
 #include <wren/static_mesh.h>
 #include <wren/transform.h>
 
@@ -214,8 +216,14 @@ void WbLidar::initializeImageMemoryMappedFile() {
 }
 
 QString WbLidar::pixelInfo(int x, int y) const {
+  if (hasBeenSetup() && !mWrenCamera && mImageMemoryMappedFile) {
+    const int res = actualHorizontalResolution();
+    const int layers = actualNumberOfLayers();
+    if (x >= 0 && x < res && y >= 0 && y < layers)
+      return QString::asprintf("depth(%d,%d)=%f", x, y, lidarImage()[y * res + x]);
+  }
   WbRgb color;
-  if (hasBeenSetup())
+  if (hasBeenSetup() && mWrenCamera)
     color = mWrenCamera->copyPixelColourValue(x, y);
 
   return QString::asprintf("depth(%d,%d)=%f", x, y, color.red());
@@ -494,6 +502,53 @@ void WbLidar::ensureRayTable() {
   }
 }
 
+void WbLidar::computeValue() {
+  if (!useCpuRaycaster()) {
+    WbAbstractCamera::computeValue();
+    return;
+  }
+  if (!hasBeenSetup() || !mImageMemoryMappedFile)
+    return;
+  if (!WbAbstractCamera::needToRender())
+    return;
+
+  WbIronlarkProf &prof = WbIronlarkProf::instance();
+  const uint64_t t0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
+
+  WbViewpoint *viewpoint = WbWorld::instance()->viewpoint();
+  viewpoint->enableNodeVisibility(true);
+
+  const int invisibleNodesCount = mInvisibleNodes.size();
+  for (int i = 0; i < invisibleNodesCount; ++i)
+    wr_node_set_visible(WR_NODE(mInvisibleNodes.at(i)->wrenNode()), false);
+
+  if (mIsRemoteExternController) {
+    if (!mTcpImage)
+      mTcpImage = new float[actualHorizontalResolution() * actualNumberOfLayers()];
+  } else if (mTcpImage) {
+    delete[] mTcpImage;
+    mTcpImage = NULL;
+  }
+
+  ensureRayTable();
+  float *data = mIsRemoteExternController ? mTcpImage : lidarImage();
+  const int count = actualHorizontalResolution() * actualNumberOfLayers();
+  wr_scene_raycast_depth(wr_scene_get_instance(), wrenNode(), WbWrenRenderingContext::VM_WEBOTS_RANGE_CAMERA, mRayDirX.data(),
+                         mRayDirY.data(), mRayDirZ.data(), count, static_cast<float>(nearValue()),
+                         static_cast<float>(minRange()), static_cast<float>(maxRange()),
+                         static_cast<float>(mResolution->value()), data);
+  if (mNoise->value() > 0.0)
+    applyCpuRangeNoise(data, count);
+
+  for (int i = 0; i < invisibleNodesCount; ++i)
+    wr_node_set_visible(WR_NODE(mInvisibleNodes.at(i)->wrenNode()), true);
+
+  if (prof.enabled) {
+    prof.lidar_render_ns += (WbIronlarkProf::now_ns() - t0);
+    prof.lidar_renders++;
+  }
+}
+
 void WbLidar::copyAllLayersToMemoryMappedFile() {
   if (!hasBeenSetup() || !mImageMemoryMappedFile)
     return;
@@ -515,62 +570,64 @@ void WbLidar::copyAllLayersToMemoryMappedFile() {
   int widthOffset = 0;
 
   WbIronlarkProf &prof = WbIronlarkProf::instance();
-  const uint64_t tCopy0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
-  mWrenCamera->enableCopying(true);
+  if (!useCpuRaycaster() && mWrenCamera) {
+    const uint64_t tCopy0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
+    mWrenCamera->enableCopying(true);
 
-  if (!mIsActuallyRotating && height() == layers && w == resolution) {
-    // Fast zero-copy path: GPU output matches exact (resolution x layers) layout.
-    mWrenCamera->copyContentsToMemory(data);
-    if (!isPlanarProjection() && mNoise->value() > 0.0)
-      applyCpuRangeNoise(data, resolution * layers);
-    if (prof.enabled)
-      prof.lidar_copy_ns += (WbIronlarkProf::now_ns() - tCopy0);
-  } else {
-    if (!mTemporaryImage)
-      mTemporaryImage = new float[resolution * height()];
-    mWrenCamera->copyContentsToMemory(mTemporaryImage);
-    if (!isPlanarProjection() && mNoise->value() > 0.0)
-      applyCpuRangeNoise(mTemporaryImage, w * height());
-    if (prof.enabled)
-      prof.lidar_copy_ns += (WbIronlarkProf::now_ns() - tCopy0);
+    if (!mIsActuallyRotating && height() == layers && w == resolution) {
+      // Fast zero-copy path: GPU output matches exact (resolution x layers) layout.
+      mWrenCamera->copyContentsToMemory(data);
+      if (!isPlanarProjection() && mNoise->value() > 0.0)
+        applyCpuRangeNoise(data, resolution * layers);
+      if (prof.enabled)
+        prof.lidar_copy_ns += (WbIronlarkProf::now_ns() - tCopy0);
+    } else {
+      if (!mTemporaryImage)
+        mTemporaryImage = new float[resolution * height()];
+      mWrenCamera->copyContentsToMemory(mTemporaryImage);
+      if (!isPlanarProjection() && mNoise->value() > 0.0)
+        applyCpuRangeNoise(mTemporaryImage, w * height());
+      if (prof.enabled)
+        prof.lidar_copy_ns += (WbIronlarkProf::now_ns() - tCopy0);
 
-    double skip = 1.0;
-    if (height() != layers && layers != 1)
-      skip = (double)(height() - 1) / (double)(layers - 1);
+      double skip = 1.0;
+      if (height() != layers && layers != 1)
+        skip = (double)(height() - 1) / (double)(layers - 1);
 
-    // if rotating compute which part of the image should be updated
-    if (mIsActuallyRotating) {
-      double deltaAngle = fabs(mCurrentRotatingAngle - mPreviousRotatingAngle);
-      double ratio = deltaAngle / actualFieldOfView();
-      if (ratio > 1.0)
-        ratio = 1.0;
-      minWidth = ((double)w / 2.0) * (1.0 - ratio);
-      maxWidth = ((double)w / 2.0) * (1.0 + ratio);
+      // if rotating compute which part of the image should be updated
+      if (mIsActuallyRotating) {
+        double deltaAngle = fabs(mCurrentRotatingAngle - mPreviousRotatingAngle);
+        double ratio = deltaAngle / actualFieldOfView();
+        if (ratio > 1.0)
+          ratio = 1.0;
+        minWidth = ((double)w / 2.0) * (1.0 - ratio);
+        maxWidth = ((double)w / 2.0) * (1.0 + ratio);
 
-      double tmpAngle =
-        (fabs((mPreviousRotatingAngle - M_PI) / (2.0 * M_PI)) - floor(fabs((mPreviousRotatingAngle - M_PI) / (2.0 * M_PI)))) *
-        (2.0 * M_PI);
-      if (tmpAngle < 0)
-        tmpAngle += 2.0 * M_PI;
-      widthOffset = resolution * (tmpAngle / (2.0 * M_PI));
-      widthOffset -= w / 2;
-    }
+        double tmpAngle =
+          (fabs((mPreviousRotatingAngle - M_PI) / (2.0 * M_PI)) - floor(fabs((mPreviousRotatingAngle - M_PI) / (2.0 * M_PI)))) *
+          (2.0 * M_PI);
+        if (tmpAngle < 0)
+          tmpAngle += 2.0 * M_PI;
+        widthOffset = resolution * (tmpAngle / (2.0 * M_PI));
+        widthOffset -= w / 2;
+      }
 
-    for (int i = 0; i < layers; ++i) {
-      if ((maxWidth + widthOffset) <= resolution && (minWidth + widthOffset) >= 0)
-        memcpy(data + i * resolution + minWidth + widthOffset, mTemporaryImage + w * (int)(i * skip) + minWidth,
-               sizeof(float) * (maxWidth - minWidth));
-      else {  // we need two split into two because the current image is 'across' the lidar image (avoid overflow)
-        if ((maxWidth + widthOffset) > resolution) {
+      for (int i = 0; i < layers; ++i) {
+        if ((maxWidth + widthOffset) <= resolution && (minWidth + widthOffset) >= 0)
           memcpy(data + i * resolution + minWidth + widthOffset, mTemporaryImage + w * (int)(i * skip) + minWidth,
-                 sizeof(float) * (resolution - minWidth - widthOffset));
-          memcpy(data + i * resolution, mTemporaryImage + w * (int)(i * skip) + resolution - widthOffset,
-                 sizeof(float) * (maxWidth + widthOffset - resolution));
-        } else {  // (minWidth + widthOffset) < 0
-          memcpy(data + (i + 1) * resolution + minWidth + widthOffset, mTemporaryImage + w * (int)(i * skip) + minWidth,
-                 sizeof(float) * abs(minWidth + widthOffset));
-          memcpy(data + i * resolution, mTemporaryImage + w * (int)(i * skip) - widthOffset,
-                 sizeof(float) * abs(maxWidth + widthOffset));
+                 sizeof(float) * (maxWidth - minWidth));
+        else {  // we need two split into two because the current image is 'across' the lidar image (avoid overflow)
+          if ((maxWidth + widthOffset) > resolution) {
+            memcpy(data + i * resolution + minWidth + widthOffset, mTemporaryImage + w * (int)(i * skip) + minWidth,
+                   sizeof(float) * (resolution - minWidth - widthOffset));
+            memcpy(data + i * resolution, mTemporaryImage + w * (int)(i * skip) + resolution - widthOffset,
+                   sizeof(float) * (maxWidth + widthOffset - resolution));
+          } else {  // (minWidth + widthOffset) < 0
+            memcpy(data + (i + 1) * resolution + minWidth + widthOffset, mTemporaryImage + w * (int)(i * skip) + minWidth,
+                   sizeof(float) * abs(minWidth + widthOffset));
+            memcpy(data + i * resolution, mTemporaryImage + w * (int)(i * skip) - widthOffset,
+                   sizeof(float) * abs(maxWidth + widthOffset));
+          }
         }
       }
     }
@@ -643,6 +700,11 @@ void WbLidar::createWrenCamera() {
   mActualFieldOfView = mFieldOfView->value();
   mIsActuallyRotating = mType->value().startsWith('r', Qt::CaseInsensitive);
 
+  if (useCpuRaycaster()) {
+    mCurrentTiltAngle = mTiltAngle->value();
+    return;
+  }
+
   WbAbstractCamera::createWrenCamera();
   applyCameraSettings();
   applyMaxRangeToWren();
@@ -653,7 +715,7 @@ void WbLidar::createWrenCamera() {
 }
 
 void WbLidar::updateOrientation() {
-  if (hasBeenSetup()) {
+  if (hasBeenSetup() && mWrenCamera) {
     // FLU axis orientation
     mWrenCamera->rotateRoll(M_PI_2);
     mWrenCamera->rotateYaw(-M_PI_2);
@@ -1094,11 +1156,13 @@ void WbLidar::updateBoundingSphere(WbBaseNode *subNode) {
 /////////////////////
 
 void WbLidar::applyResolutionToWren() {
-  mWrenCamera->setRangeResolution(mResolution->value());
+  if (mWrenCamera)
+    mWrenCamera->setRangeResolution(mResolution->value());
 }
 
 void WbLidar::applyMaxRangeToWren() {
-  mWrenCamera->setMaxRange(mMaxRange->value());
+  if (mWrenCamera)
+    mWrenCamera->setMaxRange(mMaxRange->value());
 }
 
 void WbLidar::applyCameraSettingsToWren() {
@@ -1114,7 +1178,8 @@ int WbLidar::textureGLId() const {
 }
 
 void WbLidar::applyTiltAngleToWren() {
-  mWrenCamera->rotatePitch(mTiltAngle->value() - mCurrentTiltAngle);
+  if (mWrenCamera)
+    mWrenCamera->rotatePitch(mTiltAngle->value() - mCurrentTiltAngle);
   mCurrentTiltAngle = mTiltAngle->value();
 }
 

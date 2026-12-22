@@ -18,8 +18,11 @@
 #include "Constants.hpp"
 #include "GlslLayout.hpp"
 #include "Id.hpp"
+#include "LidarRaycaster.hpp"
 #include "Mesh.hpp"
 #include "Primitive.hpp"
+
+#include <memory>
 
 namespace wren {
 
@@ -57,7 +60,9 @@ namespace wren {
 
     struct MeshData : public IdMesh {
       MeshData();
-      ~MeshData() {}
+      MeshData(MeshData &&) = default;
+      MeshData &operator=(MeshData &&) = default;
+      ~MeshData() = default;
 
       size_t mNumUsers;
 
@@ -89,6 +94,11 @@ namespace wren {
       // bounding volumes for unit mesh
       primitive::Sphere mBoundingSphere;
       primitive::Aabb mAabb;
+
+      // CPU triangle geometry + lazy BLAS for analytical LiDAR raycasting
+      std::vector<glm::vec3> mRayCoords;
+      std::vector<unsigned int> mRayIndices;
+      mutable std::unique_ptr<FlatBvh> mBlas;
     };
 
     struct Texture2dData {

@@ -77,6 +77,19 @@ namespace wren {
     void computeBoundingVolumes();
 
     bool supportShadows() const override { return mCacheData->mSupportShadows; }
+    const std::vector<glm::vec3> &rayCoords() const { return mCacheData->mRayCoords; }
+    const std::vector<unsigned int> &rayIndices() const { return mCacheData->mRayIndices; }
+    const FlatBvh *lazyBlas() const {
+      if (!mCacheData || mCacheData->mRayIndices.size() < 3)
+        return NULL;
+      if (!mCacheData->mBlas) {
+        auto b = std::make_unique<FlatBvh>();
+        b->buildSingleMesh(mCacheData->mRayCoords.data(), mCacheData->mRayCoords.size(), mCacheData->mRayIndices.data(),
+                           mCacheData->mRayIndices.size());
+        mCacheData->mBlas = std::move(b);
+      }
+      return mCacheData->mBlas->empty() ? NULL : mCacheData->mBlas.get();
+    }
 
   protected:
     StaticMesh();

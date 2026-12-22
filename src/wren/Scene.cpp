@@ -21,6 +21,7 @@
 #include "ContainerUtils.hpp"
 #include "Debug.hpp"
 #include "DirectionalLight.hpp"
+#include "DynamicMesh.hpp"
 #include "GlState.hpp"
 #include "GlUser.hpp"
 #include "Id.hpp"
@@ -33,6 +34,7 @@
 #include "Renderable.hpp"
 #include "ShaderProgram.hpp"
 #include "SpotLight.hpp"
+#include "StaticMesh.hpp"
 #include "Transform.hpp"
 #include "UniformBuffer.hpp"
 #include "Viewport.hpp"
@@ -48,6 +50,7 @@
 #endif
 
 #include <algorithm>
+#include <deque>
 #include <memory>
 
 #define INVERSE_LOG2 1.442695
@@ -87,6 +90,7 @@ namespace wren {
     mDirectionalLightsInactive.clear();
     mPointLightsInactive.clear();
     mSpotLightsInactive.clear();
+    mLidarRaycaster.resetStatic();
 
     // Apply modifications before reset
     GlUser::applyGl();
@@ -292,6 +296,144 @@ namespace wren {
     }
 
     glstate::checkError();
+  }
+
+  void Scene::raycastDepth(const Transform *sensorNode, int visibilityMask, const float *localDirX, const float *localDirY,
+                           const float *localDirZ, int rayCount, float nearRange, float minRange, float maxRange,
+                           float rangeResolution, float *outRanges) {
+    if (!sensorNode || rayCount <= 0 || !outRanges)
+      return;
+
+    // Ensure any newly created StaticMeshes have run prepareGl() (which builds their BLAS).
+    if (glstate::isInitialized() && glstate::isContextActive())
+      GlUser::applyGl();
+
+    Renderable::setUseMaterial("encodeDepth");
+    for (RenderQueue &renderQueue : mRenderQueues)
+      renderQueue.clear();
+    mShadowCasters.clear();
+    mRoot->updateFromParent();
+    Renderable::setUseMaterial(NULL);
+
+    const glm::mat4 &sensorMat = sensorNode->matrix();
+    const float origin[3] = {sensorMat[3][0], sensorMat[3][1], sensorMat[3][2]};
+    // Orthonormal FLU rotation columns from column-major glm::mat4 (normalize each column in case of scale).
+    const glm::vec3 c0 = glm::normalize(glm::vec3(sensorMat[0]));
+    const glm::vec3 c1 = glm::normalize(glm::vec3(sensorMat[1]));
+    const glm::vec3 c2 = glm::normalize(glm::vec3(sensorMat[2]));
+    const float rot3x3[9] = {c0.x, c1.x, c2.x, c0.y, c1.y, c2.y, c0.z, c1.z, c2.z};
+
+    // Pre-mark the sensor's own top-level robot subtree as dynamic so scan #1 never bakes the robot into mStaticBvh.
+    const Transform *sensorRoot = sensorNode;
+    while (sensorRoot && sensorRoot->parent() && sensorRoot->parent() != mRoot)
+      sensorRoot = sensorRoot->parent();
+
+    auto isUnderSensorRoot = [sensorRoot](const Renderable *r) -> bool {
+      if (!sensorRoot)
+        return false;
+      for (const Transform *p = r->parent(); p; p = p->parent())
+        if (p == sensorRoot)
+          return true;
+      return false;
+    };
+
+    auto inRange = [&](const primitive::Aabb &wb) -> bool {
+      float dx = 0.0f, dy = 0.0f, dz = 0.0f;
+      if (origin[0] < wb.mBounds[0].x)
+        dx = wb.mBounds[0].x - origin[0];
+      else if (origin[0] > wb.mBounds[1].x)
+        dx = origin[0] - wb.mBounds[1].x;
+      if (origin[1] < wb.mBounds[0].y)
+        dy = wb.mBounds[0].y - origin[1];
+      else if (origin[1] > wb.mBounds[1].y)
+        dy = origin[1] - wb.mBounds[1].y;
+      if (origin[2] < wb.mBounds[0].z)
+        dz = wb.mBounds[0].z - origin[2];
+      else if (origin[2] > wb.mBounds[1].z)
+        dz = origin[2] - wb.mBounds[1].z;
+      return dx * dx + dy * dy + dz * dz <= maxRange * maxRange;
+    };
+
+    mLidarRaycaster.clearDynamic();
+    std::deque<FlatBvh> dynBlases;
+    std::vector<StaticRecord> curStatic;
+    std::vector<Renderable *> staticRends;
+    const RenderQueue &mainQ = mRenderQueues[WR_RENDERABLE_DRAWING_ORDER_MAIN];
+    curStatic.reserve(mainQ.size());
+    staticRends.reserve(mainQ.size());
+
+    for (Renderable *r : mainQ) {
+      if (!(r->visibilityFlags() & visibilityMask))
+        continue;
+      if (!r->fastOptionalMaterial(Renderable::OPT_MAT_ENCODE_DEPTH))
+        continue;
+      if (r->drawingMode() != WR_RENDERABLE_DRAWING_MODE_TRIANGLES)
+        continue;
+      Mesh *mesh = r->mesh();
+      if (!mesh)
+        continue;
+
+      if (mesh->isDynamic()) {
+        const primitive::Aabb &wb = r->aabb();
+        if (!inRange(wb))
+          continue;
+        const auto &coords = mesh->coords();
+        const auto &indices = mesh->indices();
+        if (coords.size() >= 3 && indices.size() >= 3) {
+          dynBlases.emplace_back();
+          dynBlases.back().buildSingleMesh(coords.data(), coords.size(), indices.data(), indices.size());
+          if (!dynBlases.back().empty())
+            mLidarRaycaster.addDynamic(&dynBlases.back(), r->parentMatrix(), wb, r->faceCulling(), r->invertFrontFace());
+        }
+        continue;
+      }
+
+      const StaticMesh *sm = static_cast<const StaticMesh *>(mesh);
+      if (sm->rayIndices().size() < 3)
+        continue;
+
+      if (isUnderSensorRoot(r) || mLidarRaycaster.isMarkedDynamic(r)) {
+        const primitive::Aabb &wb = r->aabb();
+        if (inRange(wb)) {
+          if (const FlatBvh *blas = sm->lazyBlas())
+            mLidarRaycaster.addDynamic(blas, r->parentMatrix(), wb, r->faceCulling(), r->invertFrontFace());
+        }
+      } else {
+        const uint8_t flags = static_cast<uint8_t>((r->faceCulling() ? 1 : 0) | (r->invertFrontFace() ? 2 : 0));
+        curStatic.push_back({r, sm->rayCoords().data(), r->parentMatrix(), flags});
+        staticRends.push_back(r);
+      }
+    }
+
+    if (!mLidarRaycaster.checkStaticValid(curStatic)) {
+      std::vector<StaticRecord> finalStatic;
+      std::vector<FlatBvh::InputTri> worldTris;
+      finalStatic.reserve(curStatic.size());
+      size_t totalTriEst = 0;
+      for (Renderable *r : staticRends)
+        if (!mLidarRaycaster.isMarkedDynamic(r))
+          totalTriEst += static_cast<const StaticMesh *>(r->mesh())->rayIndices().size() / 3;
+      worldTris.reserve(totalTriEst);
+      for (size_t i = 0; i < staticRends.size(); ++i) {
+        Renderable *r = staticRends[i];
+        const StaticMesh *sm = static_cast<const StaticMesh *>(r->mesh());
+        if (mLidarRaycaster.isMarkedDynamic(r)) {
+          const primitive::Aabb &wb = r->aabb();
+          if (inRange(wb)) {
+            if (const FlatBvh *blas = sm->lazyBlas())
+              mLidarRaycaster.addDynamic(blas, r->parentMatrix(), wb, r->faceCulling(), r->invertFrontFace());
+          }
+          continue;
+        }
+        finalStatic.push_back(curStatic[i]);
+        FlatBvh::appendMesh(worldTris, sm->rayCoords().data(), sm->rayCoords().size(), sm->rayIndices().data(),
+                            sm->rayIndices().size(), &r->parentMatrix(), r->faceCulling(), r->invertFrontFace());
+      }
+      mLidarRaycaster.setStaticBvh(std::move(finalStatic), worldTris);
+    }
+
+    mLidarRaycaster.traceBatch(origin, rot3x3, localDirX, localDirY, localDirZ, rayCount, nearRange, minRange, maxRange,
+                               rangeResolution, outRanges);
   }
 
   void Scene::enqueueRenderable(Renderable *renderable) {
@@ -921,6 +1063,14 @@ void wr_scene_render_to_viewports(WrScene *scene, int count, WrViewport **viewpo
   reinterpret_cast<wren::Scene *>(scene)->renderToViewports(viewportsVector, culling, offScreen);
 
   wren::Renderable::setUseMaterial(NULL);
+}
+
+void wr_scene_raycast_depth(WrScene *scene, const WrTransform *sensor_node, int visibility_mask, const float *local_dir_x,
+                            const float *local_dir_y, const float *local_dir_z, int ray_count, float near_range,
+                            float min_range, float max_range, float range_resolution, float *out_ranges) {
+  reinterpret_cast<wren::Scene *>(scene)->raycastDepth(reinterpret_cast<const wren::Transform *>(sensor_node), visibility_mask,
+                                                       local_dir_x, local_dir_y, local_dir_z, ray_count, near_range, min_range,
+                                                       max_range, range_resolution, out_ranges);
 }
 
 void wr_scene_reset(WrScene *scene) {

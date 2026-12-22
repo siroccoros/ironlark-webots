@@ -16,6 +16,7 @@
 #define SCENE_HPP
 
 #include "GlslLayout.hpp"
+#include "LidarRaycaster.hpp"
 #include "Primitive.hpp"
 
 #include <vector>
@@ -89,6 +90,9 @@ namespace wren {
     static void printSceneTree();
     void render(bool culling, bool offScreen = false);
     void renderToViewports(const std::vector<Viewport *> &viewports, bool culling, bool offScreen = false);
+    void raycastDepth(const Transform *sensorNode, int visibilityMask, const float *localDirX, const float *localDirY,
+                      const float *localDirZ, int rayCount, float nearRange, float minRange, float maxRange,
+                      float rangeResolution, float *outRanges);
 
     void addFrameListener(void (*listener)()) { mListeners.push_back(listener); }
     void removeFrameListener(void (*listener)());
@@ -142,6 +146,7 @@ namespace wren {
     std::vector<void (*)()> mListeners;
     std::vector<Renderable *> mShadowCasters;
     std::vector<RenderQueue> mRenderQueues;
+    LidarRaycaster mLidarRaycaster;
     Renderable *mSkybox;
     Renderable *mHdrClearQuad;
     ShaderProgram *mFogProgram;

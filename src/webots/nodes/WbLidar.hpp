@@ -130,6 +130,8 @@ private:
 
   // private functions
   void addConfigureToStream(WbDataStream &stream, bool reconfigure = false) override;
+  void computeValue() override;
+  bool useCpuRaycaster() const { return !mIsActuallyRotating && mProjection->value() == "cylindrical"; }
 
   void copyAllLayersToMemoryMappedFile();
   void updatePointCloud(int minWidth, int maxWidth);
