@@ -269,7 +269,7 @@ void WbAbstractCamera::computeValue() {
   for (int i = 0; i < invisibleNodesCount; ++i)
     wr_node_set_visible(WR_NODE(mInvisibleNodes.at(i)->wrenNode()), false);
 
-  if (WbAbstractCamera::needToRender())
+  if (mWrenCamera && WbAbstractCamera::needToRender())
     mWrenCamera->render();
   render();
 
@@ -717,15 +717,17 @@ void WbAbstractCamera::updateNoise() {
 /////////////////////
 
 void WbAbstractCamera::applyNearToWren() {
-  mWrenCamera->setNear(nearValue());
+  if (mWrenCamera)
+    mWrenCamera->setNear(nearValue());
 }
 
 void WbAbstractCamera::applyFieldOfViewToWren() {
-  mWrenCamera->setFieldOfView(mFieldOfView->value());
+  if (mWrenCamera)
+    mWrenCamera->setFieldOfView(mFieldOfView->value());
 }
 
 void WbAbstractCamera::applyMotionBlurToWren() {
-  if (mMotionBlur && hasBeenSetup()) {
+  if (mWrenCamera && mMotionBlur && hasBeenSetup()) {
     if (mRefreshRate > 0) {
       // 0.005 because the threshold is 99.5%
       double factor = pow(0.005, (double)mRefreshRate / mMotionBlur->value());
@@ -735,7 +737,7 @@ void WbAbstractCamera::applyMotionBlurToWren() {
 }
 
 void WbAbstractCamera::applyLensToWren() {
-  if (hasBeenSetup()) {
+  if (mWrenCamera && hasBeenSetup()) {
     if (lens()) {
       mWrenCamera->enableLensDistortion();
       mWrenCamera->setLensDistortionCenter(lens()->center());
@@ -747,6 +749,8 @@ void WbAbstractCamera::applyLensToWren() {
 }
 
 void WbAbstractCamera::applyNoiseToWren() {
+  if (!mWrenCamera)
+    return;
   if (mCharType == 'c')
     mWrenCamera->setColorNoise(mNoise->value());
   else
@@ -843,7 +847,7 @@ void WbAbstractCamera::applyFrustumToWren() {
   addVertex(vertices, colors, vertex, frustumColor);
 
   // creation of the near plane
-  if (hasBeenSetup() && !mWrenCamera->isPlanarProjection()) {
+  if (hasBeenSetup() && mWrenCamera && !mWrenCamera->isPlanarProjection()) {
     const float cubeColor[3] = {0.0f, 0.0f, 0.0f};
     drawCube(vertices, colors, n, cubeColor);
 

@@ -45,6 +45,9 @@ the renderables to use the named material */
 void wr_scene_render(WrScene *scene, const char *material_name, bool culling, bool offScreen);
 void wr_scene_render_to_viewports(WrScene *scene, int count, WrViewport **viewports, const char *material_name, bool culling,
                                   bool offScreen);
+void wr_scene_raycast_depth(WrScene *scene, const WrTransform *sensor_node, int visibility_mask, const float *local_dir_x,
+                            const float *local_dir_y, const float *local_dir_z, int ray_count, float near_range,
+                            float min_range, float max_range, float range_resolution, float *out_ranges);
 
 void wr_scene_set_ambient_light(const float *ambient_light);
 

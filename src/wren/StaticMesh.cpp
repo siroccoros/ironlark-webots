@@ -1676,7 +1676,7 @@ namespace wren {
 
   size_t StaticMesh::cachedItemCount() {
     size_t nonPersistentCount = 0;
-    for (std::pair<cache::Key, cache::MeshData> cachedMesh : cCache)
+    for (const auto &cachedMesh : cCache)
       if (!cachedMesh.second.mIsCachePersistent)
         ++nonPersistentCount;
     return nonPersistentCount;
@@ -1918,6 +1918,12 @@ namespace wren {
     // vertex count kept for mesh export
     mCacheData->mIndexCount = mIndices.size();
     mCacheData->mVertexCount = mCoords.size();
+
+    // Retain compact CPU coords/indices on the shared mesh cache entry for analytical LiDAR BVH raycasting
+    if (mIndices.size() >= 3 && (mIndices.size() % 3 == 0) && mCacheData->mRayCoords.empty()) {
+      mCacheData->mRayCoords = mCoords;
+      mCacheData->mRayIndices = mIndices;
+    }
 
     // Release capacity (not just clear()) for ALL CPU-side upload vectors including mUnwrappedTexCoords
     std::vector<glm::vec3>().swap(mCoords);
