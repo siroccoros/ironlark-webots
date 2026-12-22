@@ -1,47 +1,29 @@
 # ironlark-webots
 
-Minimal, high-throughput Linux x86-64 fork of Webots R2025a (Apache-2.0, originally developed by Cyberbotics Ltd.), built for [Ironlark](https://github.com/siroccoros/Ironlark).
+A stripped-down Linux x86-64 fork of Webots R2025a (Apache-2.0, originally by Cyberbotics) built to run [Ironlark](https://github.com/siroccoros/Ironlark) fast and lean.
 
-Every change targets real startup, simulation, rendering, memory, and compile-time bottlenecks without sacrificing visual or physical fidelity.
-
-## What changed vs. upstream Webots R2025a
-
-- **Zero-fork in-process controller ABI v2 (`include/controller/c/webots/inproc.h`)**: robot and supervisor controllers compiled as `.wbplugin.so` load directly via `dlopen` and step inside `WbControlledWorld` with zero child processes, zero sockets/pipes, direct memory pointers for camera/LiDAR buffers, and live tracked mouse state. Standard external controllers still work.
-- **Rendering and GPU pipeline (`src/wren/`, `src/webots/gui/`, `src/webots/nodes/`)**:
-  - Replaced CPU stencil shadow volumes with GPU shadow maps (`ShadowMap`), eliminating per-mesh silhouette extraction and the 65k-vertex shadow cap.
-  - Immutable `glTexStorage2D` + `glTexSubImage2D` texture allocation (eliminates NVIDIA's VRAM reallocation/copy inside `glGenerateMipmap`, ~3.5x faster uploads).
-  - Direct `libjpeg-turbo` (`JCS_EXT_BGRA` / `JCS_GRAYSCALE`) and `libpng` multi-threaded preload pool overlapped with world parsing; single-channel `GL_R8` storage (with `{R,R,R,1}` swizzle) for `roughnessMap`, `metalnessMap`, and `occlusionMap`; zero retained CPU `QImage` copies after GPU upload.
-  - Start-of-frame nanosecond deadline pacing in `WbView3D` with `swapInterval(0)` (eliminates VSync slips and Wayland/XWayland unfocused swap throttling); tracks pointer coordinates directly from Qt mouse events for reliable camera orbit under Wayland/XWayland.
-  - `IRONLARK_NO_WINDOW=1` offscreen GPU surface mode for headless rendering without mapping a window or requiring Xvfb.
-  - Disabled synchronous `glGetError()` checks in release builds (`NDEBUG`).
-- **World loading & VRML/PROTO engine (`src/webots/vrml/`, `src/webots/core/`)**:
-  - Fixed O(N^2) re-parsing of nested `webots://` / relative PROTOs in `WbProtoManager::findModel` plus O(1) lookup caches in `WbProtoManager` and `WbNetwork`.
-  - Replaced repeated per-token/per-URL `QRegularExpression` compilation with direct string scans in `WbUrl` and `WbProtoModel`.
-  - Preloaded the 6 builtin Webots JS template modules into a persistent `QJSEngine` (zero cold engine construction or `/tmp` file writes per PROTO instance).
-  - Read-only `WbMFInt::normalizeIndices` fast path (avoids detaching shared cloned index buffers) and cached per-mesh Ritter bounding spheres on `WbTriangleMesh`.
-- **Excised bloat**: removed QScintilla text editor, QtWebEngine/QtWebSockets/QtPrintSupport/QtXml, OpenAL/audio, OIS joystick, Pico TTS, video/HTML5/X3D animation exporters, streaming servers, guided tours, telemetry, and modal loading dialogs.
-- **Fast Ninja + PCH + Unity build (`tools/build.py`)**: builds `glad`, `libode.so`, `libwren.a`, `libController.so`, `webots-bin`, `webots-gate`, and the ABI v2 probe plugin with `clang++` + `lld` in ~40 s cold (4 cores) and ~4-15 s incremental.
+Upstream Webots carries an IDE, web streaming servers, audio, language bindings, and multi-process controller IPC that Ironlark doesn't need. This fork strips those out and fixes the hot paths that matter for simulation: controllers load in-process as `.wbplugin.so` libraries over ABI v2 (zero child processes or IPC pipes), shadows use GPU cascaded shadow maps instead of CPU stencil volumes, textures decode in parallel with `libjpeg-turbo` and `libpng` into immutable `glTexStorage2D` storage, and headless runs can render offscreen on the GPU without a window (`IRONLARK_NO_WINDOW=1`). Standard external controllers still work.
 
 ## Build and verify
 
-Requirements (Linux x86-64): `clang`, `lld`, `ninja-build`, `python3`, `python3-venv`, `libfreetype-dev`, `libpng-dev`, `libjpeg-dev`, `zlib1g-dev`, `libgl1-mesa-dev`, `libegl1`, `libx11-dev`, `libxcb1`, `libxkbcommon-x11-0`.
+Needs Linux x86-64 with `clang`, `lld`, `ninja-build`, `python3`, `libfreetype-dev`, `libpng-dev`, `libjpeg-dev`, `zlib1g-dev`, `libgl1-mesa-dev`, `libegl1`, `libx11-dev`, `libxcb1`, and `libxkbcommon-x11-0`.
 
 ```sh
-python3 tools/build.py          # fetches Webots Qt6 + Assimp SDK on first run, then builds everything
-./bin/webots-gate               # C++20 zero-regression gate: ELF64 budgets, static scan, ABI v2 headless runtime probe (~1 s)
+python3 tools/build.py            # fetches Qt6 + Assimp SDK on first run, builds everything
+./bin/webots-gate                 # checks binary budgets, static boundaries, and headless probe
+./bin/webots-gate --render-probe  # verifies offscreen WREN camera, shadows, and determinism
 ```
 
-Flags: `python3 tools/build.py --no-cache` for a true cold build without `ccache`; `python3 tools/build.py lib/controller/libController.so` to build only the controller library.
+Pass `--no-cache` to `tools/build.py` for a cold build without `ccache`, or pass a target path (such as `lib/controller/libController.so`) to build one artifact.
 
-## Measured baselines (`budgets.json`)
+## Numbers
 
-Enforced on every `./bin/webots-gate` and CI run (4-core Intel i5-4670, GTX 1060 3 GB):
+Measured on a 4-core i5-4670 with a GTX 1060 3 GB and enforced in `budgets.json`:
 
-- **`bin/webots-bin`**: 4,029,576 bytes stripped ELF, 18 `DT_NEEDED` libraries, 15 exported dynamic symbols
-- **`lib/webots/libode.so`**: 1,099,632 bytes, 3 `DT_NEEDED`
-- **`lib/controller/libController.so`**: 405,208 bytes, 2 `DT_NEEDED`
-- **Headless ABI v2 probe**: ~268 ms load-to-first-step, ~13 us/step mean, ~82 MB peak PSS, 0 controller child processes
-- **Full Ironlark mission world** (117 textures, 504 solids, 162 3D trees): ~1.9 s cold load to first frame, locked 60.0 Hz main viewport + 50.0 Hz onboard RGB + 10.0 Hz LiDAR at 1.00x realtime (~409 MB RSS)
+- `bin/webots-bin`: 3.99 MB stripped ELF, 18 shared libraries, 14 exported symbols
+- `lib/webots/libode.so`: 1.06 MB, 3 shared libraries
+- `lib/controller/libController.so`: 405 KB, 2 shared libraries
+- Headless ABI v2 probe: ~300 ms load to first step, ~12.7 us/step, ~85 MB peak PSS, 0 child processes
 
 ## License
 
