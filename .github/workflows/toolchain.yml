@@ -1,0 +1,34 @@
+name: Publish CI Toolchain Container
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/ci/Dockerfile"
+      - ".github/workflows/toolchain.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-toolchain:
+    name: Build & Push GHCR Toolchain Image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push toolchain container
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}-toolchain:ubuntu24.04"
+          docker build -f .github/ci/Dockerfile -t "$IMAGE" .github/ci
+          docker push "$IMAGE"
