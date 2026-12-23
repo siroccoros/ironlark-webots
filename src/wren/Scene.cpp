@@ -357,10 +357,8 @@ namespace wren {
     mLidarRaycaster.clearDynamic();
     std::deque<FlatBvh> dynBlases;
     std::vector<StaticRecord> curStatic;
-    std::vector<Renderable *> staticRends;
     const RenderQueue &mainQ = mRenderQueues[WR_RENDERABLE_DRAWING_ORDER_MAIN];
     curStatic.reserve(mainQ.size());
-    staticRends.reserve(mainQ.size());
 
     auto addStaticAsDynamic = [&](Renderable *r, const StaticMesh *sm) {
       const primitive::Aabb &wb = r->aabb();
@@ -404,22 +402,24 @@ namespace wren {
       }
       const uint8_t flags = static_cast<uint8_t>((r->faceCulling() ? 1 : 0) | (r->invertFrontFace() ? 2 : 0));
       curStatic.push_back({r, sm->rayCoords().data(), r->parentMatrix(), flags});
-      staticRends.push_back(r);
     }
+
+    std::sort(curStatic.begin(), curStatic.end(),
+              [](const StaticRecord &a, const StaticRecord &b) { return a.renderable < b.renderable; });
 
     if (!mLidarRaycaster.checkStaticValid(curStatic)) {
       std::vector<StaticRecord> finalStatic;
       std::vector<FlatBvh::InputTri> worldTris;
       finalStatic.reserve(curStatic.size());
       worldTris.reserve(curStatic.size() * 12);
-      for (size_t i = 0; i < staticRends.size(); ++i) {
-        Renderable *r = staticRends[i];
+      for (const StaticRecord &rec : curStatic) {
+        Renderable *r = static_cast<Renderable *>(const_cast<void *>(rec.renderable));
         const StaticMesh *sm = static_cast<const StaticMesh *>(r->mesh());
         if (mLidarRaycaster.isMarkedDynamic(r)) {
           addStaticAsDynamic(r, sm);
           continue;
         }
-        finalStatic.push_back(curStatic[i]);
+        finalStatic.push_back(rec);
         FlatBvh::appendMesh(worldTris, sm->rayCoords().data(), sm->rayCoords().size(), sm->rayIndices().data(),
                             sm->rayIndices().size(), &r->parentMatrix(), r->faceCulling(), r->invertFrontFace());
       }
