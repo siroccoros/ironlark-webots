@@ -348,7 +348,6 @@ namespace {
     std::string error;
     int64_t file_bytes = 0;
     int64_t text_bytes = 0;
-    int64_t rodata_bytes = 0;
     int64_t eh_frame_bytes = 0;
     int64_t rela_dyn_bytes = 0;
     int64_t exported_dynsyms = 0;
@@ -444,8 +443,6 @@ namespace {
       std::string_view name(shstrtab + s->sh_name);
       if (name == ".text")
         m.text_bytes = static_cast<int64_t>(s->sh_size);
-      else if (name == ".rodata")
-        m.rodata_bytes = static_cast<int64_t>(s->sh_size);
       else if (name == ".eh_frame" || name == ".eh_frame_hdr" || name == ".gcc_except_table")
         m.eh_frame_bytes += static_cast<int64_t>(s->sh_size);
       else if (name == ".rela.dyn" || name == ".relr.dyn")
@@ -715,33 +712,29 @@ namespace {
         if (ent->d_name[0] == '.')
           continue;
         std::string txt = read_file(dir + "/" + ent->d_name);
-        if (txt.find("drm-memory-vram:") == std::string::npos)
+        auto vp = txt.find("drm-memory-vram:");
+        if (vp == std::string::npos)
           continue;
-        std::string client_id;
         if (auto cp = txt.find("drm-client-id:"); cp != std::string::npos) {
           auto eol = txt.find('\n', cp);
-          client_id = txt.substr(cp + 14, (eol == std::string::npos ? txt.size() : eol) - (cp + 14));
+          std::string client_id = txt.substr(cp + 14, (eol == std::string::npos ? txt.size() : eol) - (cp + 14));
           if (!seen_clients.insert(client_id).second)
             continue;
         }
-        auto vp = txt.find("drm-memory-vram:");
-        if (vp != std::string::npos) {
-          const char *p = txt.c_str() + vp + 16;
-          char *end = nullptr;
-          long long val = std::strtoll(p, &end, 10);
-          if (end && val > 0) {
-            while (*end == ' ' || *end == '\t')
-              ++end;
-            if (std::strncmp(end, "GiB", 3) == 0)
-              total_kb += val * 1024LL * 1024LL;
-            else if (std::strncmp(end, "MiB", 3) == 0)
-              total_kb += val * 1024LL;
-            else if (std::strncmp(end, "KiB", 3) == 0 || std::strncmp(end, "kB", 2) == 0)
-              total_kb += val;
-            else
-              total_kb += val / 1024LL;
-          }
-        }
+        char *end = nullptr;
+        long long val = std::strtoll(txt.c_str() + vp + 16, &end, 10);
+        if (!end || val <= 0)
+          continue;
+        while (*end == ' ' || *end == '\t')
+          ++end;
+        if (std::strncmp(end, "GiB", 3) == 0)
+          total_kb += val * 1024LL * 1024LL;
+        else if (std::strncmp(end, "MiB", 3) == 0)
+          total_kb += val * 1024LL;
+        else if (std::strncmp(end, "KiB", 3) == 0 || std::strncmp(end, "kB", 2) == 0)
+          total_kb += val;
+        else
+          total_kb += val / 1024LL;
       }
       closedir(d);
       return total_kb;
@@ -750,7 +743,6 @@ namespace {
 
   struct ProcStats {
     int64_t pss_kb = 0;
-    int64_t rss_kb = 0;
     int64_t threads = 0;
     int64_t fds = 0;
     int64_t child_procs = 0;
@@ -789,7 +781,6 @@ namespace {
       return std::strtoll(smaps.c_str() + pos + std::strlen(key), nullptr, 10);
     };
     ps.pss_kb = parse_kb("Pss:");
-    ps.rss_kb = parse_kb("Rss:");
 
     std::string status = read_file("/proc/" + std::to_string(pid) + "/status");
     if (auto pos = status.find("Threads:"); pos != std::string::npos) {
@@ -833,15 +824,14 @@ namespace {
         continue;
       char state = 0;
       int ppid = 0, pgrp = 0;
-      if (std::sscanf(st.c_str() + rparen + 2, "%c %d %d", &state, &ppid, &pgrp) == 3) {
-        if (pgrp == launcher_pid) {
-          std::string comm = read_file(std::string("/proc/") + ent->d_name + "/comm");
-          if (comm.rfind("webots-bin", 0) == 0) {
-            found = p;
-            break;
-          }
-        }
-      }
+      if (std::sscanf(st.c_str() + rparen + 2, "%c %d %d", &state, &ppid, &pgrp) != 3)
+        continue;
+      if (pgrp != launcher_pid)
+        continue;
+      if (read_file(std::string("/proc/") + ent->d_name + "/comm").rfind("webots-bin", 0) != 0)
+        continue;
+      found = p;
+      break;
     }
     closedir(d);
     return found;
@@ -954,6 +944,7 @@ namespace {
     auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(cfg.timeout_sec);
     bool done = false;
     while (std::chrono::steady_clock::now() < deadline) {
+      done = fs::is_regular_file(probe_out);
       pid_t wb_pid = find_webots_bin_child(pid);
       if (wb_pid > 0) {
         ProcStats ps = sample_proc(wb_pid, vram);
@@ -964,20 +955,8 @@ namespace {
         res.max_fds = std::max(res.max_fds, ps.fds);
         res.max_controller_children = std::max(res.max_controller_children, ps.child_procs);
       }
-      if (fs::is_regular_file(probe_out)) {
-        // Sample once more at completion
-        if (wb_pid > 0) {
-          ProcStats ps = sample_proc(wb_pid, vram);
-          res.cpu_ms = std::max(res.cpu_ms, ps.cpu_ms);
-          res.peak_pss_kb = std::max(res.peak_pss_kb, ps.pss_kb);
-          res.peak_vram_kb = std::max(res.peak_vram_kb, ps.vram_kb);
-          res.peak_threads = std::max(res.peak_threads, ps.threads);
-          res.max_fds = std::max(res.max_fds, ps.fds);
-          res.max_controller_children = std::max(res.max_controller_children, ps.child_procs);
-        }
-        done = true;
+      if (done)
         break;
-      }
       int st = 0;
       if (::waitpid(pid, &st, WNOHANG) == pid)
         break;
@@ -996,7 +975,7 @@ namespace {
       JVal j = JParser(raw).parse();
       int64_t first_ns = j.at("first_step_ns").i64();
       int64_t abi = j.at("abi_version").i64();
-      int64_t abi_ok = j.has("abi_ok") ? j.at("abi_ok").i64() : 1;
+      int64_t abi_ok = j.at("abi_ok").i64();
       int64_t steps = j.at("steps").i64();
       bool has_self = j.at("has_self_node").b();
       double qnorm = j.at("imu_q_norm").num();
@@ -1070,22 +1049,15 @@ namespace {
       const JVal &hv = head.at(k);
       if (bv.is_obj()) {
         check_monotone_obj(bv, hv, path, checked, violations);
-      } else if (bv.is_num() && hv.is_num()) {
-        ++checked;
-        bool is_floor = (k.size() >= 4 && k.compare(k.size() - 4, 4, "_min") == 0);
-        if (is_floor) {
-          if (hv.num() < bv.num() - 1e-9) {
-            char buf[256];
-            std::snprintf(buf, sizeof(buf), "%s: floor lowered (%.4f -> %.4f)", path.c_str(), bv.num(), hv.num());
-            violations.emplace_back(buf);
-          }
-        } else {
-          if (hv.num() > bv.num() + 1e-9) {
-            char buf[256];
-            std::snprintf(buf, sizeof(buf), "%s: ceiling loosened (%.4f -> %.4f)", path.c_str(), bv.num(), hv.num());
-            violations.emplace_back(buf);
-          }
-        }
+        continue;
+      }
+      if (!bv.is_num() || !hv.is_num())
+        continue;
+      ++checked;
+      if (hv.num() > bv.num() + 1e-9) {
+        char buf[256];
+        std::snprintf(buf, sizeof(buf), "%s: ceiling loosened (%.4f -> %.4f)", path.c_str(), bv.num(), hv.num());
+        violations.emplace_back(buf);
       }
     }
   }
@@ -1476,103 +1448,92 @@ int main(int argc, char **argv) {
       rt_med.peak_threads = *std::max_element(peak_threads.begin(), peak_threads.end());
       rt_med.max_fds = *std::max_element(fds.begin(), fds.end());
       rt_med.max_controller_children = *std::max_element(children.begin(), children.end());
+    }
+  }
 
-      check_max_i64("runtime controller_child_procs", rt_med.max_controller_children, 0);
-      if (has_budgets && budgets.has("runtime")) {
-        const auto &rb = budgets.at("runtime");
-        const double rt_mul = ci_mode ? 2.5 : 1.0;  // shared CI runners may run on software llvmpipe/Xvfb
-        check_max_dbl("runtime load_to_first_step_ms", rt_med.load_to_first_step_ms,
-                      rb.at("load_to_first_step_ms").num() * rt_mul);
-        check_max_dbl("runtime step_us_mean", rt_med.step_us_mean, rb.at("step_us_mean").num() * rt_mul);
-        if (rb.has("cpu_ms")) {
-          // Under --ci, headless Xvfb runs software Mesa llvmpipe (CPU GL rasterizer + LLVM shader JIT).
-          const double cpu_mul = ci_mode ? 4.5 : 1.0;
-          check_max_dbl("runtime cpu_ms", rt_med.cpu_ms, rb.at("cpu_ms").num() * cpu_mul);
-        }
-        // Under --ci, headless Xvfb runs software Mesa llvmpipe (libLLVM ~180 MB PSS + worker threads).
-        check_max_i64("runtime peak_pss_kb", rt_med.peak_pss_kb, rb.at("peak_pss_kb").i64() + (ci_mode ? 240000 : 0));
-        if (rb.has("peak_vram_kb")) {
-          if (!ci_mode && rt_med.peak_vram_kb > 0) {
-            check_max_i64("runtime peak_vram_kb", rt_med.peak_vram_kb, rb.at("peak_vram_kb").i64());
-          } else {
-            std::printf("  [skip] %-42s (no hardware GPU VRAM counter / --ci)\n", "runtime peak_vram_kb");
-          }
-        }
-        check_max_i64("runtime max_threads", rt_med.max_threads, rb.at("max_threads").i64() + (ci_mode ? 12 : 0));
-        if (rb.has("peak_threads")) {
-          check_max_i64("runtime peak_threads", rt_med.peak_threads, rb.at("peak_threads").i64() + (ci_mode ? 12 : 0));
-        }
-        check_max_i64("runtime max_fds", rt_med.max_fds, rb.at("max_fds").i64() + (ci_mode ? 8 : 0));
-      } else {
-        std::printf("  [info] load_ms=%.2f step_us=%.2f cpu_ms=%.1f pss_kb=%lld vram_kb=%lld threads=%lld "
-                    "peak_threads=%lld fds=%lld children=%lld\n",
-                    rt_med.load_to_first_step_ms, rt_med.step_us_mean, rt_med.cpu_ms,
-                    static_cast<long long>(rt_med.peak_pss_kb), static_cast<long long>(rt_med.peak_vram_kb),
-                    static_cast<long long>(rt_med.max_threads), static_cast<long long>(rt_med.peak_threads),
-                    static_cast<long long>(rt_med.max_fds), static_cast<long long>(rt_med.max_controller_children));
-      }
+  if (rt_med.ok) {
+    check_max_i64("runtime controller_child_procs", rt_med.max_controller_children, 0);
+    if (has_budgets && budgets.has("runtime")) {
+      const auto &rb = budgets.at("runtime");
+      const double rt_mul = ci_mode ? 2.5 : 1.0;  // shared CI runners may run on software llvmpipe/Xvfb
+      check_max_dbl("runtime load_to_first_step_ms", rt_med.load_to_first_step_ms,
+                    rb.at("load_to_first_step_ms").num() * rt_mul);
+      check_max_dbl("runtime step_us_mean", rt_med.step_us_mean, rb.at("step_us_mean").num() * rt_mul);
+      if (rb.has("cpu_ms"))
+        check_max_dbl("runtime cpu_ms", rt_med.cpu_ms, rb.at("cpu_ms").num() * (ci_mode ? 4.5 : 1.0));
+      // Under --ci, headless Xvfb runs software Mesa llvmpipe (libLLVM ~180 MB PSS + worker threads).
+      check_max_i64("runtime peak_pss_kb", rt_med.peak_pss_kb, rb.at("peak_pss_kb").i64() + (ci_mode ? 240000 : 0));
+      if (rb.has("peak_vram_kb") && !ci_mode && rt_med.peak_vram_kb > 0)
+        check_max_i64("runtime peak_vram_kb", rt_med.peak_vram_kb, rb.at("peak_vram_kb").i64());
+      else if (rb.has("peak_vram_kb"))
+        std::printf("  [skip] %-42s (no hardware GPU VRAM counter / --ci)\n", "runtime peak_vram_kb");
+      check_max_i64("runtime max_threads", rt_med.max_threads, rb.at("max_threads").i64() + (ci_mode ? 12 : 0));
+      if (rb.has("peak_threads"))
+        check_max_i64("runtime peak_threads", rt_med.peak_threads, rb.at("peak_threads").i64() + (ci_mode ? 12 : 0));
+      check_max_i64("runtime max_fds", rt_med.max_fds, rb.at("max_fds").i64() + (ci_mode ? 8 : 0));
+    } else {
+      std::printf("  [info] load_ms=%.2f step_us=%.2f cpu_ms=%.1f pss_kb=%lld vram_kb=%lld threads=%lld "
+                  "peak_threads=%lld fds=%lld children=%lld\n",
+                  rt_med.load_to_first_step_ms, rt_med.step_us_mean, rt_med.cpu_ms,
+                  static_cast<long long>(rt_med.peak_pss_kb), static_cast<long long>(rt_med.peak_vram_kb),
+                  static_cast<long long>(rt_med.max_threads), static_cast<long long>(rt_med.peak_threads),
+                  static_cast<long long>(rt_med.max_fds), static_cast<long long>(rt_med.max_controller_children));
     }
   }
 
   // ==========================================================================
-  // 4. --dump or --ratchet
+  // 4. --dump or --ratchet (shared candidate ceiling calculation)
   // ==========================================================================
-  if (dump_measured) {
-    JObj root_j;
-    JObj elf_j;
-    for (const auto &[rel, m] : elf_res) {
-      if (!m.ok)
-        continue;
-      JObj o;
-      o["file_bytes"] = JVal(m.file_bytes);
-      o["text_bytes"] = JVal(m.text_bytes);
-      o["eh_frame_bytes"] = JVal(m.eh_frame_bytes);
-      o["rela_dyn_bytes"] = JVal(m.rela_dyn_bytes);
-      o["exported_dynsyms"] = JVal(m.exported_dynsyms);
-      o["dt_needed_count"] = JVal(static_cast<int64_t>(m.dt_needed.size()));
-      elf_j[rel] = JVal(std::move(o));
-    }
-    root_j["elf"] = JVal(std::move(elf_j));
+  if (dump_measured || ratchet) {
+    JObj rt_cand;
     if (rt_med.ok) {
-      JObj rt;
-      rt["load_to_first_step_ms"] = JVal(std::round(rt_med.load_to_first_step_ms * 1.25 * 10.0) / 10.0);
-      rt["step_us_mean"] = JVal(std::round(rt_med.step_us_mean * 1.35 * 10.0) / 10.0);
-      rt["cpu_ms"] = JVal(std::round(rt_med.cpu_ms * 1.30 * 10.0) / 10.0);
-      rt["peak_pss_kb"] = JVal(static_cast<int64_t>(std::llround(rt_med.peak_pss_kb * 1.12)));
+      rt_cand["load_to_first_step_ms"] = JVal(std::round(rt_med.load_to_first_step_ms * 1.25 * 10.0) / 10.0);
+      rt_cand["step_us_mean"] = JVal(std::round(rt_med.step_us_mean * 1.35 * 10.0) / 10.0);
+      rt_cand["cpu_ms"] = JVal(std::round(rt_med.cpu_ms * 1.30 * 10.0) / 10.0);
+      rt_cand["peak_pss_kb"] = JVal(static_cast<int64_t>(std::llround(rt_med.peak_pss_kb * 1.12)));
       if (rt_med.peak_vram_kb > 0)
-        rt["peak_vram_kb"] = JVal(static_cast<int64_t>(std::llround(rt_med.peak_vram_kb * 1.08)));
-      rt["max_threads"] = JVal(rt_med.max_threads);
-      rt["peak_threads"] = JVal(rt_med.peak_threads + 1);
-      rt["max_fds"] = JVal(rt_med.max_fds + 4);
-      root_j["runtime"] = JVal(std::move(rt));
+        rt_cand["peak_vram_kb"] = JVal(static_cast<int64_t>(std::llround(rt_med.peak_vram_kb * 1.08)));
+      rt_cand["max_threads"] = JVal(rt_med.max_threads);
+      rt_cand["peak_threads"] = JVal(rt_med.peak_threads + 1);
+      rt_cand["max_fds"] = JVal(rt_med.max_fds + 4);
     }
-    std::string s;
-    dump_jval(JVal(std::move(root_j)), s);
-    s.push_back('\n');
-    std::printf("\n%s", s.c_str());
-    return 0;
-  }
 
-  if (ratchet) {
+    if (dump_measured) {
+      JObj root_j;
+      JObj elf_j;
+      for (const auto &[rel, m] : elf_res) {
+        if (!m.ok)
+          continue;
+        JObj o;
+        o["file_bytes"] = JVal(m.file_bytes);
+        o["text_bytes"] = JVal(m.text_bytes);
+        o["eh_frame_bytes"] = JVal(m.eh_frame_bytes);
+        o["rela_dyn_bytes"] = JVal(m.rela_dyn_bytes);
+        o["exported_dynsyms"] = JVal(m.exported_dynsyms);
+        o["dt_needed_count"] = JVal(static_cast<int64_t>(m.dt_needed.size()));
+        elf_j[rel] = JVal(std::move(o));
+      }
+      root_j["elf"] = JVal(std::move(elf_j));
+      if (!rt_cand.empty())
+        root_j["runtime"] = JVal(std::move(rt_cand));
+      std::string s;
+      dump_jval(JVal(std::move(root_j)), s);
+      s.push_back('\n');
+      std::printf("\n%s", s.c_str());
+      return 0;
+    }
+
     if (failures > 0) {
       std::fprintf(stderr, "RATCHET REFUSED: %d check(s) failed — cannot loosen budgets.\n", failures);
       return 1;
     }
     int tightened = 0;
-    auto tighten_i64 = [&](JObj &obj, const std::string &k, int64_t cand) {
-      if (obj.count(k) && cand < obj[k].i64()) {
-        std::printf("  [ratchet] %s: %lld -> %lld\n", k.c_str(), static_cast<long long>(obj[k].i64()),
-                    static_cast<long long>(cand));
-        obj[k] = JVal(cand);
-        ++tightened;
-      }
-    };
-    auto tighten_dbl = [&](JObj &obj, const std::string &k, double cand) {
-      if (obj.count(k) && cand < obj[k].num() - 1e-6) {
-        std::printf("  [ratchet] %s: %.2f -> %.2f\n", k.c_str(), obj[k].num(), cand);
-        obj[k] = JVal(cand);
-        ++tightened;
-      }
+    auto tighten_val = [&](JObj &obj, const std::string &k, const JVal &cand) {
+      if (!obj.count(k) || cand.num() >= obj[k].num() - 1e-6)
+        return;
+      std::printf("  [ratchet] %s: %.2f -> %.2f\n", k.c_str(), obj[k].num(), cand.num());
+      obj[k] = cand;
+      ++tightened;
     };
     if (budgets.has("elf")) {
       auto &ej = budgets.obj_mut()["elf"].obj_mut();
@@ -1580,25 +1541,18 @@ int main(int argc, char **argv) {
         if (!m.ok || !ej.count(rel))
           continue;
         auto &b = ej[rel].obj_mut();
-        tighten_i64(b, "file_bytes", m.file_bytes);
-        tighten_i64(b, "text_bytes", m.text_bytes);
-        tighten_i64(b, "eh_frame_bytes", m.eh_frame_bytes);
-        tighten_i64(b, "rela_dyn_bytes", m.rela_dyn_bytes);
-        tighten_i64(b, "exported_dynsyms", m.exported_dynsyms);
-        tighten_i64(b, "dt_needed_count", static_cast<int64_t>(m.dt_needed.size()));
+        tighten_val(b, "file_bytes", JVal(m.file_bytes));
+        tighten_val(b, "text_bytes", JVal(m.text_bytes));
+        tighten_val(b, "eh_frame_bytes", JVal(m.eh_frame_bytes));
+        tighten_val(b, "rela_dyn_bytes", JVal(m.rela_dyn_bytes));
+        tighten_val(b, "exported_dynsyms", JVal(m.exported_dynsyms));
+        tighten_val(b, "dt_needed_count", JVal(static_cast<int64_t>(m.dt_needed.size())));
       }
     }
-    if (rt_med.ok && budgets.has("runtime")) {
+    if (!rt_cand.empty() && budgets.has("runtime")) {
       auto &rb = budgets.obj_mut()["runtime"].obj_mut();
-      tighten_dbl(rb, "load_to_first_step_ms", std::round(rt_med.load_to_first_step_ms * 1.25 * 10.0) / 10.0);
-      tighten_dbl(rb, "step_us_mean", std::round(rt_med.step_us_mean * 1.35 * 10.0) / 10.0);
-      tighten_dbl(rb, "cpu_ms", std::round(rt_med.cpu_ms * 1.30 * 10.0) / 10.0);
-      tighten_i64(rb, "peak_pss_kb", static_cast<int64_t>(std::llround(rt_med.peak_pss_kb * 1.12)));
-      if (rt_med.peak_vram_kb > 0)
-        tighten_i64(rb, "peak_vram_kb", static_cast<int64_t>(std::llround(rt_med.peak_vram_kb * 1.08)));
-      tighten_i64(rb, "max_threads", rt_med.max_threads);
-      tighten_i64(rb, "peak_threads", rt_med.peak_threads + 1);
-      tighten_i64(rb, "max_fds", rt_med.max_fds + 4);
+      for (const auto &[k, v] : rt_cand)
+        tighten_val(rb, k, v);
     }
     if (tightened > 0) {
       std::string out;

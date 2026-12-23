@@ -28,23 +28,15 @@
 #include <glad/glad.h>
 #endif
 
-#include <unordered_map>
-
 namespace wren {
 
-  void DynamicMesh::addCoord(const glm::vec3 &coord, bool forceShadowCoords) {
+  void DynamicMesh::addCoord(const glm::vec3 &coord) {
     Mesh::addCoord(coord);
 
     mCoordsDirty = true;
     mAabbDirty = true;
     mAabbComputed = false;
     mBoundingSphereDirty = true;
-
-    if (forceShadowCoords) {
-      mShadowCoords.push_back(glm::vec4(coord, 1.0f));
-      mShadowCoords.push_back(glm::vec4(coord, 0.0f));
-      mShadowCoordsDirty = true;
-    }
   }
 
   void DynamicMesh::addNormal(const glm::vec3 &normal) {
@@ -60,7 +52,6 @@ namespace wren {
   void DynamicMesh::addIndex(unsigned int index) {
     Mesh::addIndex(index);
     mIndicesDirty = true;
-    mShadowIndicesDirty = true;
   }
 
   void DynamicMesh::addColor(const glm::vec3 &color) {
@@ -81,17 +72,12 @@ namespace wren {
     mAabbComputed(false),
     mBoundingSphereDirty(false),
     mSkeletonDirty(true),
-    mSupportShadows(true),
-    mShadowCoordsDirty(false),
-    mShadowIndicesDirty(false),
     mGlNameVertexArrayObject(0),
     mGlNameBufferIndices(0),
     mGlNameBufferCoords(0),
     mGlNameBufferNormals(0),
     mGlNameBufferTexCoords(0),
     mGlNameBufferColors(0),
-    mGlNameVertexArrayObjectShadow(0),
-    mGlNameBufferShadowCoords(0),
     mSkeleton(NULL) {
     Mesh::setup();
   }
@@ -118,14 +104,8 @@ namespace wren {
   }
 
   void DynamicMesh::clear(bool vertices, bool normals, bool textureCoordinates, bool colors) {
-    if (vertices) {
-      if (mCoords.size() > 0)
-        mCoords.clear();
-      if (mShadowCoords.size() > 0) {
-        mShadowCoords.clear();
-        mSupportShadows = true;
-      }
-    }
+    if (vertices && mCoords.size() > 0)
+      mCoords.clear();
 
     if (normals && mNormals.size() > 0)
       mNormals.clear();
@@ -315,15 +295,6 @@ namespace wren {
       glEnableVertexAttribArray(GlslLayout::gLocationColors);
     }
 
-    // Shadow volume
-    glGenVertexArrays(1, &mGlNameVertexArrayObjectShadow);
-    glGenBuffers(1, &mGlNameBufferShadowCoords);
-
-    glstate::bindVertexArrayObject(mGlNameVertexArrayObjectShadow);
-    glBindBuffer(GL_ARRAY_BUFFER, mGlNameBufferShadowCoords);
-    glVertexAttribPointer(GlslLayout::gLocationCoords, 4, GL_FLOAT, GL_FALSE, sizeof(glm::vec4), NULL);
-    glEnableVertexAttribArray(GlslLayout::gLocationCoords);
-
     // Release
     glstate::bindVertexArrayObject(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -345,9 +316,6 @@ namespace wren {
 
     if (mHasColorPerVertex && mGlNameBufferColors)
       glDeleteBuffers(1, &mGlNameBufferColors);
-
-    glDeleteVertexArrays(1, &mGlNameVertexArrayObjectShadow);
-    glDeleteBuffers(1, &mGlNameBufferShadowCoords);
   }
 
   void DynamicMesh::updateGl() {
@@ -369,15 +337,6 @@ namespace wren {
       memcpy(data, &mIndices[0], mIndices.size() * sizeof(unsigned int));
       glUnmapBuffer(GL_ELEMENT_ARRAY_BUFFER);
       mIndicesDirty = false;
-
-      // Special case for first rendering
-      if (mTriangles.size() == 0 && config::areShadowsEnabled() &&
-          mCoords.size() < config::maxVerticesPerMeshForShadowRendering()) {
-        computeTrianglesAndEdges();
-        mShadowIndicesDirty = false;
-        mSupportShadows = true;
-      } else
-        mSupportShadows = false;
     }
 
     if (mCoordsDirty && mCoords.size() > 0) {
@@ -448,70 +407,6 @@ namespace wren {
       glUnmapBuffer(GL_ARRAY_BUFFER);
       mColorsDirty = false;
     }
-  }
-
-  void DynamicMesh::updateGlShadow() {
-  }
-
-  static void createOrCompleteEdge(size_t triangleIndex, unsigned int vertexIndex0, unsigned int vertexIndex1,
-                                   std::unordered_map<std::pair<size_t, size_t>, Mesh::Edge> &edgeMap,
-                                   const std::vector<Mesh::Triangle> &triangles, std::vector<Mesh::Edge> &edges) {
-    // Either add the edge to the edge map if it isn't present, or complete
-    // an existing edge if it is already present in the edge map.
-    auto itEdgeInverse = edgeMap.find(std::make_pair(vertexIndex1, vertexIndex0));
-    if (itEdgeInverse == edgeMap.end()) {
-      // If the same edge already exists in the map, add it to the edge list as a non-shared edge
-      // before adding this edge to the edge map.
-      auto itEdge = edgeMap.find(std::make_pair(vertexIndex0, vertexIndex1));
-      if (itEdge != edgeMap.end()) {
-        edges.push_back(itEdge->second);
-        edgeMap.erase(itEdge);
-      }
-      edgeMap.emplace(std::make_pair(vertexIndex0, vertexIndex1), Mesh::Edge(triangleIndex, ~0, vertexIndex0, vertexIndex1));
-    } else {
-      itEdgeInverse->second.mTriangleIndices[1] = triangleIndex;
-      edges.push_back(itEdgeInverse->second);
-      edgeMap.erase(itEdgeInverse);
-    }
-  }
-
-  void DynamicMesh::computeTrianglesAndEdges() {
-    // only triangle-list meshes are allowed to cast shadows
-    if (mIndices.size() % 3 != 0)
-      return;
-
-    // Merge indices
-    std::unordered_map<glm::vec3, unsigned int> coordIndexMap;
-    for (size_t i = 0; i < mIndices.size(); ++i) {
-      const glm::vec3 coord = mCoords[mIndices[i]];
-      auto itCoordIndex = coordIndexMap.find(coord);
-      if (itCoordIndex == coordIndexMap.end())
-        coordIndexMap[coord] = mIndices[i];
-      else
-        mIndices[i] = itCoordIndex->second;
-    }
-
-    const size_t triangleCount = mIndices.size() / 3;
-    mTriangles.reserve(triangleCount);
-    mEdges.reserve(triangleCount);
-    std::unordered_map<std::pair<size_t, size_t>, Mesh::Edge> edgeMap;
-    // Dynamic mesh triangle normals are recomputed afterwards, during silhouette computation
-    const glm::vec3 normal(0, 0, 0);
-    for (size_t startingIndex = 0, triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex) {
-      const size_t index0 = 2 * mIndices[startingIndex++];
-      const size_t index1 = 2 * mIndices[startingIndex++];
-      const size_t index2 = 2 * mIndices[startingIndex++];
-
-      size_t currentTriangleIndex = mTriangles.size();
-      mTriangles.push_back(Mesh::Triangle(index0, index1, index2, normal));
-
-      createOrCompleteEdge(currentTriangleIndex, index0, index1, edgeMap, mTriangles, mEdges);
-      createOrCompleteEdge(currentTriangleIndex, index1, index2, edgeMap, mTriangles, mEdges);
-      createOrCompleteEdge(currentTriangleIndex, index2, index0, edgeMap, mTriangles, mEdges);
-    }
-
-    for (const auto &it : edgeMap)
-      mEdges.push_back(it.second);
   }
 
 }  // namespace wren

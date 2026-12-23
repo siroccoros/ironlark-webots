@@ -230,10 +230,6 @@ namespace wren {
       return gMaxActiveDirectionalLights;
     }
 
-    unsigned int maxVerticesPerMeshForShadowRendering() {
-      return gMaxVerticesPerMeshForShadowRendering;
-    }
-
     void cleanup() {
       Mesh::deleteMesh(cSphereMesh);
       Mesh::deleteMesh(cBoxMesh);

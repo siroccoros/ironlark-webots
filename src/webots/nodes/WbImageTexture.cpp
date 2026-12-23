@@ -315,23 +315,11 @@ void WbImageTexture::updateWrenTexture() {
       texture = wr_texture_2d_new();
       wr_texture_set_size(WR_TEXTURE(texture), fastImg.width, fastImg.height);
       wr_texture_set_translucent(WR_TEXTURE(texture), mIsMainTextureTransparent);
-      if (fastImg.isCompressed) {
-        const WrTextureInternalFormat fmt =
-          fastImg.isBc5 ? WR_TEXTURE_INTERNAL_FORMAT_BC5_RG :
-                          (fastImg.isBc3 ? WR_TEXTURE_INTERNAL_FORMAT_BC3_RGBA : WR_TEXTURE_INTERNAL_FORMAT_BC1_RGB);
-        wr_texture_set_internal_format(WR_TEXTURE(texture), fmt);
-        const int mipCount = static_cast<int>(fastImg.mipOffsets.size());
-        std::vector<const char *> mipPtrs(mipCount);
-        for (int m = 0; m < mipCount; ++m)
-          mipPtrs[m] = reinterpret_cast<const char *>(fastImg.compressedData.data() + fastImg.mipOffsets[m]);
-        wr_texture_2d_set_compressed_mip_data(texture, mipCount, mipPtrs.data(), fastImg.mipSizes.data());
-      } else {
-        const WrTextureInternalFormat fmt =
-          fastImg.channels == 1 ? WR_TEXTURE_INTERNAL_FORMAT_RED :
-                                  (fastImg.channels == 3 ? WR_TEXTURE_INTERNAL_FORMAT_RGB8 : WR_TEXTURE_INTERNAL_FORMAT_RGBA8);
-        wr_texture_set_internal_format(WR_TEXTURE(texture), fmt);
-        wr_texture_2d_set_data(texture, reinterpret_cast<const char *>(fastImg.pixels.data()));
-      }
+      const WrTextureInternalFormat fmt =
+        fastImg.channels == 1 ? WR_TEXTURE_INTERNAL_FORMAT_RED :
+                                (fastImg.channels == 3 ? WR_TEXTURE_INTERNAL_FORMAT_RGB8 : WR_TEXTURE_INTERNAL_FORMAT_RGBA8);
+      wr_texture_set_internal_format(WR_TEXTURE(texture), fmt);
+      wr_texture_2d_set_data(texture, reinterpret_cast<const char *>(fastImg.pixels.data()));
       wr_texture_2d_set_file_path(texture, completeUrl.toUtf8().constData());
       wr_texture_setup(WR_TEXTURE(texture));
 
@@ -343,7 +331,7 @@ void WbImageTexture::updateWrenTexture() {
         if (fromPool)
           prof.load_tex_pool_hits++;
         prof.load_tex_count++;
-        prof.load_tex_bytes += fastImg.isCompressed ? fastImg.compressedData.size() : fastImg.pixels.size();
+        prof.load_tex_bytes += fastImg.pixels.size();
       }
       // fastImg buffers freed immediately on scope exit — 0 bytes retained in CPU RAM!
     } else if (loadTexture()) {

@@ -211,7 +211,7 @@ void WbLidar::initializeImageMemoryMappedFile() {
   }
   delete[] mTemporaryImage;
   mTemporaryImage = NULL;
-  if (mIsActuallyRotating || height() != actualNumberOfLayers())
+  if (!useCpuRaycaster() && (mIsActuallyRotating || height() != actualNumberOfLayers()))
     mTemporaryImage = new float[actualHorizontalResolution() * height()];
 }
 
@@ -570,7 +570,8 @@ void WbLidar::copyAllLayersToMemoryMappedFile() {
   int widthOffset = 0;
 
   WbIronlarkProf &prof = WbIronlarkProf::instance();
-  if (!useCpuRaycaster() && mWrenCamera) {
+  const bool needGpuCopy = !useCpuRaycaster() && mWrenCamera;
+  if (needGpuCopy) {
     const uint64_t tCopy0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
     mWrenCamera->enableCopying(true);
 
@@ -590,16 +591,11 @@ void WbLidar::copyAllLayersToMemoryMappedFile() {
       if (prof.enabled)
         prof.lidar_copy_ns += (WbIronlarkProf::now_ns() - tCopy0);
 
-      double skip = 1.0;
-      if (height() != layers && layers != 1)
-        skip = (double)(height() - 1) / (double)(layers - 1);
+      const double skip = (height() != layers && layers != 1) ? ((double)(height() - 1) / (double)(layers - 1)) : 1.0;
 
       // if rotating compute which part of the image should be updated
       if (mIsActuallyRotating) {
-        double deltaAngle = fabs(mCurrentRotatingAngle - mPreviousRotatingAngle);
-        double ratio = deltaAngle / actualFieldOfView();
-        if (ratio > 1.0)
-          ratio = 1.0;
+        const double ratio = std::min(1.0, fabs(mCurrentRotatingAngle - mPreviousRotatingAngle) / actualFieldOfView());
         minWidth = ((double)w / 2.0) * (1.0 - ratio);
         maxWidth = ((double)w / 2.0) * (1.0 + ratio);
 
@@ -608,50 +604,41 @@ void WbLidar::copyAllLayersToMemoryMappedFile() {
           (2.0 * M_PI);
         if (tmpAngle < 0)
           tmpAngle += 2.0 * M_PI;
-        widthOffset = resolution * (tmpAngle / (2.0 * M_PI));
-        widthOffset -= w / 2;
+        widthOffset = resolution * (tmpAngle / (2.0 * M_PI)) - w / 2;
       }
 
       for (int i = 0; i < layers; ++i) {
-        if ((maxWidth + widthOffset) <= resolution && (minWidth + widthOffset) >= 0)
-          memcpy(data + i * resolution + minWidth + widthOffset, mTemporaryImage + w * (int)(i * skip) + minWidth,
-                 sizeof(float) * (maxWidth - minWidth));
-        else {  // we need two split into two because the current image is 'across' the lidar image (avoid overflow)
-          if ((maxWidth + widthOffset) > resolution) {
-            memcpy(data + i * resolution + minWidth + widthOffset, mTemporaryImage + w * (int)(i * skip) + minWidth,
-                   sizeof(float) * (resolution - minWidth - widthOffset));
-            memcpy(data + i * resolution, mTemporaryImage + w * (int)(i * skip) + resolution - widthOffset,
-                   sizeof(float) * (maxWidth + widthOffset - resolution));
-          } else {  // (minWidth + widthOffset) < 0
-            memcpy(data + (i + 1) * resolution + minWidth + widthOffset, mTemporaryImage + w * (int)(i * skip) + minWidth,
-                   sizeof(float) * abs(minWidth + widthOffset));
-            memcpy(data + i * resolution, mTemporaryImage + w * (int)(i * skip) - widthOffset,
-                   sizeof(float) * abs(maxWidth + widthOffset));
-          }
+        const float *src = mTemporaryImage + w * (int)(i * skip);
+        if ((maxWidth + widthOffset) <= resolution && (minWidth + widthOffset) >= 0) {
+          memcpy(data + i * resolution + minWidth + widthOffset, src + minWidth, sizeof(float) * (maxWidth - minWidth));
+        } else if ((maxWidth + widthOffset) > resolution) {
+          memcpy(data + i * resolution + minWidth + widthOffset, src + minWidth,
+                 sizeof(float) * (resolution - minWidth - widthOffset));
+          memcpy(data + i * resolution, src + resolution - widthOffset, sizeof(float) * (maxWidth + widthOffset - resolution));
+        } else {
+          memcpy(data + (i + 1) * resolution + minWidth + widthOffset, src + minWidth, sizeof(float) * abs(minWidth + widthOffset));
+          memcpy(data + i * resolution, src - widthOffset, sizeof(float) * abs(maxWidth + widthOffset));
         }
       }
     }
   }
 
-  if (mIsPointCloudEnabled) {
-    if (WbWorld::instance()->perspective()->isGlobalOptionalRenderingEnabled("LidarPointClouds"))
-      displayPointCloud();
-    const uint64_t tPc0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
-    if ((maxWidth + widthOffset) <= resolution && (minWidth + widthOffset) >= 0)
-      updatePointCloud(minWidth + widthOffset, widthOffset + maxWidth);
-    else {  // we need two split into two because the current image is 'across' the lidar image (avoid overflow)
-      if ((maxWidth + widthOffset) > resolution) {
-        updatePointCloud(minWidth + widthOffset, resolution);
-        updatePointCloud(0, maxWidth + widthOffset - resolution);
-      } else {  // (minWidth + widthOffset) < 0
-        updatePointCloud(resolution + minWidth + widthOffset,
-                         resolution + minWidth + widthOffset + abs(minWidth + widthOffset));
-        updatePointCloud(0, maxWidth + widthOffset);
-      }
-    }
-    if (prof.enabled)
-      prof.lidar_pc_ns += (WbIronlarkProf::now_ns() - tPc0);
+  if (!mIsPointCloudEnabled)
+    return;
+  if (WbWorld::instance()->perspective()->isGlobalOptionalRenderingEnabled("LidarPointClouds"))
+    displayPointCloud();
+  const uint64_t tPc0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
+  if ((maxWidth + widthOffset) <= resolution && (minWidth + widthOffset) >= 0) {
+    updatePointCloud(minWidth + widthOffset, widthOffset + maxWidth);
+  } else if ((maxWidth + widthOffset) > resolution) {
+    updatePointCloud(minWidth + widthOffset, resolution);
+    updatePointCloud(0, maxWidth + widthOffset - resolution);
+  } else {
+    updatePointCloud(resolution + minWidth + widthOffset, resolution);
+    updatePointCloud(0, maxWidth + widthOffset);
   }
+  if (prof.enabled)
+    prof.lidar_pc_ns += (WbIronlarkProf::now_ns() - tPc0);
 }
 
 void WbLidar::updatePointCloud(int minWidth, int maxWidth) {

@@ -362,6 +362,14 @@ namespace wren {
     curStatic.reserve(mainQ.size());
     staticRends.reserve(mainQ.size());
 
+    auto addStaticAsDynamic = [&](Renderable *r, const StaticMesh *sm) {
+      const primitive::Aabb &wb = r->aabb();
+      if (!inRange(wb))
+        return;
+      if (const FlatBvh *blas = sm->lazyBlas())
+        mLidarRaycaster.addDynamic(blas, r->parentMatrix(), wb, r->faceCulling(), r->invertFrontFace());
+    };
+
     for (Renderable *r : mainQ) {
       if (!(r->visibilityFlags() & visibilityMask))
         continue;
@@ -375,16 +383,14 @@ namespace wren {
 
       if (mesh->isDynamic()) {
         const primitive::Aabb &wb = r->aabb();
-        if (!inRange(wb))
-          continue;
         const auto &coords = mesh->coords();
         const auto &indices = mesh->indices();
-        if (coords.size() >= 3 && indices.size() >= 3) {
-          dynBlases.emplace_back();
-          dynBlases.back().buildSingleMesh(coords.data(), coords.size(), indices.data(), indices.size());
-          if (!dynBlases.back().empty())
-            mLidarRaycaster.addDynamic(&dynBlases.back(), r->parentMatrix(), wb, r->faceCulling(), r->invertFrontFace());
-        }
+        if (!inRange(wb) || coords.size() < 3 || indices.size() < 3)
+          continue;
+        dynBlases.emplace_back();
+        dynBlases.back().buildSingleMesh(coords.data(), coords.size(), indices.data(), indices.size());
+        if (!dynBlases.back().empty())
+          mLidarRaycaster.addDynamic(&dynBlases.back(), r->parentMatrix(), wb, r->faceCulling(), r->invertFrontFace());
         continue;
       }
 
@@ -393,36 +399,24 @@ namespace wren {
         continue;
 
       if (isUnderSensorRoot(r) || mLidarRaycaster.isMarkedDynamic(r)) {
-        const primitive::Aabb &wb = r->aabb();
-        if (inRange(wb)) {
-          if (const FlatBvh *blas = sm->lazyBlas())
-            mLidarRaycaster.addDynamic(blas, r->parentMatrix(), wb, r->faceCulling(), r->invertFrontFace());
-        }
-      } else {
-        const uint8_t flags = static_cast<uint8_t>((r->faceCulling() ? 1 : 0) | (r->invertFrontFace() ? 2 : 0));
-        curStatic.push_back({r, sm->rayCoords().data(), r->parentMatrix(), flags});
-        staticRends.push_back(r);
+        addStaticAsDynamic(r, sm);
+        continue;
       }
+      const uint8_t flags = static_cast<uint8_t>((r->faceCulling() ? 1 : 0) | (r->invertFrontFace() ? 2 : 0));
+      curStatic.push_back({r, sm->rayCoords().data(), r->parentMatrix(), flags});
+      staticRends.push_back(r);
     }
 
     if (!mLidarRaycaster.checkStaticValid(curStatic)) {
       std::vector<StaticRecord> finalStatic;
       std::vector<FlatBvh::InputTri> worldTris;
       finalStatic.reserve(curStatic.size());
-      size_t totalTriEst = 0;
-      for (Renderable *r : staticRends)
-        if (!mLidarRaycaster.isMarkedDynamic(r))
-          totalTriEst += static_cast<const StaticMesh *>(r->mesh())->rayIndices().size() / 3;
-      worldTris.reserve(totalTriEst);
+      worldTris.reserve(curStatic.size() * 12);
       for (size_t i = 0; i < staticRends.size(); ++i) {
         Renderable *r = staticRends[i];
         const StaticMesh *sm = static_cast<const StaticMesh *>(r->mesh());
         if (mLidarRaycaster.isMarkedDynamic(r)) {
-          const primitive::Aabb &wb = r->aabb();
-          if (inRange(wb)) {
-            if (const FlatBvh *blas = sm->lazyBlas())
-              mLidarRaycaster.addDynamic(blas, r->parentMatrix(), wb, r->faceCulling(), r->invertFrontFace());
-          }
+          addStaticAsDynamic(r, sm);
           continue;
         }
         finalStatic.push_back(curStatic[i]);
@@ -1109,9 +1103,6 @@ void wr_scene_set_hdr_clear_quad(WrScene *scene, WrRenderable *renderable) {
 
 void wr_scene_set_fog_program(WrScene *scene, WrShaderProgram *program) {
   reinterpret_cast<wren::Scene *>(scene)->setFogProgram(reinterpret_cast<wren::ShaderProgram *>(program));
-}
-
-void wr_scene_set_shadow_volume_program(WrScene *, WrShaderProgram *) {
 }
 
 void wr_scene_enable_depth_reset(WrScene *scene, bool enable) {

@@ -39,7 +39,7 @@ namespace wren {
     float e1[3];
     float e2[3];
     uint8_t faceCulling;
-    uint8_t flipWinding;  // invertFrontFace ^ (det(model) < 0)
+    uint8_t flipWinding;  // invertFrontFace (vertex transform already handles det(model) < 0)
     uint8_t pad[2];
   };
   static_assert(sizeof(RayTri) == 40, "RayTri must be 40 bytes");
@@ -185,18 +185,16 @@ namespace wren {
           for (int a = 0; a < 3; ++a) {
             if (scale[a] == 0.0f)
               continue;
-            int b = static_cast<int>((bt.cent[a] - cmin[a]) * scale[a]);
-            if (b >= kBins)
-              b = kBins - 1;
-            if (b < 0)
-              b = 0;
+            const int b = std::clamp(static_cast<int>((bt.cent[a] - cmin[a]) * scale[a]), 0, kBins - 1);
             ++binCnt[a][b];
-            for (int k = 0; k < 3; ++k) {
-              if (bt.bmin[k] < binMin[a][b][k])
-                binMin[a][b][k] = bt.bmin[k];
-              if (bt.bmax[k] > binMax[a][b][k])
-                binMax[a][b][k] = bt.bmax[k];
-            }
+            float *mn = binMin[a][b];
+            float *mx = binMax[a][b];
+            mn[0] = std::min(mn[0], bt.bmin[0]);
+            mn[1] = std::min(mn[1], bt.bmin[1]);
+            mn[2] = std::min(mn[2], bt.bmin[2]);
+            mx[0] = std::max(mx[0], bt.bmax[0]);
+            mx[1] = std::max(mx[1], bt.bmax[1]);
+            mx[2] = std::max(mx[2], bt.bmax[2]);
           }
         }
 
@@ -214,23 +212,23 @@ namespace wren {
           int lc = 0, rc = 0;
           for (int b = 0; b < kBins - 1; ++b) {
             lc += binCnt[a][b];
-            for (int k = 0; k < 3; ++k) {
-              if (binMin[a][b][k] < lMn[k])
-                lMn[k] = binMin[a][b][k];
-              if (binMax[a][b][k] > lMx[k])
-                lMx[k] = binMax[a][b][k];
-            }
+            lMn[0] = std::min(lMn[0], binMin[a][b][0]);
+            lMn[1] = std::min(lMn[1], binMin[a][b][1]);
+            lMn[2] = std::min(lMn[2], binMin[a][b][2]);
+            lMx[0] = std::max(lMx[0], binMax[a][b][0]);
+            lMx[1] = std::max(lMx[1], binMax[a][b][1]);
+            lMx[2] = std::max(lMx[2], binMax[a][b][2]);
             lCnt[b] = lc;
             lArea[b] = lc ? halfArea(lMn, lMx) : 0.0f;
 
             const int rb = kBins - 1 - b;
             rc += binCnt[a][rb];
-            for (int k = 0; k < 3; ++k) {
-              if (binMin[a][rb][k] < rMn[k])
-                rMn[k] = binMin[a][rb][k];
-              if (binMax[a][rb][k] > rMx[k])
-                rMx[k] = binMax[a][rb][k];
-            }
+            rMn[0] = std::min(rMn[0], binMin[a][rb][0]);
+            rMn[1] = std::min(rMn[1], binMin[a][rb][1]);
+            rMn[2] = std::min(rMn[2], binMin[a][rb][2]);
+            rMx[0] = std::max(rMx[0], binMax[a][rb][0]);
+            rMx[1] = std::max(rMx[1], binMax[a][rb][1]);
+            rMx[2] = std::max(rMx[2], binMax[a][rb][2]);
             rCnt[rb - 1] = rc;
             rArea[rb - 1] = rc ? halfArea(rMn, rMx) : 0.0f;
           }
@@ -258,23 +256,14 @@ namespace wren {
               std::swap(order[i], order[j--]);
           }
           leftCnt = i - first;
-          if (leftCnt > 0 && leftCnt < cnt) {
-            if (std::min(leftCnt, cnt - leftCnt) * 16 < cnt && cnt > 32)
-              ++nextBad;
-            else
-              nextBad = 0;
-          }
+          if (leftCnt > 0 && leftCnt < cnt)
+            nextBad = (std::min(leftCnt, cnt - leftCnt) * 16 < cnt && cnt > 32) ? (nextBad + 1) : 0;
         }
 
         if (leftCnt <= 0 || leftCnt >= cnt) {
           // Balanced median split on longest centroid axis (prevents O(N^2) blowup on outliers/co-located tris)
-          int axis = 0;
-          float span = cmax[0] - cmin[0];
-          if (cmax[1] - cmin[1] > span) {
-            span = cmax[1] - cmin[1];
-            axis = 1;
-          }
-          if (cmax[2] - cmin[2] > span)
+          int axis = (span[1] > span[0]) ? 1 : 0;
+          if (span[2] > span[axis])
             axis = 2;
           leftCnt = cnt / 2;
           std::nth_element(order.begin() + first, order.begin() + first + leftCnt, order.begin() + first + cnt,
@@ -348,17 +337,8 @@ namespace wren {
           const float py = d[2] * tr.e2[0] - d[0] * tr.e2[2];
           const float pz = d[0] * tr.e2[1] - d[1] * tr.e2[0];
           const float det = tr.e1[0] * px + tr.e1[1] * py + tr.e1[2] * pz;
-          if (fc) {
-            if (!fl) {
-              if (det < 1e-8f)
-                continue;
-            } else {
-              if (det > -1e-8f)
-                continue;
-            }
-          } else if (std::abs(det) < 1e-8f) {
+          if (fc ? ((fl ? -det : det) < 1e-8f) : (std::abs(det) < 1e-8f))
             continue;
-          }
           const float invDet = 1.0f / det;
           const float tx = o[0] - tr.v0[0];
           const float ty = o[1] - tr.v0[1];
@@ -580,15 +560,13 @@ namespace wren {
     }
 
     bool isMarkedDynamic(const void *renderable) const {
-      for (const void *p : mDynamicKeys)
-        if (p == renderable)
-          return true;
-      return false;
+      return std::binary_search(mDynamicKeys.begin(), mDynamicKeys.end(), renderable);
     }
 
     void markDynamic(const void *renderable) {
-      if (!isMarkedDynamic(renderable))
-        mDynamicKeys.push_back(renderable);
+      auto it = std::lower_bound(mDynamicKeys.begin(), mDynamicKeys.end(), renderable);
+      if (it == mDynamicKeys.end() || *it != renderable)
+        mDynamicKeys.insert(it, renderable);
     }
 
     // Check if the static renderable list & matrices still match what was baked into mStaticBvh.
@@ -596,23 +574,17 @@ namespace wren {
     bool checkStaticValid(const std::vector<StaticRecord> &cur) {
       if (!mBuiltStatic)
         return false;
-      bool promoted = false;
       if (cur.size() != mStaticRecords.size()) {
-        // Detect any renderables whose matrix changed before rebuilding
         for (const auto &c : cur) {
-          for (const auto &prev : mStaticRecords) {
-            if (prev.renderable == c.renderable) {
-              if (std::memcmp(&prev.model, &c.model, sizeof(glm::mat4)) != 0) {
-                markDynamic(c.renderable);
-                promoted = true;
-              }
-              break;
-            }
-          }
+          auto it = std::lower_bound(mStaticRecords.begin(), mStaticRecords.end(), c.renderable,
+                                     [](const StaticRecord &r, const void *key) { return r.renderable < key; });
+          if (it != mStaticRecords.end() && it->renderable == c.renderable &&
+              std::memcmp(&it->model, &c.model, sizeof(glm::mat4)) != 0)
+            markDynamic(c.renderable);
         }
-        (void)promoted;
         return false;
       }
+      bool promoted = false;
       for (size_t i = 0; i < cur.size(); ++i) {
         if (cur[i].renderable != mStaticRecords[i].renderable || cur[i].meshKey != mStaticRecords[i].meshKey ||
             cur[i].flags != mStaticRecords[i].flags)
@@ -627,12 +599,13 @@ namespace wren {
 
     void setStaticBvh(std::vector<StaticRecord> &&records, const std::vector<FlatBvh::InputTri> &worldTris) {
       mStaticRecords = std::move(records);
+      std::sort(mStaticRecords.begin(), mStaticRecords.end(),
+                [](const StaticRecord &a, const StaticRecord &b) { return a.renderable < b.renderable; });
       mStaticBvh.buildFromInput(worldTris);
       mBuiltStatic = true;
     }
 
     void clearDynamic() { mDynamic.clear(); }
-    size_t dynamicCount() const { return mDynamic.size(); }
 
     void addDynamic(const FlatBvh *blas, const glm::mat4 &model, const primitive::Aabb &worldAabb, bool faceCulling,
                     bool invertFrontFace) {
