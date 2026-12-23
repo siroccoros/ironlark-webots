@@ -74,22 +74,12 @@ namespace wren {
       unsigned int mGlNameBufferColors;
       unsigned int mGlNameBufferUnwrappedTexCoords;
 
-      unsigned int mGlNameVertexArrayObjectShadow;
-      unsigned int mGlNameBufferShadowCoords;
-
       unsigned int mIndexCount;
       unsigned int mVertexCount;
       unsigned int mIndexType;
 
       bool mIsCachePersistent;
       bool mSharesUnwrappedTexCoords;
-      bool mShadowDataPrepared;
-
-      bool mSupportShadows;
-      std::vector<glm::vec4> mShadowCoords;
-
-      std::vector<Mesh::Triangle> mTriangles;
-      std::vector<Mesh::Edge> mEdges;
 
       // bounding volumes for unit mesh
       primitive::Sphere mBoundingSphere;

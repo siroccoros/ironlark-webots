@@ -42,10 +42,6 @@ namespace wren {
     bool isCachePersistent() const { return mIsCachePersistent; }
 
     void setData(const char *data) { mData = data; }
-    void setCompressedMipData(int mipCount, const char *const *mipData, const int *mipSizes) {
-      mCompressedMipData.assign(mipData, mipData + mipCount);
-      mCompressedMipSizes.assign(mipSizes, mipSizes + mipCount);
-    }
     // The file path is used to produce a hash instead of hashing the texture data,
     // which can be unbearably slow if there are many/big textures.
     // The user must ensure to always provide a file path, otherwise an assert will be triggered.
@@ -66,8 +62,6 @@ namespace wren {
     void cleanupGl() override;
 
     const void *mData;
-    std::vector<const char *> mCompressedMipData;
-    std::vector<int> mCompressedMipSizes;
 
     std::string mFilePath;
 

@@ -38,7 +38,7 @@ namespace wren {
       return new DynamicMesh(hasNormals, hasTextureCoordinates, hasColorPerVertex);
     }
 
-    void addCoord(const glm::vec3 &coord, bool forceShadowCoords = false) override;
+    void addCoord(const glm::vec3 &coord) override;
     void addNormal(const glm::vec3 &normal) override;
     void addTexCoord(const glm::vec2 &texCoord) override;
     void addIndex(unsigned int index) override;
@@ -55,12 +55,6 @@ namespace wren {
     }
     void clear(bool vertices, bool normals, bool textureCoordinates, bool colors);
 
-    const std::vector<glm::vec4> &shadowCoords() const override { return mShadowCoords; }
-    virtual unsigned int glNameShadowCoords() const { return mGlNameBufferShadowCoords; }
-    const std::vector<Edge> &edges() const override { return mEdges; }
-    const std::vector<Mesh::Triangle> &triangles() const override { return mTriangles; }
-    const Triangle &triangle(size_t index) const override { return mTriangles[index]; }
-
     size_t sortingId() const override;
 
     primitive::Aabb recomputeAabb(const glm::vec3 &scale = gVec3Ones) override;
@@ -69,7 +63,6 @@ namespace wren {
     bool isAabbDirty() const override { return mAabbDirty; };
     bool isBoundingSphereDirty() const override { return mBoundingSphereDirty; }
     bool isDynamic() const override { return true; }
-    bool supportShadows() const override { return mSupportShadows; }
 
     void applySkeletonOffset();
     void updateSkeletonOffset(const glm::mat4 &offsetMatrix);
@@ -83,8 +76,6 @@ namespace wren {
 
   private:
     void updateGl();
-    void updateGlShadow();
-    void computeTrianglesAndEdges();
 
     void prepareGl() override;
     void cleanupGl() override;
@@ -102,10 +93,6 @@ namespace wren {
     bool mAabbComputed;
     bool mBoundingSphereDirty;
     bool mSkeletonDirty;
-    bool mSupportShadows;
-
-    bool mShadowCoordsDirty;
-    bool mShadowIndicesDirty;
 
     unsigned int mGlNameVertexArrayObject;
     unsigned int mGlNameBufferIndices;
@@ -113,14 +100,6 @@ namespace wren {
     unsigned int mGlNameBufferNormals;
     unsigned int mGlNameBufferTexCoords;
     unsigned int mGlNameBufferColors;
-
-    unsigned int mGlNameVertexArrayObjectShadow;
-    unsigned int mGlNameBufferShadowCoords;
-
-    std::vector<glm::vec4> mShadowCoords;
-    std::vector<unsigned int> mShadowIndices;
-    std::vector<Mesh::Triangle> mTriangles;
-    std::vector<Mesh::Edge> mEdges;
 
     // Used for skeletal animation
     // These contain the original vertices & normals of the mesh

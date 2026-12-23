@@ -57,11 +57,6 @@ namespace wren {
 
     bool isCachePersistent() const { return mIsCachePersistent; }
 
-    const std::vector<glm::vec4> &shadowCoords() const override { return mCacheData->mShadowCoords; }
-    const std::vector<Mesh::Edge> &edges() const override { return mCacheData->mEdges; }
-    const std::vector<Mesh::Triangle> &triangles() const override { return mCacheData->mTriangles; }
-    const Mesh::Triangle &triangle(size_t index) const override { return mCacheData->mTriangles[index]; }
-
     void readData(float *coordData, float *normalData, float *texCoordData, unsigned int *indexData);
     int vertexCount() const;
     int indexCount() const;
@@ -76,7 +71,6 @@ namespace wren {
     primitive::Sphere recomputeBoundingSphere(const glm::vec3 &scale = gVec3Ones) override;
     void computeBoundingVolumes();
 
-    bool supportShadows() const override { return mCacheData->mSupportShadows; }
     const std::vector<glm::vec3> &rayCoords() const { return mCacheData->mRayCoords; }
     const std::vector<unsigned int> &rayIndices() const { return mCacheData->mRayIndices; }
     const FlatBvh *lazyBlas() const {
@@ -96,9 +90,6 @@ namespace wren {
     virtual ~StaticMesh() override {}
 
   private:
-    void computeTrianglesAndEdges();
-    void ensureShadowData();
-
     void prepareGl() override;
     void cleanupGl() override;
 

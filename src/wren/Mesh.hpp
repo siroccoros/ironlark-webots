@@ -24,26 +24,6 @@ namespace wren {
 
   class Mesh : public GlUser {
   public:
-    struct Triangle {
-      Triangle(unsigned int vertex0, unsigned int vertex1, unsigned int vertex2, glm::vec3 normal) :
-        mVertexIndices{vertex0, vertex1, vertex2},
-        mNormal(normal),
-        mIsFacingLight(false) {}
-
-      unsigned int mVertexIndices[3];
-      glm::vec3 mNormal;
-      mutable bool mIsFacingLight;
-    };
-
-    struct Edge {
-      Edge(size_t triangle0, size_t triangle1, unsigned int vertex0, unsigned int vertex1) :
-        mTriangleIndices{triangle0, triangle1},
-        mVertexIndices{vertex0, vertex1} {}
-
-      size_t mTriangleIndices[2];
-      unsigned int mVertexIndices[2];
-    };
-
     static void deleteMesh(Mesh *mesh);
 
     void estimateVertexCount(int count) {
@@ -60,7 +40,7 @@ namespace wren {
     void setIndices(const std::vector<unsigned int> &indices) { mIndices = indices; }
     void setColors(const std::vector<glm::vec3> &colors) { mColors = colors; }
 
-    virtual void addCoord(const glm::vec3 &coord, bool forceShadowCoords = false) { mCoords.push_back(coord); }
+    virtual void addCoord(const glm::vec3 &coord) { mCoords.push_back(coord); }
     virtual void addNormal(const glm::vec3 &normal) { mNormals.push_back(normal); }
     virtual void addTexCoord(const glm::vec2 &texCoord) { mTexCoords.push_back(texCoord); }
     virtual void addUnwrappedTexCoord(const glm::vec2 &texCoord) { mUnwrappedTexCoords.push_back(texCoord); }
@@ -80,11 +60,6 @@ namespace wren {
     std::vector<glm::vec2> &unwrappedTexCoords() { return mUnwrappedTexCoords; }
     std::vector<unsigned int> &indices() { return mIndices; }
     std::vector<glm::vec3> &colors() { return mColors; }
-
-    virtual const std::vector<glm::vec4> &shadowCoords() const = 0;
-    virtual const std::vector<Edge> &edges() const = 0;
-    virtual const std::vector<Mesh::Triangle> &triangles() const = 0;
-    virtual const Triangle &triangle(size_t index) const = 0;
 
     void setup();
     virtual void bind() = 0;
@@ -107,7 +82,6 @@ namespace wren {
     virtual bool isAabbDirty() const { return false; };
     virtual bool isBoundingSphereDirty() const { return false; };
     virtual bool isDynamic() const { return false; }
-    virtual bool supportShadows() const = 0;
 
   protected:
     Mesh() {}

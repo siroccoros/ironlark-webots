@@ -66,12 +66,10 @@ EXCEPTION_FILES = {
 }
 
 HOT_WEBOTS_FILES = {
-    # Per-step physics, sensor/LiDAR compute, mesh, VRML parser & maths inner loops
-    "engine/WbSimulationWorld.cpp",
+    # Per-step physics, sensor/LiDAR compute, mesh & maths inner loops (vrml/* and EXCEPTION_FILES already use common_opt)
     "engine/WbSimulationCluster.cpp",
     "control/WbControlledWorld.cpp",
     "control/WbController.cpp",
-    "nodes/WbSolid.cpp",
     "nodes/WbMatter.cpp",
     "nodes/WbGeometry.cpp",
     "nodes/WbPose.cpp",
@@ -80,18 +78,9 @@ HOT_WEBOTS_FILES = {
     "nodes/WbMotor.cpp",
     "nodes/WbRotationalMotor.cpp",
     "nodes/WbImageTexture.cpp",
-    "nodes/utils/WbWorld.cpp",
     "nodes/utils/WbTriangleMesh.cpp",
     "wren/WbWrenCamera.cpp",
     "wren/WbWrenOpenGlContext.cpp",
-    "vrml/WbTokenizer.cpp",
-    "vrml/WbToken.cpp",
-    "vrml/WbParser.cpp",
-    "vrml/WbNodeReader.cpp",
-    "vrml/WbMFVector3.cpp",
-    "vrml/WbMFVector2.cpp",
-    "vrml/WbMFInt.cpp",
-    "vrml/WbMFDouble.cpp",
     "maths/WbMatrix3.cpp",
     "maths/WbMatrix4.cpp",
     "maths/WbRotation.cpp",
@@ -125,8 +114,6 @@ def extract_conflict_keys(path: pathlib.Path, allow_using: set[str] | None = Non
     keys: set[str] = set()
     isolate = bool(
         re.search(r"#define\s+STB_\w+_IMPLEMENTATION", txt)
-        or re.search(r"#include\s*<X11/", txt)
-        or re.search(r'#include\s*"WbOIS', txt)
         or re.search(r"^\s*#undef\s+", txt, re.M)
     )
     for ns in re.findall(r"^\s*using\s+namespace\s+([^;\s]+)\s*;", txt, re.M):
@@ -368,11 +355,7 @@ def build(args: argparse.Namespace) -> None:
     prefix_map = f"-ffile-prefix-map={ROOT}=."
     arch_flags = os.environ.get("WEBOTS_ARCH_FLAGS", "-march=native -mtune=native")
     common_opt = f"-O3 -DNDEBUG {arch_flags} -fno-plt -ffunction-sections -fdata-sections {prefix_map}"
-    cold_opt = (
-        f"-Os -DNDEBUG {arch_flags} -fno-plt -ffunction-sections -fdata-sections {prefix_map}"
-        if args.cold_os
-        else common_opt
-    )
+    cold_opt = f"-Os -DNDEBUG {arch_flags} -fno-plt -ffunction-sections -fdata-sections {prefix_map}"
     no_exc = "-fno-exceptions -fno-asynchronous-unwind-tables -fno-unwind-tables"
     if is_clang:
         warn_sup = (
@@ -505,7 +488,7 @@ def build(args: argparse.Namespace) -> None:
     ]
 
     # 4. libwren.a
-    wren_cpp_files = sorted(list(SRC_WREN.glob("*.cpp")) + list((SRC_WREN / "mesh").glob("*.cpp")))
+    wren_cpp_files = sorted(SRC_WREN.glob("*.cpp"))
     wren_flags = (
         f"-std=c++17 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -DGLM_ENABLE_EXPERIMENTAL {common_opt} {no_exc} {warn_sup} "
         f"-I{ROOT}/include -I{ROOT}/include/glad -I{ROOT}/src/glm "
@@ -547,27 +530,21 @@ def build(args: argparse.Namespace) -> None:
         bdir / f"webots_pch_exc.hpp{pch_ext}",
     )
     generate_pch(pch_hot_hpp, include_widgets=False)
+    generate_pch(pch_cold_hpp, include_widgets=True)
     generate_pch(pch_exc_hpp, include_widgets=False)
     ninja += [
         f"build {nesc(pch_hot_out)}: pch_rule {nesc(pch_hot_hpp)}",
         f"  flags = {wb_hot_flags}",
         "  desc = webots_pch_hot",
+        f"build {nesc(pch_cold_out)}: pch_rule {nesc(pch_cold_hpp)}",
+        f"  flags = {wb_cold_flags}",
+        "  desc = webots_pch_cold",
         f"build {nesc(pch_exc_out)}: pch_rule {nesc(pch_exc_hpp)}",
         f"  flags = {wb_exc_flags}",
         "  desc = webots_pch_exc",
     ]
-    if args.cold_os:
-        generate_pch(pch_cold_hpp, include_widgets=True)
-        ninja += [
-            f"build {nesc(pch_cold_out)}: pch_rule {nesc(pch_cold_hpp)}",
-            f"  flags = {wb_cold_flags}",
-            "  desc = webots_pch_cold",
-        ]
-        dep_pch_cold = pch_cold_out
-        use_pch_cold = f"-include-pch {pch_cold_out}" if is_clang else f"-include {pch_cold_hpp}"
-    else:
-        dep_pch_cold = pch_hot_out
-        use_pch_cold = f"-include-pch {pch_hot_out}" if is_clang else f"-include {pch_hot_hpp}"
+    dep_pch_cold = pch_cold_out
+    use_pch_cold = f"-include-pch {pch_cold_out}" if is_clang else f"-include {pch_cold_hpp}"
     use_pch_hot = f"-include-pch {pch_hot_out}" if is_clang else f"-include {pch_hot_hpp}"
     use_pch_exc = f"-include-pch {pch_exc_out}" if is_clang else f"-include {pch_exc_hpp}"
 
@@ -629,7 +606,7 @@ def build(args: argparse.Namespace) -> None:
     ninja += [
         f"build {nesc(webots_bin)}: link_rule {' '.join(nesc(o) for o in wb_objs)} | {nesc(wren_a)} {nesc(glad_a)} {nesc(ode_so)}",
         f"  linker = {cxx}",
-        f"  flags = -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,--exclude-libs,ALL -Wl,--icf=safe -Wl,-z,pack-relative-relocs -L{ROOT}/dependencies",
+        f"  flags = -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,--exclude-libs,ALL -Wl,--icf=safe -Wl,-z,pack-relative-relocs",
         f"  libs = {wb_libs}",
         "  desc = webots-bin",
     ]
@@ -674,7 +651,7 @@ def build(args: argparse.Namespace) -> None:
     write_if_changed(ninja_path, "\n".join(ninja) + "\n")
     print(
         f"[build.py] generated {ninja_path} in {time.monotonic() - t0:.2f}s "
-        f"({len(all_wb_cpp)} webots sources, {len(qt_headers)} mocs, compiler={args.compiler}, mode={args.mode}, cold_os={args.cold_os}, cache={use_ccache})"
+        f"({len(all_wb_cpp)} webots sources, {len(qt_headers)} mocs, compiler={args.compiler}, mode={args.mode}, cache={use_ccache})"
     )
 
     t_ninja = time.monotonic()
@@ -736,7 +713,6 @@ def main() -> None:
     ap.add_argument("--mode", choices=["unity", "dev"], default="unity")
     ap.add_argument("--clean", action="store_true", help="Wipe build dir before building")
     ap.add_argument("--no-cache", action="store_true", help="Disable ccache (true cold build)")
-    ap.add_argument("--no-cold-os", "--no-cold-o1", dest="cold_os", action="store_false", default=True)
     ap.add_argument("--hot-batches", type=int, default=4)
     ap.add_argument("--cold-batches", type=int, default=12)
     ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4)

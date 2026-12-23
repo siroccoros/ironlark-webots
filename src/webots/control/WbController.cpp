@@ -682,7 +682,6 @@ WbController::WbController(WbRobot *robot) {
   mStderrNeedsFlush = false;
   mInprocHandle = NULL;
   mInprocCtx = NULL;
-  mInprocCreate = NULL;
   mInprocStep = NULL;
   mInprocDestroy = NULL;
 
@@ -818,7 +817,6 @@ void WbController::cleanupInproc() {
   if (mInprocCtx && mInprocDestroy)
     mInprocDestroy(mInprocCtx);
   mInprocCtx = NULL;
-  mInprocCreate = NULL;
   mInprocStep = NULL;
   mInprocDestroy = NULL;
 #ifndef _WIN32
@@ -869,10 +867,9 @@ bool WbController::startInprocPlugin(const QString &pluginPath) {
   }
 
   mInprocHandle = handle;
-  mInprocCreate = createFn;
   mInprocStep = stepFn;
   mInprocDestroy = destroyFn;
-  mInprocCtx = mInprocCreate(&gInprocApi, mRobot);
+  mInprocCtx = createFn(&gInprocApi, mRobot);
   if (!mInprocCtx) {
     warn(tr("In-process controller plugin '%1' failed to initialize.").arg(pluginPath));
     cleanupInproc();

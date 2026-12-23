@@ -17,27 +17,14 @@ class WbGroup;
 class WbImageTexture;
 class WbNode;
 
-namespace WbDxtCompressor {
-  void compressWithMipmaps(const uint8_t *rgba, int width, int height, bool hasAlpha, std::vector<uint8_t> &outData,
-                           std::vector<int> &outOffsets, std::vector<int> &outSizes);
-  void compressNormalBc5WithMipmaps(const uint8_t *rgba, int width, int height, std::vector<uint8_t> &outData,
-                                    std::vector<int> &outOffsets, std::vector<int> &outSizes);
-}  // namespace WbDxtCompressor
-
 struct WbDecodedImage {
   int width = 0;
   int height = 0;
   int channels = 4;  // 1=R8 (grayscale/single-channel), 3=BGR8, 4=BGRA8
   bool hasAlpha = false;
-  bool isCompressed = false;
-  bool isBc3 = false;  // BC3 RGBA
-  bool isBc5 = false;  // BC5 RG (hardware tangent-space normal map)
-  uint8_t mode = 0;    // 0=color, 1=normal, 2=single-channel (roughness/metalness/occlusion)
+  uint8_t mode = 0;  // 0=color, 1=normal, 2=single-channel (roughness/metalness/occlusion)
   bool ok = false;
   std::vector<uint8_t> pixels;
-  std::vector<uint8_t> compressedData;
-  std::vector<int> mipOffsets;
-  std::vector<int> mipSizes;
 };
 
 namespace WbFastImageDecoder {
@@ -128,26 +115,20 @@ namespace WbFastImageDecoder {
     longjmp(myerr->setjmp_buffer, 1);
   }
 
-  static inline bool useCpuDxt() {
-    static const bool enabled = (std::getenv("IRONLARK_CPU_DXT") && std::getenv("IRONLARK_CPU_DXT")[0] == '1');
-    return enabled;
-  }
-
   static inline bool isPowerOfTwo(int v) {
     return v > 0 && (v & (v - 1)) == 0;
   }
 
   uint8_t detectTextureMode(const WbImageTexture *tex, const QString &completeUrl) {
-    if (tex) {
-      for (int pass = 0; pass < 2; ++pass) {
-        if (const WbField *pf = tex->parentField(pass == 0)) {
-          const QString &n = pf->name();
-          if (n == "normalMap")
-            return 1;
-          if (n == "roughnessMap" || n == "metalnessMap" || n == "occlusionMap")
-            return 2;
-        }
-      }
+    for (int pass = 0; tex && pass < 2; ++pass) {
+      const WbField *pf = tex->parentField(pass == 0);
+      if (!pf)
+        continue;
+      const QString &n = pf->name();
+      if (n == "normalMap")
+        return 1;
+      if (n == "roughnessMap" || n == "metalnessMap" || n == "occlusionMap")
+        return 2;
     }
     if (completeUrl.contains("normal", Qt::CaseInsensitive))
       return 1;
@@ -220,11 +201,10 @@ namespace WbFastImageDecoder {
 
     int dstW = w, dstH = h;
     computeTargetSize(w, h, quality, dstW, dstH);
-    const bool doCompress = useCpuDxt() && dstW >= 16 && dstH >= 16;
     const bool hasAlpha = (!isNormal && !isSingle) &&
                           (((color_type & PNG_COLOR_MASK_ALPHA) != 0) || (png_get_valid(png, info, PNG_INFO_tRNS) != 0));
     const bool nativeGray = !hasAlpha && color_type == PNG_COLOR_TYPE_GRAY;
-    const bool wantR8 = !doCompress && (isSingle || nativeGray);
+    const bool wantR8 = isSingle || nativeGray;
 
     if (bit_depth == 16)
       png_set_strip_16(png);
@@ -257,8 +237,7 @@ namespace WbFastImageDecoder {
         png_set_gray_to_rgb(png);
       if (((color_type & PNG_COLOR_MASK_ALPHA) == 0) && (png_get_valid(png, info, PNG_INFO_tRNS) == 0))
         png_set_filler(png, 0xFF, PNG_FILLER_AFTER);
-      if (!doCompress)
-        png_set_bgr(png);
+      png_set_bgr(png);
       ch = 4;
     }
 
@@ -297,33 +276,13 @@ namespace WbFastImageDecoder {
     out.height = curH;
     out.hasAlpha = hasAlpha;
     out.mode = mode;
-    if (doCompress) {
-      if (isNormal) {
-        WbDxtCompressor::compressNormalBc5WithMipmaps(buf.data(), curW, curH, out.compressedData, out.mipOffsets, out.mipSizes);
-        out.isBc5 = true;
-        out.isBc3 = false;
-        out.channels = 2;
-      } else {
-        WbDxtCompressor::compressWithMipmaps(buf.data(), curW, curH, hasAlpha, out.compressedData, out.mipOffsets,
-                                             out.mipSizes);
-        out.isBc5 = false;
-        out.isBc3 = hasAlpha;
-        out.channels = hasAlpha ? 4 : 3;
-      }
-      out.isCompressed = true;
-    } else {
-      out.isCompressed = false;
-      out.isBc3 = false;
-      out.isBc5 = false;
-      out.channels = ch;
-      out.pixels.swap(buf);
-    }
+    out.channels = ch;
+    out.pixels.swap(buf);
     out.ok = true;
     return true;
   }
 
   static inline bool decodeJpeg(FILE *fp, int quality, uint8_t mode, WbDecodedImage &out) {
-    const bool isNormal = (mode == 1);
     const bool isSingle = (mode == 2);
     struct jpeg_decompress_struct cinfo;
     JpegErrMgr jerr;
@@ -349,8 +308,7 @@ namespace WbFastImageDecoder {
 
     int dstW = srcW, dstH = srcH;
     computeTargetSize(srcW, srcH, quality, dstW, dstH);
-    const bool doCompress = useCpuDxt() && dstW >= 16 && dstH >= 16;
-    const bool wantR8 = !doCompress && (isSingle || cinfo.jpeg_color_space == JCS_GRAYSCALE);
+    const bool wantR8 = isSingle || cinfo.jpeg_color_space == JCS_GRAYSCALE;
 
     if (srcW / dstW == 4 && srcH / dstH == 4) {
       cinfo.scale_num = 1;
@@ -364,14 +322,6 @@ namespace WbFastImageDecoder {
     if (wantR8) {
       cinfo.out_color_space = JCS_GRAYSCALE;
       ch = 1;
-    } else if (doCompress) {
-#ifdef JCS_EXTENSIONS
-      cinfo.out_color_space = JCS_EXT_RGBA;
-      ch = 4;
-#else
-      cinfo.out_color_space = JCS_RGB;
-      ch = 3;
-#endif
     } else {
 #ifdef JCS_EXTENSIONS
       // Native 4-byte GPU DMA format: zero CPU BGR swap, zero NVIDIA 3->4 byte re-pack!
@@ -408,42 +358,14 @@ namespace WbFastImageDecoder {
     out.height = h;
     out.hasAlpha = false;
     out.mode = mode;
-    if (doCompress) {
 #ifndef JCS_EXTENSIONS
-      std::vector<uint8_t> rgba(static_cast<size_t>(w) * h * 4);
-      for (size_t i = 0; i < static_cast<size_t>(w) * h; ++i) {
-        rgba[4 * i] = buf[3 * i];
-        rgba[4 * i + 1] = buf[3 * i + 1];
-        rgba[4 * i + 2] = buf[3 * i + 2];
-        rgba[4 * i + 3] = 255;
-      }
-      buf.swap(rgba);
-#endif
-      if (isNormal) {
-        WbDxtCompressor::compressNormalBc5WithMipmaps(buf.data(), w, h, out.compressedData, out.mipOffsets, out.mipSizes);
-        out.isBc5 = true;
-        out.isBc3 = false;
-        out.channels = 2;
-      } else {
-        WbDxtCompressor::compressWithMipmaps(buf.data(), w, h, false, out.compressedData, out.mipOffsets, out.mipSizes);
-        out.isBc5 = false;
-        out.isBc3 = false;
-        out.channels = 3;
-      }
-      out.isCompressed = true;
-    } else {
-#ifndef JCS_EXTENSIONS
-      if (ch == 3) {
-        for (size_t i = 0; i < static_cast<size_t>(w) * h; ++i)
-          std::swap(buf[3 * i], buf[3 * i + 2]);
-      }
-#endif
-      out.isCompressed = false;
-      out.isBc3 = false;
-      out.isBc5 = false;
-      out.channels = ch;
-      out.pixels.swap(buf);
+    if (ch == 3) {
+      for (size_t i = 0; i < static_cast<size_t>(w) * h; ++i)
+        std::swap(buf[3 * i], buf[3 * i + 2]);
     }
+#endif
+    out.channels = ch;
+    out.pixels.swap(buf);
     out.ok = true;
     return true;
   }
@@ -559,13 +481,7 @@ namespace WbFastImageDecoder {
       return;
     if (!mActive.load(std::memory_order_acquire))
       beginAsync();
-
-    const QList<WbNode *> nodes = root->subNodes(true, true, false);
-    for (int i = 0; i < nodes.size(); ++i) {
-      WbImageTexture *tex = dynamic_cast<WbImageTexture *>(nodes[i]);
-      if (tex)
-        enqueueTextureNode(tex);
-    }
+    enqueueSubtree(root);
     {
       std::lock_guard<std::mutex> lk(mMutex);
       mNoMoreWork = true;
@@ -589,7 +505,7 @@ namespace WbFastImageDecoder {
       auto it = mReady.find(diskPath);
       st->second.status = STATUS_CONSUMED;
       if (it != mReady.end()) {
-        const size_t sz = it->second.pixels.size() + it->second.compressedData.size();
+        const size_t sz = it->second.pixels.size();
         out = std::move(it->second);
         mReady.erase(it);
         mReadyBytes = (mReadyBytes >= sz) ? (mReadyBytes - sz) : 0;
@@ -670,7 +586,7 @@ namespace WbFastImageDecoder {
         auto st = mState.find(path);
         if (st != mState.end() && st->second.status == STATUS_DECODING) {
           if (ok) {
-            mReadyBytes += img.pixels.size() + img.compressedData.size();
+            mReadyBytes += img.pixels.size();
             mReady.emplace(path, std::move(img));
             st->second.status = STATUS_READY;
           } else {

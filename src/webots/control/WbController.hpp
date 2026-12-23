@@ -115,7 +115,6 @@ private:
   // Zero-fork in-process native controller plugin (.wbplugin.so)
   void *mInprocHandle;
   void *mInprocCtx;
-  WbInprocCreateFn mInprocCreate;
   WbInprocStepFn mInprocStep;
   WbInprocDestroyFn mInprocDestroy;
   bool startInprocPlugin(const QString &pluginPath);

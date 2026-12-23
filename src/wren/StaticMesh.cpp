@@ -1743,86 +1743,6 @@ namespace wren {
   StaticMesh::StaticMesh() : mIsCachePersistent(false), mCacheData(NULL) {
   }
 
-  static void createOrCompleteEdge(size_t triangleIndex, unsigned int vertexIndex0, unsigned int vertexIndex1,
-                                   std::unordered_map<std::pair<size_t, size_t>, Mesh::Edge> &edgeMap,
-                                   cache::MeshData *cacheData) {
-    // Either add the edge to the edge map if it isn't present, or complete
-    // an existing edge if it is already present in the edge map.
-    auto itEdgeInverse = edgeMap.find(std::make_pair(vertexIndex1, vertexIndex0));
-    if (itEdgeInverse == edgeMap.end()) {
-      // If the same edge already exists in the map, add it to the edge list as a non-shared edge
-      // before adding this edge to the edge map.
-      auto itEdge = edgeMap.find(std::make_pair(vertexIndex0, vertexIndex1));
-      if (itEdge != edgeMap.end()) {
-        cacheData->mEdges.push_back(itEdge->second);
-        edgeMap.erase(itEdge);
-      }
-
-      edgeMap.emplace(std::make_pair(vertexIndex0, vertexIndex1), Mesh::Edge(triangleIndex, ~0, vertexIndex0, vertexIndex1));
-    } else {
-      // If the triangle sharing the edge is co-planar, the edge will never be part of the silhouette
-      // so it isn't added to the edge list.
-      if (cacheData->mTriangles[itEdgeInverse->second.mTriangleIndices[0]].mNormal !=
-          cacheData->mTriangles[triangleIndex].mNormal) {
-        itEdgeInverse->second.mTriangleIndices[1] = triangleIndex;
-        cacheData->mEdges.push_back(itEdgeInverse->second);
-      }
-      edgeMap.erase(itEdgeInverse);
-    }
-  }
-
-  void StaticMesh::computeTrianglesAndEdges() {
-    assert(mCacheData);
-
-    // only triangle-list meshes are allowed to cast shadows
-    if (mIndices.size() % 3 != 0)
-      return;
-
-    // Merge indices
-    std::unordered_map<glm::vec3, unsigned int> coordIndexMap;
-    for (size_t i = 0; i < mIndices.size(); ++i) {
-      const glm::vec3 coord = mCoords[mIndices[i]];
-      auto itCoordIndex = coordIndexMap.find(coord);
-      if (itCoordIndex == coordIndexMap.end())
-        coordIndexMap[coord] = mIndices[i];
-      else
-        mIndices[i] = itCoordIndex->second;
-    }
-
-    const size_t triangleCount = mIndices.size() / 3;
-    mCacheData->mTriangles.reserve(triangleCount);
-    mCacheData->mEdges.reserve(triangleCount);
-    std::unordered_map<std::pair<size_t, size_t>, Mesh::Edge> edgeMap;
-    for (size_t startingIndex = 0, triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex) {
-      const size_t index0 = 2 * mIndices[startingIndex++];
-      const size_t index1 = 2 * mIndices[startingIndex++];
-      const size_t index2 = 2 * mIndices[startingIndex++];
-      const glm::vec3 &v0 = mCacheData->mShadowCoords[index0];
-      const glm::vec3 &v1 = mCacheData->mShadowCoords[index1];
-      const glm::vec3 &v2 = mCacheData->mShadowCoords[index2];
-
-      // eliminate degenerate triangles
-      if (v0 == v1 || v1 == v2 || v2 == v0)
-        continue;
-
-      // insert triangle into list (compute normal)
-      size_t currentTriangleIndex = mCacheData->mTriangles.size();
-      glm::vec3 normal = glm::cross(v1 - v0, v2 - v0);
-      mCacheData->mTriangles.push_back(Mesh::Triangle(index0, index1, index2, normal));
-
-      createOrCompleteEdge(currentTriangleIndex, index0, index1, edgeMap, mCacheData);
-      createOrCompleteEdge(currentTriangleIndex, index1, index2, edgeMap, mCacheData);
-      createOrCompleteEdge(currentTriangleIndex, index2, index0, edgeMap, mCacheData);
-    }
-
-    // DEBUG("Total triangles: " << mCacheData->mTriangles.size());
-    // DEBUG("Total shared edges: " << mCacheData->mEdges.size());
-    // DEBUG("Edges belonging to a single triangle (non-closed mesh): " << edgeMap.size());
-
-    for (const auto &it : edgeMap)
-      mCacheData->mEdges.push_back(it.second);
-  }
-
   void StaticMesh::prepareGl() {
     assert(mCacheData);
     assert(mCoords.size());
@@ -1908,12 +1828,6 @@ namespace wren {
       glEnableVertexAttribArray(GlslLayout::gLocationUnwrappedTexCoords);
     }
 
-    // Defer CPU/GPU stencil shadow volume buffers lazily until actually needed
-    mCacheData->mSupportShadows =
-      (mIndices.size() % 3 == 0) && (mCoords.size() <= config::maxVerticesPerMeshForShadowRendering()) &&
-      config::areShadowsEnabled();
-    mCacheData->mShadowDataPrepared = false;
-
     // only the number of indices needs to be known in order to render the mesh
     // vertex count kept for mesh export
     mCacheData->mIndexCount = mIndices.size();
@@ -1934,46 +1848,6 @@ namespace wren {
     std::vector<glm::vec2>().swap(mUnwrappedTexCoords);
   }
 
-  void StaticMesh::ensureShadowData() {
-    assert(mCacheData);
-    if (mCacheData->mShadowDataPrepared)
-      return;
-    mCacheData->mShadowDataPrepared = true;
-
-    const unsigned int vc = mCacheData->mVertexCount;
-    const unsigned int ic = mCacheData->mIndexCount;
-    if (vc == 0 || ic == 0)
-      return;
-
-    std::vector<glm::vec3> coords(vc);
-    std::vector<unsigned int> indices(ic);
-    readData(reinterpret_cast<float *>(coords.data()), NULL, NULL, indices.data());
-
-    glGenVertexArrays(1, &mCacheData->mGlNameVertexArrayObjectShadow);
-    glstate::bindVertexArrayObject(mCacheData->mGlNameVertexArrayObjectShadow);
-
-    mCacheData->mShadowCoords.resize(vc * 2);
-    for (size_t i = 0; i < vc; ++i) {
-      mCacheData->mShadowCoords[2 * i] = glm::vec4(coords[i], 1.0f);
-      mCacheData->mShadowCoords[2 * i + 1] = glm::vec4(coords[i], 0.0f);
-    }
-
-    glGenBuffers(1, &mCacheData->mGlNameBufferShadowCoords);
-    glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferShadowCoords);
-    glBufferData(GL_ARRAY_BUFFER, mCacheData->mShadowCoords.size() * sizeof(glm::vec4), &mCacheData->mShadowCoords[0],
-                 GL_STATIC_DRAW);
-    glVertexAttribPointer(GlslLayout::gLocationCoords, 4, GL_FLOAT, GL_FALSE, sizeof(glm::vec4), NULL);
-    glEnableVertexAttribArray(GlslLayout::gLocationCoords);
-
-    if (mCacheData->mSupportShadows) {
-      mCoords.swap(coords);
-      mIndices.swap(indices);
-      computeTrianglesAndEdges();
-      std::vector<glm::vec3>().swap(mCoords);
-      std::vector<unsigned int>().swap(mIndices);
-    }
-  }
-
   void StaticMesh::cleanupGl() {
     if (!mCacheData)
       return;
@@ -1983,14 +1857,9 @@ namespace wren {
     if (!mCacheData->mNumUsers) {
       if (mCacheData->mGlNameVertexArrayObject) {
         release();
-        if (mCacheData->mGlNameVertexArrayObjectShadow)
-          glDeleteVertexArrays(1, &mCacheData->mGlNameVertexArrayObjectShadow);
-
         glDeleteVertexArrays(1, &mCacheData->mGlNameVertexArrayObject);
         glDeleteBuffers(1, &mCacheData->mGlNameBufferCoords);
         glDeleteBuffers(1, &mCacheData->mGlNameBufferIndices);
-        if (mCacheData->mGlNameBufferShadowCoords)
-          glDeleteBuffers(1, &mCacheData->mGlNameBufferShadowCoords);
 
         if (mCacheData->mGlNameBufferNormals)
           glDeleteBuffers(1, &mCacheData->mGlNameBufferNormals);

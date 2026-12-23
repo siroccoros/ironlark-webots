@@ -48,8 +48,6 @@ namespace wren {
     int maxActivePointLightCount();
     int maxActiveDirectionalLightCount();
 
-    unsigned int maxVerticesPerMeshForShadowRendering();
-
     void cleanup();
   };  // namespace config
 

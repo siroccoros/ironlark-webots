@@ -61,7 +61,6 @@ void wr_scene_set_fog(WrScene *scene, WrSceneFogType fogType, WrSceneFogDepthTyp
 void wr_scene_set_skybox(WrScene *scene, WrRenderable *renderable);
 void wr_scene_set_hdr_clear_quad(WrScene *scene, WrRenderable *renderable);
 void wr_scene_set_fog_program(WrScene *scene, WrShaderProgram *program);
-void wr_scene_set_shadow_volume_program(WrScene *scene, WrShaderProgram *program);
 
 void wr_scene_enable_skybox(WrScene *scene, bool enable);
 void wr_scene_enable_hdr_clear(WrScene *scene, bool enable);

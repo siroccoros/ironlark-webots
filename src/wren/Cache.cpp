@@ -60,15 +60,11 @@ namespace wren {
       mGlNameBufferIndices(0),
       mGlNameBufferColors(0),
       mGlNameBufferUnwrappedTexCoords(0),
-      mGlNameVertexArrayObjectShadow(0),
-      mGlNameBufferShadowCoords(0),
       mIndexCount(0),
       mVertexCount(0),
       mIndexType(0x1405 /* GL_UNSIGNED_INT */),
       mIsCachePersistent(false),
-      mSharesUnwrappedTexCoords(false),
-      mShadowDataPrepared(false),
-      mSupportShadows(true) {
+      mSharesUnwrappedTexCoords(false) {
     }
 
     Texture2dData::Texture2dData(const Texture2d &texture) :

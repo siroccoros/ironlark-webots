@@ -225,7 +225,7 @@ namespace wren {
 
           // Build mesh
           for (size_t j = 0; j < mesh->mNumVertices; ++j) {
-            dynamicMesh->addCoord(glm::vec3(matrix * glm::make_vec4(&mesh->mVertices[j][0])), true);
+            dynamicMesh->addCoord(glm::vec3(matrix * glm::make_vec4(&mesh->mVertices[j][0])));
 
             if (mesh->HasNormals())
               dynamicMesh->addNormal(glm::vec3(matrix * glm::vec4(glm::make_vec3(&mesh->mNormals[j][0]), 0.0f)));

@@ -148,53 +148,37 @@ namespace wren {
     if (textureUnit() < 0)
       setTextureUnit(0);
 
-    if (!mCompressedMipData.empty()) {
-      mHaveMipMapsBeenGenerated = true;
-      mCacheData->mHaveMipMapsBeenGenerated = true;
-      bind(Texture::DEFAULT_USAGE_PARAMS);
-      const int mipCount = static_cast<int>(mCompressedMipData.size());
-      for (int level = 0; level < mipCount; ++level) {
-        const int mw = std::max(1, mWidth >> level);
-        const int mh = std::max(1, mHeight >> level);
-        glCompressedTexImage2D(GL_TEXTURE_2D, level, mGlFormatParams.mInternalFormat, mw, mh, 0, mCompressedMipSizes[level],
-                               mCompressedMipData[level]);
-      }
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, mipCount - 1);
-      mCompressedMipData.clear();
-      mCompressedMipSizes.clear();
-    } else {
-      glstate::activateTextureUnit(mTextureUnit);
-      glstate::bindTexture(glName(), mTextureUnit);
-      const bool unalignedRow = ((mWidth * mGlFormatParams.mPixelSize) & 3) != 0;
-      if (unalignedRow)
-        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-      char *blackData = mData ? NULL : Texture::generateBlackData(mGlFormatParams, mWidth, mHeight);
-      const void *srcData = mData ? static_cast<const void *>(mData) : static_cast<const void *>(blackData);
+    glstate::activateTextureUnit(mTextureUnit);
+    glstate::bindTexture(glName(), mTextureUnit);
+    const bool unalignedRow = ((mWidth * mGlFormatParams.mPixelSize) & 3) != 0;
+    if (unalignedRow)
+      glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    char *blackData = mData ? NULL : Texture::generateBlackData(mGlFormatParams, mWidth, mHeight);
+    const void *srcData = mData ? static_cast<const void *>(mData) : static_cast<const void *>(blackData);
 #if !defined(__EMSCRIPTEN__) && defined(__linux__)
-      if (auto pTexStorage2D = getGlTexStorage2D()) {
-        // Immutable mip-chained VRAM storage avoids NVIDIA's 3.5x realloc+copy penalty inside glGenerateMipmap().
-        int levels = 1;
-        for (int dim = std::max(mWidth, mHeight); dim > 1; dim >>= 1)
-          ++levels;
-        pTexStorage2D(GL_TEXTURE_2D, levels, mGlFormatParams.mInternalFormat, mWidth, mHeight);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, mWidth, mHeight, mGlFormatParams.mFormat, mGlFormatParams.mDataType, srcData);
-      } else
+    if (auto pTexStorage2D = getGlTexStorage2D()) {
+      // Immutable mip-chained VRAM storage avoids NVIDIA's 3.5x realloc+copy penalty inside glGenerateMipmap().
+      int levels = 1;
+      for (int dim = std::max(mWidth, mHeight); dim > 1; dim >>= 1)
+        ++levels;
+      pTexStorage2D(GL_TEXTURE_2D, levels, mGlFormatParams.mInternalFormat, mWidth, mHeight);
+      glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, mWidth, mHeight, mGlFormatParams.mFormat, mGlFormatParams.mDataType, srcData);
+    } else
 #endif
-      {
-        glTexImage2D(GL_TEXTURE_2D, 0, mGlFormatParams.mInternalFormat, mWidth, mHeight, 0, mGlFormatParams.mFormat,
-                     mGlFormatParams.mDataType, srcData);
-      }
-      delete[] blackData;
-      if (unalignedRow)
-        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-      if (mGlFormatParams.mInternalFormat == GL_R8) {
-        static const GLint swizzle[4] = {GL_RED, GL_RED, GL_RED, GL_ONE};
-        glTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
-      }
-      glGenerateMipmap(GL_TEXTURE_2D);
-      mHaveMipMapsBeenGenerated = true;
-      mCacheData->mHaveMipMapsBeenGenerated = true;
+    {
+      glTexImage2D(GL_TEXTURE_2D, 0, mGlFormatParams.mInternalFormat, mWidth, mHeight, 0, mGlFormatParams.mFormat,
+                   mGlFormatParams.mDataType, srcData);
     }
+    delete[] blackData;
+    if (unalignedRow)
+      glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    if (mGlFormatParams.mInternalFormat == GL_R8) {
+      static const GLint swizzle[4] = {GL_RED, GL_RED, GL_RED, GL_ONE};
+      glTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
+    }
+    glGenerateMipmap(GL_TEXTURE_2D);
+    mHaveMipMapsBeenGenerated = true;
+    mCacheData->mHaveMipMapsBeenGenerated = true;
 
     mData = NULL;
   }
@@ -231,11 +215,6 @@ WrTexture2d *wr_texture_2d_copy_from_cache(const char *file_path) {
 
 void wr_texture_2d_set_data(WrTexture2d *texture, const char *data) {
   reinterpret_cast<wren::Texture2d *>(texture)->setData(data);
-}
-
-void wr_texture_2d_set_compressed_mip_data(WrTexture2d *texture, int mip_count, const char *const *mip_data,
-                                           const int *mip_sizes) {
-  reinterpret_cast<wren::Texture2d *>(texture)->setCompressedMipData(mip_count, mip_data, mip_sizes);
 }
 
 void wr_texture_2d_set_file_path(WrTexture2d *texture, const char *file_path) {
