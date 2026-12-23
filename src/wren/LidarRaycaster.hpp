@@ -68,14 +68,9 @@ namespace wren {
       const size_t nTri = indexCount / 3;
       if (nTri == 0 || vertexCount == 0)
         return;
-      uint8_t flip = invertFrontFace ? 1 : 0;
-      if (model) {
-        const float det = glm::determinant(glm::mat3(*model));
-        if (std::abs(det) < 1e-12f)
-          return;
-        if (det < 0.0f)
-          flip ^= 1;
-      }
+      const uint8_t flip = invertFrontFace ? 1 : 0;
+      if (model && std::abs(glm::determinant(glm::mat3(*model))) < 1e-12f)
+        return;
       const uint8_t fc = faceCulling ? 1 : 0;
 
       for (size_t i = 0; i < nTri; ++i) {

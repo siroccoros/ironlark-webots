@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-and-gate:
@@ -25,7 +25,7 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list || true
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            clang lld ninja-build python3 python3-venv python3-pip ca-certificates curl \
+            clang lld ninja-build python3 python3-venv python3-pip ca-certificates curl zstd \
             libassimp-dev libfreetype-dev libpng-dev libjpeg-dev zlib1g-dev libfontconfig1 \
             libgl1-mesa-dev libgl1-mesa-dri libegl1 libx11-dev libxcb1 libxkbcommon-x11-0 \
             libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
@@ -52,3 +52,22 @@ jobs:
 
       - name: WREN offscreen camera, shadow & --twice determinism gate
         run: ./bin/webots-gate --render-probe --ci
+
+      - name: Package verified Linux x86_64 runtime release (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          tar -I 'zstd -3 -T0' -cf /tmp/ironlark-webots-linux-x86_64.tar.zst \
+            webots bin/webots-bin lib/webots lib/controller/libController.so include/controller/c resources
+          sha256sum /tmp/ironlark-webots-linux-x86_64.tar.zst > /tmp/ironlark-webots-linux-x86_64.tar.zst.sha256
+
+      - name: Publish verified Linux x86_64 runtime release (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-main
+          target_commitish: ${{ github.sha }}
+          name: Verified main build
+          body: "Verified Linux x86_64 cold build for commit ${{ github.sha }}"
+          files: |
+            /tmp/ironlark-webots-linux-x86_64.tar.zst
+            /tmp/ironlark-webots-linux-x86_64.tar.zst.sha256
