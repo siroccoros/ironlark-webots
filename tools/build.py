@@ -366,9 +366,10 @@ def build(args: argparse.Namespace) -> None:
     cxx_cmd = f"ccache {cxx}" if use_ccache else cxx
 
     prefix_map = f"-ffile-prefix-map={ROOT}=."
-    common_opt = f"-O3 -DNDEBUG -march=native -mtune=native -fno-plt -ffunction-sections -fdata-sections {prefix_map}"
+    arch_flags = os.environ.get("WEBOTS_ARCH_FLAGS", "-march=native -mtune=native")
+    common_opt = f"-O3 -DNDEBUG {arch_flags} -fno-plt -ffunction-sections -fdata-sections {prefix_map}"
     cold_opt = (
-        f"-Os -DNDEBUG -march=native -mtune=native -fno-plt -ffunction-sections -fdata-sections {prefix_map}"
+        f"-Os -DNDEBUG {arch_flags} -fno-plt -ffunction-sections -fdata-sections {prefix_map}"
         if args.cold_os
         else common_opt
     )

@@ -28,6 +28,8 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Cold build (zero cache)
+        env:
+          WEBOTS_ARCH_FLAGS: "-march=x86-64-v3 -mtune=generic"
         run: python3 tools/build.py --no-cache
 
       - name: Enforce monotone budgets.json ratchet vs base
