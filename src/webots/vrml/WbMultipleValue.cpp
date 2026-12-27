@@ -26,10 +26,12 @@ void WbMultipleValue::read(WbTokenizer *tokenizer, const QString &worldPath) {
   if (tokenizer->peekWord() == "[") {
     tokenizer->skipToken("[");
 
-    while (tokenizer->peekWord() != "]")
+    while (!tokenizer->hasError() && tokenizer->hasMoreTokens() && !tokenizer->peekToken()->isEof() &&
+           tokenizer->peekWord() != "]")
       readAndAddItem(tokenizer, worldPath);
 
-    tokenizer->skipToken("]");
+    if (!tokenizer->hasError())
+      tokenizer->skipToken("]");
   } else
     readAndAddItem(tokenizer, worldPath);
 }

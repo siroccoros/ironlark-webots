@@ -19,6 +19,7 @@
 #include <cmath>
 
 void WbSFDouble::readSFDouble(WbTokenizer *tokenizer, const QString &worldPath) {
+  mValue = 0.0;
   const WbToken *tok = tokenizer->nextToken();
   if (!tok->isNumeric()) {
     tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());

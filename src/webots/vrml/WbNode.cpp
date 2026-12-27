@@ -1535,7 +1535,8 @@ WbNode *WbNode::createProtoInstance(WbProtoModel *proto, WbTokenizer *tokenizer,
     int nextParameterIndex = 0;
     int currentParameterIndex = 0;
     bool fieldOrderWarning = true;
-    while (tokenizer->peekWord() != "}") {
+    while (!tokenizer->hasError() && tokenizer->hasMoreTokens() && !tokenizer->peekToken()->isEof() &&
+           tokenizer->peekWord() != "}") {
       QString parameterName = tokenizer->nextWord();
       const WbFieldModel *parameterModel = NULL;
       const bool hidden = parameterName == "hidden";
@@ -1547,8 +1548,14 @@ WbNode *WbNode::createProtoInstance(WbProtoModel *proto, WbTokenizer *tokenizer,
         static const QRegularExpression rx2("^[A-Za-z]+\\d?");
         const QRegularExpressionMatch match2 = rx2.match(hiddenParameterName);
         tokenizer->ungetToken();
-        if (match1.hasMatch() && match2.hasMatch() && cHiddenParameterNames.indexOf(match2.captured()) != -1)
-          parameterModel = new WbFieldModel(tokenizer, worldPath);
+        if (match1.hasMatch() && match2.hasMatch() && cHiddenParameterNames.indexOf(match2.captured()) != -1) {
+          WbFieldModel *hiddenModel = new WbFieldModel(tokenizer, worldPath);
+          if (tokenizer->hasError()) {
+            hiddenModel->destroy();
+            break;
+          }
+          parameterModel = hiddenModel;
+        }
       } else {
         for (currentParameterIndex = 0; currentParameterIndex < protoFieldModels.size(); ++currentParameterIndex) {
           WbFieldModel *protoFieldModel = protoFieldModels.at(currentParameterIndex);

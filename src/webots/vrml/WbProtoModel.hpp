@@ -122,7 +122,6 @@ private:
   // cppcheck-suppress unknownMacro
   Q_DISABLE_COPY(WbProtoModel)
 
-  QMap<QString, QString> mDeterministicContentMap;
   QMap<QString, WbTokenizer *> mDeterministicTokenizerMap;
   QMap<QString, WbNode *> mDeterministicPrototypeMap;
   QString mContent;

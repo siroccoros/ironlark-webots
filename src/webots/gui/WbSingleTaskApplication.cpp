@@ -229,8 +229,8 @@ void WbSingleTaskApplication::showSysInfo() const {
 
   const char *vendor = reinterpret_cast<const char *>(gl->glGetString(GL_VENDOR));
   const char *renderer = reinterpret_cast<const char *>(gl->glGetString(GL_RENDERER));
+  const char *version = reinterpret_cast<const char *>(gl->glGetString(GL_VERSION));
   cout << tr("OpenGL vendor: %1").arg(vendor ? vendor : "").toUtf8().constData() << endl;
   cout << tr("OpenGL renderer: %1").arg(renderer ? renderer : "").toUtf8().constData() << endl;
-  cout << tr("OpenGL version: %1").arg(reinterpret_cast<const char *>(gl->glGetString(GL_VERSION))).toUtf8().constData()
-       << endl;
+  cout << tr("OpenGL version: %1").arg(version ? version : "").toUtf8().constData() << endl;
 }

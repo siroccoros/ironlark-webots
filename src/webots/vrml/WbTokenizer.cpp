@@ -597,10 +597,15 @@ void WbTokenizer::skipField(bool deleteTokens) {
 
   // skip unknown multiple value
   if (peekWord() == "[") {
-    int startPos = mIndex - 1;
+    int startPos = mIndex > 0 ? (mIndex - 1) : mIndex;
     nextToken();
     int counter = 1;
     do {
+      if (!hasMoreTokens() || peekToken()->isEof()) {
+        reportError(QObject::tr("End of file reached while ']' is expected"), lastToken());
+        setError();
+        return;
+      }
       const QString &word = nextWord();
       if (word == "[")
         counter++;
@@ -617,8 +622,9 @@ void WbTokenizer::skipField(bool deleteTokens) {
   }
 
   // skip unknown single value
-  int startPos = mIndex - 1;
-  while (peekToken()->isNumeric() || peekToken()->isString() || peekToken()->isBoolean())
+  int startPos = mIndex > 0 ? (mIndex - 1) : mIndex;
+  while (hasMoreTokens() && !peekToken()->isEof() &&
+         (peekToken()->isNumeric() || peekToken()->isString() || peekToken()->isBoolean()))
     nextToken();
 
   if (deleteTokens) {

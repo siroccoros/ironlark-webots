@@ -108,12 +108,18 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
   mHasIndirectFieldAccess = mTags.contains("indirectFieldAccess");
 
   WbParser parser(tokenizer);
-  while (tokenizer->peekWord() == "EXTERNPROTO" || tokenizer->peekWord() == "IMPORTABLE")  // consume EXTERNPROTO declarations
+  while (!tokenizer->hasError() && (tokenizer->peekWord() == "EXTERNPROTO" || tokenizer->peekWord() == "IMPORTABLE"))  // consume EXTERNPROTO declarations
     parser.skipExternProto();
+  if (tokenizer->hasError())
+    return;
 
-  while (tokenizer->hasMoreTokens() && tokenizer->peekWord() != "PROTO")
+  while (tokenizer->hasMoreTokens() && !tokenizer->peekToken()->isEof() && tokenizer->peekWord() != "PROTO")
     tokenizer->nextToken();
   tokenizer->skipToken("PROTO");
+  if (tokenizer->hasError() || !tokenizer->hasMoreTokens() || tokenizer->peekToken()->isEof()) {
+    tokenizer->setError();
+    return;
+  }
   mName = tokenizer->nextWord();
   // check recursive definition
   if (baseTypeList.contains(mName)) {
@@ -149,11 +155,12 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
     return;
 
   // read proto parameters
-  while (tokenizer->hasMoreTokens() && tokenizer->peekWord() != "]") {
+  while (tokenizer->hasMoreTokens() && !tokenizer->peekToken()->isEof() && tokenizer->peekWord() != "]") {
     WbFieldModel *parameter = new WbFieldModel(tokenizer, worldPath);
     if (tokenizer->hasError()) {
       parameter->destroy();
-      tokenizer->reportError(tr("Errors when parsing the PROTO parameters"), tokenizer->peekToken());
+      tokenizer->reportError(tr("Errors when parsing the PROTO parameters"),
+                             tokenizer->hasMoreTokens() ? tokenizer->peekToken() : tokenizer->lastToken());
       return;
     }
     // qDebug() << parameter->name() << ((parameter->defaultValue() != NULL) ? parameter->defaultValue()->vrmlTypeName() :
@@ -169,7 +176,11 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
   }
 
   tokenizer->skipToken("]");
+  if (tokenizer->hasError())
+    return;
   tokenizer->skipToken("{");
+  if (tokenizer->hasError() || !tokenizer->hasMoreTokens())
+    return;
 
   const WbToken *token = tokenizer->peekToken();
   int contentLine = token->line() - 1;
@@ -376,7 +387,6 @@ WbProtoModel::~WbProtoModel() {
 }
 
 void WbProtoModel::releaseTransientParseData() {
-  mDeterministicContentMap.clear();
   qDeleteAll(mDeterministicTokenizerMap);
   mDeterministicTokenizerMap.clear();
   qDeleteAll(mDeterministicPrototypeMap);
@@ -442,25 +452,19 @@ WbNode *WbProtoModel::generateRoot(const QVector<WbField *> &parameters, const Q
       if (tokIt != mDeterministicTokenizerMap.end() && tokIt.value()) {
         activeTokenizer = tokIt.value();
         activeTokenizer->rewind();
-        content = mDeterministicContentMap.value(key);
         useStoredTokenizer = true;
       }
     }
     if (!useStoredTokenizer) {
-      if (!mIsDeterministic || (!mDeterministicContentMap.contains(key) || mDeterministicContentMap.value(key).isEmpty())) {
-        WbProtoTemplateEngine te(mContent);
-        rootUniqueId = uniqueId >= 0 ? uniqueId : WbNode::getFreeUniqueId();
-        if (!te.generate(name() + ".proto", parameters, mUrl, worldPath, rootUniqueId)) {
-          localTokenizer.setErrorOffset(mContentStartingLine);
-          localTokenizer.setReferralFile(mUrl);
-          localTokenizer.reportFileError(tr("Template engine error: %1").arg(te.error()));
-          return NULL;
-        }
-        content = te.result();
-        if (mIsDeterministic)
-          mDeterministicContentMap.insert(key, content);
-      } else
-        content = mDeterministicContentMap.value(key);
+      WbProtoTemplateEngine te(mContent);
+      rootUniqueId = uniqueId >= 0 ? uniqueId : WbNode::getFreeUniqueId();
+      if (!te.generate(name() + ".proto", parameters, mUrl, worldPath, rootUniqueId)) {
+        localTokenizer.setErrorOffset(mContentStartingLine);
+        localTokenizer.setReferralFile(mUrl);
+        localTokenizer.reportFileError(tr("Template engine error: %1").arg(te.error()));
+        return NULL;
+      }
+      content = te.result();
     }
   } else {
     mIsDeterministic = true;

@@ -21,6 +21,7 @@ WbSFBool::WbSFBool(const WbSFBool &other) {
 }
 
 void WbSFBool::readSFBool(WbTokenizer *tokenizer, const QString &worldPath) {
+  mValue = false;
   const WbToken *tok = tokenizer->nextToken();
   if (!tok->isBoolean()) {
     tokenizer->reportError(tr("Expected boolean value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
