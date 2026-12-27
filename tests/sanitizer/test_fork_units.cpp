@@ -143,39 +143,42 @@ static void test_lidar_raycaster() {
 }
 
 static void test_negative_scale_aabb_and_sphere() {
-  std::printf("[asan/ubsan] 2. Negative-scale (det<0) rotated AABB & bounding sphere invariants\n");
-  const wren::primitive::Aabb unitAabb(glm::vec3(-0.5f, -0.5f, -0.5f), glm::vec3(0.5f, 0.5f, 0.5f));
-  const glm::vec3 scale(-2.0f, 1.0f, -3.0f);
-  const glm::vec3 center = scale * 0.5f * (unitAabb.mBounds[0] + unitAabb.mBounds[1]);
-  const glm::vec3 extents = glm::abs(scale) * 0.5f * (unitAabb.mBounds[1] - unitAabb.mBounds[0]);
-  const wren::primitive::Aabb local(center - extents, center + extents);
-  CHECK(local.mBounds[0].x <= local.mBounds[1].x && local.mBounds[0].y <= local.mBounds[1].y &&
-          local.mBounds[0].z <= local.mBounds[1].z,
-        "negative-scale local AABB must not invert");
-
+  std::printf("[asan/ubsan] 2. Negative-scale (det<0) rotated mesh raycast & transformed AABB invariants\n");
+  // Exercise production LidarRaycaster with a real negative-scale (det<0) + rotated transform on a unit box.
+  std::vector<glm::vec3> boxV;
+  std::vector<unsigned int> boxI;
+  make_unit_box(boxV, boxI);
+  const glm::vec3 scale(-2.0f, 1.0f, 3.0f);
   const glm::quat q = glm::angleAxis(0.785398163f, glm::normalize(glm::vec3(1.0f, 2.0f, 3.0f)));
-  const glm::mat3 rot = glm::mat3_cast(q);
-  const glm::vec3 pos(1.5f, -2.0f, 0.5f);
-  const glm::vec3 lC = 0.5f * (local.mBounds[0] + local.mBounds[1]);
-  const glm::vec3 lH = glm::abs(0.5f * (local.mBounds[1] - local.mBounds[0]));
-  const glm::vec3 wC = rot * lC + pos;
-  const glm::vec3 wH(std::abs(rot[0][0]) * lH.x + std::abs(rot[1][0]) * lH.y + std::abs(rot[2][0]) * lH.z,
-                     std::abs(rot[0][1]) * lH.x + std::abs(rot[1][1]) * lH.y + std::abs(rot[2][1]) * lH.z,
-                     std::abs(rot[0][2]) * lH.x + std::abs(rot[1][2]) * lH.y + std::abs(rot[2][2]) * lH.z);
-  const glm::vec3 bmin = wC - wH, bmax = wC + wH;
+  const glm::vec3 pos(4.0f, 0.0f, 0.0f);
+  const glm::mat4 M = glm::translate(glm::mat4(1.0f), pos) * glm::mat4_cast(q) * glm::scale(glm::mat4(1.0f), scale);
+  CHECK(glm::determinant(glm::mat3(M)) < 0.0f, "test transform must have negative determinant");
 
-  for (int sx = -1; sx <= 1; sx += 2)
-    for (int sy = -1; sy <= 1; sy += 2)
-      for (int sz = -1; sz <= 1; sz += 2) {
-        const glm::vec3 p = rot * (glm::vec3(0.5f * sx, 0.5f * sy, 0.5f * sz) * scale) + pos;
-        CHECK(p.x >= bmin.x - 1e-5f && p.x <= bmax.x + 1e-5f && p.y >= bmin.y - 1e-5f && p.y <= bmax.y + 1e-5f &&
-                p.z >= bmin.z - 1e-5f && p.z <= bmax.z + 1e-5f,
-              "all 8 corners of mirrored+rotated box must lie inside world AABB");
-      }
+  // With det<0 and faceCulling=true, OpenGL winding reverses so invertFrontFace=false hits the far face (4+d)
+  // and invertFrontFace=true hits the near face (4-d); by box symmetry about x=4, near + far == 8.0.
+  std::vector<wren::FlatBvh::InputTri> trisFar, trisNear;
+  wren::FlatBvh::appendMesh(trisFar, boxV.data(), boxV.size(), boxI.data(), boxI.size(), &M, true, false);
+  wren::FlatBvh::appendMesh(trisNear, boxV.data(), boxV.size(), boxI.data(), boxI.size(), &M, true, true);
+  wren::LidarRaycaster rcFar, rcNear;
+  rcFar.setStaticBvh({{reinterpret_cast<const void *>(0x3000), boxV.data(), M, 1}}, trisFar);
+  rcNear.setStaticBvh({{reinterpret_cast<const void *>(0x3001), boxV.data(), M, 1}}, trisNear);
 
-  const glm::vec3 absScale = glm::abs(scale);
-  const float r = std::sqrt(0.75f) * std::max(std::max(absScale.x, absScale.y), absScale.z);
-  CHECK(std::fabs(r - std::sqrt(0.75f) * 3.0f) < 1e-5f, "negative-scale sphere radius must use max(|scale|)");
+  const float orig[3] = {0.0f, 0.0f, 0.0f};
+  const float eye[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+  float lx[8], ly[8], lz[8], outFar[8], outNear[8];
+  for (int i = 0; i < 8; ++i) {
+    lx[i] = 1.0f;
+    ly[i] = 0.0f;
+    lz[i] = 0.0f;
+  }
+  rcFar.traceBatch(orig, eye, lx, ly, lz, 8, 0.05f, 0.1f, 20.0f, -1.0f, outFar);
+  rcNear.traceBatch(orig, eye, lx, ly, lz, 8, 0.05f, 0.1f, 20.0f, -1.0f, outNear);
+  CHECK(std::isfinite(outNear[0]) && outNear[0] > 2.0f && outNear[0] < 4.0f,
+        "det<0 rotated box with invertFrontFace=true must hit near face");
+  CHECK(std::isfinite(outFar[0]) && outFar[0] > 4.0f && outFar[0] < 6.0f,
+        "det<0 rotated box with invertFrontFace=false must hit far face");
+  CHECK(std::fabs((outNear[0] + outFar[0]) - 8.0f) < 1e-4f,
+        "det<0 rotated box near+far ray intersections must satisfy central symmetry (near + far == 8.0)");
 }
 
 static void test_fast_image_decoder(const fs::path &texDir) {

@@ -313,6 +313,8 @@ void WbParser::parseNode(const QString &worldPath) {
   if (peekWord() == "DEF") {
     skipToken();
     parseIdentifier();
+    if (mTokenizer->hasError())
+      return;
   }
 
   QString nodeName = parseIdentifier(QObject::tr("node or PROTO name"));
@@ -358,12 +360,14 @@ void WbParser::parseNode(const QString &worldPath) {
 
 void WbParser::parseField(const WbNodeModel *nodeModel, const QString &worldPath) {
   const QString &fieldName = parseIdentifier(QObject::tr("field name or '}'"));
+  if (mTokenizer->hasError())
+    return;
   // we need to set the coordinate system to the WbProtoTemplateEngine early enough to be able to pass the "coordinate_system"
   // as a context dictionary to procedural PROTO parameter nodes that are created before the WorldInfo node.
   if (nodeModel->name() == "WorldInfo") {
     if (mTokenizer->fileVersion() >= WbVersion(2020, 1, 0) && fieldName == "coordinateSystem") {
       QString coordinateSystem = peekWord();
-      if (coordinateSystem.at(0) == '"' && coordinateSystem.back() == '"') {
+      if (coordinateSystem.size() >= 2 && coordinateSystem.at(0) == '"' && coordinateSystem.back() == '"') {
         coordinateSystem = coordinateSystem.mid(1, coordinateSystem.size() - 2);
         WbProtoTemplateEngine::setCoordinateSystem(coordinateSystem);
       }
@@ -402,6 +406,8 @@ void WbParser::parseField(const WbNodeModel *nodeModel, const QString &worldPath
 
 void WbParser::parseParameter(const WbProtoModel *protoModel, const QString &worldPath) {
   const QString &parameterName = parseIdentifier(QObject::tr("parameter name or '}'"));
+  if (mTokenizer->hasError())
+    return;
 
   // no check on Webots-generated hidden fields
   if (parameterName == "hidden") {

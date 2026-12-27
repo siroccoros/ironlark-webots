@@ -21,6 +21,7 @@ WbSFInt::WbSFInt(const WbSFInt &other) {
 }
 
 void WbSFInt::readSFInt(WbTokenizer *tokenizer, const QString &worldPath) {
+  mValue = 0;
   const WbToken *tok = tokenizer->nextToken();
   if (!tok->isNumeric()) {
     tokenizer->reportError(tr("Expected integer value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());

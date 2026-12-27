@@ -97,6 +97,10 @@ WbFieldModel::WbFieldModel(WbTokenizer *tokenizer, const QString &worldPath) :
   } else
     tokenizer->ungetToken();
 
+  if (tokenizer->hasError() || !tokenizer->hasMoreTokens() || tokenizer->peekToken()->isEof()) {
+    tokenizer->setError();
+    return;
+  }
   // copy the token, indeed, the pointer reference can be deleted by the tokenizer
   mNameToken = new WbToken(*(tokenizer->nextToken()));
   mName = mNameToken->word();
@@ -193,12 +197,15 @@ WbValue *WbFieldModel::createValueForVrmlType(const QString &type, WbTokenizer *
 QList<WbFieldValueRestriction> WbFieldModel::getAcceptedValues(const QString &type, WbTokenizer *tokenizer,
                                                                const QString &worldPath) {
   QList<WbFieldValueRestriction> values;
-  while (tokenizer->nextWord() != '}') {
-    tokenizer->ungetToken();
-
+  while (!tokenizer->hasError() && tokenizer->hasMoreTokens() && !tokenizer->peekToken()->isEof() &&
+         tokenizer->peekWord() != "}") {
     const WbSingleValue *singleValue =
       dynamic_cast<const WbSingleValue *>(WbFieldModel::createValueForVrmlType(type, tokenizer, worldPath));
-    assert(singleValue);
+    if (tokenizer->hasError() || !singleValue) {
+      delete singleValue;
+      tokenizer->setError();
+      return values;
+    }
 
     bool allowSubtypeMatch = tokenizer->peekWord() == '+';
     if (allowSubtypeMatch)
@@ -215,6 +222,8 @@ QList<WbFieldValueRestriction> WbFieldModel::getAcceptedValues(const QString &ty
     values << restriction;
     delete singleValue;
   }
+  if (!tokenizer->hasError())
+    tokenizer->skipToken("}");
   return values;
 }
 

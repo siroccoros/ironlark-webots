@@ -55,7 +55,6 @@ public:
 
   bool shouldBeRemoved() const { return mShouldRemoveNode; }
   QStringList labelsState() const;
-  int inprocMovieStatus() const { return mInprocMovieStatus; }
   void setInprocLabel(int id, const QString &text, double x, double y, double size, unsigned int color, const QString &font);
 
 signals:
@@ -126,8 +125,6 @@ private:
   QString mWorldToLoad;
 
   bool mVirtualRealityHeadsetIsUsedRequested;
-  bool mVirtualRealityHeadsetPositionRequested;
-  bool mVirtualRealityHeadsetOrientationRequested;
 
   QVector<int> mNodesDeletedSinceLastStep;
   QVector<WbUpdatedFieldInfo> mWatchedFields;  // fields used by the libController that need to be updated on change

@@ -328,8 +328,6 @@ void WbSupervisorUtilities::initControllerRequests() {
   mImportedNodeId = -1;
   mLoadWorldRequested = false;
   mVirtualRealityHeadsetIsUsedRequested = false;
-  mVirtualRealityHeadsetPositionRequested = false;
-  mVirtualRealityHeadsetOrientationRequested = false;
   mFieldGetRequest = NULL;
   mAnimationStartStatus = NULL;
   mAnimationStopStatus = NULL;
@@ -2290,24 +2288,6 @@ void WbSupervisorUtilities::writeAnswer(WbDataStream &stream) {
     stream << (unsigned char)C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_IS_USED;
     stream << (unsigned char)0;
     mVirtualRealityHeadsetIsUsedRequested = false;
-  }
-  if (mVirtualRealityHeadsetPositionRequested) {
-    const WbVector3 position = WbVector3();
-    stream << (short unsigned int)0;
-    stream << (unsigned char)C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_GET_POSITION;
-    for (int i = 0; i < 3; ++i)
-      stream << (double)position[i];
-    mVirtualRealityHeadsetPositionRequested = false;
-  }
-  if (mVirtualRealityHeadsetOrientationRequested) {
-    const WbMatrix3 orientation = WbMatrix3();
-    stream << (short unsigned int)0;
-    stream << (unsigned char)C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_GET_ORIENTATION;
-    for (int i = 0; i < 3; ++i) {
-      for (int j = 0; j < 3; ++j)
-        stream << (double)orientation(i, j);
-    }
-    mVirtualRealityHeadsetOrientationRequested = false;
   }
 }
 

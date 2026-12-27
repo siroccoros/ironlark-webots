@@ -457,7 +457,8 @@ namespace {
       const Elf64_Shdr *s = shdr(i);
       if (s->sh_name >= shstr->sh_size)
         continue;
-      std::string_view name(shstrtab + s->sh_name);
+      size_t nlen = ::strnlen(shstrtab + s->sh_name, shstr->sh_size - s->sh_name);
+      std::string_view name(shstrtab + s->sh_name, nlen);
       if (name == ".text")
         m.text_bytes = static_cast<int64_t>(s->sh_size);
       else if (name == ".eh_frame" || name == ".eh_frame_hdr" || name == ".gcc_except_table")
@@ -493,7 +494,8 @@ namespace {
       const auto *dyns = reinterpret_cast<const Elf64_Dyn *>(bytes + dynamic_sec->sh_offset);
       for (size_t i = 0; i < n; ++i) {
         if (dyns[i].d_tag == DT_NEEDED && dyns[i].d_un.d_val < dynstr_sec->sh_size) {
-          m.dt_needed.emplace_back(dynstr + dyns[i].d_un.d_val);
+          size_t dlen = ::strnlen(dynstr + dyns[i].d_un.d_val, dynstr_sec->sh_size - dyns[i].d_un.d_val);
+          m.dt_needed.emplace_back(dynstr + dyns[i].d_un.d_val, dlen);
         }
       }
     }
@@ -1087,8 +1089,12 @@ namespace {
         check_monotone_obj(bv, hv, path, checked, violations);
         continue;
       }
-      if (!bv.is_num() || !hv.is_num())
+      if (!bv.is_num())
         continue;
+      if (!hv.is_num()) {
+        violations.push_back(path + ": expected numeric budget value");
+        continue;
+      }
       ++checked;
       if (hv.num() > bv.num() + 1e-9) {
         char buf[256];
@@ -1241,6 +1247,7 @@ namespace {
 
     int st = 0;
     bool exited = false;
+    bool saw_graceful_error = false;
     auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(6);
     while (std::chrono::steady_clock::now() < deadline) {
       if (::waitpid(pid, &st, WNOHANG) == pid) {
@@ -1249,7 +1256,8 @@ namespace {
       }
       std::string log_now = read_file(log_out);
       if (log_now.find("Failed to load") != std::string::npos || log_now.find("Skipped") != std::string::npos ||
-          log_now.find("terminate called") != std::string::npos) {
+          log_now.find("ERROR:") != std::string::npos || log_now.find("terminate called") != std::string::npos) {
+        saw_graceful_error = true;
         ::usleep(150000);
         if (::waitpid(pid, &st, WNOHANG) == pid)
           exited = true;
@@ -1274,9 +1282,17 @@ namespace {
     if (log_txt.find("terminate called") != std::string::npos || log_txt.find("Aborted") != std::string::npos ||
         log_txt.find("Segmentation fault") != std::string::npos)
       crashed = true;
-
-    detail = crashed ? ("CRASHED (" + log_txt.substr(0, 200) + ")") : "graceful parse error (no std::terminate/SIGABRT)";
-    return !crashed;
+    const bool hung = (!exited && !saw_graceful_error);
+    if (crashed) {
+      detail = "CRASHED (" + log_txt.substr(0, 200) + ")";
+      return false;
+    }
+    if (hung) {
+      detail = "HUNG (no error or exit within 6s)";
+      return false;
+    }
+    detail = "graceful parse error (no std::terminate/SIGABRT/hang)";
+    return true;
   }
 
   // ============================================================================
@@ -1398,16 +1414,18 @@ int main(int argc, char **argv) {
     write_patched_world(base_txt, no_shadow_wbt, "castShadows TRUE", "castShadows FALSE");
     write_patched_world(base_txt, sabotaged_lidar_wbt, "translation 3.0 0 0.5", "translation 6.0 0 0.5");
     const int tmo = ci_mode ? 90 : 30;
+    auto r_shadow = run_verify_world(root, base_world, 300, tmo);
     auto r_noshadow = run_verify_world(root, no_shadow_wbt, 301, tmo);
     auto r_badlidar = run_verify_world(root, sabotaged_lidar_wbt, 302, tmo);
     std::error_code ec;
     fs::remove(no_shadow_wbt, ec);
     fs::remove(sabotaged_lidar_wbt, ec);
 
-    // 1. Shadow differential MUST fail when castShadows is broken/disabled on both runs.
-    std::string sdet;
-    const bool shadow_caught = r_noshadow.ok && !verify_shadow_differential(r_noshadow, r_noshadow, sdet);
-    pcheck("planted_bug shadow_disabled_caught", shadow_caught, "rejected: " + sdet);
+    // 1. Shadow differential MUST pass with real shadows enabled AND fail when castShadows is disabled.
+    std::string sdet_ok, sdet_fail;
+    const bool shadow_caught = r_shadow.ok && r_noshadow.ok && verify_shadow_differential(r_shadow, r_noshadow, sdet_ok) &&
+                               !verify_shadow_differential(r_noshadow, r_noshadow, sdet_fail);
+    pcheck("planted_bug shadow_disabled_caught", shadow_caught, "real_on=" + sdet_ok + " | broken=" + sdet_fail);
 
     // 2. LiDAR contract MUST fail when obstacle distance is wrong.
     std::vector<std::string> lfails;
@@ -1415,14 +1433,14 @@ int main(int argc, char **argv) {
     pcheck("planted_bug lidar_shift_caught", lidar_caught,
            lfails.empty() ? "FAILED TO CATCH!" : ("rejected: " + lfails[0]));
 
-    // 3. Monotone budget check MUST fail when a ceiling is loosened.
-    JVal base_b = JParser("{\"a\": 100}").parse();
-    JVal loose_b = JParser("{\"a\": 101}").parse();
+    // 3. Monotone budget check MUST fail when a ceiling is loosened OR downgraded to non-numeric.
+    JVal base_b = JParser("{\"a\": 100, \"b\": 50}").parse();
+    JVal loose_b = JParser("{\"a\": 101, \"b\": \"off\"}").parse();
     int checked = 0;
     std::vector<std::string> mviol;
     check_monotone_obj(base_b, loose_b, "", checked, mviol);
-    pcheck("planted_bug monotone_loosening_caught", !mviol.empty(),
-           mviol.empty() ? "FAILED TO CATCH!" : ("rejected: " + mviol[0]));
+    pcheck("planted_bug monotone_loosening_caught", mviol.size() == 2,
+           mviol.size() == 2 ? ("rejected: " + mviol[0] + "; " + mviol[1]) : "FAILED TO CATCH ALL!");
 
     double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_start).count();
     std::printf("\nverify-checks: %s (%d checks, %d failed) in %.1f ms\n", pfail == 0 ? "PASS" : "FAIL", pchecks, pfail, ms);
@@ -1495,14 +1513,16 @@ int main(int argc, char **argv) {
     std::string sdiff_det;
     rcheck("verify_probe csm_shadow_differential", verify_shadow_differential(vr_on, vr_off, sdiff_det), sdiff_det);
 
-    // 3. Malformed VRML parse tests (must report error gracefully, never std::terminate/SIGABRT)
-    std::string vdet1, vdet2;
+    // 3. Malformed VRML parse tests (must report error gracefully, never std::terminate/SIGABRT/hang)
+    std::string vdet1, vdet2, vdet3;
     rcheck("malformed_vrml syntax_error_graceful",
            test_malformed_vrml_graceful(root, "#VRML_SIM R2025a utf8\nShape { bad_syntax @@@\n", 210, vdet1), vdet1);
     rcheck("malformed_vrml node_field_throw_graceful",
            test_malformed_vrml_graceful(
              root, "#VRML_SIM R2025a utf8\nSolid { children [ Shape { geometry Box { size \"not_a_vec\" } } ] }\n", 211, vdet2),
            vdet2);
+    rcheck("malformed_vrml unclosed_bracket_eof_graceful",
+           test_malformed_vrml_graceful(root, "#VRML_SIM R2025a utf8\nSolid { unknownField [ 1 2 3\n", 212, vdet3), vdet3);
 
     double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_start).count();
     std::printf("\nrender-probe: %s (%d checks, %d failed) in %.1f ms\n", rfail == 0 ? "PASS" : "FAIL", rchecks, rfail,
@@ -1869,10 +1889,15 @@ int main(int argc, char **argv) {
       out.push_back('\n');
       fs::path tmp = budget_path;
       tmp += ".tmp";
+      bool wrote_ok = false;
       if (FILE *fp = std::fopen(tmp.c_str(), "wb")) {
-        std::fwrite(out.data(), 1, out.size(), fp);
-        std::fclose(fp);
-        std::rename(tmp.c_str(), budget_path.c_str());
+        bool w1 = (std::fwrite(out.data(), 1, out.size(), fp) == out.size());
+        bool w2 = (std::fclose(fp) == 0);
+        wrote_ok = (w1 && w2 && std::rename(tmp.c_str(), budget_path.c_str()) == 0);
+      }
+      if (!wrote_ok) {
+        std::fprintf(stderr, "RATCHET ERROR: failed to write %s\n", budget_path.c_str());
+        return 1;
       }
       std::printf("RATCHET: tightened %d budget(s) in %s\n", tightened, budget_path.c_str());
     } else {
