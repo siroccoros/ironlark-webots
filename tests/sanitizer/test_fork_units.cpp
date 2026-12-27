@@ -24,15 +24,6 @@
 
 #include "LidarRaycaster.hpp"
 
-namespace WbMathsUtilities {
-  static inline int nextPowerOf2(int v) {
-    int p = 1;
-    while (p < v)
-      p <<= 1;
-    return p;
-  }
-}  // namespace WbMathsUtilities
-
 #define WB_FAST_IMAGE_DECODER_CORE_ONLY
 #define WB_FAST_IMAGE_DECODER_IMPL
 #include "WbFastImageDecoder.hpp"
@@ -191,11 +182,11 @@ static void test_fast_image_decoder(const fs::path &texDir) {
   std::printf("[asan/ubsan] 3. Production WbFastImageDecoder::decodeFile (PNG/JPEG + corrupt setjmp safety)\n");
   WbDecodedImage img;
   CHECK(WbFastImageDecoder::decodeFile((texDir / "normal_albedo.png").string(), 4, 0, img) && img.ok && img.width == 16 &&
-          img.height == 16 && img.channels == 4 && img.pixels.size() == 16 * 16 * 4,
+          img.height == 16 && img.channels == 4 && img.pixelBytes == 16 * 16 * 4,
         "valid RGBA PNG mode=0 decode");
   img = {};
   CHECK(WbFastImageDecoder::decodeFile((texDir / "test_roughness.png").string(), 4, 2, img) && img.ok && img.width == 16 &&
-          img.height == 16 && img.channels == 1 && img.pixels.size() == 16 * 16 && img.pixels[0] == 180,
+          img.height == 16 && img.channels == 1 && img.pixelBytes == 16 * 16 && img.pixels[0] == 180,
         "valid RGB PNG mode=2 R8 extraction");
   img = {};
   CHECK(WbFastImageDecoder::decodeFile((texDir / "test_albedo.jpg").string(), 4, 0, img) && img.ok && img.width == 16 &&

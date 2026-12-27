@@ -44,8 +44,6 @@ void wr_material_set_texture_cubemap_enable_mip_maps(WrMaterial *material, bool 
 
 void wr_material_set_texture_transform(WrMaterial *material, WrTextureTransform *transform);
 void wr_material_set_default_program(WrMaterial *material, WrShaderProgram *program);
-void wr_material_set_stencil_ambient_emissive_program(WrMaterial *material, WrShaderProgram *program);
-void wr_material_set_stencil_diffuse_specular_program(WrMaterial *material, WrShaderProgram *program);
 
 WrTexture *wr_material_get_texture(const WrMaterial *material, int index);
 

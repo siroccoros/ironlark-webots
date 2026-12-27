@@ -1688,11 +1688,17 @@ namespace wren {
   }
 
   void StaticMesh::setup() {
-    // Populate CPU raycast geometry immediately at mesh setup time so CPU BVH LiDAR
-    // works even for runtime-spawned meshes under --no-rendering (before prepareGl()).
-    if (mCacheData && mIndices.size() >= 3 && (mIndices.size() % 3 == 0) && mCacheData->mRayCoords.empty()) {
-      mCacheData->mRayCoords = mCoords;
-      mCacheData->mRayIndices = mIndices;
+    // Move triangle geometry into shared cache entry once (single owner for CPU BVH LiDAR & GL upload).
+    if (mCacheData && mIndices.size() >= 3 && (mIndices.size() % 3 == 0)) {
+      if (mCacheData->mRayCoords.empty()) {
+        mCacheData->mVertexCount = mCoords.size();
+        mCacheData->mIndexCount = mIndices.size();
+        mCacheData->mRayCoords = std::move(mCoords);
+        mCacheData->mRayIndices = std::move(mIndices);
+      } else {
+        std::vector<glm::vec3>().swap(mCoords);
+        std::vector<unsigned int>().swap(mIndices);
+      }
     }
     Mesh::setup();
   }
@@ -1756,8 +1762,10 @@ namespace wren {
 
   void StaticMesh::prepareGl() {
     assert(mCacheData);
-    assert(mCoords.size());
-    assert(mIndices.size());
+    const std::vector<glm::vec3> &coords = !mCoords.empty() ? mCoords : mCacheData->mRayCoords;
+    const std::vector<unsigned int> &indices = !mIndices.empty() ? mIndices : mCacheData->mRayIndices;
+    assert(coords.size());
+    assert(indices.size());
 
     glGenVertexArrays(1, &mCacheData->mGlNameVertexArrayObject);
     glGenBuffers(1, &mCacheData->mGlNameBufferIndices);
@@ -1767,25 +1775,25 @@ namespace wren {
     // coordinates
     glGenBuffers(1, &mCacheData->mGlNameBufferCoords);
     glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferCoords);
-    glBufferData(GL_ARRAY_BUFFER, mCoords.size() * sizeof(glm::vec3), &mCoords[0], GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, coords.size() * sizeof(glm::vec3), &coords[0], GL_STATIC_DRAW);
     glVertexAttribPointer(GlslLayout::gLocationCoords, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), NULL);
     glEnableVertexAttribArray(GlslLayout::gLocationCoords);
 
     // indices: use 16-bit GL_UNSIGNED_SHORT whenever vertex count fits (halves GPU IBO bandwidth & VRAM)
-    if (mCoords.size() <= 65535u) {
-      std::vector<uint16_t> shortIndices(mIndices.size());
-      for (size_t i = 0; i < mIndices.size(); ++i)
-        shortIndices[i] = static_cast<uint16_t>(mIndices[i]);
+    if (coords.size() <= 65535u) {
+      std::vector<uint16_t> shortIndices(indices.size());
+      for (size_t i = 0; i < indices.size(); ++i)
+        shortIndices[i] = static_cast<uint16_t>(indices[i]);
       glBufferData(GL_ELEMENT_ARRAY_BUFFER, shortIndices.size() * sizeof(uint16_t), shortIndices.data(), GL_STATIC_DRAW);
       mCacheData->mIndexType = GL_UNSIGNED_SHORT;
     } else {
-      glBufferData(GL_ELEMENT_ARRAY_BUFFER, mIndices.size() * sizeof(unsigned int), &mIndices[0], GL_STATIC_DRAW);
+      glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), &indices[0], GL_STATIC_DRAW);
       mCacheData->mIndexType = GL_UNSIGNED_INT;
     }
 
     // normals (optional)
     if (mNormals.size()) {
-      assert(mNormals.size() == mCoords.size());
+      assert(mNormals.size() == coords.size());
 
       glGenBuffers(1, &mCacheData->mGlNameBufferNormals);
       glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferNormals);
@@ -1796,7 +1804,7 @@ namespace wren {
 
     // texCoords (optional)
     if (mTexCoords.size()) {
-      assert(mTexCoords.size() == mCoords.size());
+      assert(mTexCoords.size() == coords.size());
 
       glGenBuffers(1, &mCacheData->mGlNameBufferTexCoords);
       glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferTexCoords);
@@ -1807,7 +1815,7 @@ namespace wren {
 
     // color per vertex (optional)
     if (mColors.size()) {
-      assert(mColors.size() == mCoords.size());
+      assert(mColors.size() == coords.size());
 
       glGenBuffers(1, &mCacheData->mGlNameBufferColors);
       glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferColors);
@@ -1823,7 +1831,7 @@ namespace wren {
         std::memcmp(mUnwrappedTexCoords.data(), mTexCoords.data(), mTexCoords.size() * sizeof(glm::vec2)) == 0;
 
     if (!identicalUnwrapped) {
-      assert(mUnwrappedTexCoords.size() == mCoords.size());
+      assert(mUnwrappedTexCoords.size() == coords.size());
 
       glGenBuffers(1, &mCacheData->mGlNameBufferUnwrappedTexCoords);
       glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferUnwrappedTexCoords);
@@ -1841,13 +1849,13 @@ namespace wren {
 
     // only the number of indices needs to be known in order to render the mesh
     // vertex count kept for mesh export
-    mCacheData->mIndexCount = mIndices.size();
-    mCacheData->mVertexCount = mCoords.size();
+    mCacheData->mIndexCount = indices.size();
+    mCacheData->mVertexCount = coords.size();
 
-    // Retain compact CPU coords/indices on the shared mesh cache entry for analytical LiDAR BVH raycasting
-    if (mIndices.size() >= 3 && (mIndices.size() % 3 == 0) && mCacheData->mRayCoords.empty()) {
-      mCacheData->mRayCoords = mCoords;
-      mCacheData->mRayIndices = mIndices;
+    // Retain compact CPU coords/indices on the shared mesh cache entry if not already moved in setup()
+    if (!mCoords.empty() && mIndices.size() >= 3 && (mIndices.size() % 3 == 0) && mCacheData->mRayCoords.empty()) {
+      mCacheData->mRayCoords = std::move(mCoords);
+      mCacheData->mRayIndices = std::move(mIndices);
     }
 
     // Release capacity (not just clear()) for ALL CPU-side upload vectors including mUnwrappedTexCoords
@@ -1907,18 +1915,20 @@ namespace wren {
   void StaticMesh::readData(float *coordData, float *normalData, float *texCoordData, unsigned int *indexData) {
     // Check whether prepareGl has been called
     // (it is very unlikely that the condition will be met, but it has to be checked).
-    if (mCoords.size() > 0) {
-      const int vertexCounter = mCoords.size();
-      const int indexCounter = mIndices.size();
+    if (!mCacheData->mGlNameVertexArrayObject) {
+      const auto &coords = rayCoords();
+      const auto &indices = rayIndices();
+      const int vertexCounter = coords.size();
+      const int indexCounter = indices.size();
 
-      if (coordData)
-        memcpy(coordData, &mCoords[0], vertexCounter * sizeof(glm::vec3));
-      if (normalData)
+      if (coordData && vertexCounter > 0)
+        memcpy(coordData, &coords[0], vertexCounter * sizeof(glm::vec3));
+      if (normalData && !mNormals.empty())
         memcpy(normalData, &mNormals[0], vertexCounter * sizeof(glm::vec3));
-      if (texCoordData)
+      if (texCoordData && !mTexCoords.empty())
         memcpy(texCoordData, &mTexCoords[0], vertexCounter * sizeof(glm::vec2));
-      if (indexData)
-        memcpy(indexData, &mIndices[0], indexCounter * sizeof(unsigned int));
+      if (indexData && indexCounter > 0)
+        memcpy(indexData, &indices[0], indexCounter * sizeof(unsigned int));
     } else {
       const int vertexCounter = mCacheData->mVertexCount;
       const int indexCounter = mCacheData->mIndexCount;

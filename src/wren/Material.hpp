@@ -33,12 +33,6 @@ namespace wren {
   // Inherited by: PhongMaterial, PBRMaterial
   class Material {
   public:
-    enum MaterialProgram {
-      MATERIAL_PROGRAM_DEFAULT,
-      MATERIAL_PROGRAM_STENCIL_AMBIENT_EMISSIVE,
-      MATERIAL_PROGRAM_STENCIL_DIFFUSE_SPECULAR,
-    };
-
     virtual WrMaterialType type() const { return WR_MATERIAL_NONE; }
 
     // Clear all the data but preserve the program
@@ -90,32 +84,10 @@ namespace wren {
 
     void setTextureTransform(TextureTransform *transform);
     void setDefaultProgram(ShaderProgram *program) { mDefaultProgram = program; }
-    void setStencilAmbientEmissiveProgram(ShaderProgram *program) { mStencilAmbientEmissiveProgram = program; }
-    void setStencilDiffuseSpecularProgram(ShaderProgram *program) { mStencilDiffuseSpecularProgram = program; }
-    void setEffectiveProgram(MaterialProgram program) {
-      switch (program) {
-        case MATERIAL_PROGRAM_DEFAULT:
-          mEffectiveProgram = mDefaultProgram;
-          break;
-        case MATERIAL_PROGRAM_STENCIL_AMBIENT_EMISSIVE:
-          mEffectiveProgram = mStencilAmbientEmissiveProgram;
-          break;
-        case MATERIAL_PROGRAM_STENCIL_DIFFUSE_SPECULAR:
-          mEffectiveProgram = mStencilDiffuseSpecularProgram;
-          break;
-        default:
-          assert(false);
-      }
-
-      assert(mEffectiveProgram);
-    }
 
     virtual void setColorPerVertex(bool enabled) {}
 
     ShaderProgram *defaultProgram() const { return mDefaultProgram; }
-    ShaderProgram *stencilAmbientEmissiveProgram() const { return mStencilAmbientEmissiveProgram; }
-    ShaderProgram *stencilDiffuseSpecularProgram() const { return mStencilDiffuseSpecularProgram; }
-    ShaderProgram *effectiveProgram() const { return mEffectiveProgram; }
     Texture *texture(int index) const {
       assert(index < gMaxShaderTextures);
       return mTextures[index].first;
@@ -173,9 +145,6 @@ namespace wren {
     WrMaterial *mMaterialStructure;
 
     ShaderProgram *mDefaultProgram;
-    ShaderProgram *mStencilAmbientEmissiveProgram;
-    ShaderProgram *mStencilDiffuseSpecularProgram;
-    ShaderProgram *mEffectiveProgram;
   };
 
 }  // namespace wren

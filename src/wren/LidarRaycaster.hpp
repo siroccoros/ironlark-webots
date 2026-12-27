@@ -413,8 +413,9 @@ namespace wren {
     return mask;
   }
 
-  inline void tracePacket8Bvh(const FlatBvh &bvh, const float o[3], const float dx[8], const float dy[8], const float dz[8],
-                              float tNear, float tBest[8], bool overrideCull, uint8_t ovFaceCull, uint8_t ovFlip) {
+  inline void tracePacket8BvhInv(const FlatBvh &bvh, const float o[3], const float dx[8], const float dy[8], const float dz[8],
+                                 const __m256 &ix, const __m256 &iy, const __m256 &iz, float tNear, float tBest[8],
+                                 bool overrideCull, uint8_t ovFaceCull, uint8_t ovFlip) {
     if (bvh.nodes.empty())
       return;
     const __m256 ox = _mm256_set1_ps(o[0]);
@@ -423,16 +424,6 @@ namespace wren {
     const __m256 dxv = _mm256_loadu_ps(dx);
     const __m256 dyv = _mm256_loadu_ps(dy);
     const __m256 dzv = _mm256_loadu_ps(dz);
-
-    alignas(32) float ixArr[8], iyArr[8], izArr[8];
-    for (int k = 0; k < 8; ++k) {
-      ixArr[k] = std::abs(dx[k]) > 1e-12f ? (1.0f / dx[k]) : (dx[k] >= 0.0f ? 1e12f : -1e12f);
-      iyArr[k] = std::abs(dy[k]) > 1e-12f ? (1.0f / dy[k]) : (dy[k] >= 0.0f ? 1e12f : -1e12f);
-      izArr[k] = std::abs(dz[k]) > 1e-12f ? (1.0f / dz[k]) : (dz[k] >= 0.0f ? 1e12f : -1e12f);
-    }
-    const __m256 ix = _mm256_load_ps(ixArr);
-    const __m256 iy = _mm256_load_ps(iyArr);
-    const __m256 iz = _mm256_load_ps(izArr);
     const __m256 tNearV = _mm256_set1_ps(tNear);
     __m256 tBestV = _mm256_loadu_ps(tBest);
 
@@ -589,39 +580,40 @@ namespace wren {
     }
 
     // Check if the static renderable list & matrices still match what was baked into mStaticBvh.
-    // Any renderable whose matrix changed is automatically promoted to dynamic so it never triggers future rebuilds!
+    // Single-pass O(N) merge over sorted arrays: validates exact match and promotes all moved renderables.
     bool checkStaticValid(const std::vector<StaticRecord> &cur) {
       if (!mBuiltStatic)
         return false;
       bool valid = (cur.size() == mStaticRecords.size());
-      if (valid) {
-        for (size_t i = 0; i < cur.size(); ++i) {
-          if (cur[i].renderable != mStaticRecords[i].renderable || cur[i].meshKey != mStaticRecords[i].meshKey ||
-              cur[i].flags != mStaticRecords[i].flags) {
-            valid = false;
-            break;
-          }
-          if (!mat4Equal(cur[i].model, mStaticRecords[i].model)) {
+      size_t i = 0, j = 0;
+      while (i < cur.size() && j < mStaticRecords.size()) {
+        if (cur[i].renderable == mStaticRecords[j].renderable) {
+          if (!mat4Equal(cur[i].model, mStaticRecords[j].model)) {
             markDynamic(cur[i].renderable);
             valid = false;
+          } else if (cur[i].meshKey != mStaticRecords[j].meshKey || cur[i].flags != mStaticRecords[j].flags) {
+            valid = false;
           }
+          ++i;
+          ++j;
+        } else if (cur[i].renderable < mStaticRecords[j].renderable) {
+          valid = false;
+          ++i;
+        } else {
+          valid = false;
+          ++j;
         }
-        if (valid)
-          return true;
       }
-      for (const auto &c : cur) {
-        auto it = std::lower_bound(mStaticRecords.begin(), mStaticRecords.end(), c.renderable,
-                                   [](const StaticRecord &r, const void *key) { return r.renderable < key; });
-        if (it != mStaticRecords.end() && it->renderable == c.renderable && !mat4Equal(it->model, c.model))
-          markDynamic(c.renderable);
-      }
-      return false;
+      if (i < cur.size() || j < mStaticRecords.size())
+        valid = false;
+      return valid;
     }
 
     void setStaticBvh(std::vector<StaticRecord> &&records, const std::vector<FlatBvh::InputTri> &worldTris) {
       mStaticRecords = std::move(records);
-      std::sort(mStaticRecords.begin(), mStaticRecords.end(),
-                [](const StaticRecord &a, const StaticRecord &b) { return a.renderable < b.renderable; });
+      auto cmp = [](const StaticRecord &a, const StaticRecord &b) { return a.renderable < b.renderable; };
+      if (!std::is_sorted(mStaticRecords.begin(), mStaticRecords.end(), cmp))
+        std::sort(mStaticRecords.begin(), mStaticRecords.end(), cmp);
       mStaticBvh.buildFromInput(worldTris);
       mBuiltStatic = true;
     }
@@ -659,14 +651,15 @@ namespace wren {
       const bool quantize = (rangeResolution > 0.0f);
       const float invRes = quantize ? (1.0f / rangeResolution) : 0.0f;
 
-      // Pre-transform ray origin into each dynamic instance's object space once per scan
+      // Pre-transform ray origin into each dynamic instance's object space once per scan (persistent scratch buffer)
       const size_t nDyn = mDynamic.size();
-      std::vector<float> dynOrig(nDyn * 3);
+      if (mDynOrig.size() < nDyn * 3)
+        mDynOrig.resize(nDyn * 3);
       for (size_t di = 0; di < nDyn; ++di) {
         const float *m = mDynamic[di].invM;
-        dynOrig[di * 3 + 0] = m[0] * origin[0] + m[1] * origin[1] + m[2] * origin[2] + m[3];
-        dynOrig[di * 3 + 1] = m[4] * origin[0] + m[5] * origin[1] + m[6] * origin[2] + m[7];
-        dynOrig[di * 3 + 2] = m[8] * origin[0] + m[9] * origin[1] + m[10] * origin[2] + m[11];
+        mDynOrig[di * 3 + 0] = m[0] * origin[0] + m[1] * origin[1] + m[2] * origin[2] + m[3];
+        mDynOrig[di * 3 + 1] = m[4] * origin[0] + m[5] * origin[1] + m[6] * origin[2] + m[7];
+        mDynOrig[di * 3 + 2] = m[8] * origin[0] + m[9] * origin[1] + m[10] * origin[2] + m[11];
       }
 
       auto runRange = [&](int beg, int end) {
@@ -676,6 +669,12 @@ namespace wren {
         const __m256 oy = _mm256_set1_ps(origin[1]);
         const __m256 oz = _mm256_set1_ps(origin[2]);
         const __m256 tNearV = _mm256_set1_ps(nearRange);
+        auto makeInv = [](const float d[8], __m256 &out) {
+          alignas(32) float a[8];
+          for (int k = 0; k < 8; ++k)
+            a[k] = std::abs(d[k]) > 1e-12f ? (1.0f / d[k]) : (d[k] >= 0.0f ? 1e12f : -1e12f);
+          out = _mm256_load_ps(a);
+        };
         for (; i + 8 <= end; i += 8) {
           alignas(32) float wx[8], wy[8], wz[8], tBest[8];
           for (int k = 0; k < 8; ++k) {
@@ -685,20 +684,16 @@ namespace wren {
             wz[k] = r20 * lx + r21 * ly + r22 * lz;
             tBest[k] = maxRange;
           }
-          // 1. Static world BVH (single flat SAH BVH, 8-ray AVX2 packet!)
-          tracePacket8Bvh(mStaticBvh, origin, wx, wy, wz, nearRange, tBest, false, 0, 0);
+          __m256 ix, iy, iz;
+          makeInv(wx, ix);
+          makeInv(wy, iy);
+          makeInv(wz, iz);
+
+          // 1. Static world BVH (single flat SAH BVH, 8-ray AVX2 packet, reusing world invD!)
+          tracePacket8BvhInv(mStaticBvh, origin, wx, wy, wz, ix, iy, iz, nearRange, tBest, false, 0, 0);
 
           // 2. Dynamic instances (pre-filtered to within maxRange of sensor)
           if (nDyn > 0) {
-            alignas(32) float ixArr[8], iyArr[8], izArr[8];
-            for (int k = 0; k < 8; ++k) {
-              ixArr[k] = std::abs(wx[k]) > 1e-12f ? (1.0f / wx[k]) : (wx[k] >= 0.0f ? 1e12f : -1e12f);
-              iyArr[k] = std::abs(wy[k]) > 1e-12f ? (1.0f / wy[k]) : (wy[k] >= 0.0f ? 1e12f : -1e12f);
-              izArr[k] = std::abs(wz[k]) > 1e-12f ? (1.0f / wz[k]) : (wz[k] >= 0.0f ? 1e12f : -1e12f);
-            }
-            const __m256 ix = _mm256_load_ps(ixArr);
-            const __m256 iy = _mm256_load_ps(iyArr);
-            const __m256 iz = _mm256_load_ps(izArr);
             float tmpT;
             for (size_t di = 0; di < nDyn; ++di) {
               const DynamicInstance &in = mDynamic[di];
@@ -711,8 +706,12 @@ namespace wren {
                 ldy[k] = m[4] * wx[k] + m[5] * wy[k] + m[6] * wz[k];
                 ldz[k] = m[8] * wx[k] + m[9] * wy[k] + m[10] * wz[k];
               }
-              tracePacket8Bvh(*in.blas, &dynOrig[di * 3], ldx, ldy, ldz, nearRange, tBest, true, in.faceCulling,
-                              in.flipWinding);
+              __m256 lix, liy, liz;
+              makeInv(ldx, lix);
+              makeInv(ldy, liy);
+              makeInv(ldz, liz);
+              tracePacket8BvhInv(*in.blas, &mDynOrig[di * 3], ldx, ldy, ldz, lix, liy, liz, nearRange, tBest, true,
+                                 in.faceCulling, in.flipWinding);
             }
           }
 
@@ -754,7 +753,7 @@ namespace wren {
                 m[4] * wd[0] + m[5] * wd[1] + m[6] * wd[2],
                 m[8] * wd[0] + m[9] * wd[1] + m[10] * wd[2],
               };
-              traceScalarBvh(*in.blas, &dynOrig[di * 3], ld, nearRange, tBest, true, in.faceCulling, in.flipWinding);
+              traceScalarBvh(*in.blas, &mDynOrig[di * 3], ld, nearRange, tBest, true, in.faceCulling, in.flipWinding);
             }
           }
           float d = tBest;
@@ -862,6 +861,7 @@ namespace wren {
     std::vector<StaticRecord> mStaticRecords;
     std::vector<const void *> mDynamicKeys;
     std::vector<DynamicInstance> mDynamic;
+    mutable std::vector<float> mDynOrig;
     bool mBuiltStatic = false;
   };
 

@@ -61,7 +61,7 @@ namespace wren {
     std::vector<unsigned int> &indices() { return mIndices; }
     std::vector<glm::vec3> &colors() { return mColors; }
 
-    void setup();
+    virtual void setup();
     virtual void bind() = 0;
     virtual void release() = 0;
     virtual void render(unsigned int drawingMode) = 0;

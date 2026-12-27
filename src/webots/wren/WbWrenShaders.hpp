@@ -26,12 +26,9 @@ namespace WbWrenShaders {
   WrShaderProgram *coordinateSystemShader();
   WrShaderProgram *defaultShader();
   WrShaderProgram *depthOfFieldShader();
-  WrShaderProgram *depthOnlyShader();
   WrShaderProgram *depthResolutionShader();
   WrShaderProgram *encodeDepthShader();
   WrShaderProgram *fogShader();
-  WrShaderProgram *gaussianBlurShader();
-  WrShaderProgram *gaussianBlur5TapShader();
   WrShaderProgram *gaussianBlur9TapShader();
   WrShaderProgram *gaussianBlur13TapShader();
   WrShaderProgram *gtaoShader();
@@ -42,7 +39,6 @@ namespace WbWrenShaders {
   WrShaderProgram *handlesPickingShader();
   WrShaderProgram *hdrClearShader();
   WrShaderProgram *hdrResolveShader();
-  WrShaderProgram *iblDiffuseIrradianceBakingShader();
   WrShaderProgram *iblSpecularIrradianceBakingShader();
   WrShaderProgram *iblBrdfBakingShader();
   WrShaderProgram *lensDistortionShader();
@@ -60,7 +56,6 @@ namespace WbWrenShaders {
   WrShaderProgram *pointSetShader();
   WrShaderProgram *rangeNoiseShader();
   WrShaderProgram *segmentationShader();
-  WrShaderProgram *shadowVolumeShader();
   WrShaderProgram *simpleShader();
   WrShaderProgram *skyboxShader();
   WrShaderProgram *smaaEdgeDetectionShader();

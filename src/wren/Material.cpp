@@ -81,10 +81,7 @@ namespace wren {
     mTextureCubes(gMaxShaderCubemapTextures, std::make_pair(nullptr, Texture::DEFAULT_USAGE_PARAMS)),
     mTextureTransform(NULL),
     mMaterialStructure(NULL),
-    mDefaultProgram(NULL),
-    mStencilAmbientEmissiveProgram(NULL),
-    mStencilDiffuseSpecularProgram(NULL),
-    mEffectiveProgram(NULL) {
+    mDefaultProgram(NULL) {
   }
 
   Material::~Material() {
@@ -106,9 +103,9 @@ namespace wren {
   }
 
   void Material::useProgram() const {
-    assert(mEffectiveProgram);
+    assert(mDefaultProgram);
 
-    mEffectiveProgram->bind();
+    mDefaultProgram->bind();
   }
 
   void Material::bindTextures() const {
@@ -117,7 +114,7 @@ namespace wren {
         mTextures[i].first->setTextureUnit(i);
         mTextures[i].first->bind(mTextures[i].second);
       }
-      glUniform1i(mEffectiveProgram->uniformLocation(static_cast<WrGlslLayoutUniform>(WR_GLSL_LAYOUT_UNIFORM_TEXTURE0 + i)), i);
+      glUniform1i(mDefaultProgram->uniformLocation(static_cast<WrGlslLayoutUniform>(WR_GLSL_LAYOUT_UNIFORM_TEXTURE0 + i)), i);
     }
 
     for (int i = 0; i < gMaxShaderCubemapTextures; ++i) {
@@ -126,27 +123,24 @@ namespace wren {
         mTextureCubes[i].first->bind(mTextureCubes[i].second);
       }
       glUniform1i(
-        mEffectiveProgram->uniformLocation(static_cast<WrGlslLayoutUniform>(WR_GLSL_LAYOUT_UNIFORM_TEXTURE_CUBE0 + i)),
+        mDefaultProgram->uniformLocation(static_cast<WrGlslLayoutUniform>(WR_GLSL_LAYOUT_UNIFORM_TEXTURE_CUBE0 + i)),
         WR_GLSL_LAYOUT_UNIFORM_TEXTURE_CUBE0 + i);
     }
   }
 
   void Material::updateUniforms() const {
-    const int textureTransformLocation = mEffectiveProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_TEXTURE_TRANSFORM);
+    const int textureTransformLocation = mDefaultProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_TEXTURE_TRANSFORM);
     if (textureTransformLocation >= 0) {
       if (mTextureTransform)
-        glUniformMatrix4fv(mEffectiveProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_TEXTURE_TRANSFORM), 1, false,
-                           glm::value_ptr(mTextureTransform->matrix()));
+        glUniformMatrix4fv(textureTransformLocation, 1, false, glm::value_ptr(mTextureTransform->matrix()));
       else
-        glUniformMatrix4fv(mEffectiveProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_TEXTURE_TRANSFORM), 1, false,
-                           glm::value_ptr(gMat4Identity));
+        glUniformMatrix4fv(textureTransformLocation, 1, false, glm::value_ptr(gMat4Identity));
     }
 
     if (mTextures[0].first) {
-      const int channelCountLocation = mEffectiveProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_CHANNEL_COUNT);
+      const int channelCountLocation = mDefaultProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_CHANNEL_COUNT);
       if (channelCountLocation >= 0)
-        glUniform1i(mEffectiveProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_CHANNEL_COUNT),
-                    mTextures[0].first->glFormatParams().mChannelCount);
+        glUniform1i(channelCountLocation, mTextures[0].first->glFormatParams().mChannelCount);
     }
   }
 
@@ -281,24 +275,6 @@ void wr_material_set_default_program(WrMaterial *material, WrShaderProgram *prog
       ->setDefaultProgram(reinterpret_cast<wren::ShaderProgram *>(program));
   else if (material->type == WR_MATERIAL_PBR)
     reinterpret_cast<wren::PbrMaterial *>(material->data)->setDefaultProgram(reinterpret_cast<wren::ShaderProgram *>(program));
-}
-
-void wr_material_set_stencil_ambient_emissive_program(WrMaterial *material, WrShaderProgram *program) {
-  if (material->type == WR_MATERIAL_PHONG)
-    reinterpret_cast<wren::PhongMaterial *>(material->data)
-      ->setStencilAmbientEmissiveProgram(reinterpret_cast<wren::ShaderProgram *>(program));
-  else if (material->type == WR_MATERIAL_PBR)
-    reinterpret_cast<wren::PbrMaterial *>(material->data)
-      ->setStencilAmbientEmissiveProgram(reinterpret_cast<wren::ShaderProgram *>(program));
-}
-
-void wr_material_set_stencil_diffuse_specular_program(WrMaterial *material, WrShaderProgram *program) {
-  if (material->type == WR_MATERIAL_PHONG)
-    reinterpret_cast<wren::PhongMaterial *>(material->data)
-      ->setStencilDiffuseSpecularProgram(reinterpret_cast<wren::ShaderProgram *>(program));
-  else if (material->type == WR_MATERIAL_PBR)
-    reinterpret_cast<wren::PbrMaterial *>(material->data)
-      ->setStencilDiffuseSpecularProgram(reinterpret_cast<wren::ShaderProgram *>(program));
 }
 
 WrTexture *wr_material_get_texture(const WrMaterial *material, int index) {
