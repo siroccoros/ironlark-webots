@@ -113,13 +113,11 @@ private slots:
 };
 
 inline WbGeometry *WbPose::geometry() const {
-  if (childCount() == 0)
-    return NULL;
+  if (childCount() == 0) return NULL;
 
   WbBaseNode *const c = child(0);
 
-  if (c->nodeType() == WB_NODE_SHAPE)
-    return static_cast<WbShape *>(c)->geometry();
+  if (c->nodeType() == WB_NODE_SHAPE) return static_cast<WbShape *>(c)->geometry();
 
   return dynamic_cast<WbGeometry *>(c);
 }

@@ -31,135 +31,125 @@
 
 namespace wren {
 
-  void Material::setTexture(Texture *texture, size_t index) {
-    // For now only 13 texture flags are passed to the shader, this number can be increased when necessary
-    assert(index < gMaxShaderTextures);
+void Material::setTexture(Texture *texture, size_t index) {
+  // For now only 13 texture flags are passed to the shader, this number can be increased when necessary
+  assert(index < gMaxShaderTextures);
 
-    // Replacing a texture in this slot
-    if (mTextures[index].first) {
-      int numberOfInstancesOfThisTexture = countTextureInstances(mTextures[index].first);
-      // remove this material from texture's list of users if we're replacing the last instance of this texture
-      if (numberOfInstancesOfThisTexture == 1)
-        mTextures[index].first->removeMaterialUser(this);
+  // Replacing a texture in this slot
+  if (mTextures[index].first) {
+    int numberOfInstancesOfThisTexture = countTextureInstances(mTextures[index].first);
+    // remove this material from texture's list of users if we're replacing the last instance of this texture
+    if (numberOfInstancesOfThisTexture == 1) mTextures[index].first->removeMaterialUser(this);
+  }
+
+  mTextures[index].first = texture;
+  if (texture) texture->addMaterialUser(this);
+
+  mHasPremultipliedAlpha = false;
+  for (auto &t : mTextures)
+    mHasPremultipliedAlpha |= t.first && t.first->hasPremultipliedAlpha();
+}
+
+void Material::setTextureTransform(TextureTransform *transform) {
+  if (mTextureTransform) mTextureTransform->removeMaterialUser(this);
+  mTextureTransform = transform;
+  if (mTextureTransform) mTextureTransform->addMaterialUser(this);
+}
+
+void Material::setTextureCubeMap(TextureCubeMap *texture, size_t index) {
+  // For now only 2 texture flags are passed to the shader, this number can be increased when necessary
+  assert(index < gMaxShaderCubemapTextures);
+
+  mTextureCubes[index].first = texture;
+}
+
+void Material::removeDeletedTexture(const Texture *texture) {
+  for (size_t i = 0; i < mTextures.size(); ++i) {
+    if (mTextures[i].first == texture) setTexture(NULL, i);
+  }
+}
+
+Material::Material()
+    : mHasPremultipliedAlpha(false),
+      mIsTranslucent(false),
+      mTextures(gMaxShaderTextures, std::make_pair(nullptr, Texture::DEFAULT_USAGE_PARAMS)),
+      mTextureCubes(gMaxShaderCubemapTextures, std::make_pair(nullptr, Texture::DEFAULT_USAGE_PARAMS)),
+      mTextureTransform(NULL),
+      mMaterialStructure(NULL),
+      mDefaultProgram(NULL) {}
+
+Material::~Material() {
+  for (auto &t : mTextures) {
+    if (t.first) t.first->removeMaterialUser(this);
+  }
+  if (mTextureTransform) mTextureTransform->removeMaterialUser(this);
+}
+
+void Material::updateTranslucency() {
+  mIsTranslucent = false;
+
+  for (auto &t : mTextures) {
+    if (t.first && t.first->isTranslucent()) mIsTranslucent = true;
+  }
+}
+
+void Material::useProgram() const {
+  assert(mDefaultProgram);
+
+  mDefaultProgram->bind();
+}
+
+void Material::bindTextures() const {
+  for (int i = 0; i < gMaxShaderTextures; ++i) {
+    if (mTextures[i].first) {
+      mTextures[i].first->setTextureUnit(i);
+      mTextures[i].first->bind(mTextures[i].second);
     }
-
-    mTextures[index].first = texture;
-    if (texture)
-      texture->addMaterialUser(this);
-
-    mHasPremultipliedAlpha = false;
-    for (auto &t : mTextures)
-      mHasPremultipliedAlpha |= t.first && t.first->hasPremultipliedAlpha();
+    glUniform1i(mDefaultProgram->uniformLocation(static_cast<WrGlslLayoutUniform>(WR_GLSL_LAYOUT_UNIFORM_TEXTURE0 + i)),
+                i);
   }
 
-  void Material::setTextureTransform(TextureTransform *transform) {
-    if (mTextureTransform)
-      mTextureTransform->removeMaterialUser(this);
-    mTextureTransform = transform;
-    if (mTextureTransform)
-      mTextureTransform->addMaterialUser(this);
-  }
-
-  void Material::setTextureCubeMap(TextureCubeMap *texture, size_t index) {
-    // For now only 2 texture flags are passed to the shader, this number can be increased when necessary
-    assert(index < gMaxShaderCubemapTextures);
-
-    mTextureCubes[index].first = texture;
-  }
-
-  void Material::removeDeletedTexture(const Texture *texture) {
-    for (size_t i = 0; i < mTextures.size(); ++i) {
-      if (mTextures[i].first == texture)
-        setTexture(NULL, i);
+  for (int i = 0; i < gMaxShaderCubemapTextures; ++i) {
+    if (mTextureCubes[i].first) {
+      mTextureCubes[i].first->setTextureUnit(WR_GLSL_LAYOUT_UNIFORM_TEXTURE_CUBE0 + i);
+      mTextureCubes[i].first->bind(mTextureCubes[i].second);
     }
-  }
-
-  Material::Material() :
-    mHasPremultipliedAlpha(false),
-    mIsTranslucent(false),
-    mTextures(gMaxShaderTextures, std::make_pair(nullptr, Texture::DEFAULT_USAGE_PARAMS)),
-    mTextureCubes(gMaxShaderCubemapTextures, std::make_pair(nullptr, Texture::DEFAULT_USAGE_PARAMS)),
-    mTextureTransform(NULL),
-    mMaterialStructure(NULL),
-    mDefaultProgram(NULL) {
-  }
-
-  Material::~Material() {
-    for (auto &t : mTextures) {
-      if (t.first)
-        t.first->removeMaterialUser(this);
-    }
-    if (mTextureTransform)
-      mTextureTransform->removeMaterialUser(this);
-  }
-
-  void Material::updateTranslucency() {
-    mIsTranslucent = false;
-
-    for (auto &t : mTextures) {
-      if (t.first && t.first->isTranslucent())
-        mIsTranslucent = true;
-    }
-  }
-
-  void Material::useProgram() const {
-    assert(mDefaultProgram);
-
-    mDefaultProgram->bind();
-  }
-
-  void Material::bindTextures() const {
-    for (int i = 0; i < gMaxShaderTextures; ++i) {
-      if (mTextures[i].first) {
-        mTextures[i].first->setTextureUnit(i);
-        mTextures[i].first->bind(mTextures[i].second);
-      }
-      glUniform1i(mDefaultProgram->uniformLocation(static_cast<WrGlslLayoutUniform>(WR_GLSL_LAYOUT_UNIFORM_TEXTURE0 + i)), i);
-    }
-
-    for (int i = 0; i < gMaxShaderCubemapTextures; ++i) {
-      if (mTextureCubes[i].first) {
-        mTextureCubes[i].first->setTextureUnit(WR_GLSL_LAYOUT_UNIFORM_TEXTURE_CUBE0 + i);
-        mTextureCubes[i].first->bind(mTextureCubes[i].second);
-      }
-      glUniform1i(
+    glUniform1i(
         mDefaultProgram->uniformLocation(static_cast<WrGlslLayoutUniform>(WR_GLSL_LAYOUT_UNIFORM_TEXTURE_CUBE0 + i)),
         WR_GLSL_LAYOUT_UNIFORM_TEXTURE_CUBE0 + i);
-    }
+  }
+}
+
+void Material::updateUniforms() const {
+  const int textureTransformLocation = mDefaultProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_TEXTURE_TRANSFORM);
+  if (textureTransformLocation >= 0) {
+    if (mTextureTransform)
+      glUniformMatrix4fv(textureTransformLocation, 1, false, glm::value_ptr(mTextureTransform->matrix()));
+    else
+      glUniformMatrix4fv(textureTransformLocation, 1, false, glm::value_ptr(gMat4Identity));
   }
 
-  void Material::updateUniforms() const {
-    const int textureTransformLocation = mDefaultProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_TEXTURE_TRANSFORM);
-    if (textureTransformLocation >= 0) {
-      if (mTextureTransform)
-        glUniformMatrix4fv(textureTransformLocation, 1, false, glm::value_ptr(mTextureTransform->matrix()));
-      else
-        glUniformMatrix4fv(textureTransformLocation, 1, false, glm::value_ptr(gMat4Identity));
-    }
-
-    if (mTextures[0].first) {
-      const int channelCountLocation = mDefaultProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_CHANNEL_COUNT);
-      if (channelCountLocation >= 0)
-        glUniform1i(channelCountLocation, mTextures[0].first->glFormatParams().mChannelCount);
-    }
+  if (mTextures[0].first) {
+    const int channelCountLocation = mDefaultProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_CHANNEL_COUNT);
+    if (channelCountLocation >= 0)
+      glUniform1i(channelCountLocation, mTextures[0].first->glFormatParams().mChannelCount);
   }
+}
 
-  int Material::countTextureInstances(const Texture *texture) const {
-    int instances = 0;
-    for (const auto &textureInstance : mTextures) {
-      if (textureInstance.first == texture)
-        ++instances;
-    }
-    return instances;
+int Material::countTextureInstances(const Texture *texture) const {
+  int instances = 0;
+  for (const auto &textureInstance : mTextures) {
+    if (textureInstance.first == texture) ++instances;
   }
+  return instances;
+}
 
 }  // namespace wren
 
 // C interface implementation
 
 void wr_material_delete(WrMaterial *material) {
-  if (!material)
-    return;
+  if (!material) return;
 
   if (material->type == WR_MATERIAL_PHONG)
     wren::PhongMaterial::deleteMaterial(reinterpret_cast<wren::PhongMaterial *>(material->data));
@@ -169,9 +159,11 @@ void wr_material_delete(WrMaterial *material) {
 
 void wr_material_set_texture(WrMaterial *material, WrTexture *texture, int index) {
   if (material->type == WR_MATERIAL_PHONG)
-    reinterpret_cast<wren::PhongMaterial *>(material->data)->setTexture(reinterpret_cast<wren::Texture *>(texture), index);
+    reinterpret_cast<wren::PhongMaterial *>(material->data)
+        ->setTexture(reinterpret_cast<wren::Texture *>(texture), index);
   else if (material->type == WR_MATERIAL_PBR)
-    reinterpret_cast<wren::PhongMaterial *>(material->data)->setTexture(reinterpret_cast<wren::Texture *>(texture), index);
+    reinterpret_cast<wren::PhongMaterial *>(material->data)
+        ->setTexture(reinterpret_cast<wren::Texture *>(texture), index);
 }
 
 void wr_material_set_texture_wrap_s(WrMaterial *material, WrTextureWrapMode mode, int index) {
@@ -212,10 +204,10 @@ void wr_material_set_texture_enable_mip_maps(WrMaterial *material, bool enable, 
 void wr_material_set_texture_cubemap(WrMaterial *material, WrTextureCubeMap *texture, int index) {
   if (material->type == WR_MATERIAL_PHONG)
     reinterpret_cast<wren::PhongMaterial *>(material->data)
-      ->setTextureCubeMap(reinterpret_cast<wren::TextureCubeMap *>(texture), index);
+        ->setTextureCubeMap(reinterpret_cast<wren::TextureCubeMap *>(texture), index);
   else if (material->type == WR_MATERIAL_PBR)
     reinterpret_cast<wren::PbrMaterial *>(material->data)
-      ->setTextureCubeMap(reinterpret_cast<wren::TextureCubeMap *>(texture), index);
+        ->setTextureCubeMap(reinterpret_cast<wren::TextureCubeMap *>(texture), index);
 }
 
 void wr_material_set_texture_cubemap_wrap_r(WrMaterial *material, WrTextureWrapMode mode, int index) {
@@ -263,18 +255,19 @@ void wr_material_set_texture_cubemap_enable_mip_maps(WrMaterial *material, bool 
 void wr_material_set_texture_transform(WrMaterial *material, WrTextureTransform *transform) {
   if (material->type == WR_MATERIAL_PHONG)
     reinterpret_cast<wren::PhongMaterial *>(material->data)
-      ->setTextureTransform(reinterpret_cast<wren::TextureTransform *>(transform));
+        ->setTextureTransform(reinterpret_cast<wren::TextureTransform *>(transform));
   else if (material->type == WR_MATERIAL_PBR)
     reinterpret_cast<wren::PbrMaterial *>(material->data)
-      ->setTextureTransform(reinterpret_cast<wren::TextureTransform *>(transform));
+        ->setTextureTransform(reinterpret_cast<wren::TextureTransform *>(transform));
 }
 
 void wr_material_set_default_program(WrMaterial *material, WrShaderProgram *program) {
   if (material->type == WR_MATERIAL_PHONG)
     reinterpret_cast<wren::PhongMaterial *>(material->data)
-      ->setDefaultProgram(reinterpret_cast<wren::ShaderProgram *>(program));
+        ->setDefaultProgram(reinterpret_cast<wren::ShaderProgram *>(program));
   else if (material->type == WR_MATERIAL_PBR)
-    reinterpret_cast<wren::PbrMaterial *>(material->data)->setDefaultProgram(reinterpret_cast<wren::ShaderProgram *>(program));
+    reinterpret_cast<wren::PbrMaterial *>(material->data)
+        ->setDefaultProgram(reinterpret_cast<wren::ShaderProgram *>(program));
 }
 
 WrTexture *wr_material_get_texture(const WrMaterial *material, int index) {

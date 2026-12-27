@@ -36,7 +36,8 @@ public:
   WbMatrix3(const WbMatrix3 &m) { memcpy(mM, m.mM, sizeof(mM)); }
   explicit WbMatrix3(const double m[9]) { memcpy(mM, m, sizeof(mM)); }
   explicit WbMatrix3(const double m[3][3]) { memcpy(mM, m, sizeof(mM)); }
-  WbMatrix3(double m00, double m01, double m02, double m10, double m11, double m12, double m20, double m21, double m22) {
+  WbMatrix3(double m00, double m01, double m02, double m10, double m11, double m12, double m20, double m21,
+            double m22) {
     mM[0] = m00;
     mM[1] = m01;
     mM[2] = m02;
@@ -130,14 +131,15 @@ private:
 };
 
 inline WbMatrix3 WbMatrix3::operator*(const WbMatrix3 &m) const {
-  return WbMatrix3(mM[0] * m.mM[0] + mM[1] * m.mM[3] + mM[2] * m.mM[6], mM[0] * m.mM[1] + mM[1] * m.mM[4] + mM[2] * m.mM[7],
-                   mM[0] * m.mM[2] + mM[1] * m.mM[5] + mM[2] * m.mM[8],
+  return WbMatrix3(
+      mM[0] * m.mM[0] + mM[1] * m.mM[3] + mM[2] * m.mM[6], mM[0] * m.mM[1] + mM[1] * m.mM[4] + mM[2] * m.mM[7],
+      mM[0] * m.mM[2] + mM[1] * m.mM[5] + mM[2] * m.mM[8],
 
-                   mM[3] * m.mM[0] + mM[4] * m.mM[3] + mM[5] * m.mM[6], mM[3] * m.mM[1] + mM[4] * m.mM[4] + mM[5] * m.mM[7],
-                   mM[3] * m.mM[2] + mM[4] * m.mM[5] + mM[5] * m.mM[8],
+      mM[3] * m.mM[0] + mM[4] * m.mM[3] + mM[5] * m.mM[6], mM[3] * m.mM[1] + mM[4] * m.mM[4] + mM[5] * m.mM[7],
+      mM[3] * m.mM[2] + mM[4] * m.mM[5] + mM[5] * m.mM[8],
 
-                   mM[6] * m.mM[0] + mM[7] * m.mM[3] + mM[8] * m.mM[6], mM[6] * m.mM[1] + mM[7] * m.mM[4] + mM[8] * m.mM[7],
-                   mM[6] * m.mM[2] + mM[7] * m.mM[5] + mM[8] * m.mM[8]);
+      mM[6] * m.mM[0] + mM[7] * m.mM[3] + mM[8] * m.mM[6], mM[6] * m.mM[1] + mM[7] * m.mM[4] + mM[8] * m.mM[7],
+      mM[6] * m.mM[2] + mM[7] * m.mM[5] + mM[8] * m.mM[8]);
 }
 // Matrix times vector & vector times matrix
 
@@ -145,9 +147,11 @@ inline WbVector3 WbMatrix3::operator*(const WbVector3 &v) const {
   return WbVector3(mM[0] * v.x() + mM[1] * v.y() + mM[2] * v.z(), mM[3] * v.x() + mM[4] * v.y() + mM[5] * v.z(),
                    mM[6] * v.x() + mM[7] * v.y() + mM[8] * v.z());
 }
-// This operation allows direct multiplication by the transposed matrix avoiding thus unnecessary calls to transpose methods
+// This operation allows direct multiplication by the transposed matrix avoiding thus unnecessary calls to transpose
+// methods
 inline WbVector3 operator*(const WbVector3 &v, const WbMatrix3 &m) {
-  return WbVector3(v.x() * m.mM[0] + v.y() * m.mM[3] + v.z() * m.mM[6], v.x() * m.mM[1] + v.y() * m.mM[4] + v.z() * m.mM[7],
+  return WbVector3(v.x() * m.mM[0] + v.y() * m.mM[3] + v.z() * m.mM[6],
+                   v.x() * m.mM[1] + v.y() * m.mM[4] + v.z() * m.mM[7],
                    v.x() * m.mM[2] + v.y() * m.mM[5] + v.z() * m.mM[8]);
 }
 
@@ -212,7 +216,7 @@ inline void WbMatrix3::inverse() {
   double t[9];
   memcpy(t, mM, sizeof(t));
   double determinant =
-    t[0] * (t[4] * t[8] - t[7] * t[5]) + t[1] * (t[3] * t[8] - t[5] * t[6]) + t[2] * (t[3] * t[7] - t[4] * t[6]);
+      t[0] * (t[4] * t[8] - t[7] * t[5]) + t[1] * (t[3] * t[8] - t[5] * t[6]) + t[2] * (t[3] * t[7] - t[4] * t[6]);
   double invdet = 1.0 / determinant;
   mM[0] = (t[4] * t[8] - t[7] * t[5]) * invdet;
   mM[1] = -(t[1] * t[8] - t[2] * t[7]) * invdet;
@@ -262,17 +266,17 @@ inline WbMatrix3 WbMatrix3::operator*(double s) const {
 inline QString WbMatrix3::toString(WbPrecision::Level level = WbPrecision::Level::DOUBLE_MAX) const {
   QString result = "[\n";
   result += QString("  %1 %2 %3\n")
-              .arg(WbPrecision::doubleToString(mM[0], level))
-              .arg(WbPrecision::doubleToString(mM[1], level))
-              .arg(WbPrecision::doubleToString(mM[2], level));
+                .arg(WbPrecision::doubleToString(mM[0], level))
+                .arg(WbPrecision::doubleToString(mM[1], level))
+                .arg(WbPrecision::doubleToString(mM[2], level));
   result += QString("  %1 %2 %3\n")
-              .arg(WbPrecision::doubleToString(mM[3], level))
-              .arg(WbPrecision::doubleToString(mM[4], level))
-              .arg(WbPrecision::doubleToString(mM[5], level));
+                .arg(WbPrecision::doubleToString(mM[3], level))
+                .arg(WbPrecision::doubleToString(mM[4], level))
+                .arg(WbPrecision::doubleToString(mM[5], level));
   result += QString("  %1 %2 %3\n")
-              .arg(WbPrecision::doubleToString(mM[6], level))
-              .arg(WbPrecision::doubleToString(mM[7], level))
-              .arg(WbPrecision::doubleToString(mM[8], level));
+                .arg(WbPrecision::doubleToString(mM[6], level))
+                .arg(WbPrecision::doubleToString(mM[7], level))
+                .arg(WbPrecision::doubleToString(mM[8], level));
   result += "]\n";
   return result;
 }

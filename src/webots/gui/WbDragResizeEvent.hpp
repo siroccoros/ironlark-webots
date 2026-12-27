@@ -118,7 +118,8 @@ protected:
 // Resize Box
 class WbResizeBoxEvent : public WbRegularResizeEvent {
 public:
-  WbResizeBoxEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber, WbGeometry *selectedGeometry);
+  WbResizeBoxEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
+                   WbGeometry *selectedGeometry);
   void apply(const QPoint &currentMousePosition) override;
   void addActionInUndoStack() override;
 
@@ -141,7 +142,8 @@ protected:
 // Resize Cone
 class WbResizeConeEvent : public WbRegularResizeEvent {
 public:
-  WbResizeConeEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber, WbGeometry *selectedGeometry);
+  WbResizeConeEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
+                    WbGeometry *selectedGeometry);
   void apply(const QPoint &currentMousePosition) override;
   void addActionInUndoStack() override;
 

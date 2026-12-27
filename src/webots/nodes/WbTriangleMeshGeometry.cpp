@@ -49,15 +49,13 @@ void WbTriangleMeshGeometry::init() {
   mCcw = true;
 }
 
-WbTriangleMeshGeometry::WbTriangleMeshGeometry(const QString &modelName, WbTokenizer *tokenizer) :
-  WbGeometry(modelName, tokenizer) {
+WbTriangleMeshGeometry::WbTriangleMeshGeometry(const QString &modelName, WbTokenizer *tokenizer)
+    : WbGeometry(modelName, tokenizer) {
   init();
 }
 
-WbTriangleMeshGeometry::WbTriangleMeshGeometry(const WbTriangleMeshGeometry &other) :
-  WbGeometry(other),
-  mTriangleMeshError(other.mTriangleMeshError),
-  mMeshKey(other.mMeshKey) {
+WbTriangleMeshGeometry::WbTriangleMeshGeometry(const WbTriangleMeshGeometry &other)
+    : WbGeometry(other), mTriangleMeshError(other.mTriangleMeshError), mMeshKey(other.mMeshKey) {
   init();
 }
 
@@ -78,8 +76,7 @@ WbTriangleMeshGeometry::~WbTriangleMeshGeometry() {
 }
 
 void WbTriangleMeshGeometry::preFinalize() {
-  if (isPreFinalizedCalled())
-    return;
+  if (isPreFinalizedCalled()) return;
 
   WbGeometry::preFinalize();
 
@@ -134,11 +131,9 @@ void WbTriangleMeshGeometry::setResizeManipulatorDimensions() {
 }
 
 void WbTriangleMeshGeometry::deleteWrenRenderable() {
-  if (mNormalsMaterial)
-    wr_material_delete(mNormalsMaterial);
+  if (mNormalsMaterial) wr_material_delete(mNormalsMaterial);
   mNormalsMaterial = NULL;
-  if (mNormalsRenderable)
-    wr_node_delete(WR_NODE(mNormalsRenderable));
+  if (mNormalsRenderable) wr_node_delete(WR_NODE(mNormalsRenderable));
   mNormalsRenderable = NULL;
 
   WbGeometry::deleteWrenRenderable();
@@ -183,13 +178,11 @@ void WbTriangleMeshGeometry::buildWrenMesh(bool updateCache) {
   // Reattach resize manipulator
   if (mResizeManipulator) {
     mResizeManipulator->attachTo(mWrenScaleTransform);
-    if (resizeManipulator)
-      mResizeManipulator->show();
+    if (resizeManipulator) mResizeManipulator->show();
   }
 
   // Invert faces orientation in OpenGL if needed
-  if (!mCcw)
-    wr_renderable_invert_front_face(mWrenRenderable, true);
+  if (!mCcw) wr_renderable_invert_front_face(mWrenRenderable, true);
 
   // Restore pickable state
   setPickable(isPickable());
@@ -211,10 +204,10 @@ void WbTriangleMeshGeometry::buildWrenMesh(bool updateCache) {
     for (int i = 0; i < 3 * vCount; ++i)
       coordBuf[i] = static_cast<float>(srcCoords[i]);
     const float *texBuf = mTriangleMesh->areTextureCoordinatesValid() ? mTriangleMesh->textureCoordinatesData() : NULL;
-    mWrenMesh = wr_static_mesh_new(vCount, iCount, coordBuf.data(), mTriangleMesh->normalsData(), texBuf, texBuf,
-                                   reinterpret_cast<const unsigned int *>(mTriangleMesh->indicesData()), createOutlineMesh);
-    if (cachedMeshSlot)
-      *cachedMeshSlot = wr_static_mesh_copy(mWrenMesh);
+    mWrenMesh =
+        wr_static_mesh_new(vCount, iCount, coordBuf.data(), mTriangleMesh->normalsData(), texBuf, texBuf,
+                           reinterpret_cast<const unsigned int *>(mTriangleMesh->indicesData()), createOutlineMesh);
+    if (cachedMeshSlot) *cachedMeshSlot = wr_static_mesh_copy(mWrenMesh);
   } else {
     WbWrenMeshBuffers *buffers = WbGeometry::createMeshBuffers(estimateVertexCount(), estimateIndexCount());
     const bool needUnwrapped = !mTriangleMesh->areTextureCoordinatesValid();
@@ -226,8 +219,7 @@ void WbTriangleMeshGeometry::buildWrenMesh(bool updateCache) {
                                    buffers->indexBuffer(), createOutlineMesh);
 
     delete buffers;
-    if (cachedMeshSlot)
-      *cachedMeshSlot = wr_static_mesh_copy(mWrenMesh);
+    if (cachedMeshSlot) *cachedMeshSlot = wr_static_mesh_copy(mWrenMesh);
   }
 
   wr_renderable_set_mesh(mWrenRenderable, WR_MESH(mWrenMesh));
@@ -313,7 +305,8 @@ int WbTriangleMeshGeometry::estimateIndexCount(bool isOutlineMesh) const {
 
 // works only for meshes made up of triangles
 dGeomID WbTriangleMeshGeometry::createOdeGeom(dSpaceID space) {
-  if (!isPreFinalizedCalled())  // needed because preFinalize comes after insertion and insertion triggers ODE dGeom creation
+  if (!isPreFinalizedCalled())  // needed because preFinalize comes after insertion and insertion triggers ODE dGeom
+                                // creation
     preFinalize();
 
   if (!mTriangleMesh->isValid()) {
@@ -321,8 +314,7 @@ dGeomID WbTriangleMeshGeometry::createOdeGeom(dSpaceID space) {
     return NULL;
   }
 
-  if (WbNodeUtilities::findUpperMatter(this)->nodeType() == WB_NODE_FLUID)
-    checkFluidBoundingObjectOrientation();
+  if (WbNodeUtilities::findUpperMatter(this)->nodeType() == WB_NODE_FLUID) checkFluidBoundingObjectOrientation();
 
   setOdeTrimeshData();
 
@@ -347,13 +339,11 @@ void WbTriangleMeshGeometry::setOdeTrimeshData() {
 void WbTriangleMeshGeometry::applyToOdeData(bool correctSolidMass) {
   mCorrectSolidMass = correctSolidMass;
 
-  if (mTriangleMesh->isValid() == false)
-    return;
+  if (mTriangleMesh->isValid() == false) return;
 
   setOdeTrimeshData();
   if (mOdeGeom == NULL) {
-    if (areOdeObjectsCreated())
-      emit validTriangleMeshGeometryInserted();
+    if (areOdeObjectsCreated()) emit validTriangleMeshGeometryInserted();
 
     return;
   }
@@ -367,15 +357,13 @@ void WbTriangleMeshGeometry::applyToOdeData(bool correctSolidMass) {
   assert(odeGeomData);
   odeGeomData->setLastChangeTime(WbSimulationState::instance()->time());
 
-  if (mCorrectSolidMass)
-    applyToOdeMass();
+  if (mCorrectSolidMass) applyToOdeMass();
 
   mIsOdeDataApplied = true;
 }
 
 void WbTriangleMeshGeometry::updateOdeData() {
-  if (mIsOdeDataApplied)
-    applyToOdeData(mCorrectSolidMass);
+  if (mIsOdeDataApplied) applyToOdeData(mCorrectSolidMass);
 }
 
 bool WbTriangleMeshGeometry::isSuitableForInsertionInBoundingObject(bool warning) const {
@@ -403,8 +391,7 @@ bool WbTriangleMeshGeometry::pickUVCoordinate(WbVector2 &uv, const WbRay &ray, i
   WbVector3 localCollisionPoint;
   int t;
   bool collisionExists = computeLocalCollisionPoint(localCollisionPoint, t, ray);
-  if (!collisionExists)
-    return false;
+  if (!collisionExists) return false;
 
   WbVector3 v0(mTriangleMesh->vertex(t, 0, 0), mTriangleMesh->vertex(t, 0, 1), mTriangleMesh->vertex(t, 0, 2));
   WbVector3 v1(mTriangleMesh->vertex(t, 1, 0), mTriangleMesh->vertex(t, 1, 1), mTriangleMesh->vertex(t, 1, 2));
@@ -426,9 +413,12 @@ bool WbTriangleMeshGeometry::pickUVCoordinate(WbVector2 &uv, const WbRay &ray, i
     tc1.setXy(mTriangleMesh->textureCoordinate(t, 1, 0), mTriangleMesh->textureCoordinate(t, 1, 1));
     tc2.setXy(mTriangleMesh->textureCoordinate(t, 2, 0), mTriangleMesh->textureCoordinate(t, 2, 1));
   } else {  // textureCoordSet == 1 and no user-specified mapping
-    tc0.setXy(mTriangleMesh->nonRecursiveTextureCoordinate(t, 0, 0), mTriangleMesh->nonRecursiveTextureCoordinate(t, 0, 1));
-    tc1.setXy(mTriangleMesh->nonRecursiveTextureCoordinate(t, 1, 0), mTriangleMesh->nonRecursiveTextureCoordinate(t, 1, 1));
-    tc2.setXy(mTriangleMesh->nonRecursiveTextureCoordinate(t, 2, 0), mTriangleMesh->nonRecursiveTextureCoordinate(t, 2, 1));
+    tc0.setXy(mTriangleMesh->nonRecursiveTextureCoordinate(t, 0, 0),
+              mTriangleMesh->nonRecursiveTextureCoordinate(t, 0, 1));
+    tc1.setXy(mTriangleMesh->nonRecursiveTextureCoordinate(t, 1, 0),
+              mTriangleMesh->nonRecursiveTextureCoordinate(t, 1, 1));
+    tc2.setXy(mTriangleMesh->nonRecursiveTextureCoordinate(t, 2, 0),
+              mTriangleMesh->nonRecursiveTextureCoordinate(t, 2, 1));
   }
   uv = (1 - u - v) * tc0 + u * tc1 + v * tc2;
 
@@ -441,9 +431,9 @@ double WbTriangleMeshGeometry::computeDistance(const WbRay &ray) const {
   return computeLocalCollisionPoint(localCollisionPoint, triangleIndex, ray);
 }
 
-double WbTriangleMeshGeometry::computeLocalCollisionPoint(WbVector3 &point, int &triangleIndex, const WbRay &ray) const {
-  if (!mTriangleMesh)
-    return false;
+double WbTriangleMeshGeometry::computeLocalCollisionPoint(WbVector3 &point, int &triangleIndex,
+                                                          const WbRay &ray) const {
+  if (!mTriangleMesh) return false;
 
   WbRay localRay(ray);
   const WbPose *const up = upperPose();
@@ -487,8 +477,7 @@ double WbTriangleMeshGeometry::computeLocalCollisionPoint(WbVector3 &point, int 
 void WbTriangleMeshGeometry::recomputeBoundingSphere() const {
   assert(mBoundingSphere);
   mBoundingSphere->empty();
-  if (mTriangleMesh->numberOfTriangles() == 0)
-    return;
+  if (mTriangleMesh->numberOfTriangles() == 0) return;
   if (mTriangleMesh->hasCachedBoundingSphere()) {
     mBoundingSphere->set(mTriangleMesh->cachedBoundingSphereCenter(), mTriangleMesh->cachedBoundingSphereRadius());
     return;
@@ -507,8 +496,7 @@ void WbTriangleMeshGeometry::recomputeBoundingSphere() const {
   // vertices order.
   const int nbVertices = mTriangleMesh->numberOfVertices();
   const double *coords = mTriangleMesh->coordinatesData();
-  if (nbVertices == 0)
-    return;
+  if (nbVertices == 0) return;
   WbVector3 p2(coords[0], coords[1], coords[2]);
   WbVector3 p1;
   double maxDistance;  // squared distance
@@ -555,8 +543,7 @@ void WbTriangleMeshGeometry::setScaleNeedUpdate() {
 }
 
 void WbTriangleMeshGeometry::updateOptionalRendering(int option) {
-  if (option != WbWrenRenderingContext::VF_NORMALS)
-    return;
+  if (option != WbWrenRenderingContext::VF_NORMALS) return;
 
   updateNormalsRepresentation();
 }
@@ -565,12 +552,11 @@ void WbTriangleMeshGeometry::updateNormalsRepresentation() {
   if (mNormalsMesh) {
     wr_static_mesh_delete(mNormalsMesh);
     mNormalsMesh = NULL;
-    if (mNormalsRenderable)
-      wr_renderable_set_mesh(mNormalsRenderable, NULL);
+    if (mNormalsRenderable) wr_renderable_set_mesh(mNormalsRenderable, NULL);
   }
 
-  if (WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_NORMALS) && mTriangleMesh &&
-      wrenNode()) {
+  if (WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_NORMALS) &&
+      mTriangleMesh && wrenNode()) {
     if (!mNormalsRenderable) {
       mNormalsMaterial = wr_phong_material_new();
       wr_material_set_default_program(mNormalsMaterial, WbWrenShaders::lineSetShader());
@@ -643,6 +629,6 @@ double WbTriangleMeshGeometry::min(int coordinate) const {
 WbVector3 WbTriangleMeshGeometry::computeFrictionDirection(const WbVector3 &normal) const {
   parsingWarn(tr("A %1 is used in a Bounding object using an asymmetric friction. %1 does not support "
                  "asymmetric friction")
-                .arg(nodeModelName()));
+                  .arg(nodeModelName()));
   return WbVector3(0, 0, 0);
 }

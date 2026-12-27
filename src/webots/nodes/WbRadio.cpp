@@ -89,8 +89,7 @@ void WbRadio::postFinalize() {
   // try to load the plugin
   if (!WbRadioPlugin::instance() && !pluginLoadFailed) {
     WbRadioPlugin::loadAndInit("omnet");
-    if (!WbRadioPlugin::instance())
-      pluginLoadFailed = true;
+    if (!WbRadioPlugin::instance()) pluginLoadFailed = true;
   }
 
   connect(mProtocol, &WbSFString::changed, this, &WbRadio::updateSetup);
@@ -110,8 +109,7 @@ void WbRadio::updateSetup() {
 
   // update parameter of this radio in the plugin
   WbRadioPlugin *plugin = WbRadioPlugin::instance();
-  if (!plugin)
-    return;
+  if (!plugin) return;
   assert(mID != -1);
 
   plugin->setProtocol(mID, mProtocol->value().toStdString().c_str());
@@ -141,8 +139,7 @@ void WbRadio::handleMessage(QDataStream &stream) {
       char address[adressSize];
       stream.readRawData(address, adressSize);
       mAddress->setValue(address);
-      if (plugin)
-        plugin->setAddress(mID, address);
+      if (plugin) plugin->setAddress(mID, address);
       return;
     }
 
@@ -150,40 +147,35 @@ void WbRadio::handleMessage(QDataStream &stream) {
       double frequency;
       stream >> frequency;
       mFrequency->setValue(frequency);
-      if (plugin)
-        plugin->setFrequency(mID, frequency);
+      if (plugin) plugin->setFrequency(mID, frequency);
       return;
 
     case C_RADIO_SET_CHANNEL:
       int channel;
       stream >> channel;
       mChannel->setValue(channel);
-      if (plugin)
-        plugin->setChannel(mID, channel);
+      if (plugin) plugin->setChannel(mID, channel);
       return;
 
     case C_RADIO_SET_BITRATE:
       int bitrate;
       stream >> bitrate;
       mBitrate->setValue(bitrate);
-      if (plugin)
-        plugin->setBitrate(mID, bitrate);
+      if (plugin) plugin->setBitrate(mID, bitrate);
       return;
 
     case C_RADIO_SET_RX_SENSITIVITY:
       double rxSensitivity;
       stream >> rxSensitivity;
       mRxSensitivity->setValue(rxSensitivity);
-      if (plugin)
-        plugin->setRxSensitivity(mID, rxSensitivity);
+      if (plugin) plugin->setRxSensitivity(mID, rxSensitivity);
       return;
 
     case C_RADIO_SET_TX_POWER:
       double txPower;
       stream >> txPower;
       mTxPower->setValue(txPower);
-      if (plugin)
-        plugin->setTxPower(mID, txPower);
+      if (plugin) plugin->setTxPower(mID, txPower);
       return;
 
     case C_RADIO_SEND: {
@@ -197,8 +189,7 @@ void WbRadio::handleMessage(QDataStream &stream) {
       stream.readRawData(data, dataSize);
       double delay;
       stream >> delay;
-      if (plugin)
-        plugin->send(mID, dest, data, dataSize, delay);
+      if (plugin) plugin->send(mID, dest, data, dataSize, delay);
       return;
     }
 
@@ -222,8 +213,7 @@ void WbRadio::writeConfigure(WbDataStream &stream) {
 // called from WbWorld.cpp
 void WbRadio::createAndSetupPluginObjects() {
   WbRadioPlugin *plugin = WbRadioPlugin::instance();
-  if (!plugin)
-    return;
+  if (!plugin) return;
 
   // initialize plugin data structures
   plugin->init();
@@ -253,8 +243,7 @@ void WbRadio::createAndSetupPluginObjects() {
 
 void WbRadio::runPlugin(double ms) {
   WbRadioPlugin *plugin = WbRadioPlugin::instance();
-  if (!plugin)
-    return;
+  if (!plugin) return;
 
   plugin->run(ms / 1000.0);
 }
@@ -263,8 +252,7 @@ void WbRadio::postPhysicsStep() {
   WbSolidDevice::postPhysicsStep();
 
   WbRadioPlugin *plugin = WbRadioPlugin::instance();
-  if (!plugin)
-    return;
+  if (!plugin) return;
 
   const WbVector3 &trans = matrix().translation();
   plugin->move(mID, trans.x(), trans.y(), trans.z());

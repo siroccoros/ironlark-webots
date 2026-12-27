@@ -22,41 +22,42 @@ class WbTriangleMesh;
 struct WrStaticMesh;
 
 namespace WbTriangleMeshCache {
-  extern const highwayhash::HH_U64 SIPHASH_KEY[2];
+extern const highwayhash::HH_U64 SIPHASH_KEY[2];
 
-  template<class T> uint64_t sipHash13x(const T *bytes, const int size) {
-    return highwayhash::SipHash13(SIPHASH_KEY, reinterpret_cast<const char *>(bytes), size * sizeof(T));
-  }
+template <class T>
+uint64_t sipHash13x(const T *bytes, const int size) {
+  return highwayhash::SipHash13(SIPHASH_KEY, reinterpret_cast<const char *>(bytes), size * sizeof(T));
+}
 
-  // TriangleMeshInfo is shared by all WbTriangleMeshGeometry instances requiring the same WbTriangleMesh.
-  struct TriangleMeshInfo {
-    TriangleMeshInfo();
-    explicit TriangleMeshInfo(WbTriangleMesh *triangleMesh);
+// TriangleMeshInfo is shared by all WbTriangleMeshGeometry instances requiring the same WbTriangleMesh.
+struct TriangleMeshInfo {
+  TriangleMeshInfo();
+  explicit TriangleMeshInfo(WbTriangleMesh *triangleMesh);
 
-    WbTriangleMesh *mTriangleMesh;
-    WrStaticMesh *mWrenMesh;
-    WrStaticMesh *mWrenOutlineMesh;
-    int mNumUsers;
-  };
+  WbTriangleMesh *mTriangleMesh;
+  WrStaticMesh *mWrenMesh;
+  WrStaticMesh *mWrenOutlineMesh;
+  int mNumUsers;
+};
 
-  // Key type for an instance of WbTriangleMeshGeometry. Instances can share a WbTriangleMesh if their keys compare equal.
-  struct TriangleMeshGeometryKey {
-    TriangleMeshGeometryKey();
-    explicit TriangleMeshGeometryKey(const WbTriangleMeshGeometry *triangleMeshGeometry);
+// Key type for an instance of WbTriangleMeshGeometry. Instances can share a WbTriangleMesh if their keys compare equal.
+struct TriangleMeshGeometryKey {
+  TriangleMeshGeometryKey();
+  explicit TriangleMeshGeometryKey(const WbTriangleMeshGeometry *triangleMeshGeometry);
 
-    void set(const WbTriangleMeshGeometry *triangleMeshGeometry);
-    bool operator==(const TriangleMeshGeometryKey &rhs) const;
+  void set(const WbTriangleMeshGeometry *triangleMeshGeometry);
+  bool operator==(const TriangleMeshGeometryKey &rhs) const;
 
-    uint64_t mHash;
-  };
+  uint64_t mHash;
+};
 
-  // Key hashing function required by std::unordered_map
-  struct TriangleMeshGeometryKeyHasher {
-    std::size_t operator()(const TriangleMeshGeometryKey &k) const;
-  };
+// Key hashing function required by std::unordered_map
+struct TriangleMeshGeometryKeyHasher {
+  std::size_t operator()(const TriangleMeshGeometryKey &k) const;
+};
 
-  void useTriangleMesh(WbTriangleMeshGeometry *user);
-  void releaseTriangleMesh(WbTriangleMeshGeometry *user);
+void useTriangleMesh(WbTriangleMeshGeometry *user);
+void releaseTriangleMesh(WbTriangleMeshGeometry *user);
 }  // namespace WbTriangleMeshCache
 
 #endif

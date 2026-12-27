@@ -61,9 +61,10 @@ public:
   // Non-recursive texture mapping
   WbVector2 nonRecursiveTextureSizeFactor() const override { return WbVector2(4, 2); }
 
-  static WbVector2 computeTextureCoordinate(const WbVector3 &minBound, const WbVector3 &maxBound, const WbVector3 &point,
-                                            bool nonRecursive, int intersectedFace = -1);
-  static int findIntersectedFace(const WbVector3 &minBound, const WbVector3 &maxBound, const WbVector3 &intersectionPoint);
+  static WbVector2 computeTextureCoordinate(const WbVector3 &minBound, const WbVector3 &maxBound,
+                                            const WbVector3 &point, bool nonRecursive, int intersectedFace = -1);
+  static int findIntersectedFace(const WbVector3 &minBound, const WbVector3 &maxBound,
+                                 const WbVector3 &intersectionPoint);
 
   // resize manipulator
   void setResizeManipulatorDimensions() override;

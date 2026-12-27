@@ -19,12 +19,12 @@
 
 namespace WbControllerPlugin {
 
-  enum Type { ROBOT_WINDOW, REMOTE_CONTROL };
+enum Type { ROBOT_WINDOW, REMOTE_CONTROL };
 
-  // absolute filenames in the resources directory, the files doesn't exist necessarily
-  const QStringList &defaultList(Type type);
+// absolute filenames in the resources directory, the files doesn't exist necessarily
+const QStringList &defaultList(Type type);
 
-  Type pluginSubDirectoryToType(const QString &pluginSubDirectory);
+Type pluginSubDirectoryToType(const QString &pluginSubDirectory);
 
 };  // namespace WbControllerPlugin
 

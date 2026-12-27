@@ -33,7 +33,8 @@
 
 #include <cassert>
 
-WbPositionSensor::WbPositionSensor(const QString &modelName, WbTokenizer *tokenizer) : WbJointDevice(modelName, tokenizer) {
+WbPositionSensor::WbPositionSensor(const QString &modelName, WbTokenizer *tokenizer)
+    : WbJointDevice(modelName, tokenizer) {
   init();
 }
 
@@ -104,11 +105,9 @@ double WbPositionSensor::position() const {
   // get exact position
   double pos = WbJointDevice::position();
   // apply noise if needed
-  if (mNoise->value() > 0.0)
-    pos += mNoise->value() * WbRandom::nextGaussian();
+  if (mNoise->value() > 0.0) pos += mNoise->value() * WbRandom::nextGaussian();
   // apply resolution if needed
-  if (mResolution->value() != -1.0)
-    pos = WbMathsUtilities::discretize(pos, mResolution->value());
+  if (mResolution->value() != -1.0) pos = WbMathsUtilities::discretize(pos, mResolution->value());
   return pos;
 }
 

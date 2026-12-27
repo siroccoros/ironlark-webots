@@ -15,90 +15,83 @@
 
 namespace {
 
-  using SteadyClock = std::chrono::steady_clock;
+using SteadyClock = std::chrono::steady_clock;
 
-  int64_t steady_ns() {
-    return std::chrono::duration_cast<std::chrono::nanoseconds>(SteadyClock::now().time_since_epoch()).count();
+int64_t steady_ns() {
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(SteadyClock::now().time_since_epoch()).count();
+}
+
+size_t read_small_file(const char *path, char *buf, size_t cap) {
+  FILE *fp = std::fopen(path, "rb");
+  if (!fp) {
+    buf[0] = '\0';
+    return 0;
   }
+  size_t n = std::fread(buf, 1, cap - 1, fp);
+  std::fclose(fp);
+  buf[n] = '\0';
+  return n;
+}
 
-  size_t read_small_file(const char *path, char *buf, size_t cap) {
-    FILE *fp = std::fopen(path, "rb");
-    if (!fp) {
-      buf[0] = '\0';
-      return 0;
+int64_t parse_field_i64(const char *s, const char *key) {
+  const char *p = std::strstr(s, key);
+  if (!p) return 0;
+  return std::strtoll(p + std::strlen(key), nullptr, 10);
+}
+
+int count_fds() {
+  int n = 0;
+  if (DIR *d = opendir("/proc/self/fd")) {
+    while (auto *e = readdir(d)) {
+      if (e->d_name[0] != '.') ++n;
     }
-    size_t n = std::fread(buf, 1, cap - 1, fp);
-    std::fclose(fp);
-    buf[n] = '\0';
-    return n;
+    closedir(d);
   }
+  return n > 0 ? n - 1 : 0;  // subtract opendir's own fd
+}
 
-  int64_t parse_field_i64(const char *s, const char *key) {
-    const char *p = std::strstr(s, key);
-    if (!p)
-      return 0;
-    return std::strtoll(p + std::strlen(key), nullptr, 10);
-  }
-
-  int count_fds() {
-    int n = 0;
-    if (DIR *d = opendir("/proc/self/fd")) {
-      while (auto *e = readdir(d)) {
-        if (e->d_name[0] != '.')
-          ++n;
-      }
-      closedir(d);
+int count_children() {
+  int me = static_cast<int>(getpid());
+  int n = 0;
+  if (DIR *d = opendir("/proc")) {
+    while (auto *e = readdir(d)) {
+      if (e->d_name[0] < '0' || e->d_name[0] > '9') continue;
+      char pbuf[64], st[512];
+      std::snprintf(pbuf, sizeof(pbuf), "/proc/%s/stat", e->d_name);
+      read_small_file(pbuf, st, sizeof(st));
+      const char *rp = std::strrchr(st, ')');
+      if (!rp) continue;
+      char state = 0;
+      int ppid = 0;
+      if (std::sscanf(rp + 2, "%c %d", &state, &ppid) == 2 && ppid == me) ++n;
     }
-    return n > 0 ? n - 1 : 0;  // subtract opendir's own fd
+    closedir(d);
   }
+  return n;
+}
 
-  int count_children() {
-    int me = static_cast<int>(getpid());
-    int n = 0;
-    if (DIR *d = opendir("/proc")) {
-      while (auto *e = readdir(d)) {
-        if (e->d_name[0] < '0' || e->d_name[0] > '9')
-          continue;
-        char pbuf[64], st[512];
-        std::snprintf(pbuf, sizeof(pbuf), "/proc/%s/stat", e->d_name);
-        read_small_file(pbuf, st, sizeof(st));
-        const char *rp = std::strrchr(st, ')');
-        if (!rp)
-          continue;
-        char state = 0;
-        int ppid = 0;
-        if (std::sscanf(rp + 2, "%c %d", &state, &ppid) == 2 && ppid == me)
-          ++n;
-      }
-      closedir(d);
-    }
-    return n;
-  }
-
-  struct ProbeCtx {
-    const WbInprocApi *api = nullptr;
-    void *robot = nullptr;
-    WbDeviceTag iu = 0, gyro = 0, acc = 0, cam = 0;
-    void *self_node = nullptr;
-    int target_steps = 500;
-    int steps = 0;
-    int abi_checks_ok = 1;
-    int64_t first_step_ns = 0;
-    int64_t last_step_ns = 0;
-    bool wrote_out = false;
-    char out_path[512] = {};
-  };
+struct ProbeCtx {
+  const WbInprocApi *api = nullptr;
+  void *robot = nullptr;
+  WbDeviceTag iu = 0, gyro = 0, acc = 0, cam = 0;
+  void *self_node = nullptr;
+  int target_steps = 500;
+  int steps = 0;
+  int abi_checks_ok = 1;
+  int64_t first_step_ns = 0;
+  int64_t last_step_ns = 0;
+  bool wrote_out = false;
+  char out_path[512] = {};
+};
 
 }  // namespace
 
 extern "C" {
 
 __attribute__((visibility("default"))) void *wb_inproc_create(const WbInprocApi *api, void *robot) {
-  if (!api || api->abi_version < 2 || !robot)
-    return nullptr;
+  if (!api || api->abi_version < 2 || !robot) return nullptr;
   auto *ctx = static_cast<ProbeCtx *>(std::calloc(1, sizeof(ProbeCtx)));
-  if (!ctx)
-    return nullptr;
+  if (!ctx) return nullptr;
   ctx->target_steps = 500;
   ctx->abi_checks_ok = 1;
   ctx->api = api;
@@ -116,14 +109,10 @@ __attribute__((visibility("default"))) void *wb_inproc_create(const WbInprocApi 
   ctx->gyro = api->get_device(robot, "gyro");
   ctx->acc = api->get_device(robot, "acc");
   ctx->cam = api->get_device(robot, "cam");
-  if (ctx->iu)
-    api->device_enable(robot, ctx->iu, dt);
-  if (ctx->gyro)
-    api->device_enable(robot, ctx->gyro, dt);
-  if (ctx->acc)
-    api->device_enable(robot, ctx->acc, dt);
-  if (ctx->cam)
-    api->device_enable(robot, ctx->cam, 20);
+  if (ctx->iu) api->device_enable(robot, ctx->iu, dt);
+  if (ctx->gyro) api->device_enable(robot, ctx->gyro, dt);
+  if (ctx->acc) api->device_enable(robot, ctx->acc, dt);
+  if (ctx->cam) api->device_enable(robot, ctx->cam, 20);
   // ABI v2 negative/boundary contract checks (must never crash or return bogus handles)
   if (api->get_device(robot, "__nonexistent_dev__") != 0 || api->sup_get_from_def(robot, "__NO_SUCH_DEF__") != nullptr)
     ctx->abi_checks_ok = 0;
@@ -134,20 +123,15 @@ __attribute__((visibility("default"))) void *wb_inproc_create(const WbInprocApi 
 
 __attribute__((visibility("default"))) int wb_inproc_step(void *vctx, int /*dt_ms*/) {
   auto *ctx = static_cast<ProbeCtx *>(vctx);
-  if (!ctx || ctx->api->should_stop(ctx->robot))
-    return -1;
+  if (!ctx || ctx->api->should_stop(ctx->robot)) return -1;
   int64_t now_ns = steady_ns();
-  if (ctx->steps == 0)
-    ctx->first_step_ns = now_ns;
+  if (ctx->steps == 0) ctx->first_step_ns = now_ns;
   ctx->last_step_ns = now_ns;
 
   double q[4] = {}, pos[3] = {}, vel[6] = {};
-  if (ctx->iu)
-    ctx->api->imu_get_quaternion(ctx->robot, ctx->iu, q);
-  if (ctx->gyro)
-    (void)ctx->api->gyro_get_values(ctx->robot, ctx->gyro);
-  if (ctx->acc)
-    (void)ctx->api->accel_get_values(ctx->robot, ctx->acc);
+  if (ctx->iu) ctx->api->imu_get_quaternion(ctx->robot, ctx->iu, q);
+  if (ctx->gyro) (void)ctx->api->gyro_get_values(ctx->robot, ctx->gyro);
+  if (ctx->acc) (void)ctx->api->accel_get_values(ctx->robot, ctx->acc);
   if (ctx->self_node) {
     ctx->api->sup_node_get_position(ctx->self_node, pos);
     ctx->api->sup_node_get_velocity(ctx->self_node, vel);
@@ -156,8 +140,7 @@ __attribute__((visibility("default"))) int wb_inproc_step(void *vctx, int /*dt_m
       ctx->api->sup_node_get_pose(ctx->self_node, pose);
       (void)ctx->api->sup_node_get_contact_points(ctx->self_node, 1, pts, 4);
       (void)ctx->api->keyboard_get_key(ctx->robot);
-      if (!std::isfinite(pose[0]) || !std::isfinite(pose[15]))
-        ctx->abi_checks_ok = 0;
+      if (!std::isfinite(pose[0]) || !std::isfinite(pose[15])) ctx->abi_checks_ok = 0;
     }
   }
 
@@ -190,8 +173,8 @@ __attribute__((visibility("default"))) int wb_inproc_step(void *vctx, int /*dt_m
       }
     }
     double step_us = (ctx->steps > 1) ? static_cast<double>(ctx->last_step_ns - ctx->first_step_ns) /
-                                          static_cast<double>((ctx->steps - 1) * 1000) :
-                                        0.0;
+                                            static_cast<double>((ctx->steps - 1) * 1000)
+                                      : 0.0;
     double sim_t = ctx->api->get_time(ctx->robot);
     char smaps[8192], status[8192];
     read_small_file("/proc/self/smaps_rollup", smaps, sizeof(smaps));

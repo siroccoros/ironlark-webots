@@ -21,7 +21,6 @@
 // src: http://stackoverflow.com/questions/5309471/getting-file-extension-in-c
 const char *wb_file_get_extension(const char *filename) {
   const char *dot = strrchr(filename, '.');
-  if (!dot || dot == filename)
-    return "";
+  if (!dot || dot == filename) return "";
   return dot + 1;
 }

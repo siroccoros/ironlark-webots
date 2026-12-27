@@ -36,8 +36,8 @@ WbCoordinateSystem::WbCoordinateSystem(WbWrenRenderingContext *context) {
   const float labelMeshNormals[12] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 
   // Labels
-  mLabelsMesh =
-    wr_static_mesh_new(4, 6, labelMeshCoords, labelMeshNormals, labelTexCoords, labelTexCoords, labelMeshIndices, false);
+  mLabelsMesh = wr_static_mesh_new(4, 6, labelMeshCoords, labelMeshNormals, labelTexCoords, labelTexCoords,
+                                   labelMeshIndices, false);
   const float labelsOffset[3][3] = {{1.15f, 0.0f, 0.0f}, {0.0f, 1.15f, 0.0f}, {0.0f, 0.0f, 1.15f}};
 
   mTransform = wr_transform_new();
@@ -65,7 +65,7 @@ WbCoordinateSystem::WbCoordinateSystem(WbWrenRenderingContext *context) {
                                              reinterpret_cast<const char *>(&globalScale));
 
   const float axesCoordinates[3][6] = {
-    {0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f}};
+      {0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f}};
 
   const float axesColor[3][3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
 

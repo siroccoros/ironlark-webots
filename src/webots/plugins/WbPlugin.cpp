@@ -52,19 +52,16 @@ static HMODULE loadLibrary(const QString &library) {
 
 #endif
 
-WbPlugin::WbPlugin(const QString &name) : mFunctions(NULL), mName(name), mLib(NULL) {
-}
+WbPlugin::WbPlugin(const QString &name) : mFunctions(NULL), mName(name), mLib(NULL) {}
 
 QString WbPlugin::openLibrary(const QString &fullName) {
   // check if plugins folder exists
   const QFileInfo pluginLib(fullName);
-  if (!pluginLib.absoluteDir().exists())
-    return QString();
+  if (!pluginLib.absoluteDir().exists()) return QString();
 
   WbBinaryIncubator::copyBinaryAndDependencies(fullName);
 
-  if (!QFile::exists(fullName))
-    return tr("'%1': file does not exist.").arg(fullName);
+  if (!QFile::exists(fullName)) return tr("'%1': file does not exist.").arg(fullName);
 
   mLib = DLOPEN(fullName, RTLD_NOW);
   if (mLib == NULL)
@@ -78,8 +75,7 @@ QString WbPlugin::openLibrary(const QString &fullName) {
 }
 
 bool WbPlugin::load() {
-  if (mName == "<none>")
-    return false;
+  if (mName == "<none>") return false;
 
   const QString pluginName("plugins/" + type() + "/" + mName + "/");
   const QString fileName(WbStandardPaths::dynamicLibraryPrefix() + mName + WbStandardPaths::dynamicLibraryExtension());

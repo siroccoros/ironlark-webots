@@ -41,8 +41,7 @@ static void wb_robot_window_unload_library() {
 }
 
 bool wb_robot_window_load_library(const char *name) {
-  if (name[0] == '\0')
-    return false;
+  if (name[0] == '\0') return false;
   // search for the corresponding HTML file, e.g., /fullpath/e-puck.dll => /fullpath/e-puck.html
   // On windows,  the name is /fullpath/e-puck.dll
   // On Linux,    the name is /fullpath/libe-puck.so
@@ -90,23 +89,21 @@ bool wb_robot_window_load_library(const char *name) {
   wb_robot_window_cleanup = (void (*)())dynamic_library_get_symbol(library_handle, "wb_robot_window_cleanup");
   if (!wb_robot_window_step) {
     wb_robot_window_unload_library();
-    fprintf(stderr, "Error: cannot find any 'void wb_robot_window_step(int)' function in the %s robot window library\n", name);
+    fprintf(stderr, "Error: cannot find any 'void wb_robot_window_step(int)' function in the %s robot window library\n",
+            name);
     return false;
   }
   return true;
 }
 
 void html_robot_window_init() {
-  if (wb_robot_window_init)
-    (*wb_robot_window_init)();
+  if (wb_robot_window_init) (*wb_robot_window_init)();
 }
 
 void html_robot_window_step(int step) {
-  if (wb_robot_window_step)
-    (*wb_robot_window_step)(step);
+  if (wb_robot_window_step) (*wb_robot_window_step)(step);
 }
 
 void html_robot_window_cleanup() {
-  if (wb_robot_window_cleanup)
-    (*wb_robot_window_cleanup)();
+  if (wb_robot_window_cleanup) (*wb_robot_window_cleanup)();
 }

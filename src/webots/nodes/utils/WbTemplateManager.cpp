@@ -58,11 +58,8 @@ void WbTemplateManager::cleanup() {
   cInstance = NULL;
 }
 
-WbTemplateManager::WbTemplateManager() :
-  mBlockRegeneration(false),
-  mTemplatesNeedRegeneration(false),
-  mRegeneratingUpperTemplateNode(NULL) {
-}
+WbTemplateManager::WbTemplateManager()
+    : mBlockRegeneration(false), mTemplatesNeedRegeneration(false), mRegeneratingUpperTemplateNode(NULL) {}
 
 WbTemplateManager::~WbTemplateManager() {
   clear();
@@ -104,8 +101,7 @@ void WbTemplateManager::subscribe(WbNode *node, bool subscribedDescendant) {
     connect(node, &WbNode::regenerateNodeRequest, this, &WbTemplateManager::regenerateNode, Qt::UniqueConnection);
     connect(node, &WbNode::regenerationRequired, this, &WbTemplateManager::nodeNeedRegeneration);
   }
-  if (subscribedDescendant)
-    mNodesSubscribedForRegeneration.insert(node);
+  if (subscribedDescendant) mNodesSubscribedForRegeneration.insert(node);
   recursiveFieldSubscribeToRegenerateNode(node, subscribed, subscribedDescendant);
   connect(node, &QObject::destroyed, this, &WbTemplateManager::unsubscribe, Qt::UniqueConnection);
 }
@@ -118,17 +114,16 @@ void WbTemplateManager::unsubscribe(QObject *node) {
 }
 
 bool WbTemplateManager::nodeNeedsToSubscribe(WbNode *node) {
-  if (!node->isProtoInstance())
-    return false;
+  if (!node->isProtoInstance()) return false;
 
   foreach (const WbField *field, node->fieldsOrParameters()) {
-    if (!field->alias().isEmpty())
-      return true;
+    if (!field->alias().isEmpty()) return true;
   }
   return false;
 }
 
-void WbTemplateManager::recursiveFieldSubscribeToRegenerateNode(WbNode *node, bool subscribedNode, bool subscribedDescendant) {
+void WbTemplateManager::recursiveFieldSubscribeToRegenerateNode(WbNode *node, bool subscribedNode,
+                                                                bool subscribedDescendant) {
   if (subscribedNode || subscribedDescendant) {
     if (node->isProtoInstance())
       connect(node, &WbNode::parameterChanged, this, &WbTemplateManager::regenerateNodeFromField, Qt::UniqueConnection);
@@ -182,14 +177,12 @@ void WbTemplateManager::regenerateNodeFromField(WbField *field) {
   // retrieve the right node
   WbNode *templateNode = dynamic_cast<WbNode *>(sender());
   assert(templateNode);
-  if (!templateNode)
-    return;
+  if (!templateNode) return;
 
   // 1. retrieve upper template node where the modification appeared in a template regenerator field
   WbNode *upperTemplateNode = WbVrmlNodeUtilities::findUpperTemplateNeedingRegenerationFromField(field, templateNode);
 
-  if (!upperTemplateNode)
-    return;
+  if (!upperTemplateNode) return;
 
   // 2. check it's not a parameter managed by ODE
   if (!field->isParameter() && dynamic_cast<const WbSolid *>(templateNode) &&
@@ -218,8 +211,7 @@ void WbTemplateManager::regenerateNode(WbNode *node, bool restarted) {
   WbNode *parent = node->parentNode();
   WbProtoModel *proto = node->proto();
   assert(parent && proto);
-  if (!parent || !proto)
-    return;
+  if (!parent || !proto) return;
   const bool isInBoundingObject = dynamic_cast<WbBaseNode *>(node)->isInBoundingObject();
 
   QList<WbField *> previousParentRedirections;
@@ -228,8 +220,7 @@ void WbTemplateManager::regenerateNode(WbNode *node, bool restarted) {
   WbNode::setRestoreUniqueIdOnClone(true);
   foreach (const WbField *parameter, node->parameters()) {
     parameters << new WbField(*parameter, NULL);
-    if (parameter->parameter() != NULL)
-      previousParentRedirections.append(parameter->parameter());
+    if (parameter->parameter() != NULL) previousParentRedirections.append(parameter->parameter());
   }
   WbNode::setRestoreUniqueIdOnClone(false);
   const int uniqueId = node->uniqueId();
@@ -250,8 +241,7 @@ void WbTemplateManager::regenerateNode(WbNode *node, bool restarted) {
   WbSolid *followedSolid = viewpoint == NULL ? NULL : viewpoint->followedSolid();
   bool isFollowedSolid = followedSolid == node;
   QString followedSolidName;
-  if (followedSolid)
-    followedSolidName = followedSolid->name();
+  if (followedSolid) followedSolidName = followedSolid->name();
 
   // 2. regenerate the new node
   WbNode *upperTemplateNode = WbVrmlNodeUtilities::findUpperTemplateNeedingRegeneration(node);
@@ -264,13 +254,13 @@ void WbTemplateManager::regenerateNode(WbNode *node, bool restarted) {
 
   WbNode::setGlobalParentNode(parent);
 
-  WbNode *newNode = WbNode::createProtoInstanceFromParameters(proto, parameters, WbWorld::instance()->fileName(), uniqueId);
+  WbNode *newNode =
+      WbNode::createProtoInstanceFromParameters(proto, parameters, WbWorld::instance()->fileName(), uniqueId);
 
   if (!newNode) {
     WbLog::error(tr("Template regeneration failed. The node cannot be generated."), false, WbLog::PARSING);
     delete newNode;
-    if (isWorldInitialized)
-      emit abortNodeRegeneration();
+    if (isWorldInitialized) emit abortNodeRegeneration();
     return;
   }
 
@@ -294,8 +284,7 @@ void WbTemplateManager::regenerateNode(WbNode *node, bool restarted) {
       if (pf->type() == WB_SF_NODE) {
         WbSFNode *sfnode = static_cast<WbSFNode *>(pf->value());
         if (sfnode->value() == node) {
-          if (ancestorTemplateRegeneration)
-            sfnode->blockSignals(true);
+          if (ancestorTemplateRegeneration) sfnode->blockSignals(true);
 
           sfnode->setValue(newNode);
 
@@ -312,8 +301,7 @@ void WbTemplateManager::regenerateNode(WbNode *node, bool restarted) {
         for (int i = 0; i < mfnode->size(); ++i) {
           const WbNode *n = mfnode->item(i);
           if (n == node) {
-            if (ancestorTemplateRegeneration)
-              mfnode->blockSignals(true);
+            if (ancestorTemplateRegeneration) mfnode->blockSignals(true);
 
             mfnode->removeItem(i);
             mfnode->insertItem(i, newNode);
@@ -328,8 +316,7 @@ void WbTemplateManager::regenerateNode(WbNode *node, bool restarted) {
           }
         }
         if (found) {
-          if (parent->isProtoInstance())
-            parent->redirectInternalFields(parentField);
+          if (parent->isProtoInstance()) parent->redirectInternalFields(parentField);
           break;
         }
       }
@@ -421,8 +408,8 @@ void WbTemplateManager::regenerateNode(WbNode *node, bool restarted) {
     return;
   }
 
-  // if the viewpoint is being re-generated we need to re-get the correct pointer, not the old dangling pointer from before
-  // the node was regenerated
+  // if the viewpoint is being re-generated we need to re-get the correct pointer, not the old dangling pointer from
+  // before the node was regenerated
   viewpoint = world->viewpoint();
   if (isFollowedSolid)
     viewpoint->startFollowUp(newSolid, true);
@@ -437,9 +424,9 @@ void WbTemplateManager::regenerateNode(WbNode *node, bool restarted) {
     mBlockRegeneration = true;  // prevent regenerating `newNode` while updating the dictionary
     if (mRegeneratingUpperTemplateNode == newNode)
       WbDictionary::instance()->setRegeneratedNode(mRegeneratingUpperTemplateNode);
-    const bool regenerationRequired = WbNodeOperations::instance()->updateDictionary(false, static_cast<WbBaseNode *>(newNode));
-    if (mRegeneratingUpperTemplateNode == newNode)
-      WbDictionary::instance()->setRegeneratedNode(NULL);
+    const bool regenerationRequired =
+        WbNodeOperations::instance()->updateDictionary(false, static_cast<WbBaseNode *>(newNode));
+    if (mRegeneratingUpperTemplateNode == newNode) WbDictionary::instance()->setRegeneratedNode(NULL);
     mBlockRegeneration = false;
     if (!regenerationRequired)
       emit postNodeRegeneration(newNode);
@@ -449,8 +436,7 @@ void WbTemplateManager::regenerateNode(WbNode *node, bool restarted) {
     }
   }
 
-  if (mRegeneratingUpperTemplateNode == newNode)
-    mRegeneratingUpperTemplateNode = NULL;
+  if (mRegeneratingUpperTemplateNode == newNode) mRegeneratingUpperTemplateNode = NULL;
 }
 
 void WbTemplateManager::nodeNeedRegeneration() {

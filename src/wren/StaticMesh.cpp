@@ -35,1044 +35,1153 @@
 
 namespace wren {
 
-  std::unordered_map<cache::Key, cache::MeshData> StaticMesh::cCache;
+std::unordered_map<cache::Key, cache::MeshData> StaticMesh::cCache;
 
-  bool StaticMesh::createOrRetrieveFromCache(StaticMesh **mesh, const cache::Key key) {
-    (*mesh) = StaticMesh::createStaticMesh();
-    (*mesh)->mCacheKey = key;
+bool StaticMesh::createOrRetrieveFromCache(StaticMesh **mesh, const cache::Key key) {
+  (*mesh) = StaticMesh::createStaticMesh();
+  (*mesh)->mCacheKey = key;
 
-    auto it = StaticMesh::cCache.find((*mesh)->mCacheKey);
-    if (it != StaticMesh::cCache.end()) {
-      (*mesh)->mCacheData = &(it->second);
-      ++(*mesh)->mCacheData->mNumUsers;
-      return true;
-    } else {
-      StaticMesh::cCache.emplace((*mesh)->mCacheKey, cache::MeshData{});
-      (*mesh)->mCacheData = &(StaticMesh::cCache.at((*mesh)->mCacheKey));
-    }
-
-    return false;
+  auto it = StaticMesh::cCache.find((*mesh)->mCacheKey);
+  if (it != StaticMesh::cCache.end()) {
+    (*mesh)->mCacheData = &(it->second);
+    ++(*mesh)->mCacheData->mNumUsers;
+    return true;
+  } else {
+    StaticMesh::cCache.emplace((*mesh)->mCacheKey, cache::MeshData{});
+    (*mesh)->mCacheData = &(StaticMesh::cCache.at((*mesh)->mCacheKey));
   }
 
-  StaticMesh *StaticMesh::createUnitBox(bool outline) {
-    StaticMesh *mesh;
+  return false;
+}
 
-    if (outline) {
-      const cache::Key key(cache::sipHash13c("BoxOutline", strlen("BoxOutline")));
+StaticMesh *StaticMesh::createUnitBox(bool outline) {
+  StaticMesh *mesh;
 
-      if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-        return mesh;
+  if (outline) {
+    const cache::Key key(cache::sipHash13c("BoxOutline", strlen("BoxOutline")));
 
-      const int vertexCounter = 8;
-      const int indexCounter = 24;
+    if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
 
-      mesh->estimateVertexCount(vertexCounter);
-      mesh->estimateIndexCount(indexCounter);
+    const int vertexCounter = 8;
+    const int indexCounter = 24;
 
-      mesh->addCoord(glm::vec3(0.5f, 0.5f, 0.5f));
-      mesh->addCoord(glm::vec3(0.5f, 0.5f, -0.5f));
-      mesh->addCoord(glm::vec3(0.5f, -0.5f, -0.5f));
-      mesh->addCoord(glm::vec3(0.5f, -0.5f, 0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, 0.5f, 0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, 0.5f, -0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, -0.5f, -0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, -0.5f, 0.5f));
+    mesh->estimateVertexCount(vertexCounter);
+    mesh->estimateIndexCount(indexCounter);
 
-      mesh->addIndex(0);
-      mesh->addIndex(1);
-      mesh->addIndex(1);
-      mesh->addIndex(2);
-      mesh->addIndex(2);
-      mesh->addIndex(3);
-      mesh->addIndex(3);
-      mesh->addIndex(0);
+    mesh->addCoord(glm::vec3(0.5f, 0.5f, 0.5f));
+    mesh->addCoord(glm::vec3(0.5f, 0.5f, -0.5f));
+    mesh->addCoord(glm::vec3(0.5f, -0.5f, -0.5f));
+    mesh->addCoord(glm::vec3(0.5f, -0.5f, 0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, 0.5f, 0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, 0.5f, -0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, -0.5f, -0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, -0.5f, 0.5f));
 
-      mesh->addIndex(0);
-      mesh->addIndex(4);
-      mesh->addIndex(1);
-      mesh->addIndex(5);
-      mesh->addIndex(2);
-      mesh->addIndex(6);
-      mesh->addIndex(3);
-      mesh->addIndex(7);
+    mesh->addIndex(0);
+    mesh->addIndex(1);
+    mesh->addIndex(1);
+    mesh->addIndex(2);
+    mesh->addIndex(2);
+    mesh->addIndex(3);
+    mesh->addIndex(3);
+    mesh->addIndex(0);
 
-      mesh->addIndex(4);
-      mesh->addIndex(5);
-      mesh->addIndex(5);
-      mesh->addIndex(6);
-      mesh->addIndex(6);
-      mesh->addIndex(7);
-      mesh->addIndex(7);
-      mesh->addIndex(4);
-    } else {
-      const cache::Key key(cache::sipHash13c("Box", strlen("Box")));
-      if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-        return mesh;
+    mesh->addIndex(0);
+    mesh->addIndex(4);
+    mesh->addIndex(1);
+    mesh->addIndex(5);
+    mesh->addIndex(2);
+    mesh->addIndex(6);
+    mesh->addIndex(3);
+    mesh->addIndex(7);
 
-      const int vertexCounter = 24;
-      const int indexCounter = 36;
+    mesh->addIndex(4);
+    mesh->addIndex(5);
+    mesh->addIndex(5);
+    mesh->addIndex(6);
+    mesh->addIndex(6);
+    mesh->addIndex(7);
+    mesh->addIndex(7);
+    mesh->addIndex(4);
+  } else {
+    const cache::Key key(cache::sipHash13c("Box", strlen("Box")));
+    if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
 
-      mesh->estimateVertexCount(vertexCounter);
-      mesh->estimateIndexCount(indexCounter);
+    const int vertexCounter = 24;
+    const int indexCounter = 36;
 
-      // left
-      mesh->addCoord(glm::vec3(-0.5f, 0.5f, 0.5f));
-      mesh->addCoord(glm::vec3(0.5f, 0.5f, 0.5f));
-      mesh->addCoord(glm::vec3(0.5f, 0.5f, -0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, 0.5f, -0.5f));
-      // back
-      mesh->addCoord(glm::vec3(-0.5f, 0.5f, 0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, 0.5f, -0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, -0.5f, -0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, -0.5f, 0.5f));
-      // bottom
-      mesh->addCoord(glm::vec3(0.5f, -0.5f, -0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, -0.5f, -0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, 0.5f, -0.5f));
-      mesh->addCoord(glm::vec3(0.5f, 0.5f, -0.5f));
-      // right
-      mesh->addCoord(glm::vec3(0.5f, -0.5f, 0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, -0.5f, 0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, -0.5f, -0.5f));
-      mesh->addCoord(glm::vec3(0.5f, -0.5f, -0.5f));
-      // front
-      mesh->addCoord(glm::vec3(0.5f, 0.5f, -0.5f));
-      mesh->addCoord(glm::vec3(0.5f, 0.5f, 0.5f));
-      mesh->addCoord(glm::vec3(0.5f, -0.5f, 0.5f));
-      mesh->addCoord(glm::vec3(0.5f, -0.5f, -0.5f));
-      // top
-      mesh->addCoord(glm::vec3(0.5f, -0.5f, 0.5f));
-      mesh->addCoord(glm::vec3(0.5f, 0.5f, 0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, 0.5f, 0.5f));
-      mesh->addCoord(glm::vec3(-0.5f, -0.5f, 0.5f));
+    mesh->estimateVertexCount(vertexCounter);
+    mesh->estimateIndexCount(indexCounter);
 
-      // left
-      for (int i = 0; i < 4; ++i)
-        mesh->addNormal(glm::vec3(0.0f, 1.0f, 0.0f));
-      // back
-      for (int i = 0; i < 4; ++i)
-        mesh->addNormal(glm::vec3(-1.0f, 0.0f, 0.0f));
-      // bottom
-      for (int i = 0; i < 4; ++i)
-        mesh->addNormal(glm::vec3(0.0f, 0.0f, -1.0f));
-      // right
-      for (int i = 0; i < 4; ++i)
-        mesh->addNormal(glm::vec3(0.0f, -1.0f, 0.0f));
-      // front
-      for (int i = 0; i < 4; ++i)
-        mesh->addNormal(glm::vec3(1.0f, 0.0f, 0.0f));
-      // top
-      for (int i = 0; i < 4; ++i)
-        mesh->addNormal(glm::vec3(0.0f, 0.0f, 1.0f));
+    // left
+    mesh->addCoord(glm::vec3(-0.5f, 0.5f, 0.5f));
+    mesh->addCoord(glm::vec3(0.5f, 0.5f, 0.5f));
+    mesh->addCoord(glm::vec3(0.5f, 0.5f, -0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, 0.5f, -0.5f));
+    // back
+    mesh->addCoord(glm::vec3(-0.5f, 0.5f, 0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, 0.5f, -0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, -0.5f, -0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, -0.5f, 0.5f));
+    // bottom
+    mesh->addCoord(glm::vec3(0.5f, -0.5f, -0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, -0.5f, -0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, 0.5f, -0.5f));
+    mesh->addCoord(glm::vec3(0.5f, 0.5f, -0.5f));
+    // right
+    mesh->addCoord(glm::vec3(0.5f, -0.5f, 0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, -0.5f, 0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, -0.5f, -0.5f));
+    mesh->addCoord(glm::vec3(0.5f, -0.5f, -0.5f));
+    // front
+    mesh->addCoord(glm::vec3(0.5f, 0.5f, -0.5f));
+    mesh->addCoord(glm::vec3(0.5f, 0.5f, 0.5f));
+    mesh->addCoord(glm::vec3(0.5f, -0.5f, 0.5f));
+    mesh->addCoord(glm::vec3(0.5f, -0.5f, -0.5f));
+    // top
+    mesh->addCoord(glm::vec3(0.5f, -0.5f, 0.5f));
+    mesh->addCoord(glm::vec3(0.5f, 0.5f, 0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, 0.5f, 0.5f));
+    mesh->addCoord(glm::vec3(-0.5f, -0.5f, 0.5f));
 
-      // left
-      mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
-      mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
-      mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
-      mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
+    // left
+    for (int i = 0; i < 4; ++i)
+      mesh->addNormal(glm::vec3(0.0f, 1.0f, 0.0f));
+    // back
+    for (int i = 0; i < 4; ++i)
+      mesh->addNormal(glm::vec3(-1.0f, 0.0f, 0.0f));
+    // bottom
+    for (int i = 0; i < 4; ++i)
+      mesh->addNormal(glm::vec3(0.0f, 0.0f, -1.0f));
+    // right
+    for (int i = 0; i < 4; ++i)
+      mesh->addNormal(glm::vec3(0.0f, -1.0f, 0.0f));
+    // front
+    for (int i = 0; i < 4; ++i)
+      mesh->addNormal(glm::vec3(1.0f, 0.0f, 0.0f));
+    // top
+    for (int i = 0; i < 4; ++i)
+      mesh->addNormal(glm::vec3(0.0f, 0.0f, 1.0f));
 
-      mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 0.5f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 0.5f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 1.0f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 1.0f));
-      // back
-      mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
-      mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
-      mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
-      mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
+    // left
+    mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
+    mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
+    mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
+    mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
 
-      mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 0.5f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 1.0f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.5f, 1.0f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.5f, 0.5f));
-      // bottom
-      mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
-      mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
-      mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
-      mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 0.5f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 0.5f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 1.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 1.0f));
+    // back
+    mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
+    mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
+    mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
+    mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
 
-      mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 0.0f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 0.0f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 0.5f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 0.5f));
-      // right
-      mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
-      mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
-      mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
-      mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 0.5f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 1.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.5f, 1.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.5f, 0.5f));
+    // bottom
+    mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
+    mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
+    mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
+    mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
 
-      mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 0.5f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.5f, 0.5f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.5f, 1.0f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 1.0f));
-      // front
-      mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
-      mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
-      mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
-      mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 0.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 0.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 0.5f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 0.5f));
+    // right
+    mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
+    mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
+    mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
+    mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
 
-      mesh->addUnwrappedTexCoord(glm::vec2(1.0f, 1.0f));
-      mesh->addUnwrappedTexCoord(glm::vec2(1.0f, 0.5f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 0.5f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 1.0f));
-      // top
-      mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
-      mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
-      mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
-      mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 0.5f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.5f, 0.5f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.5f, 1.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 1.0f));
+    // front
+    mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
+    mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
+    mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
+    mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
 
-      mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 0.5f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 0.0f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.5f, 0.0f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.5f, 0.5f));
+    mesh->addUnwrappedTexCoord(glm::vec2(1.0f, 1.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(1.0f, 0.5f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 0.5f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 1.0f));
+    // top
+    mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
+    mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
+    mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
+    mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
 
-      unsigned int i = 0;
-      while (i < vertexCounter) {
-        mesh->addIndex(i + 0);
-        mesh->addIndex(i + 1);
-        mesh->addIndex(i + 2);
+    mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 0.5f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 0.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.5f, 0.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.5f, 0.5f));
 
-        mesh->addIndex(i + 0);
-        mesh->addIndex(i + 2);
-        mesh->addIndex(i + 3);
-        i += 4;
-      }
+    unsigned int i = 0;
+    while (i < vertexCounter) {
+      mesh->addIndex(i + 0);
+      mesh->addIndex(i + 1);
+      mesh->addIndex(i + 2);
+
+      mesh->addIndex(i + 0);
+      mesh->addIndex(i + 2);
+      mesh->addIndex(i + 3);
+      i += 4;
     }
-
-    // bounding volumes
-    const primitive::Box box;
-    mesh->mCacheData->mBoundingSphere = box.computeBoundingSphere();
-    mesh->mCacheData->mAabb = primitive::Aabb(glm::vec3(-0.5f), glm::vec3(0.5f));
-
-    mesh->setup();
-
-    return mesh;
   }
 
-  StaticMesh *StaticMesh::createUnitCone(int subdivision, bool hasSide, bool hasBottom) {
-    // hash all params with in a single call to sipHash13c
-    constexpr int paramsSize = sizeof(int) + sizeof(bool) * 2;
-    char params[paramsSize];
-    char *dest = &params[0];
+  // bounding volumes
+  const primitive::Box box;
+  mesh->mCacheData->mBoundingSphere = box.computeBoundingSphere();
+  mesh->mCacheData->mAabb = primitive::Aabb(glm::vec3(-0.5f), glm::vec3(0.5f));
 
-    memcpy(dest, reinterpret_cast<const void *>(&subdivision), sizeof(int));
-    dest += sizeof(int);
-    memcpy(dest, reinterpret_cast<const void *>(&hasSide), sizeof(bool));
-    dest += sizeof(bool);
-    memcpy(dest, reinterpret_cast<const void *>(&hasBottom), sizeof(bool));
+  mesh->setup();
 
-    const cache::Key key(cache::sipHash13c(&params[0], paramsSize));
+  return mesh;
+}
 
-    StaticMesh *mesh;
-    if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-      return mesh;
+StaticMesh *StaticMesh::createUnitCone(int subdivision, bool hasSide, bool hasBottom) {
+  // hash all params with in a single call to sipHash13c
+  constexpr int paramsSize = sizeof(int) + sizeof(bool) * 2;
+  char params[paramsSize];
+  char *dest = &params[0];
 
+  memcpy(dest, reinterpret_cast<const void *>(&subdivision), sizeof(int));
+  dest += sizeof(int);
+  memcpy(dest, reinterpret_cast<const void *>(&hasSide), sizeof(bool));
+  dest += sizeof(bool);
+  memcpy(dest, reinterpret_cast<const void *>(&hasBottom), sizeof(bool));
+
+  const cache::Key key(cache::sipHash13c(&params[0], paramsSize));
+
+  StaticMesh *mesh;
+  if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
+
+  const int sub1 = subdivision + 1;
+  const float h = 0.5f;
+  const float invSub = 1.0f / subdivision;
+  const float k = invSub * glm::pi<float>() * 2.0f;
+
+  int vertexCounter = 0;
+  if (hasSide) vertexCounter += 2 * sub1;
+  if (hasBottom) vertexCounter += sub1 + 1;  // circle + center
+
+  int indexCounter = 0;
+  if (hasSide) indexCounter += subdivision * 3;
+  if (hasBottom) indexCounter += subdivision * 3;
+
+  mesh->estimateVertexCount(vertexCounter);
+  mesh->estimateIndexCount(indexCounter);
+
+  if (hasSide) {
+    float hh = 0.5f;
+    const float rr = glm::sqrt(1.0f + hh * hh);
+    hh /= rr;
+
+    for (int i = 0; i < sub1; ++i) {
+      const float alpha = k * i;
+      const float beta = k * (0.5f + i);
+      const float x = glm::sin(alpha);
+      const float y = glm::cos(alpha);
+      const float xM = glm::sin(beta);
+      const float yM = glm::cos(beta);
+
+      // bottom point
+      mesh->addCoord(glm::vec3(x, y, -h));
+      // apex
+      mesh->addCoord(glm::vec3(0.0f, 0.0f, h));
+
+      const float invRr = 1.0f / rr;
+      mesh->addNormal(glm::vec3(x * invRr, y * invRr, hh));
+      mesh->addNormal(glm::vec3(xM * invRr, yM * invRr, hh));
+
+      const float d1 = (subdivision - i - 1) * invSub;
+      const float d2 = (subdivision - i) * invSub;
+      const float d = d1 + d2;
+      mesh->addTexCoord(glm::vec2(d1, 1.0f));
+      mesh->addTexCoord(glm::vec2(d * 0.5f, 0.0f));
+
+      mesh->addUnwrappedTexCoord(glm::vec2(d1 * 0.5f, 1.0f));
+      mesh->addUnwrappedTexCoord(glm::vec2(d * 0.25f, 0.0f));
+    }
+
+    for (int i = 0, start = mesh->indices().size(); i < subdivision; ++i, start += 2) {
+      mesh->addIndex(start);
+      mesh->addIndex(start + 1);
+      mesh->addIndex(start + 2);
+    }
+  }
+
+  if (hasBottom) {
+    // define bottom center point
+    const int center = mesh->coords().size();
+    mesh->addCoord(glm::vec3(0.0f, 0.0f, -h));
+    mesh->addNormal(glm::vec3(0.0f, 0.0f, -1.0f));
+    mesh->addTexCoord(glm::vec2(0.5f, 0.5f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 0.5f));
+
+    // define bottom circle points
+    for (int i = 0; i < sub1; ++i) {
+      const float alpha = k * i;
+      const float x = glm::sin(alpha);
+      const float y = -glm::cos(alpha);
+      mesh->addCoord(glm::vec3(x, -y, -h));
+      mesh->addNormal(glm::vec3(0.0f, 0.0f, -1.0f));
+      mesh->addTexCoord(glm::vec2(0.5f * x + 0.5f, -0.5f * y + 0.5f));
+      mesh->addUnwrappedTexCoord(glm::vec2(0.25f * x + 0.75f, -0.5f * y + 0.5f));
+    }
+
+    // create triangles to center
+    for (int i = 0, start = center + 1; i < subdivision; ++i, ++start) {
+      mesh->addIndex(start);
+      mesh->addIndex(start + 1);
+      mesh->addIndex(center);
+    }
+  }
+
+  // bounding volumes
+  const primitive::Cone cone(gVec3Zeros, 1.0f, 1.0f, hasSide, hasBottom);
+  mesh->mCacheData->mBoundingSphere = cone.computeBoundingSphere();
+  mesh->mCacheData->mAabb = primitive::Aabb(glm::vec3(-0.5f), glm::vec3(0.5f));
+
+  mesh->setup();
+
+  return mesh;
+}
+
+StaticMesh *StaticMesh::createUnitCylinder(int subdivision, bool hasSide, bool hasTop, bool hasBottom, bool outline) {
+  // hash all params with in a single call to sipHash13c
+  constexpr int paramsSize = sizeof(int) + sizeof(bool) * 4;
+  char params[paramsSize];
+  char *dest = &params[0];
+
+  memcpy(dest, reinterpret_cast<const void *>(&subdivision), sizeof(int));
+  dest += sizeof(int);
+  memcpy(dest, reinterpret_cast<const void *>(&hasSide), sizeof(bool));
+  dest += sizeof(bool);
+  memcpy(dest, reinterpret_cast<const void *>(&hasTop), sizeof(bool));
+  dest += sizeof(bool);
+  memcpy(dest, reinterpret_cast<const void *>(&hasBottom), sizeof(bool));
+  dest += sizeof(bool);
+  memcpy(dest, reinterpret_cast<const void *>(&outline), sizeof(bool));
+
+  const cache::Key key(cache::sipHash13c(&params[0], paramsSize));
+
+  StaticMesh *mesh;
+  if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
+
+  if (outline) {
+    const int vertexCounter = subdivision * 2;
+    const int indexCounter = subdivision * 3;
+    const double h = 0.5;
+    const double k = (2.0 * glm::pi<float>()) / subdivision;
+
+    mesh->estimateVertexCount(vertexCounter);
+    mesh->estimateIndexCount(indexCounter);
+
+    for (int i = 0; i < subdivision + 1; ++i) {
+      const double x = glm::sin(i * k + glm::pi<float>());
+      const double y = glm::cos(i * k + glm::pi<float>());
+
+      mesh->addCoord(glm::vec3(x, y, -h));
+      mesh->addCoord(glm::vec3(x, y, h));
+
+      const int index = i * 2;
+      mesh->addIndex(index);
+      mesh->addIndex(index + 1);
+    }
+
+    for (int i = 0; i < vertexCounter; ++i) {
+      mesh->addIndex(i);
+      mesh->addIndex(i + 2);
+    }
+
+  } else {
     const int sub1 = subdivision + 1;
     const float h = 0.5f;
-    const float invSub = 1.0f / subdivision;
-    const float k = invSub * glm::pi<float>() * 2.0f;
 
     int vertexCounter = 0;
-    if (hasSide)
-      vertexCounter += 2 * sub1;
-    if (hasBottom)
-      vertexCounter += sub1 + 1;  // circle + center
+    if (hasSide) vertexCounter += 2 * sub1;
+    if (hasTop) vertexCounter += sub1 + 1;     // circle + center
+    if (hasBottom) vertexCounter += sub1 + 1;  // circle + center
 
     int indexCounter = 0;
-    if (hasSide)
-      indexCounter += subdivision * 3;
-    if (hasBottom)
-      indexCounter += subdivision * 3;
+    if (hasSide) indexCounter += subdivision * 6;
+    if (hasTop) indexCounter += subdivision * 3;
+    if (hasBottom) indexCounter += subdivision * 3;
 
     mesh->estimateVertexCount(vertexCounter);
     mesh->estimateIndexCount(indexCounter);
 
     if (hasSide) {
-      float hh = 0.5f;
-      const float rr = glm::sqrt(1.0f + hh * hh);
-      hh /= rr;
-
+      // define points around cylinder
       for (int i = 0; i < sub1; ++i) {
-        const float alpha = k * i;
-        const float beta = k * (0.5f + i);
+        const float alpha = (glm::pi<float>() * 2.0f * static_cast<float>(i)) / subdivision;
         const float x = glm::sin(alpha);
         const float y = glm::cos(alpha);
-        const float xM = glm::sin(beta);
-        const float yM = glm::cos(beta);
+        const float d = (subdivision - static_cast<float>(i)) / subdivision;
 
-        // bottom point
         mesh->addCoord(glm::vec3(x, y, -h));
-        // apex
-        mesh->addCoord(glm::vec3(0.0f, 0.0f, h));
-
-        const float invRr = 1.0f / rr;
-        mesh->addNormal(glm::vec3(x * invRr, y * invRr, hh));
-        mesh->addNormal(glm::vec3(xM * invRr, yM * invRr, hh));
-
-        const float d1 = (subdivision - i - 1) * invSub;
-        const float d2 = (subdivision - i) * invSub;
-        const float d = d1 + d2;
-        mesh->addTexCoord(glm::vec2(d1, 1.0f));
-        mesh->addTexCoord(glm::vec2(d * 0.5f, 0.0f));
-
-        mesh->addUnwrappedTexCoord(glm::vec2(d1 * 0.5f, 1.0f));
-        mesh->addUnwrappedTexCoord(glm::vec2(d * 0.25f, 0.0f));
+        mesh->addCoord(glm::vec3(x, y, h));
+        mesh->addNormal(glm::vec3(x, y, 0.0f));
+        mesh->addNormal(glm::vec3(x, y, 0.0f));
+        mesh->addTexCoord(glm::vec2(d, 1.0f));
+        mesh->addTexCoord(glm::vec2(d, 0.0f));
+        mesh->addUnwrappedTexCoord(glm::vec2(d * 0.5f, 0.5f));
+        mesh->addUnwrappedTexCoord(glm::vec2(d * 0.5f, 0.0f));
       }
 
-      for (int i = 0, start = mesh->indices().size(); i < subdivision; ++i, start += 2) {
-        mesh->addIndex(start);
-        mesh->addIndex(start + 1);
-        mesh->addIndex(start + 2);
+      // connect points around cylinder
+      int index = 0;
+      for (int i = 0; i < subdivision; ++i) {
+        mesh->addIndex(index);
+        mesh->addIndex(index + 1);
+        mesh->addIndex(index + 3);
+
+        mesh->addIndex(index);
+        mesh->addIndex(index + 3);
+        mesh->addIndex(index + 2);
+        index += 2;
       }
     }
 
-    if (hasBottom) {
-      // define bottom center point
+    if (hasTop) {
+      // center of cylinder top
       const int center = mesh->coords().size();
-      mesh->addCoord(glm::vec3(0.0f, 0.0f, -h));
-      mesh->addNormal(glm::vec3(0.0f, 0.0f, -1.0f));
+      mesh->addCoord(glm::vec3(0.0f, 0.0f, h));
+      mesh->addNormal(glm::vec3(0.0f, 0.0f, 1.0f));
       mesh->addTexCoord(glm::vec2(0.5f, 0.5f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 0.5f));
+      mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 0.25f));
 
-      // define bottom circle points
+      // define cylinder top circle points
       for (int i = 0; i < sub1; ++i) {
-        const float alpha = k * i;
+        const float alpha = (glm::pi<float>() * 2.0f * static_cast<float>(i)) / subdivision;
         const float x = glm::sin(alpha);
         const float y = -glm::cos(alpha);
-        mesh->addCoord(glm::vec3(x, -y, -h));
-        mesh->addNormal(glm::vec3(0.0f, 0.0f, -1.0f));
-        mesh->addTexCoord(glm::vec2(0.5f * x + 0.5f, -0.5f * y + 0.5f));
-        mesh->addUnwrappedTexCoord(glm::vec2(0.25f * x + 0.75f, -0.5f * y + 0.5f));
+
+        mesh->addCoord(glm::vec3(x, -y, h));
+        mesh->addNormal(glm::vec3(0.0f, 0.0f, 1.0f));
+        mesh->addTexCoord(glm::vec2(0.5f * x + 0.5f, 0.5f * y + 0.5f));
+        mesh->addUnwrappedTexCoord(glm::vec2(0.25f * x + 0.75f, 0.25f * y + 0.25f));
       }
 
-      // create triangles to center
+      // connect top circle points
       for (int i = 0, start = center + 1; i < subdivision; ++i, ++start) {
-        mesh->addIndex(start);
         mesh->addIndex(start + 1);
+        mesh->addIndex(start);
         mesh->addIndex(center);
       }
     }
 
-    // bounding volumes
-    const primitive::Cone cone(gVec3Zeros, 1.0f, 1.0f, hasSide, hasBottom);
-    mesh->mCacheData->mBoundingSphere = cone.computeBoundingSphere();
-    mesh->mCacheData->mAabb = primitive::Aabb(glm::vec3(-0.5f), glm::vec3(0.5f));
+    if (hasBottom) {
+      // center of cylinder bottom
+      const int center = mesh->coords().size();
+      mesh->addCoord(glm::vec3(0.0f, 0.0f, -h));
+      mesh->addNormal(glm::vec3(0.0f, 0.0f, -1.0f));
+      mesh->addTexCoord(glm::vec2(0.5f, 0.5f));
+      mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 0.75f));
 
-    mesh->setup();
+      // define cylinder bottom circle points
+      for (int i = 0; i < sub1; ++i) {
+        float alpha = (glm::pi<float>() * 2.0f * static_cast<float>(i)) / subdivision;
+        float x = glm::sin(alpha);
+        float y = -glm::cos(alpha);
+        mesh->addCoord(glm::vec3(x, -y, -h));
+        mesh->addNormal(glm::vec3(0.0f, 0.0f, -1.0f));
+        mesh->addTexCoord(glm::vec2(0.5f * x + 0.5f, -0.5f * y + 0.5f));
+        mesh->addUnwrappedTexCoord(glm::vec2(0.25f * x + 0.25f, -0.25f * y + 0.75f));
+      }
 
-    return mesh;
+      // connect bottom circle points
+      for (int i = 0, start = center + 1; i < subdivision; ++i, ++start) {
+        mesh->addIndex(center);
+        mesh->addIndex(start);
+        mesh->addIndex(start + 1);
+      }
+    }
   }
 
-  StaticMesh *StaticMesh::createUnitCylinder(int subdivision, bool hasSide, bool hasTop, bool hasBottom, bool outline) {
-    // hash all params with in a single call to sipHash13c
-    constexpr int paramsSize = sizeof(int) + sizeof(bool) * 4;
-    char params[paramsSize];
-    char *dest = &params[0];
+  // bounding volumes
+  const primitive::Box box;
+  mesh->mCacheData->mBoundingSphere = box.computeBoundingSphere();
+  mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
 
-    memcpy(dest, reinterpret_cast<const void *>(&subdivision), sizeof(int));
-    dest += sizeof(int);
-    memcpy(dest, reinterpret_cast<const void *>(&hasSide), sizeof(bool));
-    dest += sizeof(bool);
-    memcpy(dest, reinterpret_cast<const void *>(&hasTop), sizeof(bool));
-    dest += sizeof(bool);
-    memcpy(dest, reinterpret_cast<const void *>(&hasBottom), sizeof(bool));
-    dest += sizeof(bool);
-    memcpy(dest, reinterpret_cast<const void *>(&outline), sizeof(bool));
+  mesh->setup();
 
-    const cache::Key key(cache::sipHash13c(&params[0], paramsSize));
+  return mesh;
+}
 
-    StaticMesh *mesh;
-    if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-      return mesh;
+StaticMesh *StaticMesh::createUnitElevationGrid(int dimensionX, int dimensionY, const float *heightData,
+                                                float thickness, bool outline) {
+  // thickness only important for outline mesh
+  float thickness2 = thickness;
+  if (!outline) thickness2 = 0.0f;
 
-    if (outline) {
-      const int vertexCounter = subdivision * 2;
-      const int indexCounter = subdivision * 3;
-      const double h = 0.5;
-      const double k = (2.0 * glm::pi<float>()) / subdivision;
+  const std::array<float, 3> params = {{static_cast<float>(dimensionX), static_cast<float>(dimensionY), thickness2}};
 
-      mesh->estimateVertexCount(vertexCounter);
-      mesh->estimateIndexCount(indexCounter);
+  uint64_t meshHash = cache::sipHash13c(reinterpret_cast<const char *>(&params[0]), params.size() * sizeof(float));
+  // cppcheck-suppress uninitvar
+  meshHash ^= cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(heightData)),
+                                sizeof(float) * dimensionX * dimensionY);
+  const cache::Key key(meshHash);
 
-      for (int i = 0; i < subdivision + 1; ++i) {
-        const double x = glm::sin(i * k + glm::pi<float>());
-        const double y = glm::cos(i * k + glm::pi<float>());
+  StaticMesh *mesh;
+  if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
 
-        mesh->addCoord(glm::vec3(x, y, -h));
-        mesh->addCoord(glm::vec3(x, y, h));
+  const float spacingX = 1.0f;
+  const float spacingY = 1.0f;
+  const int stepsX = dimensionX - 1;
+  const int stepsY = dimensionY - 1;
+  const float du = 1.0f / stepsX;
+  const float dv = 1.0f / stepsY;
 
-        const int index = i * 2;
-        mesh->addIndex(index);
-        mesh->addIndex(index + 1);
-      }
+  mesh->estimateVertexCount(dimensionX * dimensionY);
 
-      for (int i = 0; i < vertexCounter; ++i) {
-        mesh->addIndex(i);
-        mesh->addIndex(i + 2);
-      }
+  if (outline) {
+    float minHeight = std::numeric_limits<float>::infinity();
+    float maxHeight = -std::numeric_limits<float>::infinity();
 
-    } else {
-      const int sub1 = subdivision + 1;
-      const float h = 0.5f;
+    mesh->estimateIndexCount(stepsX * stepsY * 4);
 
-      int vertexCounter = 0;
-      if (hasSide)
-        vertexCounter += 2 * sub1;
-      if (hasTop)
-        vertexCounter += sub1 + 1;  // circle + center
-      if (hasBottom)
-        vertexCounter += sub1 + 1;  // circle + center
+    for (int yi = 0; yi < dimensionY; ++yi) {
+      for (int xi = 0; xi < dimensionX; ++xi) {
+        const float h = heightData[dimensionX * yi + xi];
+        mesh->addCoord(glm::vec3(spacingX * xi, spacingY * yi, h));
 
-      int indexCounter = 0;
-      if (hasSide)
-        indexCounter += subdivision * 6;
-      if (hasTop)
-        indexCounter += subdivision * 3;
-      if (hasBottom)
-        indexCounter += subdivision * 3;
-
-      mesh->estimateVertexCount(vertexCounter);
-      mesh->estimateIndexCount(indexCounter);
-
-      if (hasSide) {
-        // define points around cylinder
-        for (int i = 0; i < sub1; ++i) {
-          const float alpha = (glm::pi<float>() * 2.0f * static_cast<float>(i)) / subdivision;
-          const float x = glm::sin(alpha);
-          const float y = glm::cos(alpha);
-          const float d = (subdivision - static_cast<float>(i)) / subdivision;
-
-          mesh->addCoord(glm::vec3(x, y, -h));
-          mesh->addCoord(glm::vec3(x, y, h));
-          mesh->addNormal(glm::vec3(x, y, 0.0f));
-          mesh->addNormal(glm::vec3(x, y, 0.0f));
-          mesh->addTexCoord(glm::vec2(d, 1.0f));
-          mesh->addTexCoord(glm::vec2(d, 0.0f));
-          mesh->addUnwrappedTexCoord(glm::vec2(d * 0.5f, 0.5f));
-          mesh->addUnwrappedTexCoord(glm::vec2(d * 0.5f, 0.0f));
-        }
-
-        // connect points around cylinder
-        int index = 0;
-        for (int i = 0; i < subdivision; ++i) {
+        const int index = yi * dimensionX + xi;
+        if (xi < dimensionX - 1) {
           mesh->addIndex(index);
           mesh->addIndex(index + 1);
-          mesh->addIndex(index + 3);
+        }
 
+        if (yi < dimensionY - 1) {
           mesh->addIndex(index);
-          mesh->addIndex(index + 3);
-          mesh->addIndex(index + 2);
-          index += 2;
-        }
-      }
-
-      if (hasTop) {
-        // center of cylinder top
-        const int center = mesh->coords().size();
-        mesh->addCoord(glm::vec3(0.0f, 0.0f, h));
-        mesh->addNormal(glm::vec3(0.0f, 0.0f, 1.0f));
-        mesh->addTexCoord(glm::vec2(0.5f, 0.5f));
-        mesh->addUnwrappedTexCoord(glm::vec2(0.75f, 0.25f));
-
-        // define cylinder top circle points
-        for (int i = 0; i < sub1; ++i) {
-          const float alpha = (glm::pi<float>() * 2.0f * static_cast<float>(i)) / subdivision;
-          const float x = glm::sin(alpha);
-          const float y = -glm::cos(alpha);
-
-          mesh->addCoord(glm::vec3(x, -y, h));
-          mesh->addNormal(glm::vec3(0.0f, 0.0f, 1.0f));
-          mesh->addTexCoord(glm::vec2(0.5f * x + 0.5f, 0.5f * y + 0.5f));
-          mesh->addUnwrappedTexCoord(glm::vec2(0.25f * x + 0.75f, 0.25f * y + 0.25f));
+          mesh->addIndex(index + dimensionX);
         }
 
-        // connect top circle points
-        for (int i = 0, start = center + 1; i < subdivision; ++i, ++start) {
-          mesh->addIndex(start + 1);
-          mesh->addIndex(start);
-          mesh->addIndex(center);
-        }
-      }
+        if (h > maxHeight) maxHeight = h;
 
-      if (hasBottom) {
-        // center of cylinder bottom
-        const int center = mesh->coords().size();
-        mesh->addCoord(glm::vec3(0.0f, 0.0f, -h));
-        mesh->addNormal(glm::vec3(0.0f, 0.0f, -1.0f));
-        mesh->addTexCoord(glm::vec2(0.5f, 0.5f));
-        mesh->addUnwrappedTexCoord(glm::vec2(0.25f, 0.75f));
-
-        // define cylinder bottom circle points
-        for (int i = 0; i < sub1; ++i) {
-          float alpha = (glm::pi<float>() * 2.0f * static_cast<float>(i)) / subdivision;
-          float x = glm::sin(alpha);
-          float y = -glm::cos(alpha);
-          mesh->addCoord(glm::vec3(x, -y, -h));
-          mesh->addNormal(glm::vec3(0.0f, 0.0f, -1.0f));
-          mesh->addTexCoord(glm::vec2(0.5f * x + 0.5f, -0.5f * y + 0.5f));
-          mesh->addUnwrappedTexCoord(glm::vec2(0.25f * x + 0.25f, -0.25f * y + 0.75f));
-        }
-
-        // connect bottom circle points
-        for (int i = 0, start = center + 1; i < subdivision; ++i, ++start) {
-          mesh->addIndex(center);
-          mesh->addIndex(start);
-          mesh->addIndex(start + 1);
-        }
+        if (h < minHeight) minHeight = h;
       }
     }
 
-    // bounding volumes
-    const primitive::Box box;
-    mesh->mCacheData->mBoundingSphere = box.computeBoundingSphere();
-    mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
+    if (minHeight != maxHeight) {
+      const float bottom = minHeight - thickness;
+      const float xMax = (dimensionX - 1) * spacingX;
+      const float yMax = (dimensionY - 1) * spacingY;
 
-    mesh->setup();
+      mesh->addCoord(glm::vec3(0, 0, bottom));
+      mesh->addCoord(glm::vec3(0, 0, heightData[0]));
+      mesh->addCoord(glm::vec3(xMax, 0, bottom));
+      mesh->addCoord(glm::vec3(xMax, 0, heightData[dimensionX - 1]));
+      mesh->addCoord(glm::vec3(xMax, yMax, bottom));
+      mesh->addCoord(glm::vec3(xMax, yMax, heightData[(dimensionY - 1) * dimensionX + (dimensionX - 1)]));
+      mesh->addCoord(glm::vec3(0, yMax, bottom));
+      mesh->addCoord(glm::vec3(0, yMax, heightData[(dimensionY - 1) * dimensionX]));
 
-    return mesh;
+      const int index = (dimensionX * dimensionY);
+      mesh->addIndex(index);
+      mesh->addIndex(index + 1);
+      mesh->addIndex(index + 2);
+      mesh->addIndex(index + 3);
+      mesh->addIndex(index + 4);
+      mesh->addIndex(index + 5);
+      mesh->addIndex(index + 6);
+      mesh->addIndex(index + 7);
+
+      mesh->addIndex(index);
+      mesh->addIndex(index + 2);
+      mesh->addIndex(index + 2);
+      mesh->addIndex(index + 4);
+      mesh->addIndex(index + 4);
+      mesh->addIndex(index + 6);
+      mesh->addIndex(index + 6);
+      mesh->addIndex(index);
+    }
+
+  } else {
+    mesh->estimateIndexCount(stepsX * stepsY * 6);
+
+    for (int yi = 0; yi < dimensionY; ++yi) {
+      for (int xi = 0; xi < dimensionX; ++xi) {
+        mesh->addCoord(glm::vec3(spacingX * xi, spacingY * (dimensionY - 1 - yi),
+                                 heightData[dimensionX * (dimensionY - 1 - yi) + xi]));
+        mesh->addTexCoord(glm::vec2(du * xi, dv * yi));
+        mesh->addUnwrappedTexCoord(glm::vec2(du * xi, dv * yi));
+      }
+    }
+
+    for (int yi = 0; yi < dimensionY; ++yi) {
+      for (int xi = 0; xi < dimensionX; ++xi) {
+        glm::vec3 normal, v0, v1, v2;
+        // Average the normals of the 4 neighbouring triangles,
+        // ignore triangles outside of the ElevationGrid
+        normal = glm::vec3(0.0f);
+        v0 = mesh->coords()[dimensionX * yi + xi];
+        if (yi > 0 && xi > 0) {
+          v1 = mesh->coords()[dimensionX * (yi - 1) + xi] - v0;
+          v2 = mesh->coords()[dimensionX * yi + (xi - 1)] - v0;
+          normal += glm::cross(v1, v2);
+        }
+        if (yi > 0 && xi < stepsX) {
+          v1 = mesh->coords()[dimensionX * yi + (xi + 1)] - v0;
+          v2 = mesh->coords()[dimensionX * (yi - 1) + xi] - v0;
+          normal += glm::cross(v1, v2);
+        }
+        if (yi < stepsY && xi > 0) {
+          v1 = mesh->coords()[dimensionX * yi + (xi - 1)] - v0;
+          v2 = mesh->coords()[dimensionX * (yi + 1) + xi] - v0;
+          normal += glm::cross(v1, v2);
+        }
+        if (yi < stepsY && xi < stepsX) {
+          v1 = mesh->coords()[dimensionX * (yi + 1) + xi] - v0;
+          v2 = mesh->coords()[dimensionX * yi + (xi + 1)] - v0;
+          normal += glm::cross(v1, v2);
+        }
+
+        mesh->addNormal(glm::normalize(normal));
+      }
+    }
+
+    for (int yi = 0; yi < stepsY; ++yi) {
+      for (int xi = 0; xi < stepsX; ++xi) {
+        // first triangle
+        mesh->addIndex(dimensionX * yi + xi);
+        mesh->addIndex(dimensionX * (yi + 1) + xi);
+        mesh->addIndex(dimensionX * yi + (xi + 1));
+        // second triangle
+        mesh->addIndex(dimensionX * yi + (xi + 1));
+        mesh->addIndex(dimensionX * (yi + 1) + xi);
+        mesh->addIndex(dimensionX * (yi + 1) + (xi + 1));
+      }
+    }
   }
 
-  StaticMesh *StaticMesh::createUnitElevationGrid(int dimensionX, int dimensionY, const float *heightData, float thickness,
-                                                  bool outline) {
-    // thickness only important for outline mesh
-    float thickness2 = thickness;
-    if (!outline)
-      thickness2 = 0.0f;
+  // bounding volumes
+  mesh->mCacheData->mBoundingSphere = primitive::computeBoundingSphereFromVertices(mesh->coords());
+  mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
 
-    const std::array<float, 3> params = {{static_cast<float>(dimensionX), static_cast<float>(dimensionY), thickness2}};
+  mesh->setup();
 
-    uint64_t meshHash = cache::sipHash13c(reinterpret_cast<const char *>(&params[0]), params.size() * sizeof(float));
-    // cppcheck-suppress uninitvar
-    meshHash ^= cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(heightData)),
-                                  sizeof(float) * dimensionX * dimensionY);
-    const cache::Key key(meshHash);
+  return mesh;
+}
 
-    StaticMesh *mesh;
-    if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-      return mesh;
+StaticMesh *StaticMesh::createUnitRectangle(bool outline) {
+  StaticMesh *mesh;
+  if (outline) {
+    const cache::Key key(cache::sipHash13c("RectangleOutline", strlen("RectangleOutline")));
 
-    const float spacingX = 1.0f;
-    const float spacingY = 1.0f;
-    const int stepsX = dimensionX - 1;
-    const int stepsY = dimensionY - 1;
-    const float du = 1.0f / stepsX;
-    const float dv = 1.0f / stepsY;
+    if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
 
-    mesh->estimateVertexCount(dimensionX * dimensionY);
+    mesh->estimateVertexCount(4);
+    mesh->estimateIndexCount(8);
 
-    if (outline) {
-      float minHeight = std::numeric_limits<float>::infinity();
-      float maxHeight = -std::numeric_limits<float>::infinity();
+    mesh->addCoord(glm::vec3(-0.5f, -0.5f, 0.0f));
+    mesh->addCoord(glm::vec3(-0.5f, 0.5f, 0.0f));
+    mesh->addCoord(glm::vec3(0.5f, 0.5f, 0.0f));
+    mesh->addCoord(glm::vec3(0.5f, -0.5f, 0.0f));
 
-      mesh->estimateIndexCount(stepsX * stepsY * 4);
+    mesh->addIndex(0);
+    mesh->addIndex(1);
+    mesh->addIndex(1);
+    mesh->addIndex(2);
+    mesh->addIndex(2);
+    mesh->addIndex(3);
+    mesh->addIndex(3);
+    mesh->addIndex(0);
+  } else {
+    const cache::Key key(cache::sipHash13c("Rectangle", strlen("Rectangle")));
 
-      for (int yi = 0; yi < dimensionY; ++yi) {
-        for (int xi = 0; xi < dimensionX; ++xi) {
-          const float h = heightData[dimensionX * yi + xi];
-          mesh->addCoord(glm::vec3(spacingX * xi, spacingY * yi, h));
+    if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
 
-          const int index = yi * dimensionX + xi;
-          if (xi < dimensionX - 1) {
-            mesh->addIndex(index);
-            mesh->addIndex(index + 1);
-          }
+    mesh->estimateVertexCount(4);
+    mesh->estimateIndexCount(6);
 
-          if (yi < dimensionY - 1) {
-            mesh->addIndex(index);
-            mesh->addIndex(index + dimensionX);
-          }
+    mesh->addCoord(glm::vec3(-0.5f, -0.5f, 0.0f));
+    mesh->addCoord(glm::vec3(0.5f, -0.5f, 0.0f));
+    mesh->addCoord(glm::vec3(0.5f, 0.5f, 0.0f));
+    mesh->addCoord(glm::vec3(-0.5f, 0.5f, 0.0f));
 
-          if (h > maxHeight)
-            maxHeight = h;
+    for (int j = 0; j < 4; ++j)
+      mesh->addNormal(glm::vec3(0.0f, 0.0f, 1.0f));
 
-          if (h < minHeight)
-            minHeight = h;
-        }
-      }
+    mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
+    mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
+    mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
+    mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
 
-      if (minHeight != maxHeight) {
-        const float bottom = minHeight - thickness;
-        const float xMax = (dimensionX - 1) * spacingX;
-        const float yMax = (dimensionY - 1) * spacingY;
+    mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 1.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(1.0f, 1.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(1.0f, 0.0f));
+    mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 0.0f));
 
-        mesh->addCoord(glm::vec3(0, 0, bottom));
-        mesh->addCoord(glm::vec3(0, 0, heightData[0]));
-        mesh->addCoord(glm::vec3(xMax, 0, bottom));
-        mesh->addCoord(glm::vec3(xMax, 0, heightData[dimensionX - 1]));
-        mesh->addCoord(glm::vec3(xMax, yMax, bottom));
-        mesh->addCoord(glm::vec3(xMax, yMax, heightData[(dimensionY - 1) * dimensionX + (dimensionX - 1)]));
-        mesh->addCoord(glm::vec3(0, yMax, bottom));
-        mesh->addCoord(glm::vec3(0, yMax, heightData[(dimensionY - 1) * dimensionX]));
-
-        const int index = (dimensionX * dimensionY);
-        mesh->addIndex(index);
-        mesh->addIndex(index + 1);
-        mesh->addIndex(index + 2);
-        mesh->addIndex(index + 3);
-        mesh->addIndex(index + 4);
-        mesh->addIndex(index + 5);
-        mesh->addIndex(index + 6);
-        mesh->addIndex(index + 7);
-
-        mesh->addIndex(index);
-        mesh->addIndex(index + 2);
-        mesh->addIndex(index + 2);
-        mesh->addIndex(index + 4);
-        mesh->addIndex(index + 4);
-        mesh->addIndex(index + 6);
-        mesh->addIndex(index + 6);
-        mesh->addIndex(index);
-      }
-
-    } else {
-      mesh->estimateIndexCount(stepsX * stepsY * 6);
-
-      for (int yi = 0; yi < dimensionY; ++yi) {
-        for (int xi = 0; xi < dimensionX; ++xi) {
-          mesh->addCoord(
-            glm::vec3(spacingX * xi, spacingY * (dimensionY - 1 - yi), heightData[dimensionX * (dimensionY - 1 - yi) + xi]));
-          mesh->addTexCoord(glm::vec2(du * xi, dv * yi));
-          mesh->addUnwrappedTexCoord(glm::vec2(du * xi, dv * yi));
-        }
-      }
-
-      for (int yi = 0; yi < dimensionY; ++yi) {
-        for (int xi = 0; xi < dimensionX; ++xi) {
-          glm::vec3 normal, v0, v1, v2;
-          // Average the normals of the 4 neighbouring triangles,
-          // ignore triangles outside of the ElevationGrid
-          normal = glm::vec3(0.0f);
-          v0 = mesh->coords()[dimensionX * yi + xi];
-          if (yi > 0 && xi > 0) {
-            v1 = mesh->coords()[dimensionX * (yi - 1) + xi] - v0;
-            v2 = mesh->coords()[dimensionX * yi + (xi - 1)] - v0;
-            normal += glm::cross(v1, v2);
-          }
-          if (yi > 0 && xi < stepsX) {
-            v1 = mesh->coords()[dimensionX * yi + (xi + 1)] - v0;
-            v2 = mesh->coords()[dimensionX * (yi - 1) + xi] - v0;
-            normal += glm::cross(v1, v2);
-          }
-          if (yi < stepsY && xi > 0) {
-            v1 = mesh->coords()[dimensionX * yi + (xi - 1)] - v0;
-            v2 = mesh->coords()[dimensionX * (yi + 1) + xi] - v0;
-            normal += glm::cross(v1, v2);
-          }
-          if (yi < stepsY && xi < stepsX) {
-            v1 = mesh->coords()[dimensionX * (yi + 1) + xi] - v0;
-            v2 = mesh->coords()[dimensionX * yi + (xi + 1)] - v0;
-            normal += glm::cross(v1, v2);
-          }
-
-          mesh->addNormal(glm::normalize(normal));
-        }
-      }
-
-      for (int yi = 0; yi < stepsY; ++yi) {
-        for (int xi = 0; xi < stepsX; ++xi) {
-          // first triangle
-          mesh->addIndex(dimensionX * yi + xi);
-          mesh->addIndex(dimensionX * (yi + 1) + xi);
-          mesh->addIndex(dimensionX * yi + (xi + 1));
-          // second triangle
-          mesh->addIndex(dimensionX * yi + (xi + 1));
-          mesh->addIndex(dimensionX * (yi + 1) + xi);
-          mesh->addIndex(dimensionX * (yi + 1) + (xi + 1));
-        }
-      }
-    }
-
-    // bounding volumes
-    mesh->mCacheData->mBoundingSphere = primitive::computeBoundingSphereFromVertices(mesh->coords());
-    mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
-
-    mesh->setup();
-
-    return mesh;
+    mesh->addIndex(0);
+    mesh->addIndex(1);
+    mesh->addIndex(2);
+    mesh->addIndex(0);
+    mesh->addIndex(2);
+    mesh->addIndex(3);
   }
 
-  StaticMesh *StaticMesh::createUnitRectangle(bool outline) {
-    StaticMesh *mesh;
-    if (outline) {
-      const cache::Key key(cache::sipHash13c("RectangleOutline", strlen("RectangleOutline")));
-
-      if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-        return mesh;
-
-      mesh->estimateVertexCount(4);
-      mesh->estimateIndexCount(8);
-
-      mesh->addCoord(glm::vec3(-0.5f, -0.5f, 0.0f));
-      mesh->addCoord(glm::vec3(-0.5f, 0.5f, 0.0f));
-      mesh->addCoord(glm::vec3(0.5f, 0.5f, 0.0f));
-      mesh->addCoord(glm::vec3(0.5f, -0.5f, 0.0f));
-
-      mesh->addIndex(0);
-      mesh->addIndex(1);
-      mesh->addIndex(1);
-      mesh->addIndex(2);
-      mesh->addIndex(2);
-      mesh->addIndex(3);
-      mesh->addIndex(3);
-      mesh->addIndex(0);
-    } else {
-      const cache::Key key(cache::sipHash13c("Rectangle", strlen("Rectangle")));
-
-      if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-        return mesh;
-
-      mesh->estimateVertexCount(4);
-      mesh->estimateIndexCount(6);
-
-      mesh->addCoord(glm::vec3(-0.5f, -0.5f, 0.0f));
-      mesh->addCoord(glm::vec3(0.5f, -0.5f, 0.0f));
-      mesh->addCoord(glm::vec3(0.5f, 0.5f, 0.0f));
-      mesh->addCoord(glm::vec3(-0.5f, 0.5f, 0.0f));
-
-      for (int j = 0; j < 4; ++j)
-        mesh->addNormal(glm::vec3(0.0f, 0.0f, 1.0f));
-
-      mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
-      mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
-      mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
-      mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
-
-      mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 1.0f));
-      mesh->addUnwrappedTexCoord(glm::vec2(1.0f, 1.0f));
-      mesh->addUnwrappedTexCoord(glm::vec2(1.0f, 0.0f));
-      mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 0.0f));
-
-      mesh->addIndex(0);
-      mesh->addIndex(1);
-      mesh->addIndex(2);
-      mesh->addIndex(0);
-      mesh->addIndex(2);
-      mesh->addIndex(3);
-    }
-
-    // bounding volumes
-    const primitive::Box box;
-    mesh->mCacheData->mBoundingSphere = box.computeBoundingSphere();
-    mesh->mCacheData->mAabb =
+  // bounding volumes
+  const primitive::Box box;
+  mesh->mCacheData->mBoundingSphere = box.computeBoundingSphere();
+  mesh->mCacheData->mAabb =
       primitive::Aabb(glm::vec3(-0.5f, -0.5f, -glm::epsilon<float>()), glm::vec3(0.5f, 0.5f, glm::epsilon<float>()));
 
-    mesh->setup();
+  mesh->setup();
 
-    return mesh;
-  }
+  return mesh;
+}
 
-  static float cartesianCoordinatesToPolarAngle(float x, float y) {
-    float phi = glm::atan(y, x);
-    if (phi < 0)
-      return 2 * glm::pi<float>() + phi;
+static float cartesianCoordinatesToPolarAngle(float x, float y) {
+  float phi = glm::atan(y, x);
+  if (phi < 0) return 2 * glm::pi<float>() + phi;
 
-    return phi;
-  };
+  return phi;
+};
 
-  static void subdividePolyhedronFace(StaticMesh *mesh, const glm::vec3 *v1, const glm::vec3 *v2, const glm::vec3 *v3,
-                                      int level, bool outline) {
-    if (level == 0) {
-      // get the x-axis texture coordinate of each vertex
-      float a1 = cartesianCoordinatesToPolarAngle(v1->y, -v1->x) * 0.5f * glm::one_over_pi<float>();
-      float a2 = cartesianCoordinatesToPolarAngle(v2->y, -v2->x) * 0.5f * glm::one_over_pi<float>();
-      float a3 = cartesianCoordinatesToPolarAngle(v3->y, -v3->x) * 0.5f * glm::one_over_pi<float>();
+static void subdividePolyhedronFace(StaticMesh *mesh, const glm::vec3 *v1, const glm::vec3 *v2, const glm::vec3 *v3,
+                                    int level, bool outline) {
+  if (level == 0) {
+    // get the x-axis texture coordinate of each vertex
+    float a1 = cartesianCoordinatesToPolarAngle(v1->y, -v1->x) * 0.5f * glm::one_over_pi<float>();
+    float a2 = cartesianCoordinatesToPolarAngle(v2->y, -v2->x) * 0.5f * glm::one_over_pi<float>();
+    float a3 = cartesianCoordinatesToPolarAngle(v3->y, -v3->x) * 0.5f * glm::one_over_pi<float>();
 
-      // fix the bottom and the top of the texture coordinates
-      if (v1->x == 0.0f && v1->y == 0.0f) {  // if v1 corresponds to a summit
-        if (a2 == 0.0f && a3 > 0.8f)
-          a3 -= 1.0f;
-        if (a3 == 0.0f && a2 > 0.8f)
-          a2 -= 1.0f;
-        a1 = (a2 + a3) / 2.0;                       // compute the mean of the two other angles
-      } else if (v2->x == 0.0f && v2->y == 0.0f) {  // if v2 corresponds to a summit
-        if (a1 == 0.0f && a3 > 0.8f)
-          a3 -= 1.0f;
-        if (a3 == 0.0f && a1 > 0.8f)
-          a1 -= 1.0f;
-        a2 = (a1 + a3) / 2.0;                       // compute the mean of the two other angles
-      } else if (v3->x == 0.0f && v3->y == 0.0f) {  // if v3 corresponds to a summit
-        if (a1 == 0.0f && a2 > 0.8f)
-          a2 -= 1.0f;
-        if (a2 == 0.0f && a1 > 0.8f)
-          a1 -= 1.0f;
-        a3 = (a1 + a2) / 2.0;  // compute the mean of the two other angles
-        // fix the joint of the texture coordinates
-      } else if (a1 == 0.0f) {  // the first vertex is defined on the joint
-        if (a2 > 0.8f && a3 > 0.8f)
-          a1 = 1.0f;
-        else if (a2 > 0.8f) {
-          a1 = 1.0f;
-          a3 += 1.0f;
-        } else if (a3 > 0.8f)
-          a3 -= 1.0f;
-      } else if (a2 == 0.0f) {  // the second vertex is defined on the joint
-        if (a1 > 0.8f && a3 > 0.8f)
-          a2 = 1.0f;
-        else if (a1 > 0.8f)
-          a1 -= 1.0f;
-        else if (a3 > 0.8f) {
-          a2 = 1.0f;
-          a1 += 1.0f;
-        }
-      } else if (a3 == 0.0f) {  // the third vertex is defined on the joint
-        if (a1 > 0.8f && a2 > 0.8f)
-          a3 = 1.0f;
-        else if (a2 > 0.8f) {
-          a3 = 1.0f;
-          a1 += 1.0f;
-        } else if (a1 > 0.8f)
-          a1 -= 1.0f;
+    // fix the bottom and the top of the texture coordinates
+    if (v1->x == 0.0f && v1->y == 0.0f) {  // if v1 corresponds to a summit
+      if (a2 == 0.0f && a3 > 0.8f) a3 -= 1.0f;
+      if (a3 == 0.0f && a2 > 0.8f) a2 -= 1.0f;
+      a1 = (a2 + a3) / 2.0;                       // compute the mean of the two other angles
+    } else if (v2->x == 0.0f && v2->y == 0.0f) {  // if v2 corresponds to a summit
+      if (a1 == 0.0f && a3 > 0.8f) a3 -= 1.0f;
+      if (a3 == 0.0f && a1 > 0.8f) a1 -= 1.0f;
+      a2 = (a1 + a3) / 2.0;                       // compute the mean of the two other angles
+    } else if (v3->x == 0.0f && v3->y == 0.0f) {  // if v3 corresponds to a summit
+      if (a1 == 0.0f && a2 > 0.8f) a2 -= 1.0f;
+      if (a2 == 0.0f && a1 > 0.8f) a1 -= 1.0f;
+      a3 = (a1 + a2) / 2.0;  // compute the mean of the two other angles
+      // fix the joint of the texture coordinates
+    } else if (a1 == 0.0f) {  // the first vertex is defined on the joint
+      if (a2 > 0.8f && a3 > 0.8f)
+        a1 = 1.0f;
+      else if (a2 > 0.8f) {
+        a1 = 1.0f;
+        a3 += 1.0f;
+      } else if (a3 > 0.8f)
+        a3 -= 1.0f;
+    } else if (a2 == 0.0f) {  // the second vertex is defined on the joint
+      if (a1 > 0.8f && a3 > 0.8f)
+        a2 = 1.0f;
+      else if (a1 > 0.8f)
+        a1 -= 1.0f;
+      else if (a3 > 0.8f) {
+        a2 = 1.0f;
+        a1 += 1.0f;
       }
-
-      mesh->addCoord(glm::vec3(v3->x, v3->y, v3->z));
-      mesh->addCoord(glm::vec3(v2->x, v2->y, v2->z));
-      mesh->addCoord(glm::vec3(v1->x, v1->y, v1->z));
-
-      if (!outline) {
-        mesh->addNormal(glm::vec3(v3->x, v3->y, v3->z));
-        mesh->addNormal(glm::vec3(v2->x, v2->y, v2->z));
-        mesh->addNormal(glm::vec3(v1->x, v1->y, v1->z));
-
-        const glm::vec2 uv1(a1, 0.5f - glm::asin(v1->z) * glm::one_over_pi<float>());
-        const glm::vec2 uv2(a2, 0.5f - glm::asin(v2->z) * glm::one_over_pi<float>());
-        const glm::vec2 uv3(a3, 0.5f - glm::asin(v3->z) * glm::one_over_pi<float>());
-        mesh->addTexCoord(uv3);
-        mesh->addTexCoord(uv2);
-        mesh->addTexCoord(uv1);
-        mesh->addUnwrappedTexCoord(uv3);
-        mesh->addUnwrappedTexCoord(uv2);
-        mesh->addUnwrappedTexCoord(uv1);
-      }
-    } else {
-      const glm::vec3 v12 = glm::normalize(*v1 + *v2);
-      const glm::vec3 v23 = glm::normalize(*v2 + *v3);
-      const glm::vec3 v31 = glm::normalize(*v3 + *v1);
-
-      subdividePolyhedronFace(mesh, v1, &v12, &v31, level - 1, outline);
-      subdividePolyhedronFace(mesh, v2, &v23, &v12, level - 1, outline);
-      subdividePolyhedronFace(mesh, v3, &v31, &v23, level - 1, outline);
-      subdividePolyhedronFace(mesh, &v12, &v23, &v31, level - 1, outline);
+    } else if (a3 == 0.0f) {  // the third vertex is defined on the joint
+      if (a1 > 0.8f && a2 > 0.8f)
+        a3 = 1.0f;
+      else if (a2 > 0.8f) {
+        a3 = 1.0f;
+        a1 += 1.0f;
+      } else if (a1 > 0.8f)
+        a1 -= 1.0f;
     }
-  };
 
-  StaticMesh *StaticMesh::createUnitIcosphere(int subdivision, bool outline) {
-    char uniqueName[25];
-    if (outline)
-      snprintf(uniqueName, sizeof(uniqueName), "IcosphereOutline%d", subdivision);
-    else
-      snprintf(uniqueName, sizeof(uniqueName), "Icosphere%d", subdivision);
-    const cache::Key key(cache::sipHash13c(uniqueName, strlen(uniqueName)));
+    mesh->addCoord(glm::vec3(v3->x, v3->y, v3->z));
+    mesh->addCoord(glm::vec3(v2->x, v2->y, v2->z));
+    mesh->addCoord(glm::vec3(v1->x, v1->y, v1->z));
 
-    StaticMesh *mesh;
-    if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-      return mesh;
+    if (!outline) {
+      mesh->addNormal(glm::vec3(v3->x, v3->y, v3->z));
+      mesh->addNormal(glm::vec3(v2->x, v2->y, v2->z));
+      mesh->addNormal(glm::vec3(v1->x, v1->y, v1->z));
 
-    static const float A = 0.525731112119133606f;
-    static const float B = 0.850650808352039932f;
+      const glm::vec2 uv1(a1, 0.5f - glm::asin(v1->z) * glm::one_over_pi<float>());
+      const glm::vec2 uv2(a2, 0.5f - glm::asin(v2->z) * glm::one_over_pi<float>());
+      const glm::vec2 uv3(a3, 0.5f - glm::asin(v3->z) * glm::one_over_pi<float>());
+      mesh->addTexCoord(uv3);
+      mesh->addTexCoord(uv2);
+      mesh->addTexCoord(uv1);
+      mesh->addUnwrappedTexCoord(uv3);
+      mesh->addUnwrappedTexCoord(uv2);
+      mesh->addUnwrappedTexCoord(uv1);
+    }
+  } else {
+    const glm::vec3 v12 = glm::normalize(*v1 + *v2);
+    const glm::vec3 v23 = glm::normalize(*v2 + *v3);
+    const glm::vec3 v31 = glm::normalize(*v3 + *v1);
 
-    static const glm::vec3 gVertices[12] = {glm::vec3(-A, -B, 0.0f), glm::vec3(A, -B, 0.0f), glm::vec3(-A, B, 0.0f),
-                                            glm::vec3(A, B, 0.0f),   glm::vec3(0.0f, -A, B), glm::vec3(0.0f, A, B),
-                                            glm::vec3(0.0f, -A, -B), glm::vec3(0.0f, A, -B), glm::vec3(B, 0.0f, A),
-                                            glm::vec3(-B, 0.0f, A),  glm::vec3(B, 0.0f, -A), glm::vec3(-B, 0.0f, -A)};
+    subdividePolyhedronFace(mesh, v1, &v12, &v31, level - 1, outline);
+    subdividePolyhedronFace(mesh, v2, &v23, &v12, level - 1, outline);
+    subdividePolyhedronFace(mesh, v3, &v31, &v23, level - 1, outline);
+    subdividePolyhedronFace(mesh, &v12, &v23, &v31, level - 1, outline);
+  }
+};
 
-    static const glm::uvec3 gIndices[20] = {
+StaticMesh *StaticMesh::createUnitIcosphere(int subdivision, bool outline) {
+  char uniqueName[25];
+  if (outline)
+    snprintf(uniqueName, sizeof(uniqueName), "IcosphereOutline%d", subdivision);
+  else
+    snprintf(uniqueName, sizeof(uniqueName), "Icosphere%d", subdivision);
+  const cache::Key key(cache::sipHash13c(uniqueName, strlen(uniqueName)));
+
+  StaticMesh *mesh;
+  if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
+
+  static const float A = 0.525731112119133606f;
+  static const float B = 0.850650808352039932f;
+
+  static const glm::vec3 gVertices[12] = {glm::vec3(-A, -B, 0.0f), glm::vec3(A, -B, 0.0f), glm::vec3(-A, B, 0.0f),
+                                          glm::vec3(A, B, 0.0f),   glm::vec3(0.0f, -A, B), glm::vec3(0.0f, A, B),
+                                          glm::vec3(0.0f, -A, -B), glm::vec3(0.0f, A, -B), glm::vec3(B, 0.0f, A),
+                                          glm::vec3(-B, 0.0f, A),  glm::vec3(B, 0.0f, -A), glm::vec3(-B, 0.0f, -A)};
+
+  static const glm::uvec3 gIndices[20] = {
       glm::uvec3(0, 4, 1),  glm::uvec3(0, 9, 4),  glm::uvec3(9, 5, 4),  glm::uvec3(4, 5, 8),  glm::uvec3(4, 8, 1),
       glm::uvec3(8, 10, 1), glm::uvec3(8, 3, 10), glm::uvec3(5, 3, 8),  glm::uvec3(5, 2, 3),  glm::uvec3(2, 7, 3),
       glm::uvec3(7, 10, 3), glm::uvec3(7, 6, 10), glm::uvec3(7, 11, 6), glm::uvec3(11, 0, 6), glm::uvec3(0, 1, 6),
       glm::uvec3(6, 1, 10), glm::uvec3(9, 0, 11), glm::uvec3(9, 11, 2), glm::uvec3(9, 2, 5),  glm::uvec3(7, 2, 11)};
 
-    int vertexCounter;
-    if (subdivision == 0)
-      vertexCounter = 60;
-    else
-      vertexCounter = 60 * (4 << (2 * (subdivision - 1)));
+  int vertexCounter;
+  if (subdivision == 0)
+    vertexCounter = 60;
+  else
+    vertexCounter = 60 * (4 << (2 * (subdivision - 1)));
 
-    mesh->estimateVertexCount(vertexCounter);
-    mesh->estimateIndexCount(vertexCounter);
+  mesh->estimateVertexCount(vertexCounter);
+  mesh->estimateIndexCount(vertexCounter);
 
-    // iterate over all faces and apply a subdivison with the given value
-    for (int i = 0; i < 20; ++i)
-      subdividePolyhedronFace(mesh, &gVertices[gIndices[i].x], &gVertices[gIndices[i].y], &gVertices[gIndices[i].z],
-                              subdivision, outline);
+  // iterate over all faces and apply a subdivison with the given value
+  for (int i = 0; i < 20; ++i)
+    subdividePolyhedronFace(mesh, &gVertices[gIndices[i].x], &gVertices[gIndices[i].y], &gVertices[gIndices[i].z],
+                            subdivision, outline);
 
-    for (int i = 0; i < vertexCounter; ++i)
-      mesh->addIndex(i);
+  for (int i = 0; i < vertexCounter; ++i)
+    mesh->addIndex(i);
 
-    // bounding volumes
-    const primitive::Rectangle rect;
-    mesh->mCacheData->mBoundingSphere = primitive::Sphere(gVec3Zeros, 1.0f);
-    mesh->mCacheData->mAabb = primitive::Aabb(glm::vec3(-1.0f), glm::vec3(1.0f));
+  // bounding volumes
+  const primitive::Rectangle rect;
+  mesh->mCacheData->mBoundingSphere = primitive::Sphere(gVec3Zeros, 1.0f);
+  mesh->mCacheData->mAabb = primitive::Aabb(glm::vec3(-1.0f), glm::vec3(1.0f));
 
-    mesh->setup();
+  mesh->setup();
 
-    return mesh;
+  return mesh;
+}
+
+StaticMesh *StaticMesh::createUnitUVSphere(int subdivision, bool outline) {
+  char uniqueName[24];
+  if (outline)
+    snprintf(uniqueName, sizeof(uniqueName), "UVSphereOutline%d", subdivision);
+  else
+    snprintf(uniqueName, sizeof(uniqueName), "UVSphere%d", subdivision);
+  const cache::Key key(cache::sipHash13c(uniqueName, strlen(uniqueName)));
+
+  StaticMesh *mesh;
+  if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
+
+  const int rowSize = subdivision + 1;
+  const int vertexCounter = rowSize * rowSize;
+  mesh->estimateVertexCount(vertexCounter);
+  mesh->estimateIndexCount(3 * (vertexCounter - 1));
+
+  int r, s;
+  const float latitudeUnitAngle = glm::pi<float>() / subdivision;
+  const float longitudeUnitAngle = 2.0f * glm::pi<float>() / subdivision;
+  int index = 0;
+  int **indicesGrid = new int *[rowSize];
+
+  // vertices
+  for (r = 0; r <= subdivision; ++r) {  // rings/latitude
+    // special case for the poles
+    const float uOffset = (r == 0) ? 0.5f / subdivision : ((r == subdivision) ? -0.5f / subdivision : 0.0f);
+    const float theta = (float)r * latitudeUnitAngle;
+    const float sinTheta = glm::sin(theta);
+    const float cosTheta = glm::cos(theta);
+    int *indicesRow = new int[rowSize];
+    for (s = 0; s <= subdivision; ++s) {  // segments/longitude
+      glm::vec3 vertex;
+      const float phi = ((float)s) * longitudeUnitAngle + glm::half_pi<float>();
+      vertex = glm::vec3(glm::cos(phi) * sinTheta, glm::sin(phi) * sinTheta, cosTheta);
+      mesh->addCoord(vertex);
+      if (!outline) {
+        mesh->addNormal(vertex);
+
+        glm::vec2 uv((float)s / subdivision + uOffset, (float)r / subdivision);
+        mesh->addTexCoord(uv);
+        mesh->addUnwrappedTexCoord(uv);
+      }
+
+      indicesRow[s] = index;
+      index++;
+    }
+    indicesGrid[r] = indicesRow;
   }
 
-  StaticMesh *StaticMesh::createUnitUVSphere(int subdivision, bool outline) {
-    char uniqueName[24];
-    if (outline)
-      snprintf(uniqueName, sizeof(uniqueName), "UVSphereOutline%d", subdivision);
-    else
-      snprintf(uniqueName, sizeof(uniqueName), "UVSphere%d", subdivision);
-    const cache::Key key(cache::sipHash13c(uniqueName, strlen(uniqueName)));
-
-    StaticMesh *mesh;
-    if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-      return mesh;
-
-    const int rowSize = subdivision + 1;
-    const int vertexCounter = rowSize * rowSize;
-    mesh->estimateVertexCount(vertexCounter);
-    mesh->estimateIndexCount(3 * (vertexCounter - 1));
-
-    int r, s;
-    const float latitudeUnitAngle = glm::pi<float>() / subdivision;
-    const float longitudeUnitAngle = 2.0f * glm::pi<float>() / subdivision;
-    int index = 0;
-    int **indicesGrid = new int *[rowSize];
-
-    // vertices
-    for (r = 0; r <= subdivision; ++r) {  // rings/latitude
-      // special case for the poles
-      const float uOffset = (r == 0) ? 0.5f / subdivision : ((r == subdivision) ? -0.5f / subdivision : 0.0f);
-      const float theta = (float)r * latitudeUnitAngle;
-      const float sinTheta = glm::sin(theta);
-      const float cosTheta = glm::cos(theta);
-      int *indicesRow = new int[rowSize];
-      for (s = 0; s <= subdivision; ++s) {  // segments/longitude
-        glm::vec3 vertex;
-        const float phi = ((float)s) * longitudeUnitAngle + glm::half_pi<float>();
-        vertex = glm::vec3(glm::cos(phi) * sinTheta, glm::sin(phi) * sinTheta, cosTheta);
-        mesh->addCoord(vertex);
-        if (!outline) {
-          mesh->addNormal(vertex);
-
-          glm::vec2 uv((float)s / subdivision + uOffset, (float)r / subdivision);
-          mesh->addTexCoord(uv);
-          mesh->addUnwrappedTexCoord(uv);
-        }
-
-        indicesRow[s] = index;
-        index++;
-      }
-      indicesGrid[r] = indicesRow;
+  // indices
+  if (outline) {
+    const int lastRingIndex = vertexCounter - subdivision - 1;
+    for (s = 0; s < subdivision; ++s) {
+      // top
+      mesh->addIndex(0);
+      mesh->addIndex(subdivision + s);
+      // bottom
+      mesh->addIndex(lastRingIndex);
+      mesh->addIndex(lastRingIndex - s - 1);
     }
 
-    // indices
-    if (outline) {
-      const int lastRingIndex = vertexCounter - subdivision - 1;
+    // side
+    for (r = 1; r < (subdivision - 1); ++r) {
       for (s = 0; s < subdivision; ++s) {
-        // top
-        mesh->addIndex(0);
-        mesh->addIndex(subdivision + s);
-        // bottom
-        mesh->addIndex(lastRingIndex);
-        mesh->addIndex(lastRingIndex - s - 1);
+        int a = indicesGrid[r][s + 1];
+        int b = indicesGrid[r][s];
+        int c = indicesGrid[r + 1][s];
+        int d = indicesGrid[r + 1][s + 1];
+
+        mesh->addIndex(a);
+        mesh->addIndex(b);
+        mesh->addIndex(b);
+        mesh->addIndex(c);
+        mesh->addIndex(c);
+        mesh->addIndex(d);
+        mesh->addIndex(b);
+        mesh->addIndex(d);
       }
+    }
+  } else {
+    for (r = 0; r < subdivision; ++r) {
+      for (s = 0; s < subdivision; ++s) {
+        int a = indicesGrid[r][s + 1];
+        int b = indicesGrid[r][s];
+        int c = indicesGrid[r + 1][s];
+        int d = indicesGrid[r + 1][s + 1];
 
-      // side
-      for (r = 1; r < (subdivision - 1); ++r) {
-        for (s = 0; s < subdivision; ++s) {
-          int a = indicesGrid[r][s + 1];
-          int b = indicesGrid[r][s];
-          int c = indicesGrid[r + 1][s];
-          int d = indicesGrid[r + 1][s + 1];
-
+        if (r != 0) {
           mesh->addIndex(a);
           mesh->addIndex(b);
-          mesh->addIndex(b);
-          mesh->addIndex(c);
-          mesh->addIndex(c);
-          mesh->addIndex(d);
-          mesh->addIndex(b);
           mesh->addIndex(d);
         }
-      }
-    } else {
-      for (r = 0; r < subdivision; ++r) {
-        for (s = 0; s < subdivision; ++s) {
-          int a = indicesGrid[r][s + 1];
-          int b = indicesGrid[r][s];
-          int c = indicesGrid[r + 1][s];
-          int d = indicesGrid[r + 1][s + 1];
-
-          if (r != 0) {
-            mesh->addIndex(a);
-            mesh->addIndex(b);
-            mesh->addIndex(d);
-          }
-          if (r != subdivision - 1) {
-            mesh->addIndex(b);
-            mesh->addIndex(c);
-            mesh->addIndex(d);
-          }
+        if (r != subdivision - 1) {
+          mesh->addIndex(b);
+          mesh->addIndex(c);
+          mesh->addIndex(d);
         }
       }
     }
-
-    // cleanup
-    for (r = 0; r <= subdivision; ++r)
-      delete[] indicesGrid[r];
-    delete[] indicesGrid;
-
-    // bounding volumes
-    const primitive::Rectangle rect;
-    mesh->mCacheData->mBoundingSphere = primitive::Sphere(gVec3Zeros, 1.0f);
-    mesh->mCacheData->mAabb = primitive::Aabb(glm::vec3(-1.0f), glm::vec3(1.0f));
-
-    mesh->setup();
-
-    return mesh;
   }
 
-  StaticMesh *StaticMesh::createCapsule(int subdivision, float radius, float height, bool hasSide, bool hasTop, bool hasBottom,
-                                        bool outline) {
-    // hash all params with in a single call to sipHash13c
-    constexpr int paramsSize = sizeof(int) + sizeof(float) * 2 + sizeof(bool) * 4;
-    char params[paramsSize];
-    char *dest = &params[0];
+  // cleanup
+  for (r = 0; r <= subdivision; ++r)
+    delete[] indicesGrid[r];
+  delete[] indicesGrid;
 
-    memcpy(dest, reinterpret_cast<const void *>(&subdivision), sizeof(int));
-    dest += sizeof(int);
-    memcpy(dest, reinterpret_cast<const void *>(&height), sizeof(float));
-    dest += sizeof(float);
-    memcpy(dest, reinterpret_cast<const void *>(&radius), sizeof(float));
-    dest += sizeof(float);
-    memcpy(dest, reinterpret_cast<const void *>(&hasSide), sizeof(bool));
-    dest += sizeof(bool);
-    memcpy(dest, reinterpret_cast<const void *>(&hasTop), sizeof(bool));
-    dest += sizeof(bool);
-    memcpy(dest, reinterpret_cast<const void *>(&hasBottom), sizeof(bool));
-    dest += sizeof(bool);
-    memcpy(dest, reinterpret_cast<const void *>(&outline), sizeof(bool));
+  // bounding volumes
+  const primitive::Rectangle rect;
+  mesh->mCacheData->mBoundingSphere = primitive::Sphere(gVec3Zeros, 1.0f);
+  mesh->mCacheData->mAabb = primitive::Aabb(glm::vec3(-1.0f), glm::vec3(1.0f));
 
-    const cache::Key key(cache::sipHash13c(&params[0], paramsSize));
+  mesh->setup();
 
-    StaticMesh *mesh;
-    if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-      return mesh;
+  return mesh;
+}
 
-    const int sub1 = subdivision + 1;
-    const int sub4 = subdivision / 4;
-    const int sub5 = sub4 + 1;
-    const float halfHeight = 0.5f * height;
-    const float top = 2.0f / 3.0f;
-    const float bottom = 1.0f / 3.0f;
+StaticMesh *StaticMesh::createCapsule(int subdivision, float radius, float height, bool hasSide, bool hasTop,
+                                      bool hasBottom, bool outline) {
+  // hash all params with in a single call to sipHash13c
+  constexpr int paramsSize = sizeof(int) + sizeof(float) * 2 + sizeof(bool) * 4;
+  char params[paramsSize];
+  char *dest = &params[0];
 
-    if (outline) {
-      int vertexCounter = 2 + subdivision * 2;
-      vertexCounter += subdivision * 2 * (sub4 - 1);
+  memcpy(dest, reinterpret_cast<const void *>(&subdivision), sizeof(int));
+  dest += sizeof(int);
+  memcpy(dest, reinterpret_cast<const void *>(&height), sizeof(float));
+  dest += sizeof(float);
+  memcpy(dest, reinterpret_cast<const void *>(&radius), sizeof(float));
+  dest += sizeof(float);
+  memcpy(dest, reinterpret_cast<const void *>(&hasSide), sizeof(bool));
+  dest += sizeof(bool);
+  memcpy(dest, reinterpret_cast<const void *>(&hasTop), sizeof(bool));
+  dest += sizeof(bool);
+  memcpy(dest, reinterpret_cast<const void *>(&hasBottom), sizeof(bool));
+  dest += sizeof(bool);
+  memcpy(dest, reinterpret_cast<const void *>(&outline), sizeof(bool));
 
-      int indexCounter = 0;
-      // Top & bottom
-      indexCounter += subdivision * 2 + ((sub4 - 1) * subdivision * 2);
-      indexCounter *= 2;
-      // Sides
-      indexCounter += subdivision * 2 + subdivision * 4;
+  const cache::Key key(cache::sipHash13c(&params[0], paramsSize));
 
-      mesh->estimateVertexCount(vertexCounter);
-      mesh->estimateIndexCount(indexCounter);
+  StaticMesh *mesh;
+  if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
 
+  const int sub1 = subdivision + 1;
+  const int sub4 = subdivision / 4;
+  const int sub5 = sub4 + 1;
+  const float halfHeight = 0.5f * height;
+  const float top = 2.0f / 3.0f;
+  const float bottom = 1.0f / 3.0f;
+
+  if (outline) {
+    int vertexCounter = 2 + subdivision * 2;
+    vertexCounter += subdivision * 2 * (sub4 - 1);
+
+    int indexCounter = 0;
+    // Top & bottom
+    indexCounter += subdivision * 2 + ((sub4 - 1) * subdivision * 2);
+    indexCounter *= 2;
+    // Sides
+    indexCounter += subdivision * 2 + subdivision * 4;
+
+    mesh->estimateVertexCount(vertexCounter);
+    mesh->estimateIndexCount(indexCounter);
+
+    const float factor = 2.0f * glm::pi<float>() / subdivision;
+    float x[sub1];
+    float y[sub1];
+    for (int i = 0; i < sub1; ++i) {
+      const float alpha = factor * i;
+      x[i] = glm::sin(alpha);
+      y[i] = glm::cos(alpha);
+    }
+
+    for (int i = 0; i < sub1; ++i) {
+      const float rx = radius * x[i];
+      const float ry = radius * y[i];
+      mesh->addCoord(glm::vec3(rx, ry, -halfHeight));
+      mesh->addCoord(glm::vec3(rx, ry, halfHeight));
+    }
+
+    for (int i = 0, start = 0; i < subdivision; ++i, start += 2) {
+      mesh->addIndex(start);
+      mesh->addIndex(start + 1);
+      mesh->addIndex(start);
+      mesh->addIndex(start + 2);
+      mesh->addIndex(start + 1);
+      mesh->addIndex(start + 3);
+    }
+
+    // compute quarter of circle profile for capsule top
+    float ay[sub5];
+    float ar[sub5];
+    const float factor4 = 0.5f * glm::pi<float>() / sub4;
+    for (int i = 0; i < sub5; ++i) {
+      float alpha = factor4 * i;
+      ay[i] = halfHeight + radius * glm::sin(alpha);
+      ar[i] = -radius * glm::cos(alpha);
+    }
+
+    // compute coordinates for the capsule top cap
+    // points
+    // format: [horizontal_index][vertical_index][xyz_index]
+    float ***v = new float **[sub1];
+    for (int i = 0; i < sub1; ++i) {
+      float beta = factor * i;
+      v[i] = new float *[sub5];
+      for (int j = 0; j < sub5; ++j) {
+        // compute vertices
+        float *cv = new float[3];
+        cv[0] = ar[j] * glm::sin(beta);
+        cv[1] = ar[j] * -glm::cos(beta);
+        cv[2] = ay[j];
+        v[i][j] = cv;
+      }
+    }
+
+    // Top
+    int start = mesh->coords().size();
+    for (int i = 0; i < sub1; ++i) {
+      for (int j = 0; j < sub5; ++j) {
+        float *cv = v[i][j];
+        mesh->addCoord(glm::vec3(cv[0], cv[1], cv[2]));
+      }
+    }
+
+    int **idx = new int *[sub1];
+    for (int i = 0; i < sub1; ++i) {
+      idx[i] = new int[sub5];
+      for (int j = 0; j < sub5; ++j)
+        idx[i][j] = start++;
+    }
+
+    for (int i = 0; i < subdivision; ++i) {  // horizontally
+      for (int j = 0; j < sub4; ++j) {       // vertically
+        mesh->addIndex(idx[i][j]);
+        mesh->addIndex(idx[i + 1][j]);
+
+        mesh->addIndex(idx[i][j]);
+        mesh->addIndex(idx[i][j + 1]);
+      }
+    }
+
+    // Bottom
+    start = mesh->coords().size();
+    for (int i = 0; i < sub1; ++i) {
+      for (int j = 0; j < sub5; ++j) {
+        float *cv = v[i][j];
+        mesh->addCoord(glm::vec3(cv[0], cv[1], -cv[2]));
+      }
+    }
+
+    for (int i = 0; i < sub1; ++i) {
+      delete[] idx[i];
+
+      for (int j = 0; j < sub5; ++j)
+        delete[] v[i][j];
+
+      delete[] v[i];
+    }
+    delete[] v;
+    delete[] idx;
+
+    idx = new int *[sub1];
+    for (int i = 0; i < sub1; ++i) {
+      idx[i] = new int[sub5];
+      for (int j = 0; j < sub5; ++j)
+        idx[i][j] = start++;
+    }
+
+    for (int i = 0; i < subdivision; ++i) {  // horizontally
+      for (int j = 0; j < sub4; ++j) {       // vertically
+        mesh->addIndex(idx[i][j]);
+        mesh->addIndex(idx[i + 1][j]);
+
+        mesh->addIndex(idx[i][j]);
+        mesh->addIndex(idx[i][j + 1]);
+      }
+    }
+
+    for (int i = 0; i < sub1; ++i)
+      delete[] idx[i];
+    delete[] idx;
+
+  } else {
+    int vertexCounter = 0;
+    if (hasTop || hasBottom) {
+      vertexCounter += sub1 * sub5;
+      if (hasBottom && hasTop) vertexCounter *= 2;
+    }
+    if (hasSide) vertexCounter += 2 * sub1;
+
+    int indexCounter = 0;
+    if (hasTop || hasBottom) {
+      indexCounter += subdivision * ((sub4 - 1) * 6 + 3);
+      if (hasBottom && hasTop) indexCounter *= 2;
+    }
+    if (hasSide) indexCounter += 6 * subdivision;
+
+    mesh->estimateVertexCount(vertexCounter);
+    mesh->estimateIndexCount(indexCounter);
+
+    if (hasSide) {
+      // define points around capsule
       const float factor = 2.0f * glm::pi<float>() / subdivision;
       float x[sub1];
       float y[sub1];
@@ -1089,15 +1198,31 @@ namespace wren {
         mesh->addCoord(glm::vec3(rx, ry, halfHeight));
       }
 
+      for (int i = 0; i < sub1; ++i) {
+        mesh->addNormal(glm::vec3(x[i], y[i], 0.0f));
+        mesh->addNormal(glm::vec3(x[i], y[i], 0.0f));
+      }
+
+      for (int i = 0; i < sub1; ++i) {
+        const float d = (float)(subdivision - i) / subdivision;
+        mesh->addTexCoord(glm::vec2(d, top));
+        mesh->addTexCoord(glm::vec2(d, bottom));
+        mesh->addUnwrappedTexCoord(glm::vec2(d, top));
+        mesh->addUnwrappedTexCoord(glm::vec2(d, bottom));
+      }
+
       for (int i = 0, start = 0; i < subdivision; ++i, start += 2) {
         mesh->addIndex(start);
         mesh->addIndex(start + 1);
-        mesh->addIndex(start);
-        mesh->addIndex(start + 2);
-        mesh->addIndex(start + 1);
         mesh->addIndex(start + 3);
-      }
 
+        mesh->addIndex(start);
+        mesh->addIndex(start + 3);
+        mesh->addIndex(start + 2);
+      }
+    }
+
+    if (hasTop || hasBottom) {
       // compute quarter of circle profile for capsule top
       float ay[sub5];
       float ar[sub5];
@@ -1109,869 +1234,696 @@ namespace wren {
       }
 
       // compute coordinates for the capsule top cap
-      // points
+      // points and normal coordinates of top capsule
       // format: [horizontal_index][vertical_index][xyz_index]
       float ***v = new float **[sub1];
+      float ***n = new float **[sub1];
+      float ***t = new float **[sub1];
+      const float invSub = 1.0f / subdivision;
+      const float inv4 = 1.0f / (sub4 * 3.0f);
+      const float factor = 2.0f * glm::pi<float>() / subdivision;
       for (int i = 0; i < sub1; ++i) {
         float beta = factor * i;
+        float d1 = invSub * i;
         v[i] = new float *[sub5];
+        n[i] = new float *[sub5];
+        t[i] = new float *[sub5];
         for (int j = 0; j < sub5; ++j) {
+          const float d2 = (sub4 - j) * inv4;
+
           // compute vertices
           float *cv = new float[3];
           cv[0] = ar[j] * glm::sin(beta);
-          cv[1] = ar[j] * -glm::cos(beta);
+          cv[1] = -ar[j] * glm::cos(beta);
           cv[2] = ay[j];
           v[i][j] = cv;
+
+          // compute normals
+          float *cn = new float[3];
+          glm::vec3 cnvec3 = glm::normalize(glm::vec3(cv[0], cv[1], cv[2] - halfHeight));
+          cn[0] = cnvec3[0];
+          cn[1] = cnvec3[1];
+          cn[2] = cnvec3[2];
+          n[i][j] = cn;
+
+          // compute texture coordinates
+          // the condition is to avoid sawtooth effect on top/bottom row
+          float *ct = new float[2];
+          ct[0] = j < sub4 ? d1 : (i + 0.5f) / subdivision;
+          ct[1] = d2;
+          t[i][j] = ct;
         }
       }
 
-      // Top
-      int start = mesh->coords().size();
+      if (hasTop) {
+        // define points for top part
+        int start = mesh->coords().size();
+        for (int i = 0; i < sub1; ++i) {
+          for (int j = 0; j < sub5; ++j) {
+            float *cv = v[i][j];
+            mesh->addCoord(glm::vec3(cv[0], cv[1], cv[2]));
+          }
+        }
+        for (int i = 0; i < sub1; ++i) {
+          for (int j = 0; j < sub5; ++j) {
+            float *cn = n[i][j];
+            mesh->addNormal(glm::vec3(cn[0], cn[1], cn[2]));
+          }
+        }
+        for (int i = 0; i < sub1; ++i) {
+          for (int j = 0; j < sub5; ++j) {
+            float *ct = t[i][j];
+            mesh->addTexCoord(glm::vec2(ct[0], ct[1]));
+            mesh->addUnwrappedTexCoord(glm::vec2(ct[0], ct[1]));
+          }
+        }
+
+        int **idx = new int *[sub1];
+        for (int i = 0; i < sub1; ++i) {
+          idx[i] = new int[sub5];
+          for (int j = 0; j < sub5; ++j)
+            idx[i][j] = start++;
+        }
+
+        // create faces
+        for (int i = 0; i < subdivision; ++i) {  // horizontally
+          for (int j = 0; j < sub4; ++j) {       // vertically
+            if (j < sub4 - 1) {
+              mesh->addIndex(idx[i][j]);
+              mesh->addIndex(idx[i + 1][j]);
+              mesh->addIndex(idx[i + 1][j + 1]);
+
+              mesh->addIndex(idx[i][j]);
+              mesh->addIndex(idx[i + 1][j + 1]);
+              mesh->addIndex(idx[i][j + 1]);
+            } else {
+              // top row needs triangles not quads
+              mesh->addIndex(idx[i][j]);
+              mesh->addIndex(idx[i + 1][j]);
+              mesh->addIndex(idx[i][j + 1]);
+            }
+          }
+        }
+
+        for (int i = 0; i < sub1; ++i)
+          delete[] idx[i];
+        delete[] idx;
+      }
+
+      if (hasBottom) {
+        // define points for bottom part
+        // we reuse the points of the top part and negate the y-components
+        int start = mesh->coords().size();
+        for (int i = 0; i < sub1; ++i) {
+          for (int j = 0; j < sub5; ++j) {
+            float *cv = v[i][j];
+            mesh->addCoord(glm::vec3(cv[0], cv[1], -cv[2]));
+          }
+        }
+
+        for (int i = 0; i < sub1; ++i) {
+          for (int j = 0; j < sub5; ++j) {
+            float *cn = n[i][j];
+            mesh->addNormal(glm::vec3(cn[0], cn[1], -cn[2]));
+          }
+        }
+
+        for (int i = 0; i < sub1; ++i) {
+          for (int j = 0; j < sub5; ++j) {
+            float *ct = t[i][j];
+            mesh->addTexCoord(glm::vec2(ct[0], 1.0 - ct[1]));
+            mesh->addUnwrappedTexCoord(glm::vec2(ct[0], 1.0 - ct[1]));
+          }
+        }
+
+        int **idx = new int *[sub1];
+        for (int i = 0; i < sub1; ++i) {
+          idx[i] = new int[sub5];
+          for (int j = 0; j < sub5; ++j)
+            idx[i][j] = start++;
+        }
+        // create faces
+        for (int i = 0; i < subdivision; ++i) {  // horizontally
+          for (int j = 0; j < sub4; ++j) {       // vertically
+            if (j < sub4 - 1) {
+              mesh->addIndex(idx[i][j + 1]);
+              mesh->addIndex(idx[i + 1][j + 1]);
+              mesh->addIndex(idx[i + 1][j]);
+
+              mesh->addIndex(idx[i][j + 1]);
+              mesh->addIndex(idx[i + 1][j]);
+              mesh->addIndex(idx[i][j]);
+            } else {
+              // bottow row needs triangles not quads
+              mesh->addIndex(idx[i][j + 1]);
+              mesh->addIndex(idx[i + 1][j]);
+              mesh->addIndex(idx[i][j]);
+            }
+          }
+        }
+
+        for (int i = 0; i < sub1; ++i)
+          delete[] idx[i];
+        delete[] idx;
+      }
+
+      // cleanup
       for (int i = 0; i < sub1; ++i) {
         for (int j = 0; j < sub5; ++j) {
-          float *cv = v[i][j];
-          mesh->addCoord(glm::vec3(cv[0], cv[1], cv[2]));
-        }
-      }
-
-      int **idx = new int *[sub1];
-      for (int i = 0; i < sub1; ++i) {
-        idx[i] = new int[sub5];
-        for (int j = 0; j < sub5; ++j)
-          idx[i][j] = start++;
-      }
-
-      for (int i = 0; i < subdivision; ++i) {  // horizontally
-        for (int j = 0; j < sub4; ++j) {       // vertically
-          mesh->addIndex(idx[i][j]);
-          mesh->addIndex(idx[i + 1][j]);
-
-          mesh->addIndex(idx[i][j]);
-          mesh->addIndex(idx[i][j + 1]);
-        }
-      }
-
-      // Bottom
-      start = mesh->coords().size();
-      for (int i = 0; i < sub1; ++i) {
-        for (int j = 0; j < sub5; ++j) {
-          float *cv = v[i][j];
-          mesh->addCoord(glm::vec3(cv[0], cv[1], -cv[2]));
-        }
-      }
-
-      for (int i = 0; i < sub1; ++i) {
-        delete[] idx[i];
-
-        for (int j = 0; j < sub5; ++j)
           delete[] v[i][j];
-
+          delete[] n[i][j];
+          delete[] t[i][j];
+        }
         delete[] v[i];
+        delete[] n[i];
+        delete[] t[i];
       }
       delete[] v;
-      delete[] idx;
-
-      idx = new int *[sub1];
-      for (int i = 0; i < sub1; ++i) {
-        idx[i] = new int[sub5];
-        for (int j = 0; j < sub5; ++j)
-          idx[i][j] = start++;
-      }
-
-      for (int i = 0; i < subdivision; ++i) {  // horizontally
-        for (int j = 0; j < sub4; ++j) {       // vertically
-          mesh->addIndex(idx[i][j]);
-          mesh->addIndex(idx[i + 1][j]);
-
-          mesh->addIndex(idx[i][j]);
-          mesh->addIndex(idx[i][j + 1]);
-        }
-      }
-
-      for (int i = 0; i < sub1; ++i)
-        delete[] idx[i];
-      delete[] idx;
-
-    } else {
-      int vertexCounter = 0;
-      if (hasTop || hasBottom) {
-        vertexCounter += sub1 * sub5;
-        if (hasBottom && hasTop)
-          vertexCounter *= 2;
-      }
-      if (hasSide)
-        vertexCounter += 2 * sub1;
-
-      int indexCounter = 0;
-      if (hasTop || hasBottom) {
-        indexCounter += subdivision * ((sub4 - 1) * 6 + 3);
-        if (hasBottom && hasTop)
-          indexCounter *= 2;
-      }
-      if (hasSide)
-        indexCounter += 6 * subdivision;
-
-      mesh->estimateVertexCount(vertexCounter);
-      mesh->estimateIndexCount(indexCounter);
-
-      if (hasSide) {
-        // define points around capsule
-        const float factor = 2.0f * glm::pi<float>() / subdivision;
-        float x[sub1];
-        float y[sub1];
-        for (int i = 0; i < sub1; ++i) {
-          const float alpha = factor * i;
-          x[i] = glm::sin(alpha);
-          y[i] = glm::cos(alpha);
-        }
-
-        for (int i = 0; i < sub1; ++i) {
-          const float rx = radius * x[i];
-          const float ry = radius * y[i];
-          mesh->addCoord(glm::vec3(rx, ry, -halfHeight));
-          mesh->addCoord(glm::vec3(rx, ry, halfHeight));
-        }
-
-        for (int i = 0; i < sub1; ++i) {
-          mesh->addNormal(glm::vec3(x[i], y[i], 0.0f));
-          mesh->addNormal(glm::vec3(x[i], y[i], 0.0f));
-        }
-
-        for (int i = 0; i < sub1; ++i) {
-          const float d = (float)(subdivision - i) / subdivision;
-          mesh->addTexCoord(glm::vec2(d, top));
-          mesh->addTexCoord(glm::vec2(d, bottom));
-          mesh->addUnwrappedTexCoord(glm::vec2(d, top));
-          mesh->addUnwrappedTexCoord(glm::vec2(d, bottom));
-        }
-
-        for (int i = 0, start = 0; i < subdivision; ++i, start += 2) {
-          mesh->addIndex(start);
-          mesh->addIndex(start + 1);
-          mesh->addIndex(start + 3);
-
-          mesh->addIndex(start);
-          mesh->addIndex(start + 3);
-          mesh->addIndex(start + 2);
-        }
-      }
-
-      if (hasTop || hasBottom) {
-        // compute quarter of circle profile for capsule top
-        float ay[sub5];
-        float ar[sub5];
-        const float factor4 = 0.5f * glm::pi<float>() / sub4;
-        for (int i = 0; i < sub5; ++i) {
-          float alpha = factor4 * i;
-          ay[i] = halfHeight + radius * glm::sin(alpha);
-          ar[i] = -radius * glm::cos(alpha);
-        }
-
-        // compute coordinates for the capsule top cap
-        // points and normal coordinates of top capsule
-        // format: [horizontal_index][vertical_index][xyz_index]
-        float ***v = new float **[sub1];
-        float ***n = new float **[sub1];
-        float ***t = new float **[sub1];
-        const float invSub = 1.0f / subdivision;
-        const float inv4 = 1.0f / (sub4 * 3.0f);
-        const float factor = 2.0f * glm::pi<float>() / subdivision;
-        for (int i = 0; i < sub1; ++i) {
-          float beta = factor * i;
-          float d1 = invSub * i;
-          v[i] = new float *[sub5];
-          n[i] = new float *[sub5];
-          t[i] = new float *[sub5];
-          for (int j = 0; j < sub5; ++j) {
-            const float d2 = (sub4 - j) * inv4;
-
-            // compute vertices
-            float *cv = new float[3];
-            cv[0] = ar[j] * glm::sin(beta);
-            cv[1] = -ar[j] * glm::cos(beta);
-            cv[2] = ay[j];
-            v[i][j] = cv;
-
-            // compute normals
-            float *cn = new float[3];
-            glm::vec3 cnvec3 = glm::normalize(glm::vec3(cv[0], cv[1], cv[2] - halfHeight));
-            cn[0] = cnvec3[0];
-            cn[1] = cnvec3[1];
-            cn[2] = cnvec3[2];
-            n[i][j] = cn;
-
-            // compute texture coordinates
-            // the condition is to avoid sawtooth effect on top/bottom row
-            float *ct = new float[2];
-            ct[0] = j < sub4 ? d1 : (i + 0.5f) / subdivision;
-            ct[1] = d2;
-            t[i][j] = ct;
-          }
-        }
-
-        if (hasTop) {
-          // define points for top part
-          int start = mesh->coords().size();
-          for (int i = 0; i < sub1; ++i) {
-            for (int j = 0; j < sub5; ++j) {
-              float *cv = v[i][j];
-              mesh->addCoord(glm::vec3(cv[0], cv[1], cv[2]));
-            }
-          }
-          for (int i = 0; i < sub1; ++i) {
-            for (int j = 0; j < sub5; ++j) {
-              float *cn = n[i][j];
-              mesh->addNormal(glm::vec3(cn[0], cn[1], cn[2]));
-            }
-          }
-          for (int i = 0; i < sub1; ++i) {
-            for (int j = 0; j < sub5; ++j) {
-              float *ct = t[i][j];
-              mesh->addTexCoord(glm::vec2(ct[0], ct[1]));
-              mesh->addUnwrappedTexCoord(glm::vec2(ct[0], ct[1]));
-            }
-          }
-
-          int **idx = new int *[sub1];
-          for (int i = 0; i < sub1; ++i) {
-            idx[i] = new int[sub5];
-            for (int j = 0; j < sub5; ++j)
-              idx[i][j] = start++;
-          }
-
-          // create faces
-          for (int i = 0; i < subdivision; ++i) {  // horizontally
-            for (int j = 0; j < sub4; ++j) {       // vertically
-              if (j < sub4 - 1) {
-                mesh->addIndex(idx[i][j]);
-                mesh->addIndex(idx[i + 1][j]);
-                mesh->addIndex(idx[i + 1][j + 1]);
-
-                mesh->addIndex(idx[i][j]);
-                mesh->addIndex(idx[i + 1][j + 1]);
-                mesh->addIndex(idx[i][j + 1]);
-              } else {
-                // top row needs triangles not quads
-                mesh->addIndex(idx[i][j]);
-                mesh->addIndex(idx[i + 1][j]);
-                mesh->addIndex(idx[i][j + 1]);
-              }
-            }
-          }
-
-          for (int i = 0; i < sub1; ++i)
-            delete[] idx[i];
-          delete[] idx;
-        }
-
-        if (hasBottom) {
-          // define points for bottom part
-          // we reuse the points of the top part and negate the y-components
-          int start = mesh->coords().size();
-          for (int i = 0; i < sub1; ++i) {
-            for (int j = 0; j < sub5; ++j) {
-              float *cv = v[i][j];
-              mesh->addCoord(glm::vec3(cv[0], cv[1], -cv[2]));
-            }
-          }
-
-          for (int i = 0; i < sub1; ++i) {
-            for (int j = 0; j < sub5; ++j) {
-              float *cn = n[i][j];
-              mesh->addNormal(glm::vec3(cn[0], cn[1], -cn[2]));
-            }
-          }
-
-          for (int i = 0; i < sub1; ++i) {
-            for (int j = 0; j < sub5; ++j) {
-              float *ct = t[i][j];
-              mesh->addTexCoord(glm::vec2(ct[0], 1.0 - ct[1]));
-              mesh->addUnwrappedTexCoord(glm::vec2(ct[0], 1.0 - ct[1]));
-            }
-          }
-
-          int **idx = new int *[sub1];
-          for (int i = 0; i < sub1; ++i) {
-            idx[i] = new int[sub5];
-            for (int j = 0; j < sub5; ++j)
-              idx[i][j] = start++;
-          }
-          // create faces
-          for (int i = 0; i < subdivision; ++i) {  // horizontally
-            for (int j = 0; j < sub4; ++j) {       // vertically
-              if (j < sub4 - 1) {
-                mesh->addIndex(idx[i][j + 1]);
-                mesh->addIndex(idx[i + 1][j + 1]);
-                mesh->addIndex(idx[i + 1][j]);
-
-                mesh->addIndex(idx[i][j + 1]);
-                mesh->addIndex(idx[i + 1][j]);
-                mesh->addIndex(idx[i][j]);
-              } else {
-                // bottow row needs triangles not quads
-                mesh->addIndex(idx[i][j + 1]);
-                mesh->addIndex(idx[i + 1][j]);
-                mesh->addIndex(idx[i][j]);
-              }
-            }
-          }
-
-          for (int i = 0; i < sub1; ++i)
-            delete[] idx[i];
-          delete[] idx;
-        }
-
-        // cleanup
-        for (int i = 0; i < sub1; ++i) {
-          for (int j = 0; j < sub5; ++j) {
-            delete[] v[i][j];
-            delete[] n[i][j];
-            delete[] t[i][j];
-          }
-          delete[] v[i];
-          delete[] n[i];
-          delete[] t[i];
-        }
-        delete[] v;
-        delete[] n;
-        delete[] t;
-      }
+      delete[] n;
+      delete[] t;
     }
-
-    // bounding volumes
-    const primitive::Capsule capsule(gVec3Zeros, radius, height, hasSide, hasTop, hasBottom);
-    mesh->mCacheData->mBoundingSphere = capsule.computeBoundingSphere();
-    mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
-
-    mesh->setup();
-
-    return mesh;
   }
 
-  StaticMesh *StaticMesh::createQuad() {
-    const cache::Key key(cache::sipHash13c("Quad", strlen("Quad")));
+  // bounding volumes
+  const primitive::Capsule capsule(gVec3Zeros, radius, height, hasSide, hasTop, hasBottom);
+  mesh->mCacheData->mBoundingSphere = capsule.computeBoundingSphere();
+  mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
 
-    StaticMesh *mesh;
-    if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-      return mesh;
+  mesh->setup();
 
-    mesh->estimateVertexCount(4);
-    mesh->estimateIndexCount(6);
+  return mesh;
+}
 
-    mesh->addCoord(glm::vec3(0.0f, 1.0f, 0.0f));
-    mesh->addCoord(glm::vec3(0.0f, 0.0f, 0.0f));
-    mesh->addCoord(glm::vec3(1.0f, 0.0f, 0.0f));
-    mesh->addCoord(glm::vec3(1.0f, 1.0f, 0.0f));
+StaticMesh *StaticMesh::createQuad() {
+  const cache::Key key(cache::sipHash13c("Quad", strlen("Quad")));
 
-    mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
-    mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
-    mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
-    mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
+  StaticMesh *mesh;
+  if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
 
-    mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 1.0f));
-    mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 0.0f));
-    mesh->addUnwrappedTexCoord(glm::vec2(1.0f, 0.0f));
-    mesh->addUnwrappedTexCoord(glm::vec2(1.0f, 1.0f));
+  mesh->estimateVertexCount(4);
+  mesh->estimateIndexCount(6);
 
-    // bottom-left triangle
-    mesh->addIndex(0);
-    mesh->addIndex(1);
-    mesh->addIndex(2);
+  mesh->addCoord(glm::vec3(0.0f, 1.0f, 0.0f));
+  mesh->addCoord(glm::vec3(0.0f, 0.0f, 0.0f));
+  mesh->addCoord(glm::vec3(1.0f, 0.0f, 0.0f));
+  mesh->addCoord(glm::vec3(1.0f, 1.0f, 0.0f));
 
-    // top-right triangle
-    mesh->addIndex(2);
-    mesh->addIndex(3);
-    mesh->addIndex(0);
+  mesh->addTexCoord(glm::vec2(0.0f, 1.0f));
+  mesh->addTexCoord(glm::vec2(0.0f, 0.0f));
+  mesh->addTexCoord(glm::vec2(1.0f, 0.0f));
+  mesh->addTexCoord(glm::vec2(1.0f, 1.0f));
 
-    // bounding volumes
-    mesh->mCacheData->mBoundingSphere = primitive::computeBoundingSphereFromVertices(mesh->coords());
-    mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
+  mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 1.0f));
+  mesh->addUnwrappedTexCoord(glm::vec2(0.0f, 0.0f));
+  mesh->addUnwrappedTexCoord(glm::vec2(1.0f, 0.0f));
+  mesh->addUnwrappedTexCoord(glm::vec2(1.0f, 1.0f));
 
-    mesh->setup();
+  // bottom-left triangle
+  mesh->addIndex(0);
+  mesh->addIndex(1);
+  mesh->addIndex(2);
 
-    return mesh;
-  }
+  // top-right triangle
+  mesh->addIndex(2);
+  mesh->addIndex(3);
+  mesh->addIndex(0);
 
-  StaticMesh *StaticMesh::createLineSet(int coordCount, const float *coordData, const float *colorData) {
-    uint64_t meshHash = cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(coordData)),
-                                          sizeof(glm::vec3) * coordCount);
-    if (colorData) {
-      // cppcheck-suppress uninitvar
-      meshHash ^= cache::sipHash13c("colorData", 9);
-      meshHash ^= cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(colorData)),
-                                    sizeof(glm::vec3) * coordCount);
-    }
+  // bounding volumes
+  mesh->mCacheData->mBoundingSphere = primitive::computeBoundingSphereFromVertices(mesh->coords());
+  mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
 
-    const cache::Key key(meshHash);
+  mesh->setup();
 
-    StaticMesh *mesh;
-    if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-      return mesh;
+  return mesh;
+}
 
-    std::vector<glm::vec3> &coords = mesh->coords();
-    coords.resize(coordCount);
-
-    std::memcpy(reinterpret_cast<void *>(coords.data()), reinterpret_cast<const void *>(coordData),
-                coordCount * sizeof(glm::vec3));
-
-    mesh->estimateIndexCount(coordCount);
-    for (int i = 0; i < coordCount; ++i)
-      mesh->addIndex(i);
-
-    // (Optional) Color per vertex
-    if (colorData) {
-      std::vector<glm::vec3> &colors = mesh->colors();
-      colors.resize(coordCount);
-      std::memcpy(reinterpret_cast<void *>(colors.data()), reinterpret_cast<const void *>(colorData),
-                  coordCount * sizeof(glm::vec3));
-    }
-
-    // bounding volumes
-    mesh->mCacheData->mBoundingSphere = primitive::computeBoundingSphereFromVertices(mesh->coords());
-    mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
-
-    mesh->setup();
-
-    return mesh;
-  }
-
-  StaticMesh *StaticMesh::createPointSet(int coordCount, const float *coordData, const float *colorData) {
-    uint64_t meshHash = cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(coordData)),
-                                          sizeof(glm::vec3) * coordCount);
-    if (colorData) {
-      // cppcheck-suppress uninitvar
-      meshHash ^= cache::sipHash13c("colorData", 9);
-      meshHash ^= cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(colorData)),
-                                    sizeof(glm::vec3) * coordCount);
-    }
-
-    const cache::Key key(meshHash);
-
-    StaticMesh *mesh;
-    if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-      return mesh;
-
-    std::vector<glm::vec3> &coords = mesh->coords();
-    coords.resize(coordCount);
-
-    std::memcpy(reinterpret_cast<void *>(coords.data()), reinterpret_cast<const void *>(coordData),
-                coordCount * sizeof(glm::vec3));
-
-    mesh->estimateIndexCount(coordCount);
-    for (int i = 0; i < coordCount; ++i)
-      mesh->addIndex(i);
-
-    // (Optional) Color per vertex
-    if (colorData) {
-      std::vector<glm::vec3> &colors = mesh->colors();
-      colors.resize(coordCount);
-      std::memcpy(reinterpret_cast<void *>(colors.data()), reinterpret_cast<const void *>(colorData),
-                  coordCount * sizeof(glm::vec3));
-    }
-
-    // bounding volumes
-    mesh->mCacheData->mBoundingSphere = primitive::computeBoundingSphereFromVertices(mesh->coords());
-    mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
-
-    mesh->setup();
-
-    return mesh;
-  }
-
-  StaticMesh *StaticMesh::createTriangleMesh(int coordCount, int indexCount, const float *coordData, const float *normalData,
-                                             const float *texCoordData, const float *unwrappedTexCoordData,
-                                             const unsigned int *indexData, bool outline) {
-    uint64_t meshHash = cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(coordData)),
-                                          sizeof(glm::vec3) * coordCount);
+StaticMesh *StaticMesh::createLineSet(int coordCount, const float *coordData, const float *colorData) {
+  uint64_t meshHash = cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(coordData)),
+                                        sizeof(glm::vec3) * coordCount);
+  if (colorData) {
     // cppcheck-suppress uninitvar
-    meshHash ^= cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(normalData)),
+    meshHash ^= cache::sipHash13c("colorData", 9);
+    meshHash ^= cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(colorData)),
                                   sizeof(glm::vec3) * coordCount);
-    uint64_t texCoordDataHash = 0;
-    if (texCoordData) {
-      texCoordDataHash = cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(texCoordData)),
-                                           sizeof(glm::vec2) * coordCount);
-      meshHash ^= texCoordDataHash;
+  }
+
+  const cache::Key key(meshHash);
+
+  StaticMesh *mesh;
+  if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
+
+  std::vector<glm::vec3> &coords = mesh->coords();
+  coords.resize(coordCount);
+
+  std::memcpy(reinterpret_cast<void *>(coords.data()), reinterpret_cast<const void *>(coordData),
+              coordCount * sizeof(glm::vec3));
+
+  mesh->estimateIndexCount(coordCount);
+  for (int i = 0; i < coordCount; ++i)
+    mesh->addIndex(i);
+
+  // (Optional) Color per vertex
+  if (colorData) {
+    std::vector<glm::vec3> &colors = mesh->colors();
+    colors.resize(coordCount);
+    std::memcpy(reinterpret_cast<void *>(colors.data()), reinterpret_cast<const void *>(colorData),
+                coordCount * sizeof(glm::vec3));
+  }
+
+  // bounding volumes
+  mesh->mCacheData->mBoundingSphere = primitive::computeBoundingSphereFromVertices(mesh->coords());
+  mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
+
+  mesh->setup();
+
+  return mesh;
+}
+
+StaticMesh *StaticMesh::createPointSet(int coordCount, const float *coordData, const float *colorData) {
+  uint64_t meshHash = cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(coordData)),
+                                        sizeof(glm::vec3) * coordCount);
+  if (colorData) {
+    // cppcheck-suppress uninitvar
+    meshHash ^= cache::sipHash13c("colorData", 9);
+    meshHash ^= cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(colorData)),
+                                  sizeof(glm::vec3) * coordCount);
+  }
+
+  const cache::Key key(meshHash);
+
+  StaticMesh *mesh;
+  if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
+
+  std::vector<glm::vec3> &coords = mesh->coords();
+  coords.resize(coordCount);
+
+  std::memcpy(reinterpret_cast<void *>(coords.data()), reinterpret_cast<const void *>(coordData),
+              coordCount * sizeof(glm::vec3));
+
+  mesh->estimateIndexCount(coordCount);
+  for (int i = 0; i < coordCount; ++i)
+    mesh->addIndex(i);
+
+  // (Optional) Color per vertex
+  if (colorData) {
+    std::vector<glm::vec3> &colors = mesh->colors();
+    colors.resize(coordCount);
+    std::memcpy(reinterpret_cast<void *>(colors.data()), reinterpret_cast<const void *>(colorData),
+                coordCount * sizeof(glm::vec3));
+  }
+
+  // bounding volumes
+  mesh->mCacheData->mBoundingSphere = primitive::computeBoundingSphereFromVertices(mesh->coords());
+  mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
+
+  mesh->setup();
+
+  return mesh;
+}
+
+StaticMesh *StaticMesh::createTriangleMesh(int coordCount, int indexCount, const float *coordData,
+                                           const float *normalData, const float *texCoordData,
+                                           const float *unwrappedTexCoordData, const unsigned int *indexData,
+                                           bool outline) {
+  uint64_t meshHash = cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(coordData)),
+                                        sizeof(glm::vec3) * coordCount);
+  // cppcheck-suppress uninitvar
+  meshHash ^= cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(normalData)),
+                                sizeof(glm::vec3) * coordCount);
+  uint64_t texCoordDataHash = 0;
+  if (texCoordData) {
+    texCoordDataHash = cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(texCoordData)),
+                                         sizeof(glm::vec2) * coordCount);
+    meshHash ^= texCoordDataHash;
+  }
+  if (unwrappedTexCoordData && unwrappedTexCoordData != texCoordData) {
+    uint64_t unwrappedTexCoordDataHash =
+        cache::sipHash13c(reinterpret_cast<const char *>(reinterpret_cast<const void *>(unwrappedTexCoordData)),
+                          sizeof(glm::vec2) * coordCount);
+    if (!texCoordData || (texCoordDataHash != unwrappedTexCoordDataHash)) meshHash ^= unwrappedTexCoordDataHash;
+  }
+  meshHash ^= cache::sipHash13c(reinterpret_cast<const char *>(indexData), sizeof(unsigned int) * indexCount);
+
+  if (outline) meshHash = ~meshHash;
+
+  const cache::Key key(meshHash);
+
+  StaticMesh *mesh;
+  if (StaticMesh::createOrRetrieveFromCache(&mesh, key)) return mesh;
+
+  std::vector<glm::vec3> &coords = mesh->coords();
+  coords.resize(coordCount);
+  std::memcpy(reinterpret_cast<void *>(coords.data()), reinterpret_cast<const void *>(coordData),
+              coordCount * sizeof(glm::vec3));
+
+  if (outline) {
+    mesh->estimateIndexCount(indexCount * 2);
+
+    for (int i = 0; i < indexCount - 2; i += 3) {
+      mesh->addIndex(indexData[i]);
+      mesh->addIndex(indexData[i + 1]);
+
+      mesh->addIndex(indexData[i + 1]);
+      mesh->addIndex(indexData[i + 2]);
+
+      mesh->addIndex(indexData[i + 2]);
+      mesh->addIndex(indexData[i]);
     }
-    if (unwrappedTexCoordData && unwrappedTexCoordData != texCoordData) {
-      uint64_t unwrappedTexCoordDataHash = cache::sipHash13c(
-        reinterpret_cast<const char *>(reinterpret_cast<const void *>(unwrappedTexCoordData)), sizeof(glm::vec2) * coordCount);
-      if (!texCoordData || (texCoordDataHash != unwrappedTexCoordDataHash))
-        meshHash ^= unwrappedTexCoordDataHash;
-    }
-    meshHash ^= cache::sipHash13c(reinterpret_cast<const char *>(indexData), sizeof(unsigned int) * indexCount);
-
-    if (outline)
-      meshHash = ~meshHash;
-
-    const cache::Key key(meshHash);
-
-    StaticMesh *mesh;
-    if (StaticMesh::createOrRetrieveFromCache(&mesh, key))
-      return mesh;
-
-    std::vector<glm::vec3> &coords = mesh->coords();
-    coords.resize(coordCount);
-    std::memcpy(reinterpret_cast<void *>(coords.data()), reinterpret_cast<const void *>(coordData),
+  } else {
+    std::vector<glm::vec3> &normals = mesh->normals();
+    normals.resize(coordCount);
+    std::memcpy(reinterpret_cast<void *>(normals.data()), reinterpret_cast<const void *>(normalData),
                 coordCount * sizeof(glm::vec3));
 
-    if (outline) {
-      mesh->estimateIndexCount(indexCount * 2);
-
-      for (int i = 0; i < indexCount - 2; i += 3) {
-        mesh->addIndex(indexData[i]);
-        mesh->addIndex(indexData[i + 1]);
-
-        mesh->addIndex(indexData[i + 1]);
-        mesh->addIndex(indexData[i + 2]);
-
-        mesh->addIndex(indexData[i + 2]);
-        mesh->addIndex(indexData[i]);
-      }
-    } else {
-      std::vector<glm::vec3> &normals = mesh->normals();
-      normals.resize(coordCount);
-      std::memcpy(reinterpret_cast<void *>(normals.data()), reinterpret_cast<const void *>(normalData),
-                  coordCount * sizeof(glm::vec3));
-
-      if (texCoordData) {
-        std::vector<glm::vec2> &texCoords = mesh->texCoords();
-        texCoords.resize(coordCount);
-        std::memcpy(reinterpret_cast<void *>(texCoords.data()), reinterpret_cast<const void *>(texCoordData),
-                    coordCount * sizeof(glm::vec2));
-      }
-
-      if (unwrappedTexCoordData && unwrappedTexCoordData != texCoordData) {
-        std::vector<glm::vec2> &unwrappedTexCoords = mesh->unwrappedTexCoords();
-        unwrappedTexCoords.resize(coordCount);
-        std::memcpy(reinterpret_cast<void *>(unwrappedTexCoords.data()), reinterpret_cast<const void *>(unwrappedTexCoordData),
-                    coordCount * sizeof(glm::vec2));
-      }
-
-      std::vector<unsigned int> &indices = mesh->indices();
-      indices.resize(indexCount);
-      std::memcpy(reinterpret_cast<void *>(indices.data()), reinterpret_cast<const void *>(indexData),
-                  indexCount * sizeof(unsigned int));
+    if (texCoordData) {
+      std::vector<glm::vec2> &texCoords = mesh->texCoords();
+      texCoords.resize(coordCount);
+      std::memcpy(reinterpret_cast<void *>(texCoords.data()), reinterpret_cast<const void *>(texCoordData),
+                  coordCount * sizeof(glm::vec2));
     }
 
-    // bounding volumes
-    mesh->mCacheData->mBoundingSphere = primitive::computeBoundingSphereFromVertices(mesh->coords());
-    mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
-
-    mesh->setup();
-
-    return mesh;
-  }
-
-  StaticMesh *StaticMesh::copy(StaticMesh *other) {
-    if (!other || !other->mCacheData)
-      return NULL;
-
-    StaticMesh *mesh = StaticMesh::createStaticMesh();
-    mesh->mCacheKey = other->mCacheKey;
-    mesh->mCacheData = other->mCacheData;
-    mesh->mIsCachePersistent = other->mIsCachePersistent;
-    ++mesh->mCacheData->mNumUsers;
-    return mesh;
-  }
-
-  size_t StaticMesh::cachedItemCount() {
-    size_t nonPersistentCount = 0;
-    for (const auto &cachedMesh : cCache)
-      if (!cachedMesh.second.mIsCachePersistent)
-        ++nonPersistentCount;
-    return nonPersistentCount;
-  }
-
-  void StaticMesh::setCachePersistency(bool persistent) {
-    mIsCachePersistent = persistent;
-    mCacheData->mIsCachePersistent = persistent;
-  }
-
-  void StaticMesh::setup() {
-    // Move triangle geometry into shared cache entry once (single owner for CPU BVH LiDAR & GL upload).
-    if (mCacheData && mIndices.size() >= 3 && (mIndices.size() % 3 == 0)) {
-      if (mCacheData->mRayCoords.empty()) {
-        mCacheData->mVertexCount = mCoords.size();
-        mCacheData->mIndexCount = mIndices.size();
-        mCacheData->mRayCoords = std::move(mCoords);
-        mCacheData->mRayIndices = std::move(mIndices);
-      } else {
-        std::vector<glm::vec3>().swap(mCoords);
-        std::vector<unsigned int>().swap(mIndices);
-      }
-    }
-    Mesh::setup();
-  }
-
-  void StaticMesh::bind() {
-    assert(mCacheData);
-
-    glstate::bindVertexArrayObject(mCacheData->mGlNameVertexArrayObject);
-
-    // Indices should be part VAO state, but this doesn't seem to be the case for all
-    // drivers, so we need to bind the buffer manually to be sure
-    glstate::bindElementArrayBuffer(mCacheData->mGlNameBufferIndices);
-  }
-
-  void StaticMesh::release() {
-    glstate::releaseVertexArrayObject(mCacheData->mGlNameVertexArrayObject);
-    glstate::releaseElementArrayBuffer(mCacheData->mGlNameBufferIndices);
-  }
-
-  void StaticMesh::render(unsigned int drawingMode) {
-    assert(mCacheData && mCacheData->mNumUsers > 0);
-
-    bind();
-
-    glDrawElements(drawingMode, mCacheData->mIndexCount, mCacheData->mIndexType, NULL);
-    if (config::requiresFlushAfterDraw())
-      glFlush();
-  }
-
-  size_t StaticMesh::sortingId() const {
-    return static_cast<size_t>(mCacheData->id());
-  }
-
-  primitive::Aabb StaticMesh::recomputeAabb(const glm::vec3 &scale) {
-    assert(mCacheData);
-
-    const primitive::Aabb aabb(mCacheData->mAabb);
-    const glm::vec3 center = scale * 0.5f * (aabb.mBounds[0] + aabb.mBounds[1]);
-    const glm::vec3 extents = glm::abs(scale) * 0.5f * (aabb.mBounds[1] - aabb.mBounds[0]);
-
-    return primitive::Aabb(center - extents, center + extents);
-  }
-
-  primitive::Sphere StaticMesh::recomputeBoundingSphere(const glm::vec3 &scale) {
-    assert(mCacheData);
-
-    const glm::vec3 absScale = glm::abs(scale);
-    const glm::vec3 center = mCacheData->mBoundingSphere.mCenter * scale;
-    const float radius = mCacheData->mBoundingSphere.mRadius * std::max(std::max(absScale.x, absScale.y), absScale.z);
-
-    return primitive::Sphere(center, radius);
-  }
-
-  void StaticMesh::computeBoundingVolumes() {
-    mCacheData->mBoundingSphere = primitive::computeBoundingSphereFromVertices(coords());
-    mCacheData->mAabb = primitive::Aabb(coords());
-  }
-
-  StaticMesh::StaticMesh() : mIsCachePersistent(false), mCacheData(NULL) {
-  }
-
-  void StaticMesh::prepareGl() {
-    assert(mCacheData);
-    const std::vector<glm::vec3> &coords = !mCoords.empty() ? mCoords : mCacheData->mRayCoords;
-    const std::vector<unsigned int> &indices = !mIndices.empty() ? mIndices : mCacheData->mRayIndices;
-    assert(coords.size());
-    assert(indices.size());
-
-    glGenVertexArrays(1, &mCacheData->mGlNameVertexArrayObject);
-    glGenBuffers(1, &mCacheData->mGlNameBufferIndices);
-
-    bind();
-
-    // coordinates
-    glGenBuffers(1, &mCacheData->mGlNameBufferCoords);
-    glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferCoords);
-    glBufferData(GL_ARRAY_BUFFER, coords.size() * sizeof(glm::vec3), &coords[0], GL_STATIC_DRAW);
-    glVertexAttribPointer(GlslLayout::gLocationCoords, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), NULL);
-    glEnableVertexAttribArray(GlslLayout::gLocationCoords);
-
-    // indices: use 16-bit GL_UNSIGNED_SHORT whenever vertex count fits (halves GPU IBO bandwidth & VRAM)
-    if (coords.size() <= 65535u) {
-      std::vector<uint16_t> shortIndices(indices.size());
-      for (size_t i = 0; i < indices.size(); ++i)
-        shortIndices[i] = static_cast<uint16_t>(indices[i]);
-      glBufferData(GL_ELEMENT_ARRAY_BUFFER, shortIndices.size() * sizeof(uint16_t), shortIndices.data(), GL_STATIC_DRAW);
-      mCacheData->mIndexType = GL_UNSIGNED_SHORT;
-    } else {
-      glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), &indices[0], GL_STATIC_DRAW);
-      mCacheData->mIndexType = GL_UNSIGNED_INT;
+    if (unwrappedTexCoordData && unwrappedTexCoordData != texCoordData) {
+      std::vector<glm::vec2> &unwrappedTexCoords = mesh->unwrappedTexCoords();
+      unwrappedTexCoords.resize(coordCount);
+      std::memcpy(reinterpret_cast<void *>(unwrappedTexCoords.data()),
+                  reinterpret_cast<const void *>(unwrappedTexCoordData), coordCount * sizeof(glm::vec2));
     }
 
-    // normals (optional)
-    if (mNormals.size()) {
-      assert(mNormals.size() == coords.size());
+    std::vector<unsigned int> &indices = mesh->indices();
+    indices.resize(indexCount);
+    std::memcpy(reinterpret_cast<void *>(indices.data()), reinterpret_cast<const void *>(indexData),
+                indexCount * sizeof(unsigned int));
+  }
 
-      glGenBuffers(1, &mCacheData->mGlNameBufferNormals);
-      glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferNormals);
-      glBufferData(GL_ARRAY_BUFFER, mNormals.size() * sizeof(glm::vec3), &mNormals[0], GL_STATIC_DRAW);
-      glVertexAttribPointer(GlslLayout::gLocationNormals, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), NULL);
-      glEnableVertexAttribArray(GlslLayout::gLocationNormals);
-    }
+  // bounding volumes
+  mesh->mCacheData->mBoundingSphere = primitive::computeBoundingSphereFromVertices(mesh->coords());
+  mesh->mCacheData->mAabb = primitive::Aabb(mesh->coords());
 
-    // texCoords (optional)
-    if (mTexCoords.size()) {
-      assert(mTexCoords.size() == coords.size());
+  mesh->setup();
 
-      glGenBuffers(1, &mCacheData->mGlNameBufferTexCoords);
-      glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferTexCoords);
-      glBufferData(GL_ARRAY_BUFFER, mTexCoords.size() * sizeof(glm::vec2), &mTexCoords[0], GL_STATIC_DRAW);
-      glVertexAttribPointer(GlslLayout::gLocationTexCoords, 2, GL_FLOAT, GL_FALSE, sizeof(glm::vec2), NULL);
-      glEnableVertexAttribArray(GlslLayout::gLocationTexCoords);
-    }
+  return mesh;
+}
 
-    // color per vertex (optional)
-    if (mColors.size()) {
-      assert(mColors.size() == coords.size());
+StaticMesh *StaticMesh::copy(StaticMesh *other) {
+  if (!other || !other->mCacheData) return NULL;
 
-      glGenBuffers(1, &mCacheData->mGlNameBufferColors);
-      glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferColors);
-      glBufferData(GL_ARRAY_BUFFER, mColors.size() * sizeof(glm::vec3), &mColors[0], GL_STATIC_DRAW);
-      glVertexAttribPointer(GlslLayout::gLocationColors, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), NULL);
-      glEnableVertexAttribArray(GlslLayout::gLocationColors);
-    }
+  StaticMesh *mesh = StaticMesh::createStaticMesh();
+  mesh->mCacheKey = other->mCacheKey;
+  mesh->mCacheData = other->mCacheData;
+  mesh->mIsCachePersistent = other->mIsCachePersistent;
+  ++mesh->mCacheData->mNumUsers;
+  return mesh;
+}
 
-    // Non recursive texCoords (optional): share mGlNameBufferTexCoords when identical or omitted
-    bool identicalUnwrapped = mUnwrappedTexCoords.empty();
-    if (!identicalUnwrapped && mUnwrappedTexCoords.size() == mTexCoords.size() && !mTexCoords.empty())
-      identicalUnwrapped =
-        std::memcmp(mUnwrappedTexCoords.data(), mTexCoords.data(), mTexCoords.size() * sizeof(glm::vec2)) == 0;
+size_t StaticMesh::cachedItemCount() {
+  size_t nonPersistentCount = 0;
+  for (const auto &cachedMesh : cCache)
+    if (!cachedMesh.second.mIsCachePersistent) ++nonPersistentCount;
+  return nonPersistentCount;
+}
 
-    if (!identicalUnwrapped) {
-      assert(mUnwrappedTexCoords.size() == coords.size());
+void StaticMesh::setCachePersistency(bool persistent) {
+  mIsCachePersistent = persistent;
+  mCacheData->mIsCachePersistent = persistent;
+}
 
-      glGenBuffers(1, &mCacheData->mGlNameBufferUnwrappedTexCoords);
-      glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferUnwrappedTexCoords);
-      glBufferData(GL_ARRAY_BUFFER, mUnwrappedTexCoords.size() * sizeof(glm::vec2), &mUnwrappedTexCoords[0], GL_STATIC_DRAW);
-      glVertexAttribPointer(GlslLayout::gLocationUnwrappedTexCoords, 2, GL_FLOAT, GL_FALSE, sizeof(glm::vec2), NULL);
-      glEnableVertexAttribArray(GlslLayout::gLocationUnwrappedTexCoords);
-      mCacheData->mSharesUnwrappedTexCoords = false;
-    } else if (mCacheData->mGlNameBufferTexCoords) {
-      mCacheData->mGlNameBufferUnwrappedTexCoords = mCacheData->mGlNameBufferTexCoords;
-      mCacheData->mSharesUnwrappedTexCoords = true;
-      glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferTexCoords);
-      glVertexAttribPointer(GlslLayout::gLocationUnwrappedTexCoords, 2, GL_FLOAT, GL_FALSE, sizeof(glm::vec2), NULL);
-      glEnableVertexAttribArray(GlslLayout::gLocationUnwrappedTexCoords);
-    }
-
-    // only the number of indices needs to be known in order to render the mesh
-    // vertex count kept for mesh export
-    mCacheData->mIndexCount = indices.size();
-    mCacheData->mVertexCount = coords.size();
-
-    // Retain compact CPU coords/indices on the shared mesh cache entry if not already moved in setup()
-    if (!mCoords.empty() && mIndices.size() >= 3 && (mIndices.size() % 3 == 0) && mCacheData->mRayCoords.empty()) {
+void StaticMesh::setup() {
+  // Move triangle geometry into shared cache entry once (single owner for CPU BVH LiDAR & GL upload).
+  if (mCacheData && mIndices.size() >= 3 && (mIndices.size() % 3 == 0)) {
+    if (mCacheData->mRayCoords.empty()) {
+      mCacheData->mVertexCount = mCoords.size();
+      mCacheData->mIndexCount = mIndices.size();
       mCacheData->mRayCoords = std::move(mCoords);
       mCacheData->mRayIndices = std::move(mIndices);
-    }
-
-    // Release capacity (not just clear()) for ALL CPU-side upload vectors including mUnwrappedTexCoords
-    std::vector<glm::vec3>().swap(mCoords);
-    std::vector<unsigned int>().swap(mIndices);
-    std::vector<glm::vec3>().swap(mNormals);
-    std::vector<glm::vec2>().swap(mTexCoords);
-    std::vector<glm::vec3>().swap(mColors);
-    std::vector<glm::vec2>().swap(mUnwrappedTexCoords);
-  }
-
-  void StaticMesh::cleanupGl() {
-    if (!mCacheData)
-      return;
-
-    --mCacheData->mNumUsers;
-
-    if (!mCacheData->mNumUsers) {
-      if (mCacheData->mGlNameVertexArrayObject) {
-        release();
-        glDeleteVertexArrays(1, &mCacheData->mGlNameVertexArrayObject);
-        glDeleteBuffers(1, &mCacheData->mGlNameBufferCoords);
-        glDeleteBuffers(1, &mCacheData->mGlNameBufferIndices);
-
-        if (mCacheData->mGlNameBufferNormals)
-          glDeleteBuffers(1, &mCacheData->mGlNameBufferNormals);
-
-        if (mCacheData->mGlNameBufferTexCoords)
-          glDeleteBuffers(1, &mCacheData->mGlNameBufferTexCoords);
-
-        if (mCacheData->mGlNameBufferColors)
-          glDeleteBuffers(1, &mCacheData->mGlNameBufferColors);
-
-        if (mCacheData->mGlNameBufferUnwrappedTexCoords && !mCacheData->mSharesUnwrappedTexCoords)
-          glDeleteBuffers(1, &mCacheData->mGlNameBufferUnwrappedTexCoords);
-      }
-
-      StaticMesh::cCache.erase(mCacheKey);
-    }
-
-    mCacheKey = cache::Key();
-    mCacheData = NULL;
-  }
-
-  static void copyFromBuffer(unsigned int target, unsigned int buffer, size_t size, void *dest) {
-    glBindBuffer(target, buffer);
-#ifndef __EMSCRIPTEN__
-    glGetBufferSubData(target, 0, size, dest);
-#endif
-  }
-
-  /*
-    This function returns a copy of the mesh data, either from the CPU or the GPU depending on whether the CPU -> GPU
-    transfer has been made or not (mesh data is cleared after being uploaded to the GPU).
-    As this function makes an intensive use of memory transfer, it should not be used in performance sensitive code.
-  */
-  void StaticMesh::readData(float *coordData, float *normalData, float *texCoordData, unsigned int *indexData) {
-    // Check whether prepareGl has been called
-    // (it is very unlikely that the condition will be met, but it has to be checked).
-    if (!mCacheData->mGlNameVertexArrayObject) {
-      const auto &coords = rayCoords();
-      const auto &indices = rayIndices();
-      const int vertexCounter = coords.size();
-      const int indexCounter = indices.size();
-
-      if (coordData && vertexCounter > 0)
-        memcpy(coordData, &coords[0], vertexCounter * sizeof(glm::vec3));
-      if (normalData && !mNormals.empty())
-        memcpy(normalData, &mNormals[0], vertexCounter * sizeof(glm::vec3));
-      if (texCoordData && !mTexCoords.empty())
-        memcpy(texCoordData, &mTexCoords[0], vertexCounter * sizeof(glm::vec2));
-      if (indexData && indexCounter > 0)
-        memcpy(indexData, &indices[0], indexCounter * sizeof(unsigned int));
     } else {
-      const int vertexCounter = mCacheData->mVertexCount;
-      const int indexCounter = mCacheData->mIndexCount;
-
-      bind();
-
-      if (indexData) {
-        if (mCacheData->mIndexType == GL_UNSIGNED_SHORT) {
-          std::vector<uint16_t> shortIndices(indexCounter);
-          copyFromBuffer(GL_ELEMENT_ARRAY_BUFFER, mCacheData->mGlNameBufferIndices, indexCounter * sizeof(uint16_t),
-                         shortIndices.data());
-          for (int i = 0; i < indexCounter; ++i)
-            indexData[i] = shortIndices[i];
-        } else
-          copyFromBuffer(GL_ELEMENT_ARRAY_BUFFER, mCacheData->mGlNameBufferIndices, indexCounter * sizeof(unsigned int),
-                         indexData);
-      }
-      if (coordData)
-        copyFromBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferCoords, vertexCounter * sizeof(glm::vec3), coordData);
-      if (normalData)
-        copyFromBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferNormals, vertexCounter * sizeof(glm::vec3), normalData);
-      if (texCoordData)
-        copyFromBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferTexCoords, vertexCounter * sizeof(glm::vec2), texCoordData);
-
-      glBindBuffer(GL_ARRAY_BUFFER, 0);
-
-      release();
+      std::vector<glm::vec3>().swap(mCoords);
+      std::vector<unsigned int>().swap(mIndices);
     }
   }
+  Mesh::setup();
+}
 
-  int StaticMesh::vertexCount() const {
-    if (mCoords.size() > 0)
-      return mCoords.size();
-    else
-      return mCacheData->mVertexCount;
+void StaticMesh::bind() {
+  assert(mCacheData);
+
+  glstate::bindVertexArrayObject(mCacheData->mGlNameVertexArrayObject);
+
+  // Indices should be part VAO state, but this doesn't seem to be the case for all
+  // drivers, so we need to bind the buffer manually to be sure
+  glstate::bindElementArrayBuffer(mCacheData->mGlNameBufferIndices);
+}
+
+void StaticMesh::release() {
+  glstate::releaseVertexArrayObject(mCacheData->mGlNameVertexArrayObject);
+  glstate::releaseElementArrayBuffer(mCacheData->mGlNameBufferIndices);
+}
+
+void StaticMesh::render(unsigned int drawingMode) {
+  assert(mCacheData && mCacheData->mNumUsers > 0);
+
+  bind();
+
+  glDrawElements(drawingMode, mCacheData->mIndexCount, mCacheData->mIndexType, NULL);
+  if (config::requiresFlushAfterDraw()) glFlush();
+}
+
+size_t StaticMesh::sortingId() const {
+  return static_cast<size_t>(mCacheData->id());
+}
+
+primitive::Aabb StaticMesh::recomputeAabb(const glm::vec3 &scale) {
+  assert(mCacheData);
+
+  const primitive::Aabb aabb(mCacheData->mAabb);
+  const glm::vec3 center = scale * 0.5f * (aabb.mBounds[0] + aabb.mBounds[1]);
+  const glm::vec3 extents = glm::abs(scale) * 0.5f * (aabb.mBounds[1] - aabb.mBounds[0]);
+
+  return primitive::Aabb(center - extents, center + extents);
+}
+
+primitive::Sphere StaticMesh::recomputeBoundingSphere(const glm::vec3 &scale) {
+  assert(mCacheData);
+
+  const glm::vec3 absScale = glm::abs(scale);
+  const glm::vec3 center = mCacheData->mBoundingSphere.mCenter * scale;
+  const float radius = mCacheData->mBoundingSphere.mRadius * std::max(std::max(absScale.x, absScale.y), absScale.z);
+
+  return primitive::Sphere(center, radius);
+}
+
+void StaticMesh::computeBoundingVolumes() {
+  mCacheData->mBoundingSphere = primitive::computeBoundingSphereFromVertices(coords());
+  mCacheData->mAabb = primitive::Aabb(coords());
+}
+
+StaticMesh::StaticMesh() : mIsCachePersistent(false), mCacheData(NULL) {}
+
+void StaticMesh::prepareGl() {
+  assert(mCacheData);
+  const std::vector<glm::vec3> &coords = !mCoords.empty() ? mCoords : mCacheData->mRayCoords;
+  const std::vector<unsigned int> &indices = !mIndices.empty() ? mIndices : mCacheData->mRayIndices;
+  assert(coords.size());
+  assert(indices.size());
+
+  glGenVertexArrays(1, &mCacheData->mGlNameVertexArrayObject);
+  glGenBuffers(1, &mCacheData->mGlNameBufferIndices);
+
+  bind();
+
+  // coordinates
+  glGenBuffers(1, &mCacheData->mGlNameBufferCoords);
+  glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferCoords);
+  glBufferData(GL_ARRAY_BUFFER, coords.size() * sizeof(glm::vec3), &coords[0], GL_STATIC_DRAW);
+  glVertexAttribPointer(GlslLayout::gLocationCoords, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), NULL);
+  glEnableVertexAttribArray(GlslLayout::gLocationCoords);
+
+  // indices: use 16-bit GL_UNSIGNED_SHORT whenever vertex count fits (halves GPU IBO bandwidth & VRAM)
+  if (coords.size() <= 65535u) {
+    std::vector<uint16_t> shortIndices(indices.size());
+    for (size_t i = 0; i < indices.size(); ++i)
+      shortIndices[i] = static_cast<uint16_t>(indices[i]);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, shortIndices.size() * sizeof(uint16_t), shortIndices.data(), GL_STATIC_DRAW);
+    mCacheData->mIndexType = GL_UNSIGNED_SHORT;
+  } else {
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), &indices[0], GL_STATIC_DRAW);
+    mCacheData->mIndexType = GL_UNSIGNED_INT;
   }
 
-  int StaticMesh::indexCount() const {
-    if (mIndices.size() > 0)
-      return mIndices.size();
-    else
-      return mCacheData->mIndexCount;
+  // normals (optional)
+  if (mNormals.size()) {
+    assert(mNormals.size() == coords.size());
+
+    glGenBuffers(1, &mCacheData->mGlNameBufferNormals);
+    glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferNormals);
+    glBufferData(GL_ARRAY_BUFFER, mNormals.size() * sizeof(glm::vec3), &mNormals[0], GL_STATIC_DRAW);
+    glVertexAttribPointer(GlslLayout::gLocationNormals, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), NULL);
+    glEnableVertexAttribArray(GlslLayout::gLocationNormals);
   }
+
+  // texCoords (optional)
+  if (mTexCoords.size()) {
+    assert(mTexCoords.size() == coords.size());
+
+    glGenBuffers(1, &mCacheData->mGlNameBufferTexCoords);
+    glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferTexCoords);
+    glBufferData(GL_ARRAY_BUFFER, mTexCoords.size() * sizeof(glm::vec2), &mTexCoords[0], GL_STATIC_DRAW);
+    glVertexAttribPointer(GlslLayout::gLocationTexCoords, 2, GL_FLOAT, GL_FALSE, sizeof(glm::vec2), NULL);
+    glEnableVertexAttribArray(GlslLayout::gLocationTexCoords);
+  }
+
+  // color per vertex (optional)
+  if (mColors.size()) {
+    assert(mColors.size() == coords.size());
+
+    glGenBuffers(1, &mCacheData->mGlNameBufferColors);
+    glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferColors);
+    glBufferData(GL_ARRAY_BUFFER, mColors.size() * sizeof(glm::vec3), &mColors[0], GL_STATIC_DRAW);
+    glVertexAttribPointer(GlslLayout::gLocationColors, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), NULL);
+    glEnableVertexAttribArray(GlslLayout::gLocationColors);
+  }
+
+  // Non recursive texCoords (optional): share mGlNameBufferTexCoords when identical or omitted
+  bool identicalUnwrapped = mUnwrappedTexCoords.empty();
+  if (!identicalUnwrapped && mUnwrappedTexCoords.size() == mTexCoords.size() && !mTexCoords.empty())
+    identicalUnwrapped =
+        std::memcmp(mUnwrappedTexCoords.data(), mTexCoords.data(), mTexCoords.size() * sizeof(glm::vec2)) == 0;
+
+  if (!identicalUnwrapped) {
+    assert(mUnwrappedTexCoords.size() == coords.size());
+
+    glGenBuffers(1, &mCacheData->mGlNameBufferUnwrappedTexCoords);
+    glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferUnwrappedTexCoords);
+    glBufferData(GL_ARRAY_BUFFER, mUnwrappedTexCoords.size() * sizeof(glm::vec2), &mUnwrappedTexCoords[0],
+                 GL_STATIC_DRAW);
+    glVertexAttribPointer(GlslLayout::gLocationUnwrappedTexCoords, 2, GL_FLOAT, GL_FALSE, sizeof(glm::vec2), NULL);
+    glEnableVertexAttribArray(GlslLayout::gLocationUnwrappedTexCoords);
+    mCacheData->mSharesUnwrappedTexCoords = false;
+  } else if (mCacheData->mGlNameBufferTexCoords) {
+    mCacheData->mGlNameBufferUnwrappedTexCoords = mCacheData->mGlNameBufferTexCoords;
+    mCacheData->mSharesUnwrappedTexCoords = true;
+    glBindBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferTexCoords);
+    glVertexAttribPointer(GlslLayout::gLocationUnwrappedTexCoords, 2, GL_FLOAT, GL_FALSE, sizeof(glm::vec2), NULL);
+    glEnableVertexAttribArray(GlslLayout::gLocationUnwrappedTexCoords);
+  }
+
+  // only the number of indices needs to be known in order to render the mesh
+  // vertex count kept for mesh export
+  mCacheData->mIndexCount = indices.size();
+  mCacheData->mVertexCount = coords.size();
+
+  // Retain compact CPU coords/indices on the shared mesh cache entry if not already moved in setup()
+  if (!mCoords.empty() && mIndices.size() >= 3 && (mIndices.size() % 3 == 0) && mCacheData->mRayCoords.empty()) {
+    mCacheData->mRayCoords = std::move(mCoords);
+    mCacheData->mRayIndices = std::move(mIndices);
+  }
+
+  // Release capacity (not just clear()) for ALL CPU-side upload vectors including mUnwrappedTexCoords
+  std::vector<glm::vec3>().swap(mCoords);
+  std::vector<unsigned int>().swap(mIndices);
+  std::vector<glm::vec3>().swap(mNormals);
+  std::vector<glm::vec2>().swap(mTexCoords);
+  std::vector<glm::vec3>().swap(mColors);
+  std::vector<glm::vec2>().swap(mUnwrappedTexCoords);
+}
+
+void StaticMesh::cleanupGl() {
+  if (!mCacheData) return;
+
+  --mCacheData->mNumUsers;
+
+  if (!mCacheData->mNumUsers) {
+    if (mCacheData->mGlNameVertexArrayObject) {
+      release();
+      glDeleteVertexArrays(1, &mCacheData->mGlNameVertexArrayObject);
+      glDeleteBuffers(1, &mCacheData->mGlNameBufferCoords);
+      glDeleteBuffers(1, &mCacheData->mGlNameBufferIndices);
+
+      if (mCacheData->mGlNameBufferNormals) glDeleteBuffers(1, &mCacheData->mGlNameBufferNormals);
+
+      if (mCacheData->mGlNameBufferTexCoords) glDeleteBuffers(1, &mCacheData->mGlNameBufferTexCoords);
+
+      if (mCacheData->mGlNameBufferColors) glDeleteBuffers(1, &mCacheData->mGlNameBufferColors);
+
+      if (mCacheData->mGlNameBufferUnwrappedTexCoords && !mCacheData->mSharesUnwrappedTexCoords)
+        glDeleteBuffers(1, &mCacheData->mGlNameBufferUnwrappedTexCoords);
+    }
+
+    StaticMesh::cCache.erase(mCacheKey);
+  }
+
+  mCacheKey = cache::Key();
+  mCacheData = NULL;
+}
+
+static void copyFromBuffer(unsigned int target, unsigned int buffer, size_t size, void *dest) {
+  glBindBuffer(target, buffer);
+#ifndef __EMSCRIPTEN__
+  glGetBufferSubData(target, 0, size, dest);
+#endif
+}
+
+/*
+  This function returns a copy of the mesh data, either from the CPU or the GPU depending on whether the CPU -> GPU
+  transfer has been made or not (mesh data is cleared after being uploaded to the GPU).
+  As this function makes an intensive use of memory transfer, it should not be used in performance sensitive code.
+*/
+void StaticMesh::readData(float *coordData, float *normalData, float *texCoordData, unsigned int *indexData) {
+  // Check whether prepareGl has been called
+  // (it is very unlikely that the condition will be met, but it has to be checked).
+  if (!mCacheData->mGlNameVertexArrayObject) {
+    const auto &coords = rayCoords();
+    const auto &indices = rayIndices();
+    const int vertexCounter = coords.size();
+    const int indexCounter = indices.size();
+
+    if (coordData && vertexCounter > 0) memcpy(coordData, &coords[0], vertexCounter * sizeof(glm::vec3));
+    if (normalData && !mNormals.empty()) memcpy(normalData, &mNormals[0], vertexCounter * sizeof(glm::vec3));
+    if (texCoordData && !mTexCoords.empty()) memcpy(texCoordData, &mTexCoords[0], vertexCounter * sizeof(glm::vec2));
+    if (indexData && indexCounter > 0) memcpy(indexData, &indices[0], indexCounter * sizeof(unsigned int));
+  } else {
+    const int vertexCounter = mCacheData->mVertexCount;
+    const int indexCounter = mCacheData->mIndexCount;
+
+    bind();
+
+    if (indexData) {
+      if (mCacheData->mIndexType == GL_UNSIGNED_SHORT) {
+        std::vector<uint16_t> shortIndices(indexCounter);
+        copyFromBuffer(GL_ELEMENT_ARRAY_BUFFER, mCacheData->mGlNameBufferIndices, indexCounter * sizeof(uint16_t),
+                       shortIndices.data());
+        for (int i = 0; i < indexCounter; ++i)
+          indexData[i] = shortIndices[i];
+      } else
+        copyFromBuffer(GL_ELEMENT_ARRAY_BUFFER, mCacheData->mGlNameBufferIndices, indexCounter * sizeof(unsigned int),
+                       indexData);
+    }
+    if (coordData)
+      copyFromBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferCoords, vertexCounter * sizeof(glm::vec3), coordData);
+    if (normalData)
+      copyFromBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferNormals, vertexCounter * sizeof(glm::vec3), normalData);
+    if (texCoordData)
+      copyFromBuffer(GL_ARRAY_BUFFER, mCacheData->mGlNameBufferTexCoords, vertexCounter * sizeof(glm::vec2),
+                     texCoordData);
+
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    release();
+  }
+}
+
+int StaticMesh::vertexCount() const {
+  if (mCoords.size() > 0)
+    return mCoords.size();
+  else
+    return mCacheData->mVertexCount;
+}
+
+int StaticMesh::indexCount() const {
+  if (mIndices.size() > 0)
+    return mIndices.size();
+  else
+    return mCacheData->mIndexCount;
+}
 
 }  // namespace wren
 
@@ -1984,15 +1936,16 @@ WrStaticMesh *wr_static_mesh_unit_cone_new(int subdivision, bool has_side, bool 
   return reinterpret_cast<WrStaticMesh *>(wren::StaticMesh::createUnitCone(subdivision, has_side, has_bottom));
 }
 
-WrStaticMesh *wr_static_mesh_unit_cylinder_new(int subdivision, bool has_side, bool has_top, bool has_bottom, bool outline) {
+WrStaticMesh *wr_static_mesh_unit_cylinder_new(int subdivision, bool has_side, bool has_top, bool has_bottom,
+                                               bool outline) {
   return reinterpret_cast<WrStaticMesh *>(
-    wren::StaticMesh::createUnitCylinder(subdivision, has_side, has_top, has_bottom, outline));
+      wren::StaticMesh::createUnitCylinder(subdivision, has_side, has_top, has_bottom, outline));
 }
 
 WrStaticMesh *wr_static_mesh_unit_elevation_grid_new(int dimension_x, int dimension_y, const float *height_data,
                                                      float thickness, bool outline) {
   return reinterpret_cast<WrStaticMesh *>(
-    wren::StaticMesh::createUnitElevationGrid(dimension_x, dimension_y, height_data, thickness, outline));
+      wren::StaticMesh::createUnitElevationGrid(dimension_x, dimension_y, height_data, thickness, outline));
 }
 
 WrStaticMesh *wr_static_mesh_unit_rectangle_new(bool outline) {
@@ -2004,15 +1957,14 @@ WrStaticMesh *wr_static_mesh_quad_new() {
 }
 
 WrStaticMesh *wr_static_mesh_unit_sphere_new(int subdivision, bool ico, bool outline) {
-  if (ico)
-    return reinterpret_cast<WrStaticMesh *>(wren::StaticMesh::createUnitIcosphere(subdivision, outline));
+  if (ico) return reinterpret_cast<WrStaticMesh *>(wren::StaticMesh::createUnitIcosphere(subdivision, outline));
   return reinterpret_cast<WrStaticMesh *>(wren::StaticMesh::createUnitUVSphere(subdivision, outline));
 }
 
 WrStaticMesh *wr_static_mesh_capsule_new(int subdivision, float radius, float height, bool has_side, bool has_top,
                                          bool has_bottom, bool outline) {
   return reinterpret_cast<WrStaticMesh *>(
-    wren::StaticMesh::createCapsule(subdivision, radius, height, has_side, has_top, has_bottom, outline));
+      wren::StaticMesh::createCapsule(subdivision, radius, height, has_side, has_top, has_bottom, outline));
 }
 
 WrStaticMesh *wr_static_mesh_line_set_new(int coord_count, const float *coord_data, const float *color_data) {
@@ -2026,8 +1978,9 @@ WrStaticMesh *wr_static_mesh_point_set_new(int coord_count, const float *coord_d
 WrStaticMesh *wr_static_mesh_new(int vertex_count, int index_count, const float *coord_data, const float *normal_data,
                                  const float *tex_coord_data, const float *unwrapped_tex_coord_data,
                                  const unsigned int *index_data, bool outline) {
-  return reinterpret_cast<WrStaticMesh *>(wren::StaticMesh::createTriangleMesh(
-    vertex_count, index_count, coord_data, normal_data, tex_coord_data, unwrapped_tex_coord_data, index_data, outline));
+  return reinterpret_cast<WrStaticMesh *>(
+      wren::StaticMesh::createTriangleMesh(vertex_count, index_count, coord_data, normal_data, tex_coord_data,
+                                           unwrapped_tex_coord_data, index_data, outline));
 }
 
 WrStaticMesh *wr_static_mesh_copy(WrStaticMesh *mesh) {

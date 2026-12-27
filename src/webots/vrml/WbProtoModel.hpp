@@ -75,8 +75,9 @@ public:
   const QString diskPath() const;
 
   // path of the parent directory
-  // for '/home/user/webots/projects/devices/sick/protos/SickS300.proto' is '/home/user/webots/projects/devices/sick/protos/'
-  // for 'https://raw.githubusercontent.com/cyberbotics/webots/projects/devices/sick/protos/SickS300.proto' is
+  // for '/home/user/webots/projects/devices/sick/protos/SickS300.proto' is
+  // '/home/user/webots/projects/devices/sick/protos/' for
+  // 'https://raw.githubusercontent.com/cyberbotics/webots/projects/devices/sick/protos/SickS300.proto' is
   // 'https://raw.githubusercontent.com/cyberbotics/webots/projects/devices/sick/protos/'
   const QString path() const;
 
@@ -152,7 +153,8 @@ private:
 
   ~WbProtoModel();  // called from unref()
   void verifyAliasing(WbNode *root, WbTokenizer *tokenizer) const;
-  void verifyNodeAliasing(WbNode *node, WbFieldModel *param, WbTokenizer *tokenizer, bool searchInParameters, bool &ok) const;
+  void verifyNodeAliasing(WbNode *node, WbFieldModel *param, WbTokenizer *tokenizer, bool searchInParameters,
+                          bool &ok) const;
   bool checkIfDocumentationPageExist(const QString &page) const;
 };
 

@@ -23,36 +23,33 @@
 #include <unordered_map>
 
 namespace wren {
-  namespace cache {
+namespace cache {
 
-    static const highwayhash::HH_U64 SIPHASH_KEY[2] = {
-      0x4242424242424242ull,
-      0x4242424242424242ull,
-    };
+static const highwayhash::HH_U64 SIPHASH_KEY[2] = {
+    0x4242424242424242ull,
+    0x4242424242424242ull,
+};
 
-    uint64_t sipHash13c(const char *bytes, const size_t size) {
-      return highwayhash::SipHash13(SIPHASH_KEY, bytes, size);
-    }
+uint64_t sipHash13c(const char *bytes, const size_t size) {
+  return highwayhash::SipHash13(SIPHASH_KEY, bytes, size);
+}
 
-    Key::Key() : mHash(0) {
-    }
+Key::Key() : mHash(0) {}
 
-    Key::Key(const uint64_t hashValue) {
-      mHash = hashValue;
-    }
+Key::Key(const uint64_t hashValue) {
+  mHash = hashValue;
+}
 
-    bool Key::operator==(const Key &other) const {
-      return mHash == other.mHash;
-    }
+bool Key::operator==(const Key &other) const {
+  return mHash == other.mHash;
+}
 
-    PhongMaterialData::PhongMaterialData(const GlslLayout::PhongMaterial &material) : mNumUsers(1), mMaterial(material) {
-    }
+PhongMaterialData::PhongMaterialData(const GlslLayout::PhongMaterial &material) : mNumUsers(1), mMaterial(material) {}
 
-    PbrMaterialData::PbrMaterialData(const GlslLayout::PbrMaterial &material) : mNumUsers(1), mMaterial(material) {
-    }
+PbrMaterialData::PbrMaterialData(const GlslLayout::PbrMaterial &material) : mNumUsers(1), mMaterial(material) {}
 
-    MeshData::MeshData() :
-      mNumUsers(1),
+MeshData::MeshData()
+    : mNumUsers(1),
       mGlNameVertexArrayObject(0),
       mGlNameBufferCoords(0),
       mGlNameBufferNormals(0),
@@ -64,46 +61,44 @@ namespace wren {
       mVertexCount(0),
       mIndexType(0x1405 /* GL_UNSIGNED_INT */),
       mIsCachePersistent(false),
-      mSharesUnwrappedTexCoords(false) {
-    }
+      mSharesUnwrappedTexCoords(false) {}
 
-    Texture2dData::Texture2dData(const Texture2d &texture) :
-      mNumUsers(1),
+Texture2dData::Texture2dData(const Texture2d &texture)
+    : mNumUsers(1),
       mGlName(0),
       mWidth(texture.width()),
       mHeight(texture.height()),
       mIsTranslucent(texture.isTranslucent()),
       mIsCachePersistent(texture.isCachePersistent()),
-      mHaveMipMapsBeenGenerated(false) {
-    }
+      mHaveMipMapsBeenGenerated(false) {}
 
-  }  // namespace cache
+}  // namespace cache
 }  // namespace wren
 
 namespace std {
 
-  size_t hash<wren::cache::Key>::operator()(const wren::cache::Key &key) const {
-    return key.mHash;
-  }
+size_t hash<wren::cache::Key>::operator()(const wren::cache::Key &key) const {
+  return key.mHash;
+}
 
-  size_t hash<glm::vec3>::operator()(const glm::vec3 &key) const {
-    static constexpr size_t bitcount = 8 * sizeof(size_t);
-    size_t val = *(reinterpret_cast<const char *>(&key.x));
-    size_t result = val;
+size_t hash<glm::vec3>::operator()(const glm::vec3 &key) const {
+  static constexpr size_t bitcount = 8 * sizeof(size_t);
+  size_t val = *(reinterpret_cast<const char *>(&key.x));
+  size_t result = val;
 
-    val = *reinterpret_cast<const char *>(&key.y);
-    size_t shift = bitcount / 3;
-    result ^= val << shift | val >> (bitcount - shift);
+  val = *reinterpret_cast<const char *>(&key.y);
+  size_t shift = bitcount / 3;
+  result ^= val << shift | val >> (bitcount - shift);
 
-    val = *reinterpret_cast<const char *>(&key.z);
-    shift *= 2;
-    result ^= val << shift | val >> (bitcount - shift);
+  val = *reinterpret_cast<const char *>(&key.z);
+  shift *= 2;
+  result ^= val << shift | val >> (bitcount - shift);
 
-    return result;
-  }
+  return result;
+}
 
-  size_t hash<std::pair<size_t, size_t>>::operator()(const std::pair<size_t, size_t> &key) const {
-    return std::hash<size_t>{}(key.first) ^ (std::hash<size_t>{}(key.second) << (sizeof(size_t) >> 1));
-  }
+size_t hash<std::pair<size_t, size_t>>::operator()(const std::pair<size_t, size_t> &key) const {
+  return std::hash<size_t>{}(key.first) ^ (std::hash<size_t>{}(key.second) << (sizeof(size_t) >> 1));
+}
 
 }  // namespace std

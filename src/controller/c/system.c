@@ -42,8 +42,7 @@ const char *wbu_system_getenv(const char *variable) {
   wchar_t *wvariable = (wchar_t *)malloc(size * sizeof(wchar_t));
   MultiByteToWideChar(CP_UTF8, 0, variable, -1, wvariable, size);
   size = GetEnvironmentVariableW(wvariable, NULL, 0);
-  if (size == 0)
-    return NULL;  // not defined
+  if (size == 0) return NULL;  // not defined
   value = (wchar_t *)malloc(size * sizeof(wchar_t));
   GetEnvironmentVariableW(wvariable, value, size);
   free(wvariable);
@@ -88,11 +87,9 @@ const char *wbu_system_short_path(const char *path) {
 // intern controllers only
 const char *wbu_system_webots_instance_path(bool refresh) {
   static const char *WEBOTS_INSTANCE_PATH = NULL;
-  if (WEBOTS_INSTANCE_PATH && !refresh)
-    return WEBOTS_INSTANCE_PATH;
+  if (WEBOTS_INSTANCE_PATH && !refresh) return WEBOTS_INSTANCE_PATH;
   WEBOTS_INSTANCE_PATH = getenv("WEBOTS_INSTANCE_PATH");
-  if (WEBOTS_INSTANCE_PATH && WEBOTS_INSTANCE_PATH[0])
-    return WEBOTS_INSTANCE_PATH;
+  if (WEBOTS_INSTANCE_PATH && WEBOTS_INSTANCE_PATH[0]) return WEBOTS_INSTANCE_PATH;
   return NULL;
 }
 
@@ -100,8 +97,7 @@ const char *wbu_system_webots_instance_path(bool refresh) {
 // extern controllers only
 const char *wbu_system_tmpdir() {
   static char *tmpdir = NULL;
-  if (tmpdir)
-    return tmpdir;
+  if (tmpdir) return tmpdir;
 #ifdef _WIN32
   const char *LOCALAPPDATA = getenv("LOCALAPPDATA");
   assert(LOCALAPPDATA && LOCALAPPDATA[0]);
@@ -123,8 +119,7 @@ const char *wbu_system_tmpdir() {
       }
     }
   }
-  if (tmpdir == NULL)
-    tmpdir = "/tmp";
+  if (tmpdir == NULL) tmpdir = "/tmp";
 #elif defined(__APPLE__)
   tmpdir = "/tmp";
 #endif

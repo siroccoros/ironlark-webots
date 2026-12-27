@@ -30,8 +30,9 @@ public:
   virtual ~WbDisplayFont();
 
   void setFont(const QString &filename, unsigned int size);
-  unsigned char *generateCharBuffer(unsigned long character, bool antiAliasing, int *width, int *rows, int *verticalOffset,
-                                    int *horizontalOffset, int *transparencyFactor, int *horizontalAdvance, int *pitch);
+  unsigned char *generateCharBuffer(unsigned long character, bool antiAliasing, int *width, int *rows,
+                                    int *verticalOffset, int *horizontalOffset, int *transparencyFactor,
+                                    int *horizontalAdvance, int *pitch);
 
   unsigned int verticalSpace() const;
   unsigned int fontSize() const { return mFontSize; }

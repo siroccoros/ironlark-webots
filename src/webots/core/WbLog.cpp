@@ -86,14 +86,14 @@ void WbLog::debug(const QString &message, const QString &name, bool popup) {
 
 void WbLog::info(const QString &message, const QString &name, bool popup) {
   const char *header = "INFO: ";
-  if (gStdoutRedirect)
-    std::cout << header << message.toUtf8().constData() << "\n" << std::flush;
+  if (gStdoutRedirect) std::cout << header << message.toUtf8().constData() << "\n" << std::flush;
   if (popup && instance()->mPopUpMessagesPostponed) {
     instance()->enqueueMessage(instance()->mPostponedPopUpMessageQueue, message, name, INFO);
     return;
   }
 
-  const int numberOfReceivers = instance()->receivers(SIGNAL(logEmitted(WbLog::Level, const QString &, bool, const QString &)));
+  const int numberOfReceivers =
+      instance()->receivers(SIGNAL(logEmitted(WbLog::Level, const QString &, bool, const QString &)));
   if (!instance()->mConsoleLogsPostponed && numberOfReceivers > 1)
     instance()->emitLog(INFO, header + message, popup, name);
   else
@@ -102,14 +102,14 @@ void WbLog::info(const QString &message, const QString &name, bool popup) {
 
 void WbLog::warning(const QString &message, const QString &name, bool popup) {
   const char *header = "WARNING: ";
-  if (gStderrRedirect)
-    std::cerr << header << message.toUtf8().constData() << "\n" << std::flush;
+  if (gStderrRedirect) std::cerr << header << message.toUtf8().constData() << "\n" << std::flush;
   if (popup && instance()->mPopUpMessagesPostponed) {
     instance()->enqueueMessage(instance()->mPostponedPopUpMessageQueue, message, name, WARNING);
     return;
   }
 
-  const int numberOfReceivers = instance()->receivers(SIGNAL(logEmitted(WbLog::Level, const QString &, bool, const QString &)));
+  const int numberOfReceivers =
+      instance()->receivers(SIGNAL(logEmitted(WbLog::Level, const QString &, bool, const QString &)));
   if (!instance()->mConsoleLogsPostponed && numberOfReceivers > 1)
     instance()->emitLog(WARNING, header + message, popup, name);
   else
@@ -117,7 +117,8 @@ void WbLog::warning(const QString &message, const QString &name, bool popup) {
 }
 
 void WbLog::error(const QString &message, const QString &name, bool popup) {
-  const int numberOfReceivers = instance()->receivers(SIGNAL(logEmitted(WbLog::Level, const QString &, bool, const QString &)));
+  const int numberOfReceivers =
+      instance()->receivers(SIGNAL(logEmitted(WbLog::Level, const QString &, bool, const QString &)));
   const char *header = "ERROR: ";
   if (gStderrRedirect || numberOfReceivers == 0)
     std::cerr << header << message.toUtf8().constData() << "\n" << std::flush;
@@ -161,8 +162,9 @@ const QString &WbLog::filterName(Filter filter) {
 };
 
 const QStringList &WbLog::webotsFilterNames() {
-  static const QStringList names = QStringList() << filterName(WEBOTS_OTHERS) << filterName(ODE) << filterName(PHYSICS_PLUGINS)
-                                                 << filterName(JAVASCRIPT) << filterName(PARSING) << filterName(COMPILATION);
+  static const QStringList names = QStringList()
+                                   << filterName(WEBOTS_OTHERS) << filterName(ODE) << filterName(PHYSICS_PLUGINS)
+                                   << filterName(JAVASCRIPT) << filterName(PARSING) << filterName(COMPILATION);
   return names;
 };
 
@@ -189,15 +191,13 @@ void WbLog::appendStderr(const QString &message, Filter filter) {
 }
 
 void WbLog::appendStdout(const QString &message, const QString &name) {
-  if (gStdoutRedirect)
-    std::cout << message.toUtf8().constData() << std::flush;
-  emit instance()->logEmitted(STDOUT, message, false, name);
+  if (gStdoutRedirect) std::cout << message.toUtf8().constData() << std::flush;
+  emit instance() -> logEmitted(STDOUT, message, false, name);
 }
 
 void WbLog::appendStderr(const QString &message, const QString &name) {
-  if (gStderrRedirect)
-    std::cerr << message.toUtf8().constData() << std::flush;
-  emit instance()->logEmitted(STDERR, message, false, name);
+  if (gStderrRedirect) std::cerr << message.toUtf8().constData() << std::flush;
+  emit instance() -> logEmitted(STDERR, message, false, name);
 }
 
 void WbLog::javascriptLogToConsole(const QString &message, int lineNumber, const QString &sourceUrl) {
@@ -207,11 +207,9 @@ void WbLog::javascriptLogToConsole(const QString &message, int lineNumber, const
 }
 
 void WbLog::emitLog(Level level, const QString &message, bool popup, const QString &name) {
-  if (popup)
-    emit popupOpen();
+  if (popup) emit popupOpen();
   emit logEmitted(level, message, popup, name);
-  if (popup)
-    emit popupClosed();
+  if (popup) emit popupClosed();
 }
 
 void WbLog::enqueueMessage(QList<PostponedMessage> &list, const QString &message, const QString &name, Level level) {
@@ -250,7 +248,7 @@ void WbLog::showPostponedPopUpMessages() {
 
 void WbLog::showPendingConsoleMessages() {
   foreach (const PostponedMessage &msg, instance()->mPendingConsoleMessages)
-    emit instance()->logEmitted(msg.level, msg.text, false, msg.name);
+    emit instance() -> logEmitted(msg.level, msg.text, false, msg.name);
   instance()->mPendingConsoleMessages.clear();
 }
 
@@ -264,8 +262,7 @@ void WbLog::toggle(FILE *std_stream) {
     static const FILE *stream;  // to make cppcheck happy about resource leak
     fd[no] = dup(no);
     stream = freopen("/dev/null", "w", std_stream);
-    if (!stream)
-      fprintf(stderr, "Failed to mute %s.", (no == 1) ? "stdout" : "stderr");
+    if (!stream) fprintf(stderr, "Failed to mute %s.", (no == 1) ? "stdout" : "stderr");
   } else {
     dup2(fd[no], no);
     close(fd[no]);

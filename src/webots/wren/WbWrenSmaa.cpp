@@ -22,14 +22,12 @@
 #include <wren/texture.h>
 #include <wren/viewport.h>
 
-WbWrenSmaa::WbWrenSmaa() : WbWrenAbstractPostProcessingEffect() {
-}
+WbWrenSmaa::WbWrenSmaa() : WbWrenAbstractPostProcessingEffect() {}
 
 void WbWrenSmaa::setup(WrViewport *viewport) {
   if (mWrenPostProcessingEffect) {
     // In case we want to update the viewport, the old postProcessingEffect has to be removed first
-    if (mWrenViewport == viewport)
-      wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
+    if (mWrenViewport == viewport) wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
 
     wr_post_processing_effect_delete(mWrenPostProcessingEffect);
   }

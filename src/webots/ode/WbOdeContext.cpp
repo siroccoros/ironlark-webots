@@ -64,8 +64,7 @@ WbOdeContext::~WbOdeContext() {
 }
 
 void WbOdeContext::setNumberOfThreads(int n) {
-  if (mNumberOfThreads == n)
-    return;
+  if (mNumberOfThreads == n) return;
   mNumberOfThreads = n;
   // dToggleODE_MT(0) will cause ODE to work non-threaded
   // dToggleODE_MT(1) will cause ODE to work on multi-thread with a single thread, which is inefficient
@@ -104,8 +103,7 @@ void WbOdeContext::emptyEnabledBodyContactJointGroups1() {
   QHashIterator<dBodyID, dJointGroupID> it(mBodyContactJointGroupList1);
   while (it.hasNext()) {
     it.next();
-    if (dBodyIsEnabled(it.key()))
-      dJointGroupEmpty(it.value());
+    if (dBodyIsEnabled(it.key())) dJointGroupEmpty(it.value());
   }
 }
 
@@ -114,8 +112,7 @@ void WbOdeContext::emptyEnabledBodyContactJointGroups2() {
   QHashIterator<dBodyID, dJointGroupID> it(mBodyContactJointGroupList2);
   while (it.hasNext()) {
     it.next();
-    if (dBodyIsEnabled(it.key()))
-      dJointGroupEmpty(it.value());
+    if (dBodyIsEnabled(it.key())) dJointGroupEmpty(it.value());
   }
 }
 

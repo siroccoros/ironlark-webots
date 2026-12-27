@@ -34,231 +34,226 @@
 
 namespace wren {
 
-  void ShaderProgram::deleteShaderProgram(ShaderProgram *program) {
-    if (!program)
-      return;
+void ShaderProgram::deleteShaderProgram(ShaderProgram *program) {
+  if (!program) return;
 
-    if (glstate::isContextActive()) {
-      program->cleanupGl();
-      delete program;
-    } else
-      program->setRequireAction(GlUser::GL_ACTION_DELETE);
+  if (glstate::isContextActive()) {
+    program->cleanupGl();
+    delete program;
+  } else
+    program->setRequireAction(GlUser::GL_ACTION_DELETE);
+}
+
+void ShaderProgram::useUniform(WrGlslLayoutUniform uniform) {
+  if (std::find(mUniforms.cbegin(), mUniforms.cend(), uniform) == mUniforms.cend()) mUniforms.push_back(uniform);
+}
+
+void ShaderProgram::useUniformBuffer(WrGlslLayoutUniformBuffer uniformBuffer) {
+  if (std::find(mUniformBuffers.cbegin(), mUniformBuffers.cend(), uniformBuffer) == mUniformBuffers.cend())
+    mUniformBuffers.push_back(uniformBuffer);
+}
+
+void ShaderProgram::setup() {
+  if (glstate::isContextActive())
+    prepareGl();
+  else
+    setRequireAction(GlUser::GL_ACTION_PREPARE);
+}
+
+void ShaderProgram::bind() const {
+  if (!mGlName) return;
+
+  glstate::bindProgram(mGlName);
+
+  for (auto &uniform : mCustomUniforms)
+    uniform.second->uploadValue();
+}
+
+void ShaderProgram::setReverseNormals(bool reverse) const {
+  if (mReverseNormalsLocation < 0) return;
+  const int val = reverse ? 1 : 0;
+  if (mLastReverseNormals != val) {
+    mLastReverseNormals = val;
+    glUniform1i(mReverseNormalsLocation, val);
   }
+}
 
-  void ShaderProgram::useUniform(WrGlslLayoutUniform uniform) {
-    if (std::find(mUniforms.cbegin(), mUniforms.cend(), uniform) == mUniforms.cend())
-      mUniforms.push_back(uniform);
-  }
+void ShaderProgram::release() const {
+  glstate::releaseProgram(mGlName);
+}
 
-  void ShaderProgram::useUniformBuffer(WrGlslLayoutUniformBuffer uniformBuffer) {
-    if (std::find(mUniformBuffers.cbegin(), mUniformBuffers.cend(), uniformBuffer) == mUniformBuffers.cend())
-      mUniformBuffers.push_back(uniformBuffer);
-  }
-
-  void ShaderProgram::setup() {
-    if (glstate::isContextActive())
-      prepareGl();
-    else
-      setRequireAction(GlUser::GL_ACTION_PREPARE);
-  }
-
-  void ShaderProgram::bind() const {
-    if (!mGlName)
-      return;
-
-    glstate::bindProgram(mGlName);
-
-    for (auto &uniform : mCustomUniforms)
-      uniform.second->uploadValue();
-  }
-
-  void ShaderProgram::setReverseNormals(bool reverse) const {
-    if (mReverseNormalsLocation < 0)
-      return;
-    const int val = reverse ? 1 : 0;
-    if (mLastReverseNormals != val) {
-      mLastReverseNormals = val;
-      glUniform1i(mReverseNormalsLocation, val);
-    }
-  }
-
-  void ShaderProgram::release() const {
-    glstate::releaseProgram(mGlName);
-  }
-
-  bool ShaderProgram::readFile(const std::string &path, std::string &contents) {
-#ifdef _WIN32                           // mbstowcs doesn't work properly on Windows
-    const int len = path.length() + 1;  // final '\0'
-    wchar_t *filename = new wchar_t[len];
-    MultiByteToWideChar(CP_UTF8, 0, path.c_str(), -1, filename, len);
-    std::ifstream in(filename, std::ios::in | std::ios::binary);
-    delete[] filename;
+bool ShaderProgram::readFile(const std::string &path, std::string &contents) {
+#ifdef _WIN32                         // mbstowcs doesn't work properly on Windows
+  const int len = path.length() + 1;  // final '\0'
+  wchar_t *filename = new wchar_t[len];
+  MultiByteToWideChar(CP_UTF8, 0, path.c_str(), -1, filename, len);
+  std::ifstream in(filename, std::ios::in | std::ios::binary);
+  delete[] filename;
 #else
-    std::ifstream in(path, std::ios::in | std::ios::binary);
+  std::ifstream in(path, std::ios::in | std::ios::binary);
 #endif
-    if (in) {
-      in.seekg(0, std::ios::end);
-      contents.resize(in.tellg());
-      in.seekg(0, std::ios::beg);
-      in.read(&contents[0], contents.size());
-      in.close();
-      return true;
-    }
+  if (in) {
+    in.seekg(0, std::ios::end);
+    contents.resize(in.tellg());
+    in.seekg(0, std::ios::beg);
+    in.read(&contents[0], contents.size());
+    in.close();
+    return true;
+  }
+  return false;
+}
+
+unsigned int ShaderProgram::compileShader(const std::string &path, unsigned int type) {
+  std::string shaderCode;
+  if (!readFile(path, shaderCode)) {
+    DEBUG("ShaderProgram::compileShader: file not found!");
+    DEBUG("Shader source path: " << path.c_str());
+  }
+
+  unsigned int shaderGlName = glCreateShader(type);
+
+#ifdef __EMSCRIPTEN__
+  shaderCode.replace(0, 17, "#version 300 es");
+#endif
+
+  const char *cString = shaderCode.c_str();
+  glShaderSource(shaderGlName, 1, &cString, nullptr);
+  glCompileShader(shaderGlName);
+
+  int success;
+  glGetShaderiv(shaderGlName, GL_COMPILE_STATUS, &success);
+
+  if (success == GL_FALSE) {
+    int logLength;
+    glGetShaderiv(shaderGlName, GL_INFO_LOG_LENGTH, &logLength);
+
+    char log[logLength];
+    glGetShaderInfoLog(shaderGlName, logLength, nullptr, &log[0]);
+
+    DEBUG("ShaderProgram::compileShader: compilation failed!");
+    DEBUG("Shader source path: " << path.c_str());
+    DEBUG("InfoLog: " << log);
+    // cppcheck-suppress danglingLifetime
+    mCompilationLog.assign(log);
+
+    glDeleteShader(shaderGlName);
+    shaderGlName = 0;
+  }
+
+  return shaderGlName;
+}
+
+ShaderProgram::ShaderProgram()
+    : mGlName(0),
+      mUniformLocations(WR_GLSL_LAYOUT_UNIFORM_COUNT, -1),
+      mReverseNormalsLocation(-1),
+      mLastReverseNormals(-1),
+      mHasVertexShaderCompilationFailed(false),
+      mHasFragmentShaderCompilationFailed(false) {
+  mUniforms.reserve(WR_GLSL_LAYOUT_UNIFORM_COUNT);
+  mUniformBuffers.reserve(WR_GLSL_LAYOUT_UNIFORM_BUFFER_COUNT);
+}
+
+ShaderProgram::~ShaderProgram() {
+  for (const auto &uniform : mCustomUniforms)
+    delete uniform.second;
+}
+
+bool ShaderProgram::linkProgram() {
+  unsigned int vertexShaderGlName = ShaderProgram::compileShader(mVertexShaderPath, GL_VERTEX_SHADER);
+  if (!vertexShaderGlName) {
+    DEBUG("ShaderProgram::createProgram: Vertex shader compilation failed!");
+    mHasVertexShaderCompilationFailed = true;
     return false;
   }
 
-  unsigned int ShaderProgram::compileShader(const std::string &path, unsigned int type) {
-    std::string shaderCode;
-    if (!readFile(path, shaderCode)) {
-      DEBUG("ShaderProgram::compileShader: file not found!");
-      DEBUG("Shader source path: " << path.c_str());
-    }
-
-    unsigned int shaderGlName = glCreateShader(type);
-
-#ifdef __EMSCRIPTEN__
-    shaderCode.replace(0, 17, "#version 300 es");
-#endif
-
-    const char *cString = shaderCode.c_str();
-    glShaderSource(shaderGlName, 1, &cString, nullptr);
-    glCompileShader(shaderGlName);
-
-    int success;
-    glGetShaderiv(shaderGlName, GL_COMPILE_STATUS, &success);
-
-    if (success == GL_FALSE) {
-      int logLength;
-      glGetShaderiv(shaderGlName, GL_INFO_LOG_LENGTH, &logLength);
-
-      char log[logLength];
-      glGetShaderInfoLog(shaderGlName, logLength, nullptr, &log[0]);
-
-      DEBUG("ShaderProgram::compileShader: compilation failed!");
-      DEBUG("Shader source path: " << path.c_str());
-      DEBUG("InfoLog: " << log);
-      // cppcheck-suppress danglingLifetime
-      mCompilationLog.assign(log);
-
-      glDeleteShader(shaderGlName);
-      shaderGlName = 0;
-    }
-
-    return shaderGlName;
-  }
-
-  ShaderProgram::ShaderProgram() :
-    mGlName(0),
-    mUniformLocations(WR_GLSL_LAYOUT_UNIFORM_COUNT, -1),
-    mReverseNormalsLocation(-1),
-    mLastReverseNormals(-1),
-    mHasVertexShaderCompilationFailed(false),
-    mHasFragmentShaderCompilationFailed(false) {
-    mUniforms.reserve(WR_GLSL_LAYOUT_UNIFORM_COUNT);
-    mUniformBuffers.reserve(WR_GLSL_LAYOUT_UNIFORM_BUFFER_COUNT);
-  }
-
-  ShaderProgram::~ShaderProgram() {
-    for (const auto &uniform : mCustomUniforms)
-      delete uniform.second;
-  }
-
-  bool ShaderProgram::linkProgram() {
-    unsigned int vertexShaderGlName = ShaderProgram::compileShader(mVertexShaderPath, GL_VERTEX_SHADER);
-    if (!vertexShaderGlName) {
-      DEBUG("ShaderProgram::createProgram: Vertex shader compilation failed!");
-      mHasVertexShaderCompilationFailed = true;
-      return false;
-    }
-
-    unsigned int fragmentShaderGlName = ShaderProgram::compileShader(mFragmentShaderPath, GL_FRAGMENT_SHADER);
-    if (!fragmentShaderGlName) {
-      DEBUG("ShaderProgram::createProgram: Fragment shader compilation failed!");
-      glDeleteShader(vertexShaderGlName);
-      mHasFragmentShaderCompilationFailed = true;
-      return false;
-    }
-
-    mGlName = glCreateProgram();
-    glAttachShader(mGlName, vertexShaderGlName);
-    glAttachShader(mGlName, fragmentShaderGlName);
-    glLinkProgram(mGlName);
-
-    int success;
-    glGetProgramiv(mGlName, GL_LINK_STATUS, &success);
-
-    if (success == GL_FALSE) {
-      int logLength;
-      glGetProgramiv(mGlName, GL_INFO_LOG_LENGTH, &logLength);
-
-      char log[logLength];
-      glGetProgramInfoLog(mGlName, logLength, nullptr, &log[0]);
-
-      DEBUG("ShaderProgram::createProgram: linking failed!");
-      DEBUG("InfoLog:" << log);
-
-      glDeleteProgram(mGlName);
-      mGlName = 0;
-    }
-
+  unsigned int fragmentShaderGlName = ShaderProgram::compileShader(mFragmentShaderPath, GL_FRAGMENT_SHADER);
+  if (!fragmentShaderGlName) {
+    DEBUG("ShaderProgram::createProgram: Fragment shader compilation failed!");
     glDeleteShader(vertexShaderGlName);
-    glDeleteShader(fragmentShaderGlName);
-
-    return mGlName;
+    mHasFragmentShaderCompilationFailed = true;
+    return false;
   }
 
-  void ShaderProgram::prepareGl() {
-    assert(mVertexShaderPath.size() && mFragmentShaderPath.size());
+  mGlName = glCreateProgram();
+  glAttachShader(mGlName, vertexShaderGlName);
+  glAttachShader(mGlName, fragmentShaderGlName);
+  glLinkProgram(mGlName);
 
-    if (!linkProgram()) {
-      std::cerr << "An error occured during shader compilation/linking!" << std::endl;
-      std::cerr << "Vertex shader path: " << mVertexShaderPath << std::endl;
-      std::cerr << "Fragment shader path: " << mFragmentShaderPath << std::endl;
+  int success;
+  glGetProgramiv(mGlName, GL_LINK_STATUS, &success);
 
-      return;
-    }
+  if (success == GL_FALSE) {
+    int logLength;
+    glGetProgramiv(mGlName, GL_INFO_LOG_LENGTH, &logLength);
 
-    glstate::bindProgram(mGlName);
+    char log[logLength];
+    glGetProgramInfoLog(mGlName, logLength, nullptr, &log[0]);
 
-    for (WrGlslLayoutUniform uni : mUniforms) {
-      mUniformLocations[uni] = glGetUniformLocation(mGlName, GlslLayout::gUniformNames[uni]);
-      assert(mUniformLocations[uni] != -1);
-    }
+    DEBUG("ShaderProgram::createProgram: linking failed!");
+    DEBUG("InfoLog:" << log);
 
-    for (WrGlslLayoutUniformBuffer ub : mUniformBuffers) {
-      unsigned int uniformBlockIndex = glGetUniformBlockIndex(mGlName, GlslLayout::gUniformBufferNames[ub]);
-      assert(uniformBlockIndex != GL_INVALID_INDEX);
-
-      glUniformBlockBinding(mGlName, uniformBlockIndex, ub);
-    }
-
-    for (auto &el : mCustomUniforms) {
-      int location = glGetUniformLocation(mGlName, el.second->name().c_str());
-      assert(location >= 0);
-
-      el.second->setLocation(location);
-    }
-
-    // Cache optional reverseNormals location once (avoids per-draw glGetUniformLocation)
-    mReverseNormalsLocation = glGetUniformLocation(mGlName, "reverseNormals");
-    mLastReverseNormals = -1;
-
-    // Auto-bind ShadowMap UBO and sampler2DArrayShadow on texture unit 15 if shader uses them
-    const GLuint shadowBlockIdx = glGetUniformBlockIndex(mGlName, "ShadowMap");
-    if (shadowBlockIdx != GL_INVALID_INDEX)
-      glUniformBlockBinding(mGlName, shadowBlockIdx, WR_GLSL_LAYOUT_UNIFORM_BUFFER_SHADOW_MAP);
-    const GLint shadowSamplerLoc = glGetUniformLocation(mGlName, "shadowMap");
-    if (shadowSamplerLoc >= 0)
-      glUniform1i(shadowSamplerLoc, 15);
+    glDeleteProgram(mGlName);
+    mGlName = 0;
   }
 
-  void ShaderProgram::cleanupGl() {
-    if (mGlName) {
-      release();
+  glDeleteShader(vertexShaderGlName);
+  glDeleteShader(fragmentShaderGlName);
 
-      glDeleteProgram(mGlName);
-    }
+  return mGlName;
+}
+
+void ShaderProgram::prepareGl() {
+  assert(mVertexShaderPath.size() && mFragmentShaderPath.size());
+
+  if (!linkProgram()) {
+    std::cerr << "An error occured during shader compilation/linking!" << std::endl;
+    std::cerr << "Vertex shader path: " << mVertexShaderPath << std::endl;
+    std::cerr << "Fragment shader path: " << mFragmentShaderPath << std::endl;
+
+    return;
   }
+
+  glstate::bindProgram(mGlName);
+
+  for (WrGlslLayoutUniform uni : mUniforms) {
+    mUniformLocations[uni] = glGetUniformLocation(mGlName, GlslLayout::gUniformNames[uni]);
+    assert(mUniformLocations[uni] != -1);
+  }
+
+  for (WrGlslLayoutUniformBuffer ub : mUniformBuffers) {
+    unsigned int uniformBlockIndex = glGetUniformBlockIndex(mGlName, GlslLayout::gUniformBufferNames[ub]);
+    assert(uniformBlockIndex != GL_INVALID_INDEX);
+
+    glUniformBlockBinding(mGlName, uniformBlockIndex, ub);
+  }
+
+  for (auto &el : mCustomUniforms) {
+    int location = glGetUniformLocation(mGlName, el.second->name().c_str());
+    assert(location >= 0);
+
+    el.second->setLocation(location);
+  }
+
+  // Cache optional reverseNormals location once (avoids per-draw glGetUniformLocation)
+  mReverseNormalsLocation = glGetUniformLocation(mGlName, "reverseNormals");
+  mLastReverseNormals = -1;
+
+  // Auto-bind ShadowMap UBO and sampler2DArrayShadow on texture unit 15 if shader uses them
+  const GLuint shadowBlockIdx = glGetUniformBlockIndex(mGlName, "ShadowMap");
+  if (shadowBlockIdx != GL_INVALID_INDEX)
+    glUniformBlockBinding(mGlName, shadowBlockIdx, WR_GLSL_LAYOUT_UNIFORM_BUFFER_SHADOW_MAP);
+  const GLint shadowSamplerLoc = glGetUniformLocation(mGlName, "shadowMap");
+  if (shadowSamplerLoc >= 0) glUniform1i(shadowSamplerLoc, 15);
+}
+
+void ShaderProgram::cleanupGl() {
+  if (mGlName) {
+    release();
+
+    glDeleteProgram(mGlName);
+  }
+}
 
 }  // namespace wren
 
@@ -287,8 +282,8 @@ void wr_shader_program_use_uniform_buffer(WrShaderProgram *program, WrGlslLayout
   reinterpret_cast<wren::ShaderProgram *>(program)->useUniformBuffer(uniform_buffer);
 }
 
-void wr_shader_program_create_custom_uniform(WrShaderProgram *program, const char *name, WrShaderProgramUniformType type,
-                                             const char *initial_value) {
+void wr_shader_program_create_custom_uniform(WrShaderProgram *program, const char *name,
+                                             WrShaderProgramUniformType type, const char *initial_value) {
   wren::ShaderProgram *shaderProgram = reinterpret_cast<wren::ShaderProgram *>(program);
   const std::string uniformName(name);
 
@@ -300,8 +295,8 @@ void wr_shader_program_create_custom_uniform(WrShaderProgram *program, const cha
       shaderProgram->createCustomUniform(uniformName, *(reinterpret_cast<const int *>(initial_value)));
       break;
     case WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT:
-      shaderProgram->createCustomUniform(uniformName,
-                                         *(reinterpret_cast<const float *>(reinterpret_cast<const void *>(initial_value))));
+      shaderProgram->createCustomUniform(
+          uniformName, *(reinterpret_cast<const float *>(reinterpret_cast<const void *>(initial_value))));
       break;
     case WR_SHADER_PROGRAM_UNIFORM_TYPE_VEC2F:
       shaderProgram->createCustomUniform(uniformName, *(reinterpret_cast<const glm::vec2 *>(initial_value)));
@@ -320,8 +315,8 @@ void wr_shader_program_create_custom_uniform(WrShaderProgram *program, const cha
   }
 }
 
-void wr_shader_program_set_custom_uniform_value(WrShaderProgram *program, const char *name, WrShaderProgramUniformType type,
-                                                const char *value) {
+void wr_shader_program_set_custom_uniform_value(WrShaderProgram *program, const char *name,
+                                                WrShaderProgramUniformType type, const char *value) {
   wren::ShaderProgram *shaderProgram = reinterpret_cast<wren::ShaderProgram *>(program);
   std::string uniformName(name);
 

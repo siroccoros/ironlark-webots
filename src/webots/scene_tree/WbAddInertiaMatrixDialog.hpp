@@ -16,8 +16,8 @@
 #define WB_ADD_INERTIA_MATRIX_DIALOG_HPP
 
 //
-// Description: Dialog that lets the user choose either a default inertia matrix (3x3 identity matrix) or a matrix computed by
-// using the solid's bounding object
+// Description: Dialog that lets the user choose either a default inertia matrix (3x3 identity matrix) or a matrix
+// computed by using the solid's bounding object
 //
 
 #include <QtWidgets/QDialog>

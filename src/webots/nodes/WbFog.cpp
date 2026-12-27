@@ -52,13 +52,13 @@ WbFog::~WbFog() {
   cFogList.removeAll(this);
 
   if (areWrenObjectsInitialized())
-    wr_scene_set_fog(wr_scene_get_instance(), WR_SCENE_FOG_TYPE_NONE, WR_SCENE_FOG_DEPTH_TYPE_PLANE, NULL, 1.0f, 0.0f, 1.0f);
+    wr_scene_set_fog(wr_scene_get_instance(), WR_SCENE_FOG_TYPE_NONE, WR_SCENE_FOG_DEPTH_TYPE_PLANE, NULL, 1.0f, 0.0f,
+                     1.0f);
 
   foreach (WbFog *fog, cFogList)
     fog->updateAndConnectIfNeeded();
 
-  if (!WbWorld::instance()->isCleaning())
-    emit WbWrenRenderingContext::instance()->fogNodeDeleted();
+  if (!WbWorld::instance()->isCleaning()) emit WbWrenRenderingContext::instance() -> fogNodeDeleted();
 }
 
 void WbFog::preFinalize() {
@@ -71,8 +71,7 @@ void WbFog::preFinalize() {
     updateFogType();
     updateVisibilityRange();
 
-    if (!WbWorld::instance()->isLoading())
-      emit WbWrenRenderingContext::instance()->fogNodeAdded();
+    if (!WbWorld::instance()->isLoading()) emit WbWrenRenderingContext::instance() -> fogNodeAdded();
   } else
     parsingWarn(tr("Only one Fog node is allowed. Only the first Fog node will be taken into account."));
 }
@@ -101,16 +100,13 @@ void WbFog::updateAndConnectIfNeeded() {
 void WbFog::createWrenObjects() {
   WbBaseNode::createWrenObjects();
 
-  if (isFirstInstance())
-    applyChangesToWren();
+  if (isFirstInstance()) applyChangesToWren();
 }
 
 void WbFog::updateColor() {
-  if (WbFieldChecker::resetColorIfInvalid(this, mColor))
-    return;
+  if (WbFieldChecker::resetColorIfInvalid(this, mColor)) return;
 
-  if (areWrenObjectsInitialized())
-    applyChangesToWren();
+  if (areWrenObjectsInitialized()) applyChangesToWren();
 }
 
 void WbFog::updateFogType() {
@@ -132,11 +128,9 @@ void WbFog::updateFogType() {
 }
 
 void WbFog::updateVisibilityRange() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mVisibilityRange, 0.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mVisibilityRange, 0.0)) return;
 
-  if (areWrenObjectsInitialized())
-    applyChangesToWren();
+  if (areWrenObjectsInitialized()) applyChangesToWren();
 }
 
 void WbFog::applyChangesToWren() {

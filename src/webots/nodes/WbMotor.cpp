@@ -99,17 +99,14 @@ WbMotor::~WbMotor() {
 
 void WbMotor::downloadAssets() {
   const QString &soundString = mSound->value();
-  if (soundString.isEmpty())
-    return;
+  if (soundString.isEmpty()) return;
 
   const QString &completeUrl = WbUrl::computePath(this, "sound", soundString);
-  if (!WbUrl::isWeb(completeUrl) || WbNetwork::instance()->isCachedWithMapUpdate(completeUrl))
-    return;
+  if (!WbUrl::isWeb(completeUrl) || WbNetwork::instance()->isCachedWithMapUpdate(completeUrl)) return;
 
   delete mDownloader;
   mDownloader = WbDownloadManager::instance()->createDownloader(QUrl(completeUrl), this);
-  if (isPostFinalizedCalled())
-    connect(mDownloader, &WbDownloader::complete, this, &WbMotor::updateSound);
+  if (isPostFinalizedCalled()) connect(mDownloader, &WbDownloader::complete, this, &WbMotor::updateSound);
   mDownloader->download();
 }
 
@@ -118,7 +115,8 @@ void WbMotor::preFinalize() {
 
   cMotors << this;
 
-  // note: only parameter validity check has to occur in preFinalize, validity across couplings must be done in postFinalize
+  // note: only parameter validity check has to occur in preFinalize, validity across couplings must be done in
+  // postFinalize
   updateMaxVelocity();
   updateMaxAcceleration();
   updateControlPID();
@@ -137,8 +135,7 @@ void WbMotor::preFinalize() {
 void WbMotor::postFinalize() {
   WbJointDevice::postFinalize();
   assert(robot());
-  if (!mMuscles->isEmpty() || robot()->currentEnergy() >= 0)
-    setupJointFeedback();
+  if (!mMuscles->isEmpty() || robot()->currentEnergy() >= 0) setupJointFeedback();
 
   inferMotorCouplings();  // it also checks consistency across couplings
 
@@ -173,11 +170,9 @@ void WbMotor::createWrenObjects() {
 
 void WbMotor::setupJointFeedback() {
   const WbJoint *const j = joint();
-  if (!j)
-    return;
+  if (!j) return;
   dJointID jID = j->jointID();
-  if (!jID)
-    return;
+  if (!jID) return;
   // check whether a feedback structure was already registered by a physics plugin
   // or a wb_motor_enable_force_feedback/wb_motor_enable_torque_feedback call,
   // otherwise create own structure
@@ -189,27 +184,27 @@ void WbMotor::setupJointFeedback() {
 }
 
 double WbMotor::energyConsumption() const {
-  if (dynamic_cast<WbTrack *>(parentNode()))
-    return 0.0;
+  if (dynamic_cast<WbTrack *>(parentNode())) return 0.0;
 
   return fabs(computeFeedback()) * mConsumptionFactor->value();
 }
 
 void WbMotor::inferMotorCouplings() {
-  // remove the reference to this motor from any of the siblings (necessary in the event of name changes from the interface)
+  // remove the reference to this motor from any of the siblings (necessary in the event of name changes from the
+  // interface)
   for (int i = 0; i < mCoupledMotors.size(); ++i)
     mCoupledMotors[i]->removeFromCoupledMotors(this);
   // clear references to my siblings
   mCoupledMotors.clear();
   // rebuild the sibling list
   const QStringList nameChunks = deviceName().split("::");
-  if (nameChunks.size() != 2)  // name structure: "motor name::specifier name". Coupling is determined by the motor name part
+  if (nameChunks.size() !=
+      2)  // name structure: "motor name::specifier name". Coupling is determined by the motor name part
     return;
 
   for (int i = 0; i < cMotors.size(); ++i) {
     QStringList otherNameChunks = cMotors[i]->deviceName().split("::");
-    if (otherNameChunks.size() != 2)
-      continue;
+    if (otherNameChunks.size() != 2) continue;
 
     if (robot() == cMotors[i]->robot() && cMotors[i]->tag() != tag() && nameChunks[0] == otherNameChunks[0] &&
         !mCoupledMotors.contains(const_cast<WbMotor *>(cMotors[i]))) {
@@ -219,7 +214,8 @@ void WbMotor::inferMotorCouplings() {
   }
 
   if (deviceName().contains("::") && mCoupledMotors.size() == 0)
-    parsingWarn(tr("Motor '%1' uses the coupled motor name structure but does not have any siblings.").arg(deviceName()));
+    parsingWarn(
+        tr("Motor '%1' uses the coupled motor name structure but does not have any siblings.").arg(deviceName()));
 
   checkMultiplierAcrossCoupledMotors();  // it calls all the other checks implicitly
 }
@@ -231,8 +227,7 @@ void WbMotor::inferMotorCouplings() {
 void WbMotor::updateMinAndMaxPosition() {
   enforceMotorLimitsInsideJointLimits();
 
-  if (isPreFinalizedCalled())
-    checkMinAndMaxPositionAcrossCoupledMotors();
+  if (isPreFinalizedCalled()) checkMinAndMaxPositionAcrossCoupledMotors();
 
   mNeedToConfigure = true;
 }
@@ -245,8 +240,7 @@ void WbMotor::updateMaxForceOrTorque() {
 void WbMotor::updateMaxVelocity() {
   WbFieldChecker::resetDoubleIfNegative(this, mMaxVelocity, -mMaxVelocity->value());
 
-  if (mCoupledMotors.size() > 0 && isPreFinalizedCalled())
-    checkMaxVelocityAcrossCoupledMotors();
+  if (mCoupledMotors.size() > 0 && isPreFinalizedCalled()) checkMaxVelocityAcrossCoupledMotors();
 
   mNeedToConfigure = true;
 }
@@ -267,16 +261,13 @@ void WbMotor::updateMultiplier() {
 void WbMotor::updateControlPID() {
   const WbVector3 &pid = mControlPID->value();
   const double p = pid.x();
-  if (p <= 0.0)
-    parsingWarn(tr("'controlP' (currently %1) must be positive.").arg(p));
+  if (p <= 0.0) parsingWarn(tr("'controlP' (currently %1) must be positive.").arg(p));
 
   const double i = pid.y();
-  if (i < 0.0)
-    parsingWarn(tr("'controlI' (currently %1) must be non-negative.").arg(i));
+  if (i < 0.0) parsingWarn(tr("'controlI' (currently %1) must be non-negative.").arg(i));
 
   const double d = pid.z();
-  if (d < 0.0)
-    parsingWarn(tr("'controlD' (currently %1) must be non-negative.").arg(d));
+  if (d < 0.0) parsingWarn(tr("'controlD' (currently %1) must be non-negative.").arg(d));
 
   mErrorIntegral = 0.0;
   mPreviousError = 0.0;
@@ -284,8 +275,7 @@ void WbMotor::updateControlPID() {
   mNeedToConfigure = true;
 }
 
-void WbMotor::updateSound() {
-}
+void WbMotor::updateSound() {}
 
 void WbMotor::updateMuscles() {
   setupJointFeedback();
@@ -404,8 +394,8 @@ double WbMotor::computeCurrentDynamicVelocity(double ms, double position) {
     const double ts = ms * 0.001;
     mErrorIntegral += error * ts;
     const double errorDerivative = (error - mPreviousError) / ts;
-    const double outputValue =
-      mControlPID->value().x() * error + mControlPID->value().y() * mErrorIntegral + mControlPID->value().z() * errorDerivative;
+    const double outputValue = mControlPID->value().x() * error + mControlPID->value().y() * mErrorIntegral +
+                               mControlPID->value().z() * errorDerivative;
     mPreviousError = error;
 
     if (fabs(outputValue) < fabs(mTargetVelocity))
@@ -421,8 +411,7 @@ double WbMotor::computeCurrentDynamicVelocity(double ms, double position) {
   else {
     const double ts = ms * 0.001;
     double d = fabs(velocity - mCurrentVelocity) / ts;  // requested acceleration
-    if (d < acc)
-      acc = d;
+    if (d < acc) acc = d;
     if (velocity > mCurrentVelocity)
       mCurrentVelocity += acc * ts;
     else
@@ -439,7 +428,8 @@ bool WbMotor::runKinematicControl(double ms, double &position) {
   if (std::isinf(mTargetPosition)) {  // velocity control
     const double maxp = mMaxPosition->value();
     const double minp = mMinPosition->value();
-    doNothing = maxp != minp && ((position >= maxp && mTargetVelocity >= 0.0) || (position <= minp && mTargetVelocity <= 0.0));
+    doNothing =
+        maxp != minp && ((position >= maxp && mTargetVelocity >= 0.0) || (position <= minp && mTargetVelocity <= 0.0));
   } else
     doNothing = fabs(mTargetPosition - position) < TARGET_POSITION_THRESHOLD;
 
@@ -451,32 +441,27 @@ bool WbMotor::runKinematicControl(double ms, double &position) {
 
   const double ts = ms * 0.001;
   double acc = mAcceleration->value();
-  if (acc == -1.0 || acc > mMotorForceOrTorque)
-    acc = mMotorForceOrTorque;
+  if (acc == -1.0 || acc > mMotorForceOrTorque) acc = mMotorForceOrTorque;
   static const double TARGET_VELOCITY_THRESHOLD = 1e-6;
   if (fabs(mTargetVelocity - mCurrentVelocity) > TARGET_VELOCITY_THRESHOLD) {
     // didn't reach the target velocity yet
     if (mTargetVelocity > mCurrentVelocity) {
       mCurrentVelocity += acc * ts;
-      if (mCurrentVelocity > mTargetVelocity)
-        mCurrentVelocity = mTargetVelocity;
+      if (mCurrentVelocity > mTargetVelocity) mCurrentVelocity = mTargetVelocity;
     } else {
       mCurrentVelocity -= acc * ts;
-      if (mCurrentVelocity < mTargetVelocity)
-        mCurrentVelocity = mTargetVelocity;
+      if (mCurrentVelocity < mTargetVelocity) mCurrentVelocity = mTargetVelocity;
     }
   }
 
   if (mTargetPosition > position) {
     mKinematicVelocitySign = 1;
     position += mCurrentVelocity * ts;
-    if (position > mTargetPosition)
-      position = mTargetPosition;
+    if (position > mTargetPosition) position = mTargetPosition;
   } else {
     mKinematicVelocitySign = -1;
     position -= mCurrentVelocity * ts;
-    if (position < mTargetPosition)
-      position = mTargetPosition;
+    if (position < mTargetPosition) position = mTargetPosition;
   }
 
   return true;
@@ -498,10 +483,10 @@ void WbMotor::checkMinAndMaxPositionAcrossCoupledMotors() {
   // if the position is unlimited for this motor, the coupled ones must also be
   for (int i = 0; i < mCoupledMotors.size(); ++i) {
     if (isPositionUnlimited() && !mCoupledMotors[i]->isPositionUnlimited()) {
-      parsingWarn(
-        tr("For coupled motors, if one has unlimited position, its siblings must have unlimited position as well. Adjusting "
-           "'minPosition' and 'maxPosition' to 0 for motor '%1'.")
-          .arg(deviceName()));
+      parsingWarn(tr("For coupled motors, if one has unlimited position, its siblings must have unlimited position as "
+                     "well. Adjusting "
+                     "'minPosition' and 'maxPosition' to 0 for motor '%1'.")
+                      .arg(deviceName()));
       mCoupledMotors[i]->setMinPosition(0);
       mCoupledMotors[i]->setMaxPosition(0);
     }
@@ -520,20 +505,22 @@ void WbMotor::checkMinAndMaxPositionAcrossCoupledMotors() {
       }
 
       if (mCoupledMotors[i]->minPosition() != potentialMinimalPosition) {
-        parsingWarn(tr("When using coupled motors, 'minPosition' must be consistent across devices. Adjusting 'minPosition' "
-                       "from %1 to %2 for motor '%3'.")
-                      .arg(mCoupledMotors[i]->minPosition())
-                      .arg(potentialMinimalPosition)
-                      .arg(deviceName()));
+        parsingWarn(
+            tr("When using coupled motors, 'minPosition' must be consistent across devices. Adjusting 'minPosition' "
+               "from %1 to %2 for motor '%3'.")
+                .arg(mCoupledMotors[i]->minPosition())
+                .arg(potentialMinimalPosition)
+                .arg(deviceName()));
         mCoupledMotors[i]->setMinPosition(potentialMinimalPosition);
       }
 
       if (mCoupledMotors[i]->maxPosition() != potentialMaximalPosition) {
-        parsingWarn(tr("When using coupled motors, 'maxPosition' must be consistent across devices. Adjusting 'maxPosition' "
-                       "from %1 to %2 for motor '%3'.")
-                      .arg(mCoupledMotors[i]->maxPosition())
-                      .arg(potentialMaximalPosition)
-                      .arg(deviceName()));
+        parsingWarn(
+            tr("When using coupled motors, 'maxPosition' must be consistent across devices. Adjusting 'maxPosition' "
+               "from %1 to %2 for motor '%3'.")
+                .arg(mCoupledMotors[i]->maxPosition())
+                .arg(potentialMaximalPosition)
+                .arg(deviceName()));
         mCoupledMotors[i]->setMaxPosition(potentialMaximalPosition);
       }
     }
@@ -541,18 +528,14 @@ void WbMotor::checkMinAndMaxPositionAcrossCoupledMotors() {
 }
 
 void WbMotor::enforceMotorLimitsInsideJointLimits() {
-  if (isPositionUnlimited())
-    return;
+  if (isPositionUnlimited()) return;
 
   const WbJoint *parentJoint = dynamic_cast<WbJoint *>(parentNode());
   double p = 0.0;
   if (parentJoint) {
-    if (positionIndex() == 1 && parentJoint->parameters())
-      p = parentJoint->parameters()->position();
-    if (positionIndex() == 2 && parentJoint->parameters2())
-      p = parentJoint->parameters2()->position();
-    if (positionIndex() == 3 && parentJoint->parameters3())
-      p = parentJoint->parameters3()->position();
+    if (positionIndex() == 1 && parentJoint->parameters()) p = parentJoint->parameters()->position();
+    if (positionIndex() == 2 && parentJoint->parameters2()) p = parentJoint->parameters2()->position();
+    if (positionIndex() == 3 && parentJoint->parameters3()) p = parentJoint->parameters3()->position();
   }
 
   // current joint position should lie between min and max position
@@ -566,19 +549,19 @@ void WbMotor::checkMaxVelocityAcrossCoupledMotors() {
     const double potentialMaximalVelocity = maxVelocity() * fabs(mCoupledMotors[i]->multiplier()) / fabs(multiplier());
 
     if (mCoupledMotors[i]->maxVelocity() != potentialMaximalVelocity) {
-      parsingWarn(tr("When using coupled motors, velocity limits must be consistent across devices. Adjusted 'maxVelocity' "
-                     "from %1 to %2 for motor '%3'.")
-                    .arg(mCoupledMotors[i]->maxVelocity())
-                    .arg(potentialMaximalVelocity)
-                    .arg(deviceName()));
+      parsingWarn(
+          tr("When using coupled motors, velocity limits must be consistent across devices. Adjusted 'maxVelocity' "
+             "from %1 to %2 for motor '%3'.")
+              .arg(mCoupledMotors[i]->maxVelocity())
+              .arg(potentialMaximalVelocity)
+              .arg(deviceName()));
       mCoupledMotors[i]->setMaxVelocity(potentialMaximalVelocity);
     }
   }
 }
 
 void WbMotor::checkMultiplierAcrossCoupledMotors() {
-  if (mCoupledMotors.size() == 0)
-    return;
+  if (mCoupledMotors.size() == 0) return;
 
   checkMinAndMaxPositionAcrossCoupledMotors();
   checkMaxVelocityAcrossCoupledMotors();
@@ -610,8 +593,7 @@ void WbMotor::addConfigureToStream(WbDataStream &stream) {
 }
 
 void WbMotor::writeConfigure(WbDataStream &stream) {
-  if (mForceOrTorqueSensor)
-    mForceOrTorqueSensor->connectToRobotSignal(robot());
+  if (mForceOrTorqueSensor) mForceOrTorqueSensor->connectToRobotSignal(robot());
   addConfigureToStream(stream);
 }
 
@@ -626,24 +608,25 @@ void WbMotor::enableMotorFeedback(int rate) {
   const WbSolid *const s = j->solidEndPoint();
 
   if (s == NULL) {
-    warn(nodeType() == WB_NODE_ROTATIONAL_MOTOR ?
-           tr("wb_motor_enable_torque_feedback(): cannot be invoked for a Joint with no end point.") :
-           tr("wb_motor_enable_force_feedback(): cannot be invoked for a Joint with no end point."));
+    warn(nodeType() == WB_NODE_ROTATIONAL_MOTOR
+             ? tr("wb_motor_enable_torque_feedback(): cannot be invoked for a Joint with no end point.")
+             : tr("wb_motor_enable_force_feedback(): cannot be invoked for a Joint with no end point."));
     return;
   }
 
   if (s->physics() == NULL) {
-    warn(nodeType() == WB_NODE_ROTATIONAL_MOTOR ?
-           tr("wb_motor_enable_torque_feedback(): cannot be invoked for a Joint whose end point has no Physics node.") :
-           tr("wb_motor_enable_force_feedback(): cannot be invoked for a Joint whose end point has no Physics node."));
+    warn(nodeType() == WB_NODE_ROTATIONAL_MOTOR ? tr("wb_motor_enable_torque_feedback(): cannot be invoked for a Joint "
+                                                     "whose end point has no Physics node.")
+                                                : tr("wb_motor_enable_force_feedback(): cannot be invoked for a Joint "
+                                                     "whose end point has no Physics node."));
     return;
   }
 
   const WbSolid *const us = j->upperSolid();
   if (us->physics() == NULL) {
-    warn(nodeType() == WB_NODE_ROTATIONAL_MOTOR ?
-           tr("wb_motor_enable_torque_feedback(): cannot be invoked because the parent Solid has no Physics node.") :
-           tr("wb_motor_enable_force_feedback(): cannot be invoked because the parent Solid has no Physics node."));
+    warn(nodeType() == WB_NODE_ROTATIONAL_MOTOR
+             ? tr("wb_motor_enable_torque_feedback(): cannot be invoked because the parent Solid has no Physics node.")
+             : tr("wb_motor_enable_force_feedback(): cannot be invoked because the parent Solid has no Physics node."));
     return;
   }
 
@@ -755,8 +738,7 @@ void WbMotor::writeAnswer(WbDataStream &stream) {
     delete[] mRequestedDeviceTag;
     mRequestedDeviceTag = NULL;
   }
-  if (mNeedToConfigure)
-    addConfigureToStream(stream);
+  if (mNeedToConfigure) addConfigureToStream(stream);
 }
 
 bool WbMotor::refreshSensorIfNeeded() {
@@ -788,8 +770,7 @@ void WbMotor::awake() const {
   const WbJoint *const j = joint();
   if (j) {
     WbSolid *const s = j->solidEndPoint();
-    if (s)
-      s->awake();
+    if (s) s->awake();
     return;
   }
 
@@ -803,8 +784,7 @@ void WbMotor::awake() const {
 }
 
 void WbMotor::addToCoupledMotors(WbMotor *motor) {
-  if (!mCoupledMotors.contains(motor))
-    mCoupledMotors.append(motor);
+  if (!mCoupledMotors.contains(motor)) mCoupledMotors.append(motor);
 }
 
 void WbMotor::resetPhysics() {

@@ -24,30 +24,29 @@
 
 #include <QtCore/QFileInfo>
 
-WbWriter::WbWriter(QIODevice *device, const QString &fileName) :
-  mString(NULL),
-  mDevice(device),
-  mFileName(fileName),
-  mIndent(0),
-  mIsWritingToFile(true),
-  mJointOffset(0.0, 0.0, 0.0),
-  mRootNode(NULL) {
+WbWriter::WbWriter(QIODevice *device, const QString &fileName)
+    : mString(NULL),
+      mDevice(device),
+      mFileName(fileName),
+      mIndent(0),
+      mIsWritingToFile(true),
+      mJointOffset(0.0, 0.0, 0.0),
+      mRootNode(NULL) {
   setType();
 }
 
-WbWriter::WbWriter(QString *target, const QString &fileName) :
-  mString(target),
-  mDevice(NULL),
-  mFileName(fileName),
-  mIndent(0),
-  mIsWritingToFile(false),
-  mJointOffset(0.0, 0.0, 0.0),
-  mRootNode(NULL) {
+WbWriter::WbWriter(QString *target, const QString &fileName)
+    : mString(target),
+      mDevice(NULL),
+      mFileName(fileName),
+      mIndent(0),
+      mIsWritingToFile(false),
+      mJointOffset(0.0, 0.0, 0.0),
+      mRootNode(NULL) {
   setType();
 }
 
-WbWriter::~WbWriter() {
-}
+WbWriter::~WbWriter() {}
 
 void WbWriter::setType() {
   if (mFileName.endsWith(".wbt", Qt::CaseInsensitive))
@@ -98,8 +97,7 @@ void WbWriter::writeMFEnd(bool empty) {
 void WbWriter::writeFieldStart(const QString &name, bool w3dQuote) {
   if (isW3d()) {
     *this << name + "=";
-    if (w3dQuote)
-      *this << "\'";
+    if (w3dQuote) *this << "\'";
   } else {
     indent();
     *this << name + " ";
@@ -108,8 +106,7 @@ void WbWriter::writeFieldStart(const QString &name, bool w3dQuote) {
 
 void WbWriter::writeFieldEnd(bool w3dQuote) {
   if (isW3d()) {
-    if (w3dQuote)
-      *this << "\'";
+    if (w3dQuote) *this << "\'";
   } else
     *this << "\n";
 }

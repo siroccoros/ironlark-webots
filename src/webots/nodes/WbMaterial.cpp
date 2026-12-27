@@ -46,8 +46,7 @@ WbMaterial::WbMaterial(const WbNode &other) : WbBaseNode(other) {
   init();
 }
 
-WbMaterial::~WbMaterial() {
-}
+WbMaterial::~WbMaterial() {}
 
 void WbMaterial::preFinalize() {
   WbBaseNode::preFinalize();
@@ -72,8 +71,7 @@ void WbMaterial::postFinalize() {
   connect(mSpecularColor, &WbSFColor::changed, this, &WbMaterial::updateSpecularColor);
   connect(mTransparency, &WbSFDouble::changed, this, &WbMaterial::updateTransparency);
 
-  if (!WbWorld::instance()->isLoading())
-    emit changed();
+  if (!WbWorld::instance()->isLoading()) emit changed();
 }
 
 float WbMaterial::transparency() const {
@@ -93,45 +91,33 @@ const WbRgb &WbMaterial::diffuseColor() const {
 }
 
 void WbMaterial::updateAmbientIntensity() {
-  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mAmbientIntensity, 0.0, 1.0, 0.5))
-    return;
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mAmbientIntensity, 0.0, 1.0, 0.5)) return;
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbMaterial::updateDiffuseColor() {
-  if (WbFieldChecker::resetColorIfInvalid(this, mDiffuseColor))
-    return;
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (WbFieldChecker::resetColorIfInvalid(this, mDiffuseColor)) return;
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbMaterial::updateEmissiveColor() {
-  if (WbFieldChecker::resetColorIfInvalid(this, mEmissiveColor))
-    return;
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (WbFieldChecker::resetColorIfInvalid(this, mEmissiveColor)) return;
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbMaterial::updateShininess() {
-  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mShininess, 0.0, 1.0, 0.5))
-    return;
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mShininess, 0.0, 1.0, 0.5)) return;
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbMaterial::updateSpecularColor() {
-  if (WbFieldChecker::resetColorIfInvalid(this, mSpecularColor))
-    return;
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (WbFieldChecker::resetColorIfInvalid(this, mSpecularColor)) return;
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbMaterial::updateTransparency() {
-  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mTransparency, 0.0, 1.0, 0.5))
-    return;
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mTransparency, 0.0, 1.0, 0.5)) return;
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbMaterial::modifyWrenMaterial(WrMaterial *wrenMaterial, bool textured) {
@@ -166,8 +152,8 @@ void WbMaterial::modifyWrenMaterial(WrMaterial *wrenMaterial, bool textured) {
   const float newEmissiveColor[] = {static_cast<float>(emissive.red()), static_cast<float>(emissive.green()),
                                     static_cast<float>(emissive.blue())};
 
-  wr_phong_material_set_all_parameters(wrenMaterial, newAmbientColor, newDiffuseColor, newSpecularColor, newEmissiveColor,
-                                       shininess, mTransparency->value());
+  wr_phong_material_set_all_parameters(wrenMaterial, newAmbientColor, newDiffuseColor, newSpecularColor,
+                                       newEmissiveColor, shininess, mTransparency->value());
 }
 
 QStringList WbMaterial::fieldsToSynchronizeWithW3d() const {

@@ -84,19 +84,19 @@ WbWorld *WbWorld::instance() {
   return gInstance;
 }
 
-WbWorld::WbWorld(WbTokenizer *tokenizer) :
-  mWorldLoadingCanceled(false),
-  mResetRequested(false),
-  mRestartControllers(false),
-  mIsModified(false),
-  mIsModifiedFromSceneTree(false),
-  mWorldInfo(NULL),
-  mViewpoint(NULL),
-  mPerspective(NULL),
-  mLastAwakeningTime(0.0),
-  mIsLoading(true),
-  mIsCleaning(false),
-  mIsVideoRecording(false) {
+WbWorld::WbWorld(WbTokenizer *tokenizer)
+    : mWorldLoadingCanceled(false),
+      mResetRequested(false),
+      mRestartControllers(false),
+      mIsModified(false),
+      mIsModifiedFromSceneTree(false),
+      mWorldInfo(NULL),
+      mViewpoint(NULL),
+      mPerspective(NULL),
+      mLastAwakeningTime(0.0),
+      mIsLoading(true),
+      mIsCleaning(false),
+      mIsVideoRecording(false) {
   WbWrenVertexArrayFrameListener::resetLastUpdateTime();
   gInstance = this;
   WbNode::setInstantiateMode(true);
@@ -108,8 +108,7 @@ WbWorld::WbWorld(WbTokenizer *tokenizer) :
   mCameraRecognitionObjects.clear();
 
   WbPerformanceLog *log = WbPerformanceLog::instance();
-  if (log)
-    log->startMeasure(WbPerformanceLog::LOADING);
+  if (log) log->startMeasure(WbPerformanceLog::LOADING);
 
   if (tokenizer) {
     mFileName = tokenizer->fileName();
@@ -117,29 +116,31 @@ WbWorld::WbWorld(WbTokenizer *tokenizer) :
     mPerspective = new WbPerspective(mFileName);
     mPerspective->load();
 
-    // Only preload textures during world load when main rendering is enabled (headless LiDAR worlds load textures lazily).
+    // Only preload textures during world load when main rendering is enabled (headless LiDAR worlds load textures
+    // lazily).
     WbImageTexture::resetDeferredState();
     const bool preloadTextures = WbSimulationState::instance()->isRendering();
-    if (preloadTextures)
-      WbFastImageDecoder::PreloadPool::instance().beginAsync();
+    if (preloadTextures) WbFastImageDecoder::PreloadPool::instance().beginAsync();
 
     // read/create nodes
     WbIronlarkProf &prof = WbIronlarkProf::instance();
     const uint64_t tRead = prof.enabled ? WbIronlarkProf::now_ns() : 0;
     WbNodeReader reader;
     WbApplication::instance()->setWorldLoadingStatus(tr("Parsing nodes"));
-    connect(&reader, &WbNodeReader::readNodesHasProgressed, WbApplication::instance(), &WbApplication::setWorldLoadingProgress);
-    connect(WbApplication::instance(), &WbApplication::worldLoadingWasCanceled, &reader, &WbNodeReader::cancelReadNodes);
-    QList<WbNode *> nodes = reader.readNodes(
-      tokenizer, mFileName,
-      preloadTextures ? static_cast<void (*)(WbNode *)>([](WbNode *node) {
-        WbFastImageDecoder::PreloadPool::instance().enqueueSubtree(node);
-      }) :
-                        nullptr);
+    connect(&reader, &WbNodeReader::readNodesHasProgressed, WbApplication::instance(),
+            &WbApplication::setWorldLoadingProgress);
+    connect(WbApplication::instance(), &WbApplication::worldLoadingWasCanceled, &reader,
+            &WbNodeReader::cancelReadNodes);
+    QList<WbNode *> nodes = reader.readNodes(tokenizer, mFileName,
+                                             preloadTextures ? static_cast<void (*)(WbNode *)>([](WbNode *node) {
+                                               WbFastImageDecoder::PreloadPool::instance().enqueueSubtree(node);
+                                             })
+                                                             : nullptr);
     // Free the multi-MB world token stream immediately now that all nodes are constructed
     tokenizer->clear();
     prof.phase("reader.readNodes", tRead);
-    disconnect(WbApplication::instance(), &WbApplication::worldLoadingWasCanceled, &reader, &WbNodeReader::cancelReadNodes);
+    disconnect(WbApplication::instance(), &WbApplication::worldLoadingWasCanceled, &reader,
+               &WbNodeReader::cancelReadNodes);
     disconnect(&reader, &WbNodeReader::readNodesHasProgressed, WbApplication::instance(),
                &WbApplication::setWorldLoadingProgress);
     if (WbApplication::instance()->wasWorldLoadingCanceled()) {
@@ -190,34 +191,37 @@ WbWorld::WbWorld(WbTokenizer *tokenizer) :
   updateTopLevelLists();
 
   // world loading stuff
-  connect(root(), &WbGroup::childFinalizationHasProgressed, WbApplication::instance(), &WbApplication::setWorldLoadingProgress);
+  connect(root(), &WbGroup::childFinalizationHasProgressed, WbApplication::instance(),
+          &WbApplication::setWorldLoadingProgress);
   connect(root(), &WbGroup::worldLoadingStatusHasChanged, WbApplication::instance(),
           &WbApplication::worldLoadingStatusHasChanged);
-  connect(this, &WbWorld::worldLoadingStatusHasChanged, WbApplication::instance(), &WbApplication::setWorldLoadingStatus);
-  connect(this, &WbWorld::worldLoadingHasProgressed, WbApplication::instance(), &WbApplication::setWorldLoadingProgress);
+  connect(this, &WbWorld::worldLoadingStatusHasChanged, WbApplication::instance(),
+          &WbApplication::setWorldLoadingStatus);
+  connect(this, &WbWorld::worldLoadingHasProgressed, WbApplication::instance(),
+          &WbApplication::setWorldLoadingProgress);
   connect(WbApplication::instance(), &WbApplication::worldLoadingWasCanceled, root(), &WbGroup::cancelFinalization);
 
   WbProtoManager::instance()->setNeedsRobotAncestorCallback(
-    [](const QString &nodeType) { return WbNodeUtilities::isDeviceTypeName(nodeType) && nodeType != "Connector"; });
+      [](const QString &nodeType) { return WbNodeUtilities::isDeviceTypeName(nodeType) && nodeType != "Connector"; });
 }
 
 void WbWorld::finalize() {
   disconnect(WbApplication::instance(), &WbApplication::worldLoadingWasCanceled, root(), &WbGroup::cancelFinalization);
   disconnect(root(), &WbGroup::worldLoadingStatusHasChanged, WbApplication::instance(),
              &WbApplication::worldLoadingStatusHasChanged);
-  disconnect(this, &WbWorld::worldLoadingStatusHasChanged, WbApplication::instance(), &WbApplication::setWorldLoadingStatus);
-  disconnect(this, &WbWorld::worldLoadingHasProgressed, WbApplication::instance(), &WbApplication::setWorldLoadingProgress);
+  disconnect(this, &WbWorld::worldLoadingStatusHasChanged, WbApplication::instance(),
+             &WbApplication::setWorldLoadingStatus);
+  disconnect(this, &WbWorld::worldLoadingHasProgressed, WbApplication::instance(),
+             &WbApplication::setWorldLoadingProgress);
   disconnect(root(), &WbGroup::childFinalizationHasProgressed, WbApplication::instance(),
              &WbApplication::setWorldLoadingProgress);
-  if (WbApplication::instance()->wasWorldLoadingCanceled())
-    mWorldLoadingCanceled = true;
+  if (WbApplication::instance()->wasWorldLoadingCanceled()) mWorldLoadingCanceled = true;
 
   connect(mRoot, &WbGroup::topLevelListsUpdateRequested, this, &WbWorld::updateTopLevelLists);
   connect(mWorldInfo, &WbWorldInfo::globalPhysicsPropertiesChanged, this, &WbWorld::awake);
   connect(WbNodeOperations::instance(), &WbNodeOperations::nodeAdded, this, &WbWorld::storeAddedNodeIfNeeded);
 
-  if (WbProject::current())
-    connect(WbProject::current(), &WbProject::pathChanged, this, &WbWorld::updateProjectPath);
+  if (WbProject::current()) connect(WbProject::current(), &WbProject::pathChanged, this, &WbWorld::updateProjectPath);
 
   // check for Solid name clash
   QSet<const QString> topSolidNameSet;
@@ -242,8 +246,7 @@ WbWorld::~WbWorld() {
 }
 
 bool WbWorld::needSaving() const {
-  if (mIsModifiedFromSceneTree)
-    return true;
+  if (mIsModifiedFromSceneTree) return true;
   if (WbPreferences::instance()->value("General/disableSaveWarning").toBool())
     return false;
   else
@@ -266,8 +269,7 @@ void WbWorld::setModified(bool isModified) {
 
 bool WbWorld::saveAs(const QString &fileName) {
   QFile file(fileName);
-  if (!file.open(QIODevice::WriteOnly))
-    return false;
+  if (!file.open(QIODevice::WriteOnly)) return false;
 
   WbWriter writer(&file, fileName);
   writer.writeHeader(fileName);
@@ -280,8 +282,7 @@ bool WbWorld::saveAs(const QString &fileName) {
   for (int i = 0; i < externProto.size(); ++i) {
     const QString &url = WbProtoManager::instance()->formatExternProtoPath(externProto[i]->url());
     writer << QString("%1EXTERNPROTO \"%2\"\n").arg(externProto[i]->isImportable() ? "IMPORTABLE " : "").arg(url);
-    if (i == externProto.size() - 1)
-      writer << "\n";  // add additional empty line after the last EXTERNPROTO entry
+    if (i == externProto.size() - 1) writer << "\n";  // add additional empty line after the last EXTERNPROTO entry
   }
 
   for (int i = 0; i < mRoot->childCount(); ++i) {
@@ -334,8 +335,8 @@ bool WbWorld::exportAsHtml(const QString &fileName, bool animation) const {
     cssTemplateValues << std::pair<QString, QString>("%title%", titleString);
     cssTemplateValues << std::pair<QString, QString>("%type%", typeString);
 
-    success = WbFileUtil::copyAndReplaceString(WbStandardPaths::resourcesWebPath() + "templates/w3d_playback.css", cssFileName,
-                                               cssTemplateValues);
+    success = WbFileUtil::copyAndReplaceString(WbStandardPaths::resourcesWebPath() + "templates/w3d_playback.css",
+                                               cssFileName, cssTemplateValues);
     if (!success) {
       errorMsg = tr("Cannot copy the 'w3d_playback.css' file to '%1'").arg(cssFileName);
     } else {
@@ -358,30 +359,28 @@ bool WbWorld::exportAsHtml(const QString &fileName, bool animation) const {
       templateValues << std::pair<QString, QString>("%title%", titleString);
       templateValues << std::pair<QString, QString>("%description%", infoString);
       templateValues << std::pair<QString, QString>(
-        "%w3dName%",
-        fileName.split('/').last().replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".w3d"));
+          "%w3dName%", fileName.split('/').last().replace(
+                           QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".w3d"));
       templateValues << std::pair<QString, QString>(
-        "%jpgName%",
-        fileName.split('/').last().replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".jpg"));
+          "%jpgName%", fileName.split('/').last().replace(
+                           QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".jpg"));
       templateValues << std::pair<QString, QString>(
-        "%cssName%",
-        fileName.split('/').last().replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".css"));
+          "%cssName%", fileName.split('/').last().replace(
+                           QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".css"));
       if (animation)
         templateValues << std::pair<QString, QString>(
-          "%jsonName%",
-          fileName.split('/').last().replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".json"));
+            "%jsonName%", fileName.split('/').last().replace(
+                              QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".json"));
       else
         templateValues << std::pair<QString, QString>("%jsonName%", "");
 
-      success = WbFileUtil::copyAndReplaceString(WbStandardPaths::resourcesWebPath() + "templates/w3d_playback.html", fileName,
-                                                 templateValues);
-      if (!success)
-        errorMsg = tr("Cannot copy 'w3d_playback.html' to '%1'").arg(fileName);
+      success = WbFileUtil::copyAndReplaceString(WbStandardPaths::resourcesWebPath() + "templates/w3d_playback.html",
+                                                 fileName, templateValues);
+      if (!success) errorMsg = tr("Cannot copy 'w3d_playback.html' to '%1'").arg(fileName);
     }
   }
 
-  if (!errorMsg.isEmpty())
-    WbLog::error(tr("Cannot export html: '%1'").arg(errorMsg), true);
+  if (!errorMsg.isEmpty()) WbLog::error(tr("Cannot export html: '%1'").arg(errorMsg), true);
 
   simulationState->resumeSimulation();
   return success;
@@ -389,8 +388,7 @@ bool WbWorld::exportAsHtml(const QString &fileName, bool animation) const {
 
 bool WbWorld::exportAsW3d(const QString &fileName) const {
   QFile file(fileName);
-  if (!file.open(QIODevice::WriteOnly))
-    return false;
+  if (!file.open(QIODevice::WriteOnly)) return false;
 
   WbWriter writer(&file, fileName);
   write(writer);
@@ -402,7 +400,8 @@ void WbWorld::write(WbWriter &writer) const {
   if (writer.isW3d()) {
     // make sure all the meshes data are up-to-date
     // only W3D exporter relies on OpenGL data
-    // this is needed for example in minimize and streaming mode because the world is exported before the first main rendering
+    // this is needed for example in minimize and streaming mode because the world is exported before the first main
+    // rendering
     WbWrenOpenGlContext::makeWrenCurrent();
     wr_scene_apply_pending_updates(wr_scene_get_instance());
     WbWrenOpenGlContext::doneWren();
@@ -438,18 +437,17 @@ WbNode *WbWorld::findTopLevelNode(const QString &modelName, int preferredPositio
         result = node;
         if (position != preferredPosition)
           WbLog::warning(tr("'%1': %2 node should be preferably included at position %3 instead of position %4.")
-                           .arg(mFileName)
-                           .arg(modelName)
-                           .arg(preferredPosition + 1)
-                           .arg(position + 1),
+                             .arg(mFileName)
+                             .arg(modelName)
+                             .arg(preferredPosition + 1)
+                             .arg(position + 1),
                          false, WbLog::PARSING);
       }
     }
     ++position;
   }
 
-  if (!result)
-    WbLog::warning(tr("'%1': added missing %2 node.").arg(mFileName, modelName), false, WbLog::PARSING);
+  if (!result) WbLog::warning(tr("'%1': added missing %2 node.").arg(mFileName, modelName), false, WbLog::PARSING);
 
   return result;
 }
@@ -474,8 +472,7 @@ WbSolid *WbWorld::findSolid(const QString &name) const {
     WbSolid *const solidChild = dynamic_cast<WbSolid *>(it.next());
     if (solidChild) {
       WbSolid *const found = solidChild->findSolid(name);
-      if (found)
-        return found;
+      if (found) return found;
     }
   }
   return NULL;
@@ -488,8 +485,7 @@ QList<WbSolid *> WbWorld::findSolids(bool visibleNodes) const {
   foreach (WbNode *const node, allNodes) {
     // cppcheck-suppress constVariablePointer
     WbSolid *const solid = dynamic_cast<WbSolid *>(node);
-    if (solid)
-      allSolids.append(solid);
+    if (solid) allSolids.append(solid);
   }
 
   return allSolids;
@@ -511,22 +507,18 @@ void WbWorld::rebuildActiveTopSolids() {
   mActiveTopSolids.clear();
   for (int i = 0; i < mTopSolids.size(); ++i) {
     WbSolid *s = mTopSolids[i];
-    if (s && s->needsPhysicsStep())
-      mActiveTopSolids.append(s);
+    if (s && s->needsPhysicsStep()) mActiveTopSolids.append(s);
   }
 }
 
 void WbWorld::markTopSolidActive(WbSolid *solid) {
-  if (!solid)
-    return;
+  if (!solid) return;
   WbSolid *top = solid->topSolid();
-  if (top && !mActiveTopSolids.contains(top))
-    mActiveTopSolids.append(top);
+  if (top && !mActiveTopSolids.contains(top)) mActiveTopSolids.append(top);
 }
 
 void WbWorld::removeRobotIfPresent(WbRobot *robot) {
-  if (!robot)
-    return;
+  if (!robot) return;
 
   mRobots.removeAll(robot);
   emit robotRemoved(robot);
@@ -536,8 +528,7 @@ void WbWorld::addRobotIfNotAlreadyPresent(WbRobot *robot) {
   assert(robot);
 
   // don't add a robot that's already in the global list
-  if (mRobots.contains(robot))
-    return;
+  if (mRobots.contains(robot)) return;
 
   mRobots.append(robot);
   setUpControllerForNewRobot(robot);
@@ -557,8 +548,7 @@ void WbWorld::updateProjectPath(const QString &oldPath, const QString &newPath) 
 void WbWorld::setViewpoint(WbViewpoint *viewpoint) {
   bool viewpointHasChanged = mViewpoint != viewpoint;
   mViewpoint = viewpoint;
-  if (viewpointHasChanged)
-    emit viewpointChanged();
+  if (viewpointHasChanged) emit viewpointChanged();
 }
 
 double WbWorld::orthographicViewHeight() const {
@@ -589,18 +579,19 @@ void WbWorld::appendOdeImmersionGeom(const dImmersionGeom &immersionGeom) {
 
 void WbWorld::awake() {
   double currentSimulationTime = WbSimulationState::instance()->time();
-  if (currentSimulationTime > mLastAwakeningTime) {  // we don't want to awake all the world several times in the same step
+  if (currentSimulationTime >
+      mLastAwakeningTime) {  // we don't want to awake all the world several times in the same step
     mLastAwakeningTime = currentSimulationTime;
     WbMFNode::Iterator it(mRoot->children());
     while (it.hasNext()) {
       WbGroup *const group = dynamic_cast<WbGroup *>(it.next());
-      if (group)
-        WbSolid::awakeSolids(group);
+      if (group) WbSolid::awakeSolids(group);
     }
   }
 }
 
-void WbWorld::retrieveNodeNamesWithOptionalRendering(QStringList &centerOfMassNodeNames, QStringList &centerOfBuoyancyNodeNames,
+void WbWorld::retrieveNodeNamesWithOptionalRendering(QStringList &centerOfMassNodeNames,
+                                                     QStringList &centerOfBuoyancyNodeNames,
                                                      QStringList &supportPolygonNodeNames) const {
   centerOfMassNodeNames.clear();
   centerOfBuoyancyNodeNames.clear();
@@ -613,12 +604,9 @@ void WbWorld::retrieveNodeNamesWithOptionalRendering(QStringList &centerOfMassNo
     if (solid && (solid->globalCenterOfMassRepresentationEnabled() || solid->centerOfBuoyancyRepresentationEnabled() ||
                   solid->supportPolygonRepresentationEnabled())) {
       const QString name = solid->computeUniqueName();
-      if (solid->globalCenterOfMassRepresentationEnabled())
-        centerOfMassNodeNames << name;
-      if (solid->centerOfBuoyancyRepresentationEnabled())
-        centerOfBuoyancyNodeNames << name;
-      if (solid->supportPolygonRepresentationEnabled())
-        supportPolygonNodeNames << name;
+      if (solid->globalCenterOfMassRepresentationEnabled()) centerOfMassNodeNames << name;
+      if (solid->centerOfBuoyancyRepresentationEnabled()) centerOfBuoyancyNodeNames << name;
+      if (solid->supportPolygonRepresentationEnabled()) supportPolygonNodeNames << name;
     }
   }
 }
@@ -639,8 +627,7 @@ QString WbWorld::logWorldMetrics() const {
       continue;
     }
     const WbGeometry *geometry = dynamic_cast<const WbGeometry *>(node);
-    if (geometry && !geometry->isInBoundingObject())
-      geomCount++;
+    if (geometry && !geometry->isInBoundingObject()) geomCount++;
   }
 
   return QString("%1 solids, %2 joints, %3 graphical geometries").arg(solidCount).arg(jointCount).arg(geomCount);

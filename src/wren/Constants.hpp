@@ -35,40 +35,40 @@
 
 namespace wren {
 
-  constexpr bool MEASURE_PERFORMANCE = false;
+constexpr bool MEASURE_PERFORMANCE = false;
 
-  namespace primitive {
-    struct Aabb;
-    struct Sphere;
-  }  // namespace primitive
+namespace primitive {
+struct Aabb;
+struct Sphere;
+}  // namespace primitive
 
-  const glm::vec3 gVec3Zeros(0.0f, 0.0f, 0.0f);
-  const glm::vec3 gVec3Ones(1.0f, 1.0f, 1.0f);
-  const glm::vec3 gVec3UnitX(1.0f, 0.0f, 0.0f);
-  const glm::vec3 gVec3UnitY(0.0f, 1.0f, 0.0f);
-  const glm::vec3 gVec3UnitZ(0.0f, 0.0f, 1.0f);
+const glm::vec3 gVec3Zeros(0.0f, 0.0f, 0.0f);
+const glm::vec3 gVec3Ones(1.0f, 1.0f, 1.0f);
+const glm::vec3 gVec3UnitX(1.0f, 0.0f, 0.0f);
+const glm::vec3 gVec3UnitY(0.0f, 1.0f, 0.0f);
+const glm::vec3 gVec3UnitZ(0.0f, 0.0f, 1.0f);
 
-  const glm::vec4 gVec4Zeros(0.0f, 0.0f, 0.0f, 0.0f);
-  const glm::vec4 gVec4Ones(1.0f, 1.0f, 1.0f, 1.0f);
-  const glm::vec4 gVec4ColorBlack(0.0f, 0.0f, 0.0f, 1.0f);
+const glm::vec4 gVec4Zeros(0.0f, 0.0f, 0.0f, 0.0f);
+const glm::vec4 gVec4Ones(1.0f, 1.0f, 1.0f, 1.0f);
+const glm::vec4 gVec4ColorBlack(0.0f, 0.0f, 0.0f, 1.0f);
 
-  const glm::mat4 gMat4Identity(glm::mat4(1.0f));
+const glm::mat4 gMat4Identity(glm::mat4(1.0f));
 
-  extern const primitive::Aabb gAabbInf;
-  extern const primitive::Aabb gAabbEmpty;
-  extern const primitive::Sphere gSphereInf;
+extern const primitive::Aabb gAabbInf;
+extern const primitive::Aabb gAabbEmpty;
+extern const primitive::Sphere gSphereInf;
 
-  // Max. active lights per frame (needs to be kept in sync with the shaders)
-  const int gMaxActiveDirectionalLights = 48;
-  const int gMaxActivePointLights = 48;
-  const int gMaxActiveSpotLights = 48;
+// Max. active lights per frame (needs to be kept in sync with the shaders)
+const int gMaxActiveDirectionalLights = 48;
+const int gMaxActivePointLights = 48;
+const int gMaxActiveSpotLights = 48;
 
-  // OpenGL constants
-  const int gMaxShaderTextures = 13;        // conservative, OpenGL 3.3 specification requires at least 16
-  const int gMaxShaderCubemapTextures = 2;  // conservative, OpenGL 3.3 specification requires at least 16
-  const int gMaxTextureUnits = 48;          // taken from OpenGL 3.3 specification, section 6.2
+// OpenGL constants
+const int gMaxShaderTextures = 13;        // conservative, OpenGL 3.3 specification requires at least 16
+const int gMaxShaderCubemapTextures = 2;  // conservative, OpenGL 3.3 specification requires at least 16
+const int gMaxTextureUnits = 48;          // taken from OpenGL 3.3 specification, section 6.2
 
-  const int gMaxVerticesPerMeshForShadowRendering =
+const int gMaxVerticesPerMeshForShadowRendering =
     65535;  // don't cast shadows for meshes with more than this number of vertices
 
 }  // namespace wren

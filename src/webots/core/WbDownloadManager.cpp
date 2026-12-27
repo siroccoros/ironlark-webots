@@ -23,13 +23,12 @@
 WbDownloadManager *WbDownloadManager::cInstance = NULL;
 
 WbDownloadManager *WbDownloadManager::instance() {
-  if (!cInstance)
-    cInstance = new WbDownloadManager();
+  if (!cInstance) cInstance = new WbDownloadManager();
   return cInstance;
 }
 
-WbDownloadManager::WbDownloadManager() : mCount(0), mComplete(0), mDownloading(false), mTimer(NULL), mDisplayPopUp(false) {
-}
+WbDownloadManager::WbDownloadManager()
+    : mCount(0), mComplete(0), mDownloading(false), mTimer(NULL), mDisplayPopUp(false) {}
 
 int WbDownloadManager::progress() const {
   return mCount == 0 ? 100 : 100 * mComplete / mCount;
@@ -76,8 +75,7 @@ WbDownloader *WbDownloadManager::createDownloader(const QUrl &url, QObject *pare
 
 void WbDownloadManager::removeDownloader(QObject *obj) {
   const QVariant urlProperty = obj->property("url");
-  if (urlProperty.isValid() && mUrlCache.contains(urlProperty.toString()))
-    mUrlCache.remove(urlProperty.toString());
+  if (urlProperty.isValid() && mUrlCache.contains(urlProperty.toString())) mUrlCache.remove(urlProperty.toString());
 
   if (!obj->property("finished").toBool()) {
     mCount--;

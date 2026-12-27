@@ -30,11 +30,11 @@
 #include <QtWidgets/QTextEdit>
 
 WbExternProtoEditor::WbExternProtoEditor(QWidget *parent) : WbValueEditor(parent) {
-  connect(this, &WbExternProtoEditor::changed, WbActionManager::instance()->action(WbAction::SAVE_WORLD), &QAction::setEnabled);
+  connect(this, &WbExternProtoEditor::changed, WbActionManager::instance()->action(WbAction::SAVE_WORLD),
+          &QAction::setEnabled);
 }
 
-WbExternProtoEditor::~WbExternProtoEditor() {
-}
+WbExternProtoEditor::~WbExternProtoEditor() {}
 
 void WbExternProtoEditor::updateContents() {
   // clear layout
@@ -69,14 +69,13 @@ void WbExternProtoEditor::updateContents() {
   const QVector<WbExternProto *> &externProto = WbProtoManager::instance()->externProto();
   int row = 3;
   for (int i = 0; i < externProto.size(); ++i) {
-    if (!externProto[i]->isImportable())
-      continue;
+    if (!externProto[i]->isImportable()) continue;
 
     QLabel *const label = new QLabel(this);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
     label->setObjectName("externProtoEditor");
     label->setToolTip(
-      QString("EXTERNPROTO \"%1\"").arg(WbProtoManager::instance()->formatExternProtoPath(externProto[i]->url())));
+        QString("EXTERNPROTO \"%1\"").arg(WbProtoManager::instance()->formatExternProtoPath(externProto[i]->url())));
     label->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     label->setText(externProto[i]->name());
 

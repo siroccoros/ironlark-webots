@@ -20,18 +20,18 @@
 
 namespace wren {
 
-  // Represents a light source which radiates isotropically.
-  class PointLight : public PositionalLight {
-  public:
-    // Encapsulate memory management
-    static PointLight *createPointLight() { return new PointLight(); }
+// Represents a light source which radiates isotropically.
+class PointLight : public PositionalLight {
+public:
+  // Encapsulate memory management
+  static PointLight *createPointLight() { return new PointLight(); }
 
-    LightNode::Type type() override { return TYPE_POINT; }
+  LightNode::Type type() override { return TYPE_POINT; }
 
-  private:
-    PointLight();
-    virtual ~PointLight() override;
-  };
+private:
+  PointLight();
+  virtual ~PointLight() override;
+};
 
 }  // namespace wren
 

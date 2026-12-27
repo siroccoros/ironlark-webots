@@ -88,19 +88,16 @@ void WbMFInt::normalizeIndices() {
       break;
     }
   }
-  if (!needsNormalize)
-    return;
+  if (!needsNormalize) return;
 
   for (QVector<int>::iterator i = mVector.begin(); i != mVector.end(); ++i)
-    if (*i < -1)
-      *i = -1;
+    if (*i < -1) *i = -1;
 
   emit changed();
 }
 
 WbMFInt &WbMFInt::operator=(const WbMFInt &other) {
-  if (mVector == other.mVector)
-    return *this;
+  if (mVector == other.mVector) return *this;
 
   mVector = other.mVector;
   emit changed();

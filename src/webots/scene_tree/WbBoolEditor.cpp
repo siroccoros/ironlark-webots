@@ -32,8 +32,7 @@ WbBoolEditor::WbBoolEditor(QWidget *parent) : WbValueEditor(parent), mCheckBox(n
   mLayout->addWidget(mCheckBox, 1, 1);
 }
 
-WbBoolEditor::~WbBoolEditor() {
-}
+WbBoolEditor::~WbBoolEditor() {}
 
 void WbBoolEditor::recursiveBlockSignals(bool block) {
   blockSignals(block);
@@ -96,13 +95,11 @@ void WbBoolEditor::apply() {
 
   if (singleValue()) {
     const WbSFBool *const sfBool = static_cast<WbSFBool *>(singleValue());
-    if (sfBool->value() == mBool)
-      return;
+    if (sfBool->value() == mBool) return;
     mPreviousValue->setBool(sfBool->value());
   } else if (multipleValue()) {
     const WbMFBool *const mfBool = static_cast<WbMFBool *>(multipleValue());
-    if (mfBool->item(index()) == mBool)
-      return;
+    if (mfBool->item(index()) == mBool) return;
     mPreviousValue->setBool(mfBool->item(index()));
   }
 

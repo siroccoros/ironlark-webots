@@ -56,7 +56,7 @@ bool updateParsingProgress(int progress) {
 
 void updateDownloadingProgress(int progress) {
   if (WbDownloadManager::instance()->isCompleted())
-    emit WbApplication::instance()->deleteWorldLoadingProgressDialog();
+    emit WbApplication::instance() -> deleteWorldLoadingProgressDialog();
   else {
     WbApplication::instance()->setWorldLoadingStatus(WbApplication::instance()->tr("Downloading assets"));
     WbApplication::instance()->setWorldLoadingProgress(progress);
@@ -101,12 +101,10 @@ WbApplication::WbApplication() {
     QString newPath(path);
     while (1) {
       const int i = newPath.indexOf("\\msys\\1.0\\bin", 0, Qt::CaseInsensitive);
-      if (i == -1)
-        break;
+      if (i == -1) break;
       int j = 0;
       for (j = i; j > 0; j--) {
-        if (newPath[j] == ':')
-          break;  // Volume separator
+        if (newPath[j] == ':') break;  // Volume separator
       }
       j--;  // points to volume name (e.g., "C")
       newPath = newPath.mid(0, j) + newPath.mid(i + 14);
@@ -168,8 +166,7 @@ void WbApplication::cancelWorldLoading(bool loadEmpty, bool deleteWorld) {
   WbLog::setConsoleLogsPostponed(false);
   WbLog::showPendingConsoleMessages();
 
-  if (loadEmpty)
-    loadWorld(WbProject::newWorldPath(), false);
+  if (loadEmpty) loadWorld(WbProject::newWorldPath(), false);
 }
 
 bool WbApplication::isValidWorldFileName(const QString &worldName) {
@@ -275,12 +272,13 @@ void WbApplication::loadWorld(QString worldName, bool reloading, bool isLoadingA
 #endif
   prof.phase("postWorldLoaded", tPost);
   if (prof.enabled) {
-    fprintf(stderr, "[ironlark-boot] breakdown: tex=%lu(%.1fms, gl=%.1fms, pool=%lu, %.1fMiB_cpu) assimp=%lu(%.1fms) wrenMesh=%lu(%.1fms) bg=%.1fms\n",
+    fprintf(stderr,
+            "[ironlark-boot] breakdown: tex=%lu(%.1fms, gl=%.1fms, pool=%lu, %.1fMiB_cpu) assimp=%lu(%.1fms) "
+            "wrenMesh=%lu(%.1fms) bg=%.1fms\n",
             (unsigned long)prof.load_tex_count, prof.load_tex_ns * 1e-6, prof.load_tex_gl_ns * 1e-6,
             (unsigned long)prof.load_tex_pool_hits, prof.load_tex_bytes / (1024.0 * 1024.0),
-            (unsigned long)prof.load_mesh_count, prof.load_mesh_ns * 1e-6,
-            (unsigned long)prof.load_wren_mesh_count, prof.load_wren_mesh_ns * 1e-6,
-            prof.load_bg_ns * 1e-6);
+            (unsigned long)prof.load_mesh_count, prof.load_mesh_ns * 1e-6, (unsigned long)prof.load_wren_mesh_count,
+            prof.load_wren_mesh_ns * 1e-6, prof.load_bg_ns * 1e-6);
     fflush(stderr);
   }
   loading_file.remove();
@@ -288,7 +286,8 @@ void WbApplication::loadWorld(QString worldName, bool reloading, bool isLoadingA
   emit deleteWorldLoadingProgressDialog();
 
   WbNodeOperations::instance()->enableSolidNameClashCheckOnNodeRegeneration(true);
-  WbBoundingSphere::enableUpdates(WbSimulationState::instance()->isRayTracingEnabled(), mWorld->root()->boundingSphere());
+  WbBoundingSphere::enableUpdates(WbSimulationState::instance()->isRayTracingEnabled(),
+                                  mWorld->root()->boundingSphere());
 
   emit worldLoadCompleted();
 }

@@ -101,8 +101,7 @@ int wb_microphone_get_sampling_period(WbDeviceTag tag) {
 
 static void microphone_toggle_remote(WbDevice *d, WbRequest *r) {
   Microphone *mic = (Microphone *)d->pdata;
-  if (mic->sampling_period != 0)
-    mic->enable = 1;
+  if (mic->sampling_period != 0) mic->enable = 1;
 }
 
 void wbr_microphone_set_buffer(WbDeviceTag t, const unsigned char *buffer, int size) {

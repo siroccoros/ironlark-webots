@@ -20,24 +20,22 @@
 
 namespace wren {
 
-  void DirectionalLight::setDirection(const glm::vec3 &direction) {
-    if (mDirection == direction)
-      return;
+void DirectionalLight::setDirection(const glm::vec3 &direction) {
+  if (mDirection == direction) return;
 
-    mDirection = direction;
-  }
+  mDirection = direction;
+}
 
-  DirectionalLight::DirectionalLight() : mDirection(gVec3UnitZ) {
-    Scene::instance()->addLight(this);
-  }
+DirectionalLight::DirectionalLight() : mDirection(gVec3UnitZ) {
+  Scene::instance()->addLight(this);
+}
 
-  DirectionalLight::~DirectionalLight() {
-    Scene::instance()->removeLight(this);
+DirectionalLight::~DirectionalLight() {
+  Scene::instance()->removeLight(this);
 
-    // Needs to be done for each subclass of LightNode because virtual methods can't be called in the destructor
-    if (on() && castShadows())
-      --LightNode::cActiveLightsCastingShadows[TYPE_DIRECTIONAL];
-  }
+  // Needs to be done for each subclass of LightNode because virtual methods can't be called in the destructor
+  if (on() && castShadows()) --LightNode::cActiveLightsCastingShadows[TYPE_DIRECTIONAL];
+}
 
 }  // namespace wren
 

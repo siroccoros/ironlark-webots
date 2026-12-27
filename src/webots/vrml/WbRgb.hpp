@@ -68,9 +68,9 @@ public:
   bool operator!=(const WbRgb &c) const { return mRed != c.mRed || mGreen != c.mGreen || mBlue != c.mBlue; }
   QString toString(WbPrecision::Level level = WbPrecision::Level::DOUBLE_MAX) const {
     return QString("%1 %2 %3")
-      .arg(WbPrecision::doubleToString(mRed, level))
-      .arg(WbPrecision::doubleToString(mGreen, level))
-      .arg(WbPrecision::doubleToString(mBlue, level));
+        .arg(WbPrecision::doubleToString(mRed, level))
+        .arg(WbPrecision::doubleToString(mGreen, level))
+        .arg(WbPrecision::doubleToString(mBlue, level));
   }
 
   // clamp RGB values in range [0.0, 1.0]

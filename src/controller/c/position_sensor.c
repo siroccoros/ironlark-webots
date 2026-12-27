@@ -91,8 +91,7 @@ static void position_sensor_cleanup(WbDevice *d) {
 
 static void position_sensor_toggle_remote(WbDevice *d, WbRequest *r) {
   PositionSensor *p = (PositionSensor *)d->pdata;
-  if (p->sampling_period != 0)
-    p->enable = true;
+  if (p->sampling_period != 0) p->enable = true;
 }
 
 void wbr_position_sensor_set_value(WbDeviceTag tag, const double value) {
@@ -145,7 +144,8 @@ double wb_position_sensor_get_value(WbDeviceTag tag) {
   const PositionSensor *p = position_sensor_get_struct(tag);
   if (p) {
     if (p->sampling_period <= 0)
-      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_position_sensor_enable().\n", __FUNCTION__);
+      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_position_sensor_enable().\n",
+              __FUNCTION__);
     result = p->position;
   } else
     fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);

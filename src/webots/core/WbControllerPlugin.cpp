@@ -22,11 +22,12 @@
 #include <QtCore/QStringList>
 
 static QString gTypeNames[2] = {
-  "robot_windows",
-  "remote_controls",
+    "robot_windows",
+    "remote_controls",
 };
 
-static void searchPossibleControllerPlugins(QStringList &out, const QStringList &plugins, WbControllerPlugin::Type type) {
+static void searchPossibleControllerPlugins(QStringList &out, const QStringList &plugins,
+                                            WbControllerPlugin::Type type) {
   foreach (const QString &pluginPath, plugins) {
     QDir dir(pluginPath + gTypeNames[type]);
     if (dir.exists()) {

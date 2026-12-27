@@ -101,8 +101,7 @@ WbMuscle::WbMuscle(const WbNode &other) : WbBaseNode(other) {
 }
 
 WbMuscle::~WbMuscle() {
-  if (isPostFinalizedCalled())
-    WbWrenVertexArrayFrameListener::instance()->unsubscribeMuscle(this);
+  if (isPostFinalizedCalled()) WbWrenVertexArrayFrameListener::instance()->unsubscribeMuscle(this);
 
   if (areWrenObjectsInitialized()) {
     wr_material_delete(mMaterial);
@@ -136,20 +135,16 @@ void WbMuscle::postFinalize() {
 }
 
 void WbMuscle::updateVolume() {
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mVolume, 0.2))
-    return;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mVolume, 0.2)) return;
 
   // field check
-  if (areWrenObjectsInitialized())
-    computeStretchedDimensions();
+  if (areWrenObjectsInitialized()) computeStretchedDimensions();
 }
 
 void WbMuscle::updateMaterial() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
-  if (mColors->isEmpty())
-    return;
+  if (mColors->isEmpty()) return;
 
   WbRgb rgb(mColors->item(0));
   WbVector3 c(rgb.red(), rgb.green(), rgb.blue());
@@ -157,8 +152,7 @@ void WbMuscle::updateMaterial() {
   if (mDirectionInverted && index > 0)
     // invert contracting and relaxing colors
     index = 2 - index + 1;
-  if (index >= mColors->size())
-    index = mColors->size() - 1;
+  if (index >= mColors->size()) index = mColors->size() - 1;
   if (index != 0) {
     rgb = mColors->item(index);
     const double percent = abs(mStatus);
@@ -177,8 +171,7 @@ void WbMuscle::updateMaterial() {
 }
 
 void WbMuscle::updateCastShadows() {
-  if (areWrenObjectsInitialized())
-    wr_renderable_set_cast_shadows(mRenderable, mCastShadows->value());
+  if (areWrenObjectsInitialized()) wr_renderable_set_cast_shadows(mRenderable, mCastShadows->value());
 }
 
 void WbMuscle::updateVisible() {
@@ -208,7 +201,8 @@ void WbMuscle::updateEndPoint(WbBaseNode *node) {
     mEndPoint = solid;
     if (mEndPoint) {
       // listen to solid endPoint position change
-      connect(mEndPoint->translationFieldValue(), &WbSFVector3::changedByOde, this, &WbMuscle::stretch, Qt::UniqueConnection);
+      connect(mEndPoint->translationFieldValue(), &WbSFVector3::changedByOde, this, &WbMuscle::stretch,
+              Qt::UniqueConnection);
       // listen to joint force percentage
       connect(joint, &WbJoint::updateMuscleStretch, this, &WbMuscle::updateStretchForce, Qt::UniqueConnection);
       // listen to solid endPoint artificial translation change
@@ -222,20 +216,16 @@ void WbMuscle::updateEndPoint(WbBaseNode *node) {
 
 void WbMuscle::updateStretchForce(double forcePercentage, bool immediateUpdate, int motorIndex) {
   const WbMotor *motor = dynamic_cast<WbMotor *>(parentNode());
-  if (motor->positionIndex() != motorIndex)
-    return;
+  if (motor->positionIndex() != motorIndex) return;
   mStatus = forcePercentage;
-  if (mStatus > 1.0)
-    mStatus = 1.0;
-  if (mStatus < -1.0)
-    mStatus = -1.0;
+  if (mStatus > 1.0) mStatus = 1.0;
+  if (mStatus < -1.0) mStatus = -1.0;
   if (mStatus > 0.0)  // relaxing
     mDirectionInverted = mHeight > mPreviousHeight;
   else if (mStatus < 0.0)  // contracting
     mDirectionInverted = mHeight < mPreviousHeight;
 
-  if (immediateUpdate)
-    computeStretchedDimensions();
+  if (immediateUpdate) computeStretchedDimensions();
 }
 
 void WbMuscle::stretch() {
@@ -243,11 +233,10 @@ void WbMuscle::stretch() {
 }
 
 void WbMuscle::computeStretchedDimensions() {
-  if (!mEndPoint || !mVisible->value())
-    return;
+  if (!mEndPoint || !mVisible->value()) return;
 
   const WbVector3 t =
-    mEndPoint->rotation().toMatrix3() * mEndOffset->value() + mEndPoint->translation() - mStartOffset->value();
+      mEndPoint->rotation().toMatrix3() * mEndOffset->value() + mEndPoint->translation() - mStartOffset->value();
   mPreviousHeight = mHeight;
   mHeight = t.length();
   // keep spheroid volume constant: V = 4 / 3 * M_PI * height * radius^2
@@ -266,8 +255,7 @@ void WbMuscle::computeStretchedDimensions() {
     mMatrix.setRotation(w.x(), w.y(), w.z(), angle);
   }
 
-  if (areWrenObjectsInitialized())
-    WbWrenVertexArrayFrameListener::instance()->subscribeMuscle(this);
+  if (areWrenObjectsInitialized()) WbWrenVertexArrayFrameListener::instance()->subscribeMuscle(this);
 }
 
 void WbMuscle::createWrenObjects() {
@@ -408,7 +396,8 @@ void WbMuscle::updateMeshCoordinates() {
       (mMatrix * coord).toVector3().toFloatArray(vertex);
       wr_dynamic_mesh_add_vertex(mMesh, vertex);
       float normal[3];
-      (rm * WbVector3(gCircleCoordinates[i].x(), coord.y() * normalFactor, gCircleCoordinates[i].y())).toFloatArray(normal);
+      (rm * WbVector3(gCircleCoordinates[i].x(), coord.y() * normalFactor, gCircleCoordinates[i].y()))
+          .toFloatArray(normal);
       wr_dynamic_mesh_add_normal(mMesh, normal);
     }
   }

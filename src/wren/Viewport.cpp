@@ -33,246 +33,232 @@
 
 namespace wren {
 
-  void Viewport::setSize(int width, int height) {
-    if (width == mWidth && height == mHeight)
-      return;
+void Viewport::setSize(int width, int height) {
+  if (width == mWidth && height == mHeight) return;
 
-    mWidth = width;
-    mHeight = height;
-    mIsSizeDirty = true;
+  mWidth = width;
+  mHeight = height;
+  mIsSizeDirty = true;
+}
+
+void Viewport::setCamera(Camera *camera) {
+  mCamera = camera;
+  mCamera->setAspectRatio(static_cast<float>(mWidth) / mHeight);
+}
+
+void Viewport::setFrameBuffer(FrameBuffer *frameBuffer) {
+  if (frameBuffer == mFrameBuffer) return;
+
+  mFrameBuffer = frameBuffer;
+  if (mFrameBuffer) {
+    for (auto postProcessingEffect : mPostProcessingEffects) {
+      postProcessingEffect->firstPass()->setInputTexture(0, mFrameBuffer->outputTexture(0));
+      postProcessingEffect->setResultFrameBuffer(mFrameBuffer);
+    }
+  }
+}
+
+void Viewport::attachOverlay(Overlay *overlay) {
+  mOverlays.push_back(overlay);
+}
+
+void Viewport::detachOverlay(Overlay *overlay) {
+  containerutils::removeElementFromVector(mOverlays, overlay);
+}
+
+void Viewport::renderOverlay(Overlay *overlay) {
+  assert(std::find(mOverlays.begin(), mOverlays.end(), overlay) != mOverlays.end());
+
+  bind();
+  clear();
+
+  overlay->render();
+}
+
+void Viewport::addPostProcessingEffect(PostProcessingEffect *postProcessingEffect) {
+  if (std::find(std::begin(mPostProcessingEffects), std::end(mPostProcessingEffects), postProcessingEffect) !=
+      std::end(mPostProcessingEffects))
+    return;
+
+  postProcessingEffect->setInputFrameBuffer(mFrameBuffer);
+  postProcessingEffect->setResultFrameBuffer(mFrameBuffer);
+
+  // no post processing effects are present, so we don't care about the order of insertion
+  if (mPostProcessingEffects.empty()) {
+    mPostProcessingEffects.push_back(postProcessingEffect);
+    return;
   }
 
-  void Viewport::setCamera(Camera *camera) {
-    mCamera = camera;
+  // if this is the biggest index so far, we can just insert it at the back
+  if (postProcessingEffect->drawingIndex() >
+      mPostProcessingEffects[mPostProcessingEffects.size() - 1]->drawingIndex()) {
+    mPostProcessingEffects.push_back(postProcessingEffect);
+    return;
+  }
+  // insert in ascending order of drawing index
+  for (size_t i = 0; i < mPostProcessingEffects.size(); ++i) {
+    assert(postProcessingEffect->drawingIndex() != mPostProcessingEffects[i]->drawingIndex());
+    if (postProcessingEffect->drawingIndex() < mPostProcessingEffects[i]->drawingIndex()) {
+      mPostProcessingEffects.insert(mPostProcessingEffects.begin() + i, postProcessingEffect);
+      break;
+    }
+  }
+
+  if (mFrameBuffer) postProcessingEffect->firstPass()->setInputTexture(0, mFrameBuffer->outputTexture(0));
+}
+
+void Viewport::removePostProcessingEffect(PostProcessingEffect *postProcessingEffect) {
+  containerutils::removeElementFromVector(mPostProcessingEffects, postProcessingEffect);
+  if (mAmbientOcclusionEffect == postProcessingEffect)
+    mAmbientOcclusionEffect = NULL;
+  else if (mAntiAliasingEffect == postProcessingEffect)
+    mAntiAliasingEffect = NULL;
+}
+
+void Viewport::updateUniforms() const {
+  assert(mCamera);
+
+  DEBUG("Viewport::update, this=" << this);
+  DEBUGONE(mWidth);
+  DEBUGONE(mHeight);
+
+  if (mSyncAspectRatio && mIsSizeDirty) {
     mCamera->setAspectRatio(static_cast<float>(mWidth) / mHeight);
+    mIsSizeDirty = false;
   }
 
-  void Viewport::setFrameBuffer(FrameBuffer *frameBuffer) {
-    if (frameBuffer == mFrameBuffer)
-      return;
+  mCamera->updateUniforms();
+}
 
-    mFrameBuffer = frameBuffer;
+void Viewport::bind() const {
+  DEBUG("Viewport::bind, this=" << this);
+
+  assert(mFrameBuffer);
+
+  mFrameBuffer->bind();
+
+  glViewport(0, 0, width(), height());
+
+  if (mCamera->flipY()) glstate::setFrontFace(GL_CW);
+  glstate::setPolygonMode(mPolygonMode);
+}
+
+void Viewport::clear() const {
+  glstate::setColorMask(true, true, true, true);
+  glstate::setDepthMask(true);
+  glstate::setStencilMask(~0);
+  glstate::setClearColor(mClearColor);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+}
+
+void Viewport::finishRender() const {
+  if (mCamera->flipY())
+    // restore default
+    glstate::setFrontFace(GL_CCW);
+
+  if (mFrameBuffer && mFrameBuffer->isCopyingEnabled()) mFrameBuffer->initiateCopyToPbo();
+}
+
+void Viewport::applyPostProcessing() {
+  // post-processing always happens with default winding order, so restore it in case cameras have changed it
+  if (mCamera->flipY()) glstate::setFrontFace(GL_CCW);
+
+  if (mPolygonMode != WR_VIEWPORT_POLYGON_MODE_FILL) return;
+
+  if (!mPostProcessingEffects.empty()) {
     if (mFrameBuffer) {
       for (auto postProcessingEffect : mPostProcessingEffects) {
-        postProcessingEffect->firstPass()->setInputTexture(0, mFrameBuffer->outputTexture(0));
+        postProcessingEffect->setInputFrameBuffer(mFrameBuffer);
         postProcessingEffect->setResultFrameBuffer(mFrameBuffer);
-      }
-    }
-  }
-
-  void Viewport::attachOverlay(Overlay *overlay) {
-    mOverlays.push_back(overlay);
-  }
-
-  void Viewport::detachOverlay(Overlay *overlay) {
-    containerutils::removeElementFromVector(mOverlays, overlay);
-  }
-
-  void Viewport::renderOverlay(Overlay *overlay) {
-    assert(std::find(mOverlays.begin(), mOverlays.end(), overlay) != mOverlays.end());
-
-    bind();
-    clear();
-
-    overlay->render();
-  }
-
-  void Viewport::addPostProcessingEffect(PostProcessingEffect *postProcessingEffect) {
-    if (std::find(std::begin(mPostProcessingEffects), std::end(mPostProcessingEffects), postProcessingEffect) !=
-        std::end(mPostProcessingEffects))
-      return;
-
-    postProcessingEffect->setInputFrameBuffer(mFrameBuffer);
-    postProcessingEffect->setResultFrameBuffer(mFrameBuffer);
-
-    // no post processing effects are present, so we don't care about the order of insertion
-    if (mPostProcessingEffects.empty()) {
-      mPostProcessingEffects.push_back(postProcessingEffect);
-      return;
-    }
-
-    // if this is the biggest index so far, we can just insert it at the back
-    if (postProcessingEffect->drawingIndex() > mPostProcessingEffects[mPostProcessingEffects.size() - 1]->drawingIndex()) {
-      mPostProcessingEffects.push_back(postProcessingEffect);
-      return;
-    }
-    // insert in ascending order of drawing index
-    for (size_t i = 0; i < mPostProcessingEffects.size(); ++i) {
-      assert(postProcessingEffect->drawingIndex() != mPostProcessingEffects[i]->drawingIndex());
-      if (postProcessingEffect->drawingIndex() < mPostProcessingEffects[i]->drawingIndex()) {
-        mPostProcessingEffects.insert(mPostProcessingEffects.begin() + i, postProcessingEffect);
-        break;
+        postProcessingEffect->firstPass()->setInputTexture(0, mFrameBuffer->outputTexture(0));
       }
     }
 
-    if (mFrameBuffer)
-      postProcessingEffect->firstPass()->setInputTexture(0, mFrameBuffer->outputTexture(0));
+    for (size_t i = 0; i < mPostProcessingEffects.size(); ++i)
+      mPostProcessingEffects[i]->apply();
   }
+}
 
-  void Viewport::removePostProcessingEffect(PostProcessingEffect *postProcessingEffect) {
-    containerutils::removeElementFromVector(mPostProcessingEffects, postProcessingEffect);
-    if (mAmbientOcclusionEffect == postProcessingEffect)
-      mAmbientOcclusionEffect = NULL;
-    else if (mAntiAliasingEffect == postProcessingEffect)
-      mAntiAliasingEffect = NULL;
-  }
+void Viewport::applyAmbientOcclusion() {
+  if (mPolygonMode != WR_VIEWPORT_POLYGON_MODE_FILL) return;
 
-  void Viewport::updateUniforms() const {
-    assert(mCamera);
+  if (mCamera->flipY()) glstate::setFrontFace(GL_CCW);
 
-    DEBUG("Viewport::update, this=" << this);
-    DEBUGONE(mWidth);
-    DEBUGONE(mHeight);
-
-    if (mSyncAspectRatio && mIsSizeDirty) {
-      mCamera->setAspectRatio(static_cast<float>(mWidth) / mHeight);
-      mIsSizeDirty = false;
+  if (mAmbientOcclusionEffect) {
+    if (mFrameBuffer) {
+      mAmbientOcclusionEffect->setInputFrameBuffer(mFrameBuffer);
+      mAmbientOcclusionEffect->setResultFrameBuffer(mFrameBuffer);
+      mAmbientOcclusionEffect->firstPass()->setInputTexture(0, mFrameBuffer->outputTexture(0));
     }
 
-    mCamera->updateUniforms();
+    mAmbientOcclusionEffect->apply();
   }
 
-  void Viewport::bind() const {
-    DEBUG("Viewport::bind, this=" << this);
+  if (mCamera->flipY()) glstate::setFrontFace(GL_CW);
+}
 
-    assert(mFrameBuffer);
+void Viewport::applyAntiAliasing() {
+  if (mPolygonMode != WR_VIEWPORT_POLYGON_MODE_FILL) return;
 
-    mFrameBuffer->bind();
-
-    glViewport(0, 0, width(), height());
-
-    if (mCamera->flipY())
-      glstate::setFrontFace(GL_CW);
-    glstate::setPolygonMode(mPolygonMode);
-  }
-
-  void Viewport::clear() const {
-    glstate::setColorMask(true, true, true, true);
-    glstate::setDepthMask(true);
-    glstate::setStencilMask(~0);
-    glstate::setClearColor(mClearColor);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-  }
-
-  void Viewport::finishRender() const {
-    if (mCamera->flipY())
-      // restore default
-      glstate::setFrontFace(GL_CCW);
-
-    if (mFrameBuffer && mFrameBuffer->isCopyingEnabled())
-      mFrameBuffer->initiateCopyToPbo();
-  }
-
-  void Viewport::applyPostProcessing() {
-    // post-processing always happens with default winding order, so restore it in case cameras have changed it
-    if (mCamera->flipY())
-      glstate::setFrontFace(GL_CCW);
-
-    if (mPolygonMode != WR_VIEWPORT_POLYGON_MODE_FILL)
-      return;
-
-    if (!mPostProcessingEffects.empty()) {
-      if (mFrameBuffer) {
-        for (auto postProcessingEffect : mPostProcessingEffects) {
-          postProcessingEffect->setInputFrameBuffer(mFrameBuffer);
-          postProcessingEffect->setResultFrameBuffer(mFrameBuffer);
-          postProcessingEffect->firstPass()->setInputTexture(0, mFrameBuffer->outputTexture(0));
-        }
-      }
-
-      for (size_t i = 0; i < mPostProcessingEffects.size(); ++i)
-        mPostProcessingEffects[i]->apply();
-    }
-  }
-
-  void Viewport::applyAmbientOcclusion() {
-    if (mPolygonMode != WR_VIEWPORT_POLYGON_MODE_FILL)
-      return;
-
-    if (mCamera->flipY())
-      glstate::setFrontFace(GL_CCW);
-
-    if (mAmbientOcclusionEffect) {
-      if (mFrameBuffer) {
-        mAmbientOcclusionEffect->setInputFrameBuffer(mFrameBuffer);
-        mAmbientOcclusionEffect->setResultFrameBuffer(mFrameBuffer);
-        mAmbientOcclusionEffect->firstPass()->setInputTexture(0, mFrameBuffer->outputTexture(0));
-      }
-
-      mAmbientOcclusionEffect->apply();
+  if (mAntiAliasingEffect) {
+    if (mFrameBuffer) {
+      mAntiAliasingEffect->setInputFrameBuffer(mFrameBuffer);
+      mAntiAliasingEffect->setResultFrameBuffer(mFrameBuffer);
+      mAntiAliasingEffect->firstPass()->setInputTexture(0, mFrameBuffer->outputTexture(0));
     }
 
-    if (mCamera->flipY())
-      glstate::setFrontFace(GL_CW);
+    mAntiAliasingEffect->apply();
+  }
+}
+
+void Viewport::drawOverlays() {
+  // Draw overlays
+  if (!mOverlays.size()) return;
+
+  DEBUG("\nViewport::drawOverlays, this=" << this << ", mOverlays.size()=" << mOverlays.size());
+
+  sortOverlays();
+
+  glstate::setDepthMask(false);
+  glstate::setDepthTest(false);
+  glstate::setStencilTest(false);
+  glstate::setBlend(true);
+  glstate::setBlendEquation(GL_FUNC_ADD);
+  glstate::setBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  glstate::setCullFace(true);
+  glstate::setColorMask(true, true, true, true);
+  glstate::setPolygonMode(GL_FILL);
+
+  for (Overlay *overlay : mOverlays) {
+    if (overlay->isVisible()) overlay->render();
   }
 
-  void Viewport::applyAntiAliasing() {
-    if (mPolygonMode != WR_VIEWPORT_POLYGON_MODE_FILL)
-      return;
+  // reset viewport's polygon mode to stored value
+  glstate::setPolygonMode(mPolygonMode);
+}
 
-    if (mAntiAliasingEffect) {
-      if (mFrameBuffer) {
-        mAntiAliasingEffect->setInputFrameBuffer(mFrameBuffer);
-        mAntiAliasingEffect->setResultFrameBuffer(mFrameBuffer);
-        mAntiAliasingEffect->firstPass()->setInputTexture(0, mFrameBuffer->outputTexture(0));
-      }
+Viewport::Viewport()
+    : mIsSizeDirty(true),
+      mSyncAspectRatio(true),
+      mClearColor(gVec4ColorBlack),
+      mPolygonMode(WR_VIEWPORT_POLYGON_MODE_FILL),
+      mVisibilityMask(0xFFFFFFFF),
+      mWidth(1),
+      mHeight(1),
+      mPixelRatio(1),
+      mCamera(NULL),
+      mFrameBuffer(NULL),
+      mAreShadowsEnabled(true),
+      mIsSkyboxEnabled(true),
+      mAmbientOcclusionEffect(NULL),
+      mAntiAliasingEffect(NULL) {}
 
-      mAntiAliasingEffect->apply();
-    }
-  }
+Viewport::~Viewport() {}
 
-  void Viewport::drawOverlays() {
-    // Draw overlays
-    if (!mOverlays.size())
-      return;
-
-    DEBUG("\nViewport::drawOverlays, this=" << this << ", mOverlays.size()=" << mOverlays.size());
-
-    sortOverlays();
-
-    glstate::setDepthMask(false);
-    glstate::setDepthTest(false);
-    glstate::setStencilTest(false);
-    glstate::setBlend(true);
-    glstate::setBlendEquation(GL_FUNC_ADD);
-    glstate::setBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glstate::setCullFace(true);
-    glstate::setColorMask(true, true, true, true);
-    glstate::setPolygonMode(GL_FILL);
-
-    for (Overlay *overlay : mOverlays) {
-      if (overlay->isVisible())
-        overlay->render();
-    }
-
-    // reset viewport's polygon mode to stored value
-    glstate::setPolygonMode(mPolygonMode);
-  }
-
-  Viewport::Viewport() :
-    mIsSizeDirty(true),
-    mSyncAspectRatio(true),
-    mClearColor(gVec4ColorBlack),
-    mPolygonMode(WR_VIEWPORT_POLYGON_MODE_FILL),
-    mVisibilityMask(0xFFFFFFFF),
-    mWidth(1),
-    mHeight(1),
-    mPixelRatio(1),
-    mCamera(NULL),
-    mFrameBuffer(NULL),
-    mAreShadowsEnabled(true),
-    mIsSkyboxEnabled(true),
-    mAmbientOcclusionEffect(NULL),
-    mAntiAliasingEffect(NULL) {
-  }
-
-  Viewport::~Viewport() {
-  }
-
-  void Viewport::sortOverlays() {
-    std::sort(mOverlays.begin(), mOverlays.end(),
-              [](const Overlay *a, const Overlay *b) -> bool { return a->order() < b->order(); });
-  }
+void Viewport::sortOverlays() {
+  std::sort(mOverlays.begin(), mOverlays.end(),
+            [](const Overlay *a, const Overlay *b) -> bool { return a->order() < b->order(); });
+}
 
 }  // namespace wren
 
@@ -348,22 +334,22 @@ void wr_viewport_render_overlays(WrViewport *viewport) {
 
 void wr_viewport_add_post_processing_effect(WrViewport *viewport, WrPostProcessingEffect *post_processing_effect) {
   reinterpret_cast<wren::Viewport *>(viewport)->addPostProcessingEffect(
-    reinterpret_cast<wren::PostProcessingEffect *>(post_processing_effect));
+      reinterpret_cast<wren::PostProcessingEffect *>(post_processing_effect));
 }
 
 void wr_viewport_remove_post_processing_effect(WrViewport *viewport, WrPostProcessingEffect *post_processing_effect) {
   reinterpret_cast<wren::Viewport *>(viewport)->removePostProcessingEffect(
-    reinterpret_cast<wren::PostProcessingEffect *>(post_processing_effect));
+      reinterpret_cast<wren::PostProcessingEffect *>(post_processing_effect));
 }
 
 void wr_viewport_set_ambient_occlusion_effect(WrViewport *viewport, WrPostProcessingEffect *ambient_occlusion_effect) {
   reinterpret_cast<wren::Viewport *>(viewport)->setAmbientOcclusionEffect(
-    reinterpret_cast<wren::PostProcessingEffect *>(ambient_occlusion_effect));
+      reinterpret_cast<wren::PostProcessingEffect *>(ambient_occlusion_effect));
 }
 
 void wr_viewport_set_anti_aliasing_effect(WrViewport *viewport, WrPostProcessingEffect *anti_aliasing_effect) {
   reinterpret_cast<wren::Viewport *>(viewport)->setAntiAliasingEffect(
-    reinterpret_cast<wren::PostProcessingEffect *>(anti_aliasing_effect));
+      reinterpret_cast<wren::PostProcessingEffect *>(anti_aliasing_effect));
 }
 
 int wr_viewport_get_width(WrViewport *viewport) {

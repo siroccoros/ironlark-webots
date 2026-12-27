@@ -98,38 +98,38 @@ static void ironlarkView3DSize(int winW, int winH, int &outW, int &outH) {
 
 int WbView3D::cView3DNumber = 0;
 
-WbView3D::WbView3D() :
-  WbWrenWindow(),
-  mParentWidget(NULL),
-  mMousePressTimer(NULL),
-  mAspectRatio(1.0),
-  mDisabledRenderingOverlay(NULL),
-  mLoadingWorldOverlay(NULL),
-  mContactPointsRepresentation(NULL),
-  mWrenRenderingContext(NULL),
-  mPhysicsRefresh(false),
-  mScreenshotRequested(false),
-  mWorld(NULL),
-  mTouchSensor(NULL),
-  mCameraUsingRecognizedObjectsOverlay(NULL),
-  mDragForce(NULL),
-  mDragTorque(NULL),
-  mDragKinematics(NULL),
-  mDragOverlay(NULL),
-  mDragResize(NULL),
-  mDragTranslate(NULL),
-  mDragVerticalAxisRotate(NULL),
-  mDragRotate(NULL),
-  mResizeHandlesDisabled(false),
-  mPicker(NULL),
-  mControllerPicker(NULL),
-  mPickedMatter(NULL),
-  mWheel(NULL),
-  mMouseEventInitialized(false),
-  mLastButtonState(Qt::NoButton),
-  mHasPointerPos(false),
-  mIsRemoteMouseEvent(false),
-  mRemoteContextMenuMatter(NULL) {
+WbView3D::WbView3D()
+    : WbWrenWindow(),
+      mParentWidget(NULL),
+      mMousePressTimer(NULL),
+      mAspectRatio(1.0),
+      mDisabledRenderingOverlay(NULL),
+      mLoadingWorldOverlay(NULL),
+      mContactPointsRepresentation(NULL),
+      mWrenRenderingContext(NULL),
+      mPhysicsRefresh(false),
+      mScreenshotRequested(false),
+      mWorld(NULL),
+      mTouchSensor(NULL),
+      mCameraUsingRecognizedObjectsOverlay(NULL),
+      mDragForce(NULL),
+      mDragTorque(NULL),
+      mDragKinematics(NULL),
+      mDragOverlay(NULL),
+      mDragResize(NULL),
+      mDragTranslate(NULL),
+      mDragVerticalAxisRotate(NULL),
+      mDragRotate(NULL),
+      mResizeHandlesDisabled(false),
+      mPicker(NULL),
+      mControllerPicker(NULL),
+      mPickedMatter(NULL),
+      mWheel(NULL),
+      mMouseEventInitialized(false),
+      mLastButtonState(Qt::NoButton),
+      mHasPointerPos(false),
+      mIsRemoteMouseEvent(false),
+      mRemoteContextMenuMatter(NULL) {
   QDir::addSearchPath("gl", WbStandardPaths::resourcesPath() + "wren");
 
   mLastRefreshTimer.start();
@@ -143,7 +143,8 @@ WbView3D::WbView3D() :
   // render after each simulation step and when simulation mode changed
   connect(WbSimulationState::instance(), &WbSimulationState::controllerReadRequestsCompleted, this, &WbView3D::refresh,
           Qt::UniqueConnection);
-  connect(WbSimulationState::instance(), &WbSimulationState::modeChanged, this, &WbView3D::refresh, Qt::UniqueConnection);
+  connect(WbSimulationState::instance(), &WbSimulationState::modeChanged, this, &WbView3D::refresh,
+          Qt::UniqueConnection);
   connect(WbSimulationState::instance(), &WbSimulationState::renderingStateChanged, this, &WbView3D::refresh,
           Qt::UniqueConnection);
   // clean up pending drag-force / drag-torque when simulation restarts
@@ -164,14 +165,17 @@ WbView3D::WbView3D() :
   connect(actionManager->action(WbAction::PLAIN_RENDERING), &QAction::triggered, this, &WbView3D::setPlain);
   connect(actionManager->action(WbAction::WIREFRAME_RENDERING), &QAction::triggered, this, &WbView3D::setWireframe);
   connect(actionManager->action(WbAction::LOCK_VIEWPOINT), &QAction::triggered, this, &WbView3D::setViewPointLocked);
-  connect(actionManager->action(WbAction::DISABLE_SELECTION), &QAction::triggered, this, &WbView3D::setSelectionDisabled);
+  connect(actionManager->action(WbAction::DISABLE_SELECTION), &QAction::triggered, this,
+          &WbView3D::setSelectionDisabled);
   connect(actionManager->action(WbAction::DISABLE_3D_VIEW_CONTEXT_MENU), &QAction::triggered, this,
           &WbView3D::setContextMenuDisabled);
-  connect(actionManager->action(WbAction::DISABLE_OBJECT_MOVE), &QAction::triggered, this, &WbView3D::disableObjectMove);
+  connect(actionManager->action(WbAction::DISABLE_OBJECT_MOVE), &QAction::triggered, this,
+          &WbView3D::disableObjectMove);
   connect(actionManager->action(WbAction::DISABLE_FORCE_AND_TORQUE), &QAction::triggered, this,
           &WbView3D::disableApplyForceAndTorque);
   // optional renderings
-  connect(actionManager->action(WbAction::COORDINATE_SYSTEM), &QAction::toggled, this, &WbView3D::setShowCoordinateSystem);
+  connect(actionManager->action(WbAction::COORDINATE_SYSTEM), &QAction::toggled, this,
+          &WbView3D::setShowCoordinateSystem);
   connect(actionManager->action(WbAction::BOUNDING_OBJECT), &QAction::toggled, this, &WbView3D::setShowBoundingObjects);
   connect(actionManager->action(WbAction::NORMALS), &QAction::triggered, this, &WbView3D::setShowNormals);
   connect(actionManager->action(WbAction::CONTACT_POINTS), &QAction::toggled, this, &WbView3D::setShowContactPoints);
@@ -180,31 +184,37 @@ WbView3D::WbView3D() :
   connect(actionManager->action(WbAction::RANGE_FINDER_FRUSTUMS), &QAction::toggled, this,
           &WbView3D::setShowRangeFinderFrustums);
   connect(actionManager->action(WbAction::LIDAR_RAYS_PATH), &QAction::toggled, this, &WbView3D::setShowLidarRaysPaths);
-  connect(actionManager->action(WbAction::LIDAR_POINT_CLOUD), &QAction::toggled, this, &WbView3D::setShowLidarPointClouds);
+  connect(actionManager->action(WbAction::LIDAR_POINT_CLOUD), &QAction::toggled, this,
+          &WbView3D::setShowLidarPointClouds);
   connect(actionManager->action(WbAction::CAMERA_FRUSTUM), &QAction::toggled, this, &WbView3D::setShowCameraFrustums);
-  connect(actionManager->action(WbAction::DISTANCE_SENSOR_RAYS), &QAction::toggled, this, &WbView3D::setShowDistanceSensorRays);
-  connect(actionManager->action(WbAction::LIGHT_SENSOR_RAYS), &QAction::toggled, this, &WbView3D::setShowLightSensorRays);
+  connect(actionManager->action(WbAction::DISTANCE_SENSOR_RAYS), &QAction::toggled, this,
+          &WbView3D::setShowDistanceSensorRays);
+  connect(actionManager->action(WbAction::LIGHT_SENSOR_RAYS), &QAction::toggled, this,
+          &WbView3D::setShowLightSensorRays);
   connect(actionManager->action(WbAction::LIGHT_POSITIONS), &QAction::toggled, this, &WbView3D::setShowLightsPositions);
-  connect(actionManager->action(WbAction::CENTER_OF_BUOYANCY), &QAction::triggered, this, &WbView3D::showCenterOfBuoyancy);
-  connect(actionManager->action(WbAction::PEN_PAINTING_RAYS), &QAction::toggled, this, &WbView3D::setShowPenPaintingRays);
+  connect(actionManager->action(WbAction::CENTER_OF_BUOYANCY), &QAction::triggered, this,
+          &WbView3D::showCenterOfBuoyancy);
+  connect(actionManager->action(WbAction::PEN_PAINTING_RAYS), &QAction::toggled, this,
+          &WbView3D::setShowPenPaintingRays);
   connect(actionManager->action(WbAction::CENTER_OF_MASS), &QAction::triggered, this, &WbView3D::showCenterOfMass);
   connect(actionManager->action(WbAction::SUPPORT_POLYGON), &QAction::triggered, this, &WbView3D::showSupportPolygon);
   connect(actionManager->action(WbAction::SKIN_SKELETON), &QAction::triggered, this, &WbView3D::setShowSkeletonAction);
   connect(actionManager->action(WbAction::RADAR_FRUSTUMS), &QAction::toggled, this, &WbView3D::setShowRadarFrustums);
   connect(actionManager->action(WbAction::PHYSICS_CLUSTERS), &QAction::triggered, this,
           &WbView3D::setShowPhysicsClustersAction);
-  connect(actionManager->action(WbAction::BOUNDING_SPHERE), &QAction::triggered, this, &WbView3D::setShowBoundingSphereAction);
+  connect(actionManager->action(WbAction::BOUNDING_SPHERE), &QAction::triggered, this,
+          &WbView3D::setShowBoundingSphereAction);
   const WbPreferences *const prefs = WbPreferences::instance();
   actionManager->action(WbAction::HIDE_ALL_CAMERA_OVERLAYS)
-    ->setChecked(prefs->value("View3d/hideAllCameraOverlays", false).toBool());
+      ->setChecked(prefs->value("View3d/hideAllCameraOverlays", false).toBool());
   connect(actionManager->action(WbAction::HIDE_ALL_CAMERA_OVERLAYS), &QAction::toggled, this,
           &WbView3D::setHideAllCameraOverlays);
   actionManager->action(WbAction::HIDE_ALL_RANGE_FINDER_OVERLAYS)
-    ->setChecked(prefs->value("View3d/hideAllRangeFinderOverlays", false).toBool());
+      ->setChecked(prefs->value("View3d/hideAllRangeFinderOverlays", false).toBool());
   connect(actionManager->action(WbAction::HIDE_ALL_RANGE_FINDER_OVERLAYS), &QAction::toggled, this,
           &WbView3D::setHideAllRangeFinderOverlays);
   actionManager->action(WbAction::HIDE_ALL_DISPLAY_OVERLAYS)
-    ->setChecked(prefs->value("View3d/hideAllDisplayOverlays", false).toBool());
+      ->setChecked(prefs->value("View3d/hideAllDisplayOverlays", false).toBool());
   connect(actionManager->action(WbAction::HIDE_ALL_DISPLAY_OVERLAYS), &QAction::toggled, this,
           &WbView3D::setHideAllDisplayOverlays);
   // enable/disable shadows when preferences change
@@ -230,8 +240,7 @@ void WbView3D::setWireframe() {
 void WbView3D::onSelectionChanged(WbAbstractPose *selectedPose) {
   assert(mWorld);
 
-  if (mWorld->isCleaning())
-    return;
+  if (mWorld->isCleaning()) return;
 
   WbSolid *const selectedSolid = dynamic_cast<WbSolid *>(selectedPose);
   const WbViewpoint *const viewpoint = mWorld->viewpoint();
@@ -244,7 +253,9 @@ void WbView3D::onSelectionChanged(WbAbstractPose *selectedPose) {
     selectedSolid->updateTranslateRotateHandlesSize();
     WbActionManager::instance()->action(WbAction::FOLLOW_NONE)->setEnabled(true);
   } else {
-    WbActionManager::instance()->action(WbAction::FOLLOW_NONE)->setEnabled(viewpoint->followType() != WbViewpoint::FOLLOW_NONE);
+    WbActionManager::instance()
+        ->action(WbAction::FOLLOW_NONE)
+        ->setEnabled(viewpoint->followType() != WbViewpoint::FOLLOW_NONE);
     WbActionManager::instance()->action(WbAction::FOLLOW_NONE)->setChecked(false);
     WbActionManager::instance()->action(WbAction::FOLLOW_TRACKING)->setChecked(false);
     WbActionManager::instance()->action(WbAction::FOLLOW_MOUNTED)->setChecked(false);
@@ -263,17 +274,17 @@ void WbView3D::onSelectionChanged(WbAbstractPose *selectedPose) {
   WbActionManager::instance()->action(WbAction::FOLLOW_PAN_AND_TILT)->setEnabled(enable);
   enable = enable && selectedSolid == viewpoint->followedSolid();
   WbActionManager::instance()
-    ->action(WbAction::FOLLOW_NONE)
-    ->setChecked(enable && viewpoint->followType() == WbViewpoint::FOLLOW_NONE);
+      ->action(WbAction::FOLLOW_NONE)
+      ->setChecked(enable && viewpoint->followType() == WbViewpoint::FOLLOW_NONE);
   WbActionManager::instance()
-    ->action(WbAction::FOLLOW_TRACKING)
-    ->setChecked(enable && viewpoint->followType() == WbViewpoint::FOLLOW_TRACKING);
+      ->action(WbAction::FOLLOW_TRACKING)
+      ->setChecked(enable && viewpoint->followType() == WbViewpoint::FOLLOW_TRACKING);
   WbActionManager::instance()
-    ->action(WbAction::FOLLOW_MOUNTED)
-    ->setChecked(enable && viewpoint->followType() == WbViewpoint::FOLLOW_MOUNTED);
+      ->action(WbAction::FOLLOW_MOUNTED)
+      ->setChecked(enable && viewpoint->followType() == WbViewpoint::FOLLOW_MOUNTED);
   WbActionManager::instance()
-    ->action(WbAction::FOLLOW_PAN_AND_TILT)
-    ->setChecked(enable && viewpoint->followType() == WbViewpoint::FOLLOW_PAN_AND_TILT);
+      ->action(WbAction::FOLLOW_PAN_AND_TILT)
+      ->setChecked(enable && viewpoint->followType() == WbViewpoint::FOLLOW_PAN_AND_TILT);
 
   cleanupEvents();
 }
@@ -295,8 +306,7 @@ void WbView3D::focusInEvent(QFocusEvent *event) {
 }
 
 void WbView3D::focusOutEvent(QFocusEvent *event) {
-  if (WbActionManager::instance()->focusObject() == this)
-    WbActionManager::instance()->setFocusObject(NULL);
+  if (WbActionManager::instance()->focusObject() == this) WbActionManager::instance()->setFocusObject(NULL);
 }
 
 // main refresh function (update from the simulation engine)
@@ -333,54 +343,46 @@ void WbView3D::refresh() {
 
 // Initializes or terminates solid's camera follow up according to the status of the WbActionManager actions
 void WbView3D::followNone(bool checked) {
-  if (!checked)
-    return;
+  if (!checked) return;
 
   mWorld->setModified();
   WbViewpoint *const viewpoint = mWorld->viewpoint();
-  if (viewpoint->followedSolid())
-    viewpoint->terminateFollowUp();
+  if (viewpoint->followedSolid()) viewpoint->terminateFollowUp();
   viewpoint->setFollowType(WbViewpoint::FOLLOW_NONE);
 }
 
 void WbView3D::followTracking(bool checked) {
-  if (!checked)
-    return;
+  if (!checked) return;
 
   mWorld->setModified();
   WbViewpoint *const viewpoint = mWorld->viewpoint();
   WbSolid *const selectedSolid = WbSelection::instance()->selectedSolid();
   assert(selectedSolid);
-  if (viewpoint->followedSolid())
-    viewpoint->terminateFollowUp();
+  if (viewpoint->followedSolid()) viewpoint->terminateFollowUp();
   viewpoint->setFollowType(WbViewpoint::FOLLOW_TRACKING);
   viewpoint->startFollowUp(selectedSolid, true);
 }
 
 void WbView3D::followMounted(bool checked) {
-  if (!checked)
-    return;
+  if (!checked) return;
 
   mWorld->setModified();
   WbViewpoint *const viewpoint = mWorld->viewpoint();
   WbSolid *const selectedSolid = WbSelection::instance()->selectedSolid();
   assert(selectedSolid);
-  if (viewpoint->followedSolid())
-    viewpoint->terminateFollowUp();
+  if (viewpoint->followedSolid()) viewpoint->terminateFollowUp();
   viewpoint->setFollowType(WbViewpoint::FOLLOW_MOUNTED);
   viewpoint->startFollowUp(selectedSolid, true);
 }
 
 void WbView3D::followPanAndTilt(bool checked) {
-  if (!checked)
-    return;
+  if (!checked) return;
 
   mWorld->setModified();
   WbViewpoint *const viewpoint = mWorld->viewpoint();
   WbSolid *const selectedSolid = WbSelection::instance()->selectedSolid();
   assert(selectedSolid);
-  if (viewpoint->followedSolid())
-    viewpoint->terminateFollowUp();
+  if (viewpoint->followedSolid()) viewpoint->terminateFollowUp();
   viewpoint->setFollowType(WbViewpoint::FOLLOW_PAN_AND_TILT);
   viewpoint->startFollowUp(selectedSolid, true);
 }
@@ -438,8 +440,7 @@ void WbView3D::setCheckedShowCenterOfMassAction(WbSolid *selectedSolid) {
   assert(selectedSolid);
   const bool enabled = selectedSolid->globalCenterOfMassRepresentationEnabled();
   WbActionManager::instance()->action(WbAction::CENTER_OF_MASS)->setChecked(enabled);
-  if (enabled)
-    renderLater();
+  if (enabled) renderLater();
 }
 
 // Shows the center of buoyancy of a dynamic WbSolid
@@ -457,18 +458,16 @@ void WbView3D::setCheckedShowCenterOfBuoyancyAction(WbSolid *selectedSolid) {
   assert(selectedSolid);
   const bool enabled = selectedSolid->centerOfBuoyancyRepresentationEnabled();
   WbActionManager::instance()->action(WbAction::CENTER_OF_BUOYANCY)->setChecked(enabled);
-  if (enabled)
-    renderLater();
+  if (enabled) renderLater();
 }
 
 void WbView3D::setCheckedShowSupportPolygonAction(WbSolid *selectedSolid) {
   assert(selectedSolid);
   const bool enabled = selectedSolid->supportPolygonRepresentationEnabled();
   WbActionManager::instance()
-    ->action(WbAction::SUPPORT_POLYGON)
-    ->setChecked(selectedSolid->supportPolygonRepresentationEnabled());
-  if (enabled)
-    renderLater();
+      ->action(WbAction::SUPPORT_POLYGON)
+      ->setChecked(selectedSolid->supportPolygonRepresentationEnabled());
+  if (enabled) renderLater();
 }
 
 void WbView3D::restoreViewpoint() {
@@ -478,14 +477,12 @@ void WbView3D::restoreViewpoint() {
 }
 
 WrViewportPolygonMode WbView3D::stringToRenderingMode(const QString &s) {
-  if (s == "WIREFRAME")
-    return WR_VIEWPORT_POLYGON_MODE_LINE;
+  if (s == "WIREFRAME") return WR_VIEWPORT_POLYGON_MODE_LINE;
   return WR_VIEWPORT_POLYGON_MODE_FILL;  // default value
 }
 
 WrCameraProjectionMode WbView3D::stringToProjectionMode(const QString &s) {
-  if (s == "ORTHOGRAPHIC")
-    return WR_CAMERA_PROJECTION_MODE_ORTHOGRAPHIC;
+  if (s == "ORTHOGRAPHIC") return WR_CAMERA_PROJECTION_MODE_ORTHOGRAPHIC;
 
   return WR_CAMERA_PROJECTION_MODE_PERSPECTIVE;
 }
@@ -493,13 +490,11 @@ WrCameraProjectionMode WbView3D::stringToProjectionMode(const QString &s) {
 void WbView3D::setRenderingMode(WrViewportPolygonMode mode, bool updatePerspective) {
   switch (mode) {
     case WR_VIEWPORT_POLYGON_MODE_FILL:
-      if (updatePerspective && mWorld)
-        mWorld->perspective()->setRenderingMode("PLAIN");
+      if (updatePerspective && mWorld) mWorld->perspective()->setRenderingMode("PLAIN");
       WbActionManager::instance()->action(WbAction::PLAIN_RENDERING)->setChecked(true);
       break;
     case WR_VIEWPORT_POLYGON_MODE_LINE:
-      if (updatePerspective && mWorld)
-        mWorld->perspective()->setRenderingMode("WIREFRAME");
+      if (updatePerspective && mWorld) mWorld->perspective()->setRenderingMode("WIREFRAME");
       WbActionManager::instance()->action(WbAction::WIREFRAME_RENDERING)->setChecked(true);
       break;
     default:
@@ -520,38 +515,33 @@ void WbView3D::setRenderingMode(WrViewportPolygonMode mode, bool updatePerspecti
 
 void WbView3D::setProjectionMode(WrCameraProjectionMode mode, bool updatePerspective, bool updateAction) {
   mProjectionMode = mode;
-  if (mWorld)
-    mWorld->viewpoint()->setProjectionMode(mode);
+  if (mWorld) mWorld->viewpoint()->setProjectionMode(mode);
 
   switch (mode) {
     case WR_CAMERA_PROJECTION_MODE_ORTHOGRAPHIC:
-      if (updateAction)
-        WbActionManager::instance()->action(WbAction::ORTHOGRAPHIC_PROJECTION)->setChecked(true);
+      if (updateAction) WbActionManager::instance()->action(WbAction::ORTHOGRAPHIC_PROJECTION)->setChecked(true);
       if (mWorld) {
         mWorld->viewpoint()->updateOrthographicViewHeight();
         wr_config_enable_shadows(false);  // No shadows in orthographic mode
-        if (updatePerspective)
-          mWorld->perspective()->setProjectionMode("ORTHOGRAPHIC");
+        if (updatePerspective) mWorld->perspective()->setProjectionMode("ORTHOGRAPHIC");
       }
       break;
     default:
       updateShadowState();
-      if (updatePerspective && mWorld)
-        mWorld->perspective()->setProjectionMode("PERSPECTIVE");
-      if (updateAction)
-        WbActionManager::instance()->action(WbAction::PERSPECTIVE_PROJECTION)->setChecked(true);
+      if (updatePerspective && mWorld) mWorld->perspective()->setProjectionMode("PERSPECTIVE");
+      if (updateAction) WbActionManager::instance()->action(WbAction::PERSPECTIVE_PROJECTION)->setChecked(true);
       break;
   }
 
   if (wr_gl_state_is_initialized())
-    wr_camera_set_projection_mode(wr_viewport_get_camera(wr_scene_get_viewport(wr_scene_get_instance())), mProjectionMode);
+    wr_camera_set_projection_mode(wr_viewport_get_camera(wr_scene_get_viewport(wr_scene_get_instance())),
+                                  mProjectionMode);
 
   renderLater();
 }
 
 void WbView3D::setShowCoordinateSystem(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("CoordinateSystem", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("CoordinateSystem", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_COORDINATE_SYSTEM, show);
   // Like other optional rendering features, enabling the coordinate system
   // triggers a redraw on the screen. However until the user interacts with
@@ -562,56 +552,47 @@ void WbView3D::setShowCoordinateSystem(bool show) {
 }
 
 void WbView3D::setShowBoundingObjects(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("AllBoundingObjects", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("AllBoundingObjects", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_ALL_BOUNDING_OBJECTS, show);
 }
 
 void WbView3D::setShowContactPoints(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("ContactPoints", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("ContactPoints", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_CONTACT_POINTS, show);
 }
 
 void WbView3D::setShowConnectorAxes(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("ConnectorAxes", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("ConnectorAxes", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_CONNECTOR_AXES, show);
 }
 
 void WbView3D::setShowJointAxes(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("JointAxes", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("JointAxes", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_JOINT_AXES, show);
 }
 
 void WbView3D::setShowCameraFrustums(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("CameraFrustums", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("CameraFrustums", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_CAMERA_FRUSTUMS, show);
 }
 
 void WbView3D::setShowRangeFinderFrustums(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("RangeFinderFrustums", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("RangeFinderFrustums", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_RANGE_FINDER_FRUSTUMS, show);
 }
 
 void WbView3D::setShowRadarFrustums(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("RadarFrustums", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("RadarFrustums", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_RADAR_FRUSTUMS, show);
 }
 
 void WbView3D::setShowLidarRaysPaths(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("LidarRaysPaths", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("LidarRaysPaths", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_LIDAR_RAYS_PATHS, show);
 }
 
 void WbView3D::setShowLidarPointClouds(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("LidarPointClouds", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("LidarPointClouds", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_LIDAR_POINT_CLOUD, show);
 }
 
@@ -640,58 +621,49 @@ void WbView3D::setHideAllDisplayOverlays(bool hidden) {
 }
 
 void WbView3D::setShowDistanceSensorRays(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("DistanceSensorRays", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("DistanceSensorRays", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_DISTANCE_SENSORS_RAYS, show);
 }
 
 void WbView3D::setShowLightSensorRays(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("LightSensorRays", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("LightSensorRays", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_LIGHT_SENSORS_RAYS, show);
 }
 
 void WbView3D::setShowLightsPositions(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("LightPositions", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("LightPositions", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_LIGHTS_POSITIONS, show);
 }
 
 void WbView3D::setShowPenPaintingRays(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("PenPaintingRays", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("PenPaintingRays", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_PEN_RAYS, show);
 }
 
 void WbView3D::setShowSkeletonAction(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("Skeleton", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("Skeleton", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_SKIN_SKELETON, show);
 }
 
 void WbView3D::setShowNormals(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("Normals", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("Normals", show);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_NORMALS, show);
 }
 
 void WbView3D::setShowPhysicsClustersAction(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("PhysicsClusters", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("PhysicsClusters", show);
   WbOdeDebugger::instance()->toggleDebugging(show);
 }
 
 void WbView3D::setShowBoundingSphereAction(bool show) {
-  if (mWorld)
-    mWorld->perspective()->enableGlobalOptionalRendering("BoundingSphere", show);
+  if (mWorld) mWorld->perspective()->enableGlobalOptionalRendering("BoundingSphere", show);
   WbVisualBoundingSphere::enable(show, WbSelection::instance()->selectedNode());
   renderLater();
 }
 
 void WbView3D::setUserInteractionDisabled(WbAction::WbActionKind action, bool disabled) {
   mDisabledUserInteractionsMap[action] = disabled;
-  if (mWorld)
-    mWorld->perspective()->setUserInteractionDisabled(action, disabled);
+  if (mWorld) mWorld->perspective()->setUserInteractionDisabled(action, disabled);
 }
 
 void WbView3D::disableObjectMove(bool disabled) {
@@ -705,8 +677,7 @@ void WbView3D::disableObjectMove(bool disabled) {
 
 void WbView3D::updateMousesPosition(bool fromMouseClick, bool fromMouseMove) {
   const QList<WbMouse *> mouses = WbMouse::mouses();
-  if (mouses.size() == 0)
-    return;
+  if (mouses.size() == 0) return;
 
   QList<WbMouse *> mousesRequiringRefresh;
   bool shouldUsePicker = false;
@@ -714,8 +685,7 @@ void WbView3D::updateMousesPosition(bool fromMouseClick, bool fromMouseMove) {
     WbMouse *mouse = WbMouse::mouses().at(i);
     if (mouse->needToRefresh()) {
       mousesRequiringRefresh.append(mouse);
-      if (!shouldUsePicker && mouse->is3dPositionEnabled())
-        shouldUsePicker = true;
+      if (!shouldUsePicker && mouse->is3dPositionEnabled()) shouldUsePicker = true;
     }
     if (!mouse->isTracked()) {
       // In the non-tracked case, update the buttons in any cases to avoid loosing a press event
@@ -726,8 +696,7 @@ void WbView3D::updateMousesPosition(bool fromMouseClick, bool fromMouseMove) {
     }
   }
 
-  if (mousesRequiringRefresh.size() == 0)
-    return;
+  if (mousesRequiringRefresh.size() == 0) return;
 
   const QPoint position = mHasPointerPos ? mLastPointerPos : mapFromGlobal(QCursor::pos());
   if (position.x() < 0 || position.y() < 0 || position.x() >= width() || position.y() >= height()) {
@@ -736,15 +705,13 @@ void WbView3D::updateMousesPosition(bool fromMouseClick, bool fromMouseMove) {
         mouse->setLeft(mLastButtonState & Qt::LeftButton);
         mouse->setMiddle(mLastButtonState & Qt::MiddleButton);
         mouse->setRight(mLastButtonState & Qt::RightButton);
-        if (mLastButtonState == Qt::NoButton)
-          mouse->setScreenPosition(NAN, NAN);
+        if (mLastButtonState == Qt::NoButton) mouse->setScreenPosition(NAN, NAN);
       }
     }
     return;
   }
 
-  if (!mControllerPicker)
-    mControllerPicker = new WbWrenPicker();
+  if (!mControllerPicker) mControllerPicker = new WbWrenPicker();
 
   const bool picked = shouldUsePicker ? mControllerPicker->pick(position.x(), position.y()) : false;
 
@@ -863,17 +830,14 @@ void WbView3D::updateShadowState() {
 void WbView3D::setWorld(WbSimulationWorld *w) {
   WbWrenOpenGlContext::makeWrenCurrent();
 
-  if (mLoadingWorldOverlay)
-    mLoadingWorldOverlay->setVisible(false);
+  if (mLoadingWorldOverlay) mLoadingWorldOverlay->setVisible(false);
   mWorld = w;  // world is loaded!
 
   // apply optional rendering
-  if (WbPreferences::instance()->value("View3d/hideAllCameraOverlays").toBool())
-    setHideAllCameraOverlays(true);
+  if (WbPreferences::instance()->value("View3d/hideAllCameraOverlays").toBool()) setHideAllCameraOverlays(true);
   if (WbPreferences::instance()->value("View3d/hideAllRangeFinderOverlays").toBool())
     setHideAllRangeFinderOverlays(true);
-  if (WbPreferences::instance()->value("View3d/hideAllDisplayOverlays").toBool())
-    setHideAllDisplayOverlays(true);
+  if (WbPreferences::instance()->value("View3d/hideAllDisplayOverlays").toBool()) setHideAllDisplayOverlays(true);
 
   const WbPerspective *perspective = mWorld->perspective();
   setProjectionMode(stringToProjectionMode(perspective->projectionMode()), false, true);
@@ -964,8 +928,7 @@ void WbView3D::setWorld(WbSimulationWorld *w) {
 
   // GPU meshes/textures are already uploaded eagerly during createWrenObjects();
   // schedule the first real render only when rendering is enabled (avoids wasted uncullled 15-pass startup render).
-  if (WbSimulationState::instance()->isRendering())
-    renderLater();
+  if (WbSimulationState::instance()->isRendering()) renderLater();
 }
 
 void WbView3D::restoreOptionalRendering(const QStringList &enabledCenterOfMassNodeNames,
@@ -975,20 +938,17 @@ void WbView3D::restoreOptionalRendering(const QStringList &enabledCenterOfMassNo
   WbSolid *solid = NULL;
   for (int i = 0; i < enabledCenterOfMassNodeNames.size(); ++i) {
     solid = WbSolid::findSolidFromUniqueName(enabledCenterOfMassNodeNames[i]);
-    if (solid)
-      solid->showGlobalCenterOfMassRepresentation(true);
+    if (solid) solid->showGlobalCenterOfMassRepresentation(true);
   }
 
   for (int i = 0; i < enabledCenterOfBuoyancyNodeNames.size(); ++i) {
     solid = WbSolid::findSolidFromUniqueName(enabledCenterOfBuoyancyNodeNames[i]);
-    if (solid)
-      solid->showCenterOfBuoyancyRepresentation(true);
+    if (solid) solid->showCenterOfBuoyancyRepresentation(true);
   }
 
   for (int i = 0; i < enabledSupportPolygonNodeNames.size(); ++i) {
     solid = WbSolid::findSolidFromUniqueName(enabledSupportPolygonNodeNames[i]);
-    if (solid)
-      solid->showSupportPolygonRepresentation(true);
+    if (solid) solid->showSupportPolygonRepresentation(true);
   }
 }
 
@@ -998,39 +958,50 @@ void WbView3D::enableOptionalRenderingFromPerspective() {
   const WbPerspective *perspective = mWorld->perspective();
   WbActionManager *actionManager = WbActionManager::instance();
   actionManager->action(WbAction::COORDINATE_SYSTEM)
-    ->setChecked(perspective->isGlobalOptionalRenderingEnabled("CoordinateSystem"));
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("CoordinateSystem"));
   actionManager->action(WbAction::BOUNDING_OBJECT)
-    ->setChecked(perspective->isGlobalOptionalRenderingEnabled("AllBoundingObjects"));
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("AllBoundingObjects"));
   actionManager->action(WbAction::NORMALS)->setChecked(perspective->isGlobalOptionalRenderingEnabled("Normals"));
-  actionManager->action(WbAction::CONTACT_POINTS)->setChecked(perspective->isGlobalOptionalRenderingEnabled("ContactPoints"));
-  actionManager->action(WbAction::CONNECTOR_AXES)->setChecked(perspective->isGlobalOptionalRenderingEnabled("ConnectorAxes"));
+  actionManager->action(WbAction::CONTACT_POINTS)
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("ContactPoints"));
+  actionManager->action(WbAction::CONNECTOR_AXES)
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("ConnectorAxes"));
   actionManager->action(WbAction::JOINT_AXES)->setChecked(perspective->isGlobalOptionalRenderingEnabled("JointAxes"));
   actionManager->action(WbAction::RANGE_FINDER_FRUSTUMS)
-    ->setChecked(perspective->isGlobalOptionalRenderingEnabled("RangeFinderFrustums"));
-  actionManager->action(WbAction::LIDAR_RAYS_PATH)->setChecked(perspective->isGlobalOptionalRenderingEnabled("LidarRaysPaths"));
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("RangeFinderFrustums"));
+  actionManager->action(WbAction::LIDAR_RAYS_PATH)
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("LidarRaysPaths"));
   actionManager->action(WbAction::LIDAR_POINT_CLOUD)
-    ->setChecked(perspective->isGlobalOptionalRenderingEnabled("LidarPointClouds"));
-  actionManager->action(WbAction::CAMERA_FRUSTUM)->setChecked(perspective->isGlobalOptionalRenderingEnabled("CameraFrustums"));
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("LidarPointClouds"));
+  actionManager->action(WbAction::CAMERA_FRUSTUM)
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("CameraFrustums"));
   actionManager->action(WbAction::DISTANCE_SENSOR_RAYS)
-    ->setChecked(perspective->isGlobalOptionalRenderingEnabled("DistanceSensorRays"));
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("DistanceSensorRays"));
   actionManager->action(WbAction::LIGHT_SENSOR_RAYS)
-    ->setChecked(perspective->isGlobalOptionalRenderingEnabled("LightSensorRays"));
-  actionManager->action(WbAction::LIGHT_POSITIONS)->setChecked(perspective->isGlobalOptionalRenderingEnabled("LightPositions"));
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("LightSensorRays"));
+  actionManager->action(WbAction::LIGHT_POSITIONS)
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("LightPositions"));
   actionManager->action(WbAction::CENTER_OF_BUOYANCY)
-    ->setChecked(perspective->isGlobalOptionalRenderingEnabled("CenterOfBuoyancy"));
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("CenterOfBuoyancy"));
   actionManager->action(WbAction::PEN_PAINTING_RAYS)
-    ->setChecked(perspective->isGlobalOptionalRenderingEnabled("PenPaintingRays"));
-  actionManager->action(WbAction::CENTER_OF_MASS)->setChecked(perspective->isGlobalOptionalRenderingEnabled("CenterOfMass"));
-  actionManager->action(WbAction::SUPPORT_POLYGON)->setChecked(perspective->isGlobalOptionalRenderingEnabled("SupportPolygon"));
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("PenPaintingRays"));
+  actionManager->action(WbAction::CENTER_OF_MASS)
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("CenterOfMass"));
+  actionManager->action(WbAction::SUPPORT_POLYGON)
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("SupportPolygon"));
   actionManager->action(WbAction::SKIN_SKELETON)->setChecked(perspective->isGlobalOptionalRenderingEnabled("Skeleton"));
-  actionManager->action(WbAction::RADAR_FRUSTUMS)->setChecked(perspective->isGlobalOptionalRenderingEnabled("RadarFrustums"));
+  actionManager->action(WbAction::RADAR_FRUSTUMS)
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("RadarFrustums"));
   actionManager->action(WbAction::PHYSICS_CLUSTERS)
-    ->setChecked(perspective->isGlobalOptionalRenderingEnabled("PhysicsClusters"));
-  actionManager->action(WbAction::BOUNDING_SPHERE)->setChecked(perspective->isGlobalOptionalRenderingEnabled("BoundingSphere"));
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("PhysicsClusters"));
+  actionManager->action(WbAction::BOUNDING_SPHERE)
+      ->setChecked(perspective->isGlobalOptionalRenderingEnabled("BoundingSphere"));
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_COORDINATE_SYSTEM,
-                                                 perspective->isGlobalOptionalRenderingEnabled("CoordinateSystem"), false);
+                                                 perspective->isGlobalOptionalRenderingEnabled("CoordinateSystem"),
+                                                 false);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_ALL_BOUNDING_OBJECTS,
-                                                 perspective->isGlobalOptionalRenderingEnabled("AllBoundingObjects"), false);
+                                                 perspective->isGlobalOptionalRenderingEnabled("AllBoundingObjects"),
+                                                 false);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_NORMALS,
                                                  perspective->isGlobalOptionalRenderingEnabled("Normals"), false);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_CONTACT_POINTS,
@@ -1040,23 +1011,30 @@ void WbView3D::enableOptionalRenderingFromPerspective() {
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_JOINT_AXES,
                                                  perspective->isGlobalOptionalRenderingEnabled("JointAxes"), false);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_RANGE_FINDER_FRUSTUMS,
-                                                 perspective->isGlobalOptionalRenderingEnabled("RangeFinderFrustums"), false);
+                                                 perspective->isGlobalOptionalRenderingEnabled("RangeFinderFrustums"),
+                                                 false);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_LIDAR_RAYS_PATHS,
-                                                 perspective->isGlobalOptionalRenderingEnabled("LidarRaysPaths"), false);
+                                                 perspective->isGlobalOptionalRenderingEnabled("LidarRaysPaths"),
+                                                 false);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_LIDAR_POINT_CLOUD,
-                                                 perspective->isGlobalOptionalRenderingEnabled("LidarPointClouds"), false);
+                                                 perspective->isGlobalOptionalRenderingEnabled("LidarPointClouds"),
+                                                 false);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_CAMERA_FRUSTUMS,
-                                                 perspective->isGlobalOptionalRenderingEnabled("CameraFrustums"), false);
+                                                 perspective->isGlobalOptionalRenderingEnabled("CameraFrustums"),
+                                                 false);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_RADAR_FRUSTUMS,
                                                  perspective->isGlobalOptionalRenderingEnabled("RadarFrustums"), false);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_DISTANCE_SENSORS_RAYS,
-                                                 perspective->isGlobalOptionalRenderingEnabled("DistanceSensorRays"), false);
+                                                 perspective->isGlobalOptionalRenderingEnabled("DistanceSensorRays"),
+                                                 false);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_LIGHT_SENSORS_RAYS,
-                                                 perspective->isGlobalOptionalRenderingEnabled("LightSensorRays"), false);
+                                                 perspective->isGlobalOptionalRenderingEnabled("LightSensorRays"),
+                                                 false);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_LIGHTS_POSITIONS,
-                                                 perspective->isGlobalOptionalRenderingEnabled("LightPositions"), false);
-  mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_PEN_RAYS,
-                                                 perspective->isGlobalOptionalRenderingEnabled("PenPaintingRays"), false);
+                                                 perspective->isGlobalOptionalRenderingEnabled("LightPositions"),
+                                                 false);
+  mWrenRenderingContext->enableOptionalRendering(
+      WbWrenRenderingContext::VF_PEN_RAYS, perspective->isGlobalOptionalRenderingEnabled("PenPaintingRays"), false);
   mWrenRenderingContext->enableOptionalRendering(WbWrenRenderingContext::VF_SKIN_SKELETON,
                                                  perspective->isGlobalOptionalRenderingEnabled("Skeleton"), false);
   WbOdeDebugger::instance()->toggleDebugging(perspective->isGlobalOptionalRenderingEnabled("PhysicsClusters"));
@@ -1116,12 +1094,13 @@ void WbView3D::checkRendererCapabilities() {
       !mWrenRenderingContext->isIntelRenderer()) {
     message += tr("Webots has detected that your GPU vendor is '%1'. "
                   "A recent NVIDIA or AMD graphics adapter is highly recommended to run Webots smoothly. ")
-                 .arg(wr_gl_state_get_vendor());
+                   .arg(wr_gl_state_get_vendor());
 
     if (mWrenRenderingContext->isMesaRenderer() || mWrenRenderingContext->isMicrosoftRenderer()) {
-      message += tr("Webots has detected that your computer uses a slow 3D software rendering system. "
-                    "It is strongly recommended to install the latest graphics drivers provided by your GPU manufacturer. "
-                    "Webots will run much faster after the installation of the correct driver.");
+      message +=
+          tr("Webots has detected that your computer uses a slow 3D software rendering system. "
+             "It is strongly recommended to install the latest graphics drivers provided by your GPU manufacturer. "
+             "Webots will run much faster after the installation of the correct driver.");
     }
 
     message += '\n';
@@ -1135,23 +1114,26 @@ void WbView3D::checkRendererCapabilities() {
   if (mWrenRenderingContext->isIntelRenderer()) {
     int gpuGeneration = WbSysInfo::intelGPUGeneration(WbWrenOpenGlContext::instance()->functions());
     if (gpuGeneration < 5) {
-      message += tr("Webots has detected that your system features an old unsupported Intel GPU. "
-                    "A recent NVIDIA or AMD graphics adapter is highly recommended to run Webots smoothly. ");
+      message +=
+          tr("Webots has detected that your system features an old unsupported Intel GPU. "
+             "A recent NVIDIA or AMD graphics adapter is highly recommended to run Webots smoothly. ");
       message += '\n';
       disableShadows = true;
       disableAntiAliasing = true;
     }
   } else if (WbSysInfo::isAmdLowEndGpu(WbWrenOpenGlContext::instance()->functions())) {
-    message += tr("Webots has detected that you are using an old unsupported AMD GPU. "
-                  "A recent NVIDIA or AMD graphics adapter is highly recommended to run Webots smoothly. ");
+    message +=
+        tr("Webots has detected that you are using an old unsupported AMD GPU. "
+           "A recent NVIDIA or AMD graphics adapter is highly recommended to run Webots smoothly. ");
     disableAntiAliasing = true;
     disableGTAO = true;
     reduceTextureQuality = 1;
   }
 #else
   if (WbSysInfo::isLowEndGpu()) {
-    message += tr("Webots has detected that your system features an old unsupported GPU. "
-                  "A recent NVIDIA or AMD graphics adapter is highly recommended to run Webots smoothly. ");
+    message +=
+        tr("Webots has detected that your system features an old unsupported GPU. "
+           "A recent NVIDIA or AMD graphics adapter is highly recommended to run Webots smoothly. ");
     message += '\n';
     disableAntiAliasing = true;
     disableGTAO = true;
@@ -1173,8 +1155,9 @@ void WbView3D::checkRendererCapabilities() {
       WbPreferences::instance()->setValue("OpenGL/limitBakingResolution", true);
     else if (wr_gl_state_get_gpu_memory() < 2097152) {  // Less than 2 GB of GPU memory
       if (message.isEmpty()) {
-        message += tr("Webots has detected that your GPU has less than 2 GB of memory. "
-                      "A minimum of 2 GB of memory is recommended to use high-resolution textures. ");
+        message +=
+            tr("Webots has detected that your GPU has less than 2 GB of memory. "
+               "A minimum of 2 GB of memory is recommended to use high-resolution textures. ");
         message += '\n';
       }
       if (wr_gl_state_get_gpu_memory() < 1048576)  // Less than 1 GB of GPU memory
@@ -1228,7 +1211,8 @@ void WbView3D::checkRendererCapabilities() {
       message += tr("You can try to re-activate some OpenGL features from the Webots preferences.");
     else
       message +=
-        tr("If there are some 3D rendering issues, you can try to reduce some OpenGL features from the Webots preferences.");
+          tr("If there are some 3D rendering issues, you can try to reduce some OpenGL features from the Webots "
+             "preferences.");
 
     WbLog::warning(tr("System below the minimal requirements.") + "\n\n" + message, true);
   }
@@ -1249,13 +1233,11 @@ void WbView3D::initialize() {
   // the rendering device external window is closed
   connect(mWrenRenderingContext, &WbWrenRenderingContext::view3dRefreshRequired, this, &WbView3D::renderLater);
 
-  if (wr_gl_state_is_initialized())
-    return;
+  if (wr_gl_state_is_initialized()) return;
 
   WbWrenWindow::initialize();
 
-  if (WbPreferences::instance()->value("Internal/firstLaunch").toBool())
-    checkRendererCapabilities();
+  if (WbPreferences::instance()->value("Internal/firstLaunch").toBool()) checkRendererCapabilities();
 
   wr_config_enable_shadows(!WbPreferences::instance()->value("OpenGL/disableShadows").toBool());
 
@@ -1267,20 +1249,15 @@ void WbView3D::initialize() {
 }
 
 void WbView3D::resizeWren(int width, int height) {
-  if (!mWorld)
-    return;
+  if (!mWorld) return;
 
-  if (mWrenRenderingContext)
-    mWrenRenderingContext->setDimension(width, height);
+  if (mWrenRenderingContext) mWrenRenderingContext->setDimension(width, height);
 
-  if (mDisabledRenderingOverlay && mDisabledRenderingOverlay->isVisible())
-    rescaleFastModePanel();
+  if (mDisabledRenderingOverlay && mDisabledRenderingOverlay->isVisible()) rescaleFastModePanel();
 
-  if (mLoadingWorldOverlay && mLoadingWorldOverlay->isVisible())
-    mLoadingWorldOverlay->adjustSize();
+  if (mLoadingWorldOverlay && mLoadingWorldOverlay->isVisible()) mLoadingWorldOverlay->adjustSize();
 
-  if (!wr_gl_state_is_initialized())
-    return;
+  if (!wr_gl_state_is_initialized()) return;
 
   if (mWorld && height > 0) {
     mAspectRatio = (double)width / height;
@@ -1293,8 +1270,7 @@ void WbView3D::resizeWren(int width, int height) {
 }
 
 void WbView3D::renderNow(bool culling, bool offScreen) {
-  if (!wr_gl_state_is_initialized())
-    initialize();
+  if (!wr_gl_state_is_initialized()) initialize();
 
   if (mWorld) {
     emit mainRenderingStarted(mPhysicsRefresh);
@@ -1334,8 +1310,7 @@ void WbView3D::remoteWheelEvent(QWheelEvent *event) {
 }
 
 void WbView3D::selectNode(const QMouseEvent *event) {
-  if (mDisabledUserInteractionsMap.value(WbAction::DISABLE_SELECTION, false))
-    return;
+  if (mDisabledUserInteractionsMap.value(WbAction::DISABLE_SELECTION, false)) return;
 
   // Object selection:
   // - at first click select the top Matter node
@@ -1345,7 +1320,8 @@ void WbView3D::selectNode(const QMouseEvent *event) {
   WbSelection *const selection = WbSelection::instance();
   if (!mPickedMatter) {
     selection->selectPoseFromView3D(
-      NULL, mDisabledUserInteractionsMap.value(WbAction::DISABLE_OBJECT_MOVE, false));  // sending NULL allows to unselect
+        NULL,
+        mDisabledUserInteractionsMap.value(WbAction::DISABLE_OBJECT_MOVE, false));  // sending NULL allows to unselect
     if (isContextMenuShortcut(event) && event->type() == QEvent::MouseButtonRelease) {
       if (mIsRemoteMouseEvent || mDisabledUserInteractionsMap.value(WbAction::DISABLE_3D_VIEW_CONTEXT_MENU, false))
         mRemoteContextMenuMatter = mPickedMatter;
@@ -1362,10 +1338,9 @@ void WbView3D::selectNode(const QMouseEvent *event) {
     selectedMatter = visiblePickedMatter;
   else {
     const WbMatter *const previousTopMatter =
-      selectedAbstractPose != NULL ? WbNodeUtilities::findUppermostMatter(selectedAbstractPose->baseNode()) : NULL;
+        selectedAbstractPose != NULL ? WbNodeUtilities::findUppermostMatter(selectedAbstractPose->baseNode()) : NULL;
     WbMatter *topMatter = WbNodeUtilities::findUppermostMatter(visiblePickedMatter);
-    if (topMatter == NULL)
-      topMatter = visiblePickedMatter;
+    if (topMatter == NULL) topMatter = visiblePickedMatter;
     const int alt = event->modifiers() & Qt::AltModifier;
     if (visiblePickedMatter == selectedAbstractPose) {
       if (alt)
@@ -1383,7 +1358,8 @@ void WbView3D::selectNode(const QMouseEvent *event) {
       selectedMatter = topMatter;
   }
 
-  selection->selectPoseFromView3D(selectedMatter, mDisabledUserInteractionsMap.value(WbAction::DISABLE_OBJECT_MOVE, false));
+  selection->selectPoseFromView3D(selectedMatter,
+                                  mDisabledUserInteractionsMap.value(WbAction::DISABLE_OBJECT_MOVE, false));
 
   if (WbSysInfo::environmentVariable("WEBOTS_DEBUG").isEmpty())
     WbVisualBoundingSphere::instance()->show(selectedMatter);
@@ -1404,8 +1380,8 @@ void WbView3D::mousePressEvent(QMouseEvent *event) {
 
   // Ignore if dragging handles
   // e.g. received on macOS when mouse moved outside application window area
-  if (mDragTranslate || mDragRotate || (mDragTorque && !mDragTorque->isLocked()) || (mDragForce && !mDragForce->isLocked()) ||
-      mDragVerticalAxisRotate)
+  if (mDragTranslate || mDragRotate || (mDragTorque && !mDragTorque->isLocked()) ||
+      (mDragForce && !mDragForce->isLocked()) || mDragVerticalAxisRotate)
     return;
 
 #ifdef __APPLE__
@@ -1475,8 +1451,7 @@ void WbView3D::mousePressEvent(QMouseEvent *event) {
   mMousePressPosition = position;
   WbWrenWindow::mousePressEvent(event);
 
-  if (!mWorld)
-    return;
+  if (!mWorld) return;
 
   cleanupWheel();
 
@@ -1514,8 +1489,7 @@ void WbView3D::mousePressEvent(QMouseEvent *event) {
     const int id = mPicker->selectedId();
 
     // Check if a transformation handle was picked
-    if (id == -1)
-      return;
+    if (id == -1) return;
 
     WbVector3 screenCoords = mPicker->screenCoordinates();
     screenCoords[0] = (screenCoords[0] / width()) * 2 - 1;
@@ -1528,8 +1502,7 @@ void WbView3D::mousePressEvent(QMouseEvent *event) {
   } else
     mWorld->viewpoint()->storePickedCoordinates(mWorld->viewpoint()->position()->value());
 
-  if (isContextMenuShortcut(event))
-    return;
+  if (isContextMenuShortcut(event)) return;
 
   // Handle bumpers
   WbTouchSensor *const touchSensor = dynamic_cast<WbTouchSensor *>(mPickedMatter);
@@ -1553,14 +1526,12 @@ void WbView3D::leaveEvent(QEvent *event) {
     }
   }
   setCursor(QCursor(Qt::ArrowCursor));
-  if (mWheel)
-    cleanupWheel();
+  if (mWheel) cleanupWheel();
   cleanupCameraRecognizedObjectsOverlayIfNeeded();
 }
 
 void WbView3D::mouseMoveEvent(QMouseEvent *event) {
-  if (!mWorld)
-    return;
+  if (!mWorld) return;
 
   mLastButtonState = event->buttons();
   mLastPointerPos = event->pos();
@@ -1588,8 +1559,7 @@ void WbView3D::mouseMoveEvent(QMouseEvent *event) {
         WbLog::status(renderingDevice->name() + ": " + renderingDevice->pixelInfo(u, v));
         WbCamera *camera = dynamic_cast<WbCamera *>(renderingDevice);
         if (camera) {
-          if (mCameraUsingRecognizedObjectsOverlay != camera)
-            cleanupCameraRecognizedObjectsOverlayIfNeeded();
+          if (mCameraUsingRecognizedObjectsOverlay != camera) cleanupCameraRecognizedObjectsOverlayIfNeeded();
           mCameraUsingRecognizedObjectsOverlay = camera;
           camera->updateRecognizedObjectsOverlay((double)position.x() / width(), (double)position.y() / height(), u, v);
           refresh();
@@ -1606,8 +1576,7 @@ void WbView3D::mouseMoveEvent(QMouseEvent *event) {
     } else {
       cleanupCameraRecognizedObjectsOverlayIfNeeded();
       setCursor(QCursor(Qt::ArrowCursor));
-      if (mDragForce == NULL && mDragTorque == NULL)
-        WbLog::status("");
+      if (mDragForce == NULL && mDragTorque == NULL) WbLog::status("");
     }
 
     mLastMouseCursor = cursor();
@@ -1689,7 +1658,7 @@ void WbView3D::mouseMoveEvent(QMouseEvent *event) {
 
   int selective = !shift;
   bool resizeActive =
-    WbSelection::instance()->resizeManipulatorEnabledFromSceneTree() || (event->modifiers() & Qt::ControlModifier);
+      WbSelection::instance()->resizeManipulatorEnabledFromSceneTree() || (event->modifiers() & Qt::ControlModifier);
   if (resizeHandle && resizeActive) {
     cleanupPhysicsDrags();
 
@@ -1697,8 +1666,7 @@ void WbView3D::mouseMoveEvent(QMouseEvent *event) {
     WbGeometry *const pickedGeometry = dynamic_cast<WbGeometry *>(pickedNode);
 
     assert(pickedGeometry);
-    if (!pickedGeometry)
-      return;
+    if (!pickedGeometry) return;
 
     const int handleNumber = resizeHandle - 1;
     const int geometryType = pickedGeometry->nodeType();
@@ -1791,8 +1759,7 @@ void WbView3D::mouseMoveEvent(QMouseEvent *event) {
       return;
     selectNode(event);
     const WbSelection *const selection = WbSelection::instance();
-    if (!selection->isObjectMotionAllowed())
-      return;
+    if (!selection->isObjectMotionAllowed()) return;
 
     WbBaseNode *const selectedNode = dynamic_cast<WbBaseNode *>(selection->selectedAbstractPose());
     WbPose *const uppermostPose = WbNodeUtilities::findUppermostPose(selectedNode);
@@ -1813,7 +1780,8 @@ void WbView3D::mouseMoveEvent(QMouseEvent *event) {
     } else if (buttons == Qt::RightButton) {
       if (uppermostSolid) {
         if (uppermostSolid->canBeRotated())
-          mDragVerticalAxisRotate = new WbDragRotateAroundWorldVerticalAxisSolidEvent(position, viewpoint, uppermostSolid);
+          mDragVerticalAxisRotate =
+              new WbDragRotateAroundWorldVerticalAxisSolidEvent(position, viewpoint, uppermostSolid);
       } else if (uppermostPose->canBeRotated())
         mDragVerticalAxisRotate = new WbDragRotateAroundWorldVerticalAxisEvent(position, viewpoint, uppermostPose);
     }
@@ -1824,13 +1792,11 @@ void WbView3D::mouseMoveEvent(QMouseEvent *event) {
       return;
 
     WbNode *node = dynamic_cast<WbNode *>(mPickedMatter);
-    if (!node)
-      return;
+    if (!node) return;
     WbSolid *selectedSolid;
     while (1) {
       selectedSolid = dynamic_cast<WbSolid *>(node);
-      if (selectedSolid && selectedSolid->bodyMerger() != NULL)
-        break;
+      if (selectedSolid && selectedSolid->bodyMerger() != NULL) break;
 
       node = node->parentNode();
       if (!node || node->level() < 1)  // abort the search at the top of this node chain
@@ -1841,7 +1807,7 @@ void WbView3D::mouseMoveEvent(QMouseEvent *event) {
     bool forceButtonPressed = buttons == Qt::LeftButton;
 #ifdef __APPLE__
     bool torqueButtonPressed =
-      buttons == Qt::RightButton || (buttons == Qt::LeftButton && event->modifiers() & Qt::MetaModifier);
+        buttons == Qt::RightButton || (buttons == Qt::LeftButton && event->modifiers() & Qt::MetaModifier);
 #else
     bool torqueButtonPressed = buttons == Qt::RightButton;
 #endif
@@ -1864,12 +1830,14 @@ void WbView3D::mouseMoveEvent(QMouseEvent *event) {
         WbSelection::instance()->disableActiveManipulator();
         mDragTorque = new WbDragTorqueEvent(size(), viewpoint, selectedSolid);
         connect(mDragTorque, &WbDragTorqueEvent::aborted, this, &WbView3D::abortPhysicsDrag);
-        connect(mDragTorque, &WbDragTorqueEvent::destroyed, WbSelection::instance(), &WbSelection::restoreActiveManipulator);
+        connect(mDragTorque, &WbDragTorqueEvent::destroyed, WbSelection::instance(),
+                &WbSelection::restoreActiveManipulator);
       } else if (!mDragForce && forceButtonPressed) {
         WbSelection::instance()->disableActiveManipulator();
         mDragForce = new WbDragForceEvent(size(), viewpoint, selectedSolid);
         connect(mDragForce, &WbDragForceEvent::aborted, this, &WbView3D::abortPhysicsDrag);
-        connect(mDragForce, &WbDragForceEvent::destroyed, WbSelection::instance(), &WbSelection::restoreActiveManipulator);
+        connect(mDragForce, &WbDragForceEvent::destroyed, WbSelection::instance(),
+                &WbSelection::restoreActiveManipulator);
       }
     }
   } else if (!mDisabledUserInteractionsMap.value(WbAction::LOCK_VIEWPOINT, false)) {
@@ -1883,10 +1851,10 @@ void WbView3D::mouseMoveEvent(QMouseEvent *event) {
     else
       distanceToPickPosition = viewpoint->position()->value().length();
 
-    if (distanceToPickPosition < 0.001)
-      distanceToPickPosition = 0.001;
+    if (distanceToPickPosition < 0.001) distanceToPickPosition = 0.001;
 
-    double scale = distanceToPickPosition * 2 * tan(viewpoint->fieldOfView()->value() / 2) / std::max(width(), height());
+    double scale =
+        distanceToPickPosition * 2 * tan(viewpoint->fieldOfView()->value() / 2) / std::max(width(), height());
 
 #ifdef __APPLE__
     if (buttons == Qt::RightButton || (buttons == Qt::LeftButton && event->modifiers() & Qt::MetaModifier))
@@ -1902,8 +1870,7 @@ void WbView3D::mouseMoveEvent(QMouseEvent *event) {
 }
 
 void WbView3D::mouseDoubleClick(QMouseEvent *event) {
-  if (!mWorld)
-    return;
+  if (!mWorld) return;
 
   const QPoint &mousePosition = event->pos();
 
@@ -1915,21 +1882,18 @@ void WbView3D::mouseDoubleClick(QMouseEvent *event) {
     return;
   }
 
-  if (mDisabledUserInteractionsMap.value(WbAction::DISABLE_SELECTION, false))
-    return;
+  if (mDisabledUserInteractionsMap.value(WbAction::DISABLE_SELECTION, false)) return;
 
   const bool picked = mPicker->pick(mousePosition.x(), mousePosition.y());
   if (picked) {
     const int id = mPicker->selectedId();
-    if (id == -1)
-      return;
+    if (id == -1) return;
 
     emit mouseDoubleClicked(event);
 
     WbNode *node = WbNode::findNode(id);
     WbRobot *pickedRobot = dynamic_cast<WbRobot *>(node);
-    if (pickedRobot == NULL && node != NULL)
-      pickedRobot = WbNodeUtilities::findRobotAncestor(node);
+    if (pickedRobot == NULL && node != NULL) pickedRobot = WbNodeUtilities::findRobotAncestor(node);
     if (pickedRobot)
       mPickedMatter = pickedRobot;
     else
@@ -1973,8 +1937,7 @@ void WbView3D::mouseReleaseEvent(QMouseEvent *event) {
     mDragResize->addActionInUndoStack();
     delete mDragResize;
     mDragResize = NULL;
-    if (mResizeHandlesDisabled)
-      WbSelection::instance()->showResizeManipulatorFromView3D(false);
+    if (mResizeHandlesDisabled) WbSelection::instance()->showResizeManipulatorFromView3D(false);
   }
 
   if (mDragTranslate) {
@@ -1994,10 +1957,8 @@ void WbView3D::mouseReleaseEvent(QMouseEvent *event) {
 
   const WbSimulationState *const sim = WbSimulationState::instance();
   if (sim->isPaused()) {
-    if (mDragForce && !mDragForce->isLocked())
-      mDragForce->lock();
-    if (mDragTorque && !mDragTorque->isLocked())
-      mDragTorque->lock();
+    if (mDragForce && !mDragForce->isLocked()) mDragForce->lock();
+    if (mDragTorque && !mDragTorque->isLocked()) mDragTorque->lock();
   } else {
     delete mDragForce;
     mDragForce = NULL;
@@ -2013,7 +1974,8 @@ void WbView3D::mouseReleaseEvent(QMouseEvent *event) {
 
   if (wasNotInAnEvent)
     selectNode(event);
-  else if (mMousePressTimer) {  // test if we did a quick button press and release, possibly moving only slightly the mouse
+  else if (mMousePressTimer) {  // test if we did a quick button press and release, possibly moving only slightly the
+                                // mouse
     const int delay = mMousePressTimer->elapsed();
     if (delay < QApplication::doubleClickInterval()) {  // the mouse button was released quickly after being pressed
       const QPoint diff = mMousePressPosition - event->pos();
@@ -2068,8 +2030,7 @@ void WbView3D::keyPressEvent(QKeyEvent *event) {
 }
 
 void WbView3D::keyReleaseEvent(QKeyEvent *event) {
-  if (event->key() == Qt::Key_Shift)
-    cleanupWheel();
+  if (event->key() == Qt::Key_Shift) cleanupWheel();
 
   // pass key event to robots
   if (mWorld) {
@@ -2103,34 +2064,28 @@ void WbView3D::enableResizeManipulator(bool enabled) {
 }
 
 WbRobot *WbView3D::getCurrentRobot() const {
-  if (!WbSelection::instance() || !WbSelection::instance()->selectedSolid())
-    return NULL;
+  if (!WbSelection::instance() || !WbSelection::instance()->selectedSolid()) return NULL;
 
   WbRobot *const robot = WbSelection::instance()->selectedSolid()->robot();
-  if (robot)
-    return robot;
+  if (robot) return robot;
 
   const QList<WbRobot *> &robotList = mWorld->robots();
-  if (robotList.size() == 1)
-    return robotList.first();
+  if (robotList.size() == 1) return robotList.first();
 
   return NULL;
 }
 
 void WbView3D::wheelEvent(QWheelEvent *event) {
-  if (!mWorld)
-    return;
+  if (!mWorld) return;
 
 #ifndef __APPLE__  // bug in qt on Mac: -> QWheelEvent->orientation() is wrong when SHIFT + MOUSE_WHEEL_VERTICAL_SCROLL
   // Some mouse wheels can be scrolled horizontally
-  if (event->angleDelta().x() != 0)
-    return;
+  if (event->angleDelta().x() != 0) return;
 #endif
 
   WbViewpoint *const viewpoint = mWorld->viewpoint();
   if (event->modifiers() & Qt::ShiftModifier) {
-    if (mDisabledUserInteractionsMap.value(WbAction::DISABLE_OBJECT_MOVE, false))
-      return;
+    if (mDisabledUserInteractionsMap.value(WbAction::DISABLE_OBJECT_MOVE, false)) return;
     if (mWheel) {
       mWheel->apply(event->angleDelta().y());
       renderLater();
@@ -2139,8 +2094,7 @@ void WbView3D::wheelEvent(QWheelEvent *event) {
     // SHIFT and WHEEL MOUSE -> lift the selected solid in the 3D View
     WbBaseNode *const selectedNode = dynamic_cast<WbBaseNode *>(WbSelection::instance()->selectedAbstractPose());
     WbSolid *const uppermostSolid = WbNodeUtilities::findUppermostSolid(selectedNode);
-    if (!uppermostSolid || uppermostSolid->isLocked() || !uppermostSolid->canBeTranslated())
-      return;
+    if (!uppermostSolid || uppermostSolid->isLocked() || !uppermostSolid->canBeTranslated()) return;
     mWheel = new WbWheelLiftSolidEvent(viewpoint, uppermostSolid);
     mWheel->apply(event->angleDelta().y());
     renderLater();
@@ -2162,16 +2116,14 @@ void WbView3D::wheelEvent(QWheelEvent *event) {
         distanceToPickPosition = (viewpoint->position()->value() - viewpoint->rotationCenter()).length();
       else
         distanceToPickPosition = viewpoint->position()->value().length();
-      if (distanceToPickPosition < 0.001)
-        distanceToPickPosition = 0.001;
+      if (distanceToPickPosition < 0.001) distanceToPickPosition = 0.001;
     }
 
     const double scaleFactor = 0.1 * (event->angleDelta().y() < 0.0 ? -1 : 1) * distanceToPickPosition;
     const WbVector3 zDisplacement(scaleFactor * viewpoint->orientation()->value().direction());
     WbSFVector3 *const position = viewpoint->position();
     position->setValue(position->value() + zDisplacement);
-    if (!zDisplacement.isNull())
-      mWorld->setModified();
+    if (!zDisplacement.isNull()) mWorld->setModified();
     renderLater();
   }
 }
@@ -2234,8 +2186,7 @@ void WbView3D::abortResizeDrag() {
   mDragResize = NULL;
   WbSelection::instance()->selectPoseFromView3D(NULL);
   WbLog::warning(tr("The dimensions of the resized object exceeds world numeric bounds, mouse drag aborted"));
-  if (mResizeHandlesDisabled)
-    WbSelection::instance()->showResizeManipulatorFromView3D(false);
+  if (mResizeHandlesDisabled) WbSelection::instance()->showResizeManipulatorFromView3D(false);
 }
 
 void WbView3D::abortOverlayDrag() {
@@ -2272,14 +2223,12 @@ void WbView3D::unleashAndClean() {
     mDragTorque = NULL;
   }
 
-  if (mDragForce || mDragTorque)
-    renderLater();
+  if (mDragForce || mDragTorque) renderLater();
 }
 
 void WbView3D::unleashPhysicsDrags() {
   const WbSimulationState *const sim = WbSimulationState::instance();
-  if (sim->isPaused())
-    return;
+  if (sim->isPaused()) return;
 
   unleashAndClean();
 }
@@ -2290,10 +2239,10 @@ void WbView3D::rescaleFastModePanel() {
 }
 
 void WbView3D::showBlackRenderingOverlay() {
-  if (!mWorld || mDisabledRenderingOverlay->isVisible())
-    return;
+  if (!mWorld || mDisabledRenderingOverlay->isVisible()) return;
 
-  disconnect(WbSimulationState::instance(), &WbSimulationState::controllerReadRequestsCompleted, this, &WbView3D::refresh);
+  disconnect(WbSimulationState::instance(), &WbSimulationState::controllerReadRequestsCompleted, this,
+             &WbView3D::refresh);
 
   rescaleFastModePanel();
   mDisabledRenderingOverlay->setVisible(true);
@@ -2305,8 +2254,7 @@ void WbView3D::showBlackRenderingOverlay() {
 }
 
 void WbView3D::hideBlackRenderingOverlay() {
-  if (!mWorld || !mDisabledRenderingOverlay->isVisible())
-    return;
+  if (!mWorld || !mDisabledRenderingOverlay->isVisible()) return;
 
   connect(WbSimulationState::instance(), &WbSimulationState::controllerReadRequestsCompleted, this, &WbView3D::refresh,
           Qt::UniqueConnection);
@@ -2337,6 +2285,5 @@ void WbView3D::handleWorldModificationFromSupervisor() {
 
   const WbSimulationState *const sim = WbSimulationState::instance();
   // refresh only if simulation is paused or stepped
-  if (sim->isPaused())
-    refresh();
+  if (sim->isPaused()) refresh();
 }

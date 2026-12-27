@@ -83,26 +83,21 @@ void WbPropeller::downloadAssets() {
   WbBaseNode::downloadAssets();
   WbSolid *const fastHelix = helix(FAST_HELIX);
   WbSolid *const slowHelix = helix(SLOW_HELIX);
-  if (fastHelix)
-    fastHelix->downloadAssets();
-  if (slowHelix)
-    slowHelix->downloadAssets();
+  if (fastHelix) fastHelix->downloadAssets();
+  if (slowHelix) slowHelix->downloadAssets();
 }
 
 void WbPropeller::preFinalize() {
   WbBaseNode::preFinalize();
 
   WbLogicalDevice *const d = device();
-  if (d && !d->isPreFinalizedCalled())
-    d->preFinalize();
+  if (d && !d->isPreFinalizedCalled()) d->preFinalize();
 
   WbBaseNode *h = static_cast<WbBaseNode *>(mFastHelix->value());
-  if (h && !h->isPreFinalizedCalled())
-    h->preFinalize();
+  if (h && !h->isPreFinalizedCalled()) h->preFinalize();
 
   h = static_cast<WbBaseNode *>(mSlowHelix->value());
-  if (h && !h->isPreFinalizedCalled())
-    h->preFinalize();
+  if (h && !h->isPreFinalizedCalled()) h->preFinalize();
 
   updateShaftAxis();
   updateDevice();
@@ -112,33 +107,29 @@ void WbPropeller::postFinalize() {
   WbBaseNode::postFinalize();
 
   WbLogicalDevice *const d = device();
-  if (d && !d->isPostFinalizedCalled())
-    d->postFinalize();
+  if (d && !d->isPostFinalizedCalled()) d->postFinalize();
 
   WbBaseNode *h = static_cast<WbBaseNode *>(mFastHelix->value());
-  if (h && !h->isPostFinalizedCalled())
-    h->postFinalize();
+  if (h && !h->isPostFinalizedCalled()) h->postFinalize();
 
   h = static_cast<WbBaseNode *>(mSlowHelix->value());
-  if (h && !h->isPostFinalizedCalled())
-    h->postFinalize();
+  if (h && !h->isPostFinalizedCalled()) h->postFinalize();
 
   updateHelix(0.0);
 
   connect(mShaftAxis, &WbSFVector3::changed, this, &WbPropeller::updateShaftAxis);
   connect(mCenterOfThrust, &WbSFVector3::changed, this, &WbPropeller::updateShaftAxis);
   connect(mDevice, &WbSFNode::changed, this, &WbPropeller::updateDevice);
-  connect(WbSimulationState::instance(), &WbSimulationState::modeChanged, this, &WbPropeller::updateHelixRepresentation);
+  connect(WbSimulationState::instance(), &WbSimulationState::modeChanged, this,
+          &WbPropeller::updateHelixRepresentation);
 }
 
 void WbPropeller::createOdeObjects() {
   WbSolid *const fastHelix = helix(FAST_HELIX);
   WbSolid *const slowHelix = helix(SLOW_HELIX);
 
-  if (fastHelix)
-    fastHelix->createOdeObjects();
-  if (slowHelix)
-    slowHelix->createOdeObjects();
+  if (fastHelix) fastHelix->createOdeObjects();
+  if (slowHelix) slowHelix->createOdeObjects();
 }
 
 WbRotationalMotor *WbPropeller::motor() const {
@@ -157,13 +148,11 @@ void WbPropeller::updateHelix(double angularSpeed, bool ode) {
   WbSolid *const slowHelix = helix(SLOW_HELIX);
   mHelix = fast ? fastHelix : slowHelix;
   WbSolid *const hiddenHelix = fast ? slowHelix : fastHelix;
-  if (mHelix)
-    mHelix->enable(true, ode);
+  if (mHelix) mHelix->enable(true, ode);
 
   const WbSimulationState *const state = WbSimulationState::instance();
   const bool pause = state->isPaused();
-  if (hiddenHelix)
-    hiddenHelix->enable(pause && hiddenHelix->isSelected(), ode);
+  if (hiddenHelix) hiddenHelix->enable(pause && hiddenHelix->isSelected(), ode);
 }
 
 void WbPropeller::updateHelixRepresentation() {
@@ -186,8 +175,10 @@ void WbPropeller::updateDevice() {
 void WbPropeller::updateShaftAxis() {
   static const WbVector3 DEFAULT_AXIS(0.0, 1.0, 0.0);
   if (mShaftAxis->value().isNull()) {
-    parsingWarn(
-      tr("'shaftAxis'cannot be zero. Defaults to %1 %2 %3").arg(DEFAULT_AXIS.x()).arg(DEFAULT_AXIS.y()).arg(DEFAULT_AXIS.z()));
+    parsingWarn(tr("'shaftAxis'cannot be zero. Defaults to %1 %2 %3")
+                    .arg(DEFAULT_AXIS.x())
+                    .arg(DEFAULT_AXIS.y())
+                    .arg(DEFAULT_AXIS.z()));
     mShaftAxis->setValue(DEFAULT_AXIS);
   }
 
@@ -202,12 +193,10 @@ void WbPropeller::prePhysicsStep(double ms) {
   mCurrentTorque = 0.0;
 
   WbRotationalMotor *const m = motor();
-  if (m == NULL)
-    return;
+  if (m == NULL) return;
 
   const bool run = m->runKinematicControl(ms, mPosition);
-  if (!run)
-    return;
+  if (!run) return;
 
   const double velocity = m->currentVelocity();
   const double absoluteVelocity = fabs(velocity);
@@ -230,8 +219,7 @@ void WbPropeller::prePhysicsStep(double ms) {
     const WbVector2 &tcs = mTorqueConstants->value();
     mCurrentTorque = tcs.x() * velocity * absoluteVelocity - tcs.y() * absoluteVelocity * V;
     const double mt = m->maxForceOrTorque();
-    if (fabs(mCurrentTorque) > mt)
-      mCurrentTorque = mCurrentTorque > 0.0 ? mt : -mt;
+    if (fabs(mCurrentTorque) > mt) mCurrentTorque = mCurrentTorque > 0.0 ? mt : -mt;
 
     const WbVector2 &fcs = mThrustConstants->value();
     mCurrentThrust = fcs.x() * velocity * absoluteVelocity - fcs.y() * absoluteVelocity * V;
@@ -241,24 +229,20 @@ void WbPropeller::prePhysicsStep(double ms) {
     const WbVector3 &axisVector = m3 * mNormalizedAxis;
     const WbVector3 &thrustVector = mCurrentThrust * axisVector;
     const WbVector3 &torqueVector = -mCurrentTorque * axisVector;
-    if (sm && !sm->isBodyArtificiallyDisabled())
-      dBodyEnable(b);
+    if (sm && !sm->isBodyArtificiallyDisabled()) dBodyEnable(b);
     dBodyAddForceAtPos(b, thrustVector.x(), thrustVector.y(), thrustVector.z(), cot.x(), cot.y(), cot.z());
     dBodyAddTorque(b, torqueVector.x(), torqueVector.y(), torqueVector.z());
 
     updateHelix(absoluteVelocity);
-    if (mHelix == NULL)
-      return;
+    if (mHelix == NULL) return;
 
     // Moves the slow helix
     const WbQuaternion q(mNormalizedAxis, mPosition);
     const WbQuaternion iq(mHelix->rotationFromFile(stateId()).toQuaternion());
     WbQuaternion qp(q * iq);
-    if (qp.w() != 1.0)
-      qp.normalize();
+    if (qp.w() != 1.0) qp.normalize();
     WbRotation r(qp);
-    if (r.angle() == 0.0)
-      r = WbRotation(mNormalizedAxis.x(), mNormalizedAxis.y(), mNormalizedAxis.z(), 0.0);
+    if (r.angle() == 0.0) r = WbRotation(mNormalizedAxis.x(), mNormalizedAxis.y(), mNormalizedAxis.z(), 0.0);
     const WbVector3 &c = mCenterOfThrust->value();
     mHelix->setTranslationAndRotation(q * (mHelix->translationFromFile(stateId()) - c) + c, r);
   }
@@ -270,10 +254,8 @@ void WbPropeller::createWrenObjects() {
   WbSolid *const fastHelix = helix(FAST_HELIX);
   WbSolid *const slowHelix = helix(SLOW_HELIX);
 
-  if (fastHelix)
-    fastHelix->createWrenObjects();
-  if (slowHelix)
-    slowHelix->createWrenObjects();
+  if (fastHelix) fastHelix->createWrenObjects();
+  if (slowHelix) slowHelix->createWrenObjects();
 
   mTransform = wr_transform_new();
   wr_node_set_visible(WR_NODE(mTransform), false);
@@ -314,8 +296,7 @@ void WbPropeller::updateOptionalRendering(int option) {
 }
 
 void WbPropeller::updateShaftAxisRepresentation() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   wr_static_mesh_delete(mMesh);
 
@@ -337,10 +318,8 @@ void WbPropeller::setMatrixNeedUpdate() {
   WbSolid *const fastHelix = helix(FAST_HELIX);
   WbSolid *const slowHelix = helix(SLOW_HELIX);
 
-  if (fastHelix)
-    fastHelix->setMatrixNeedUpdate();
-  if (slowHelix)
-    slowHelix->setMatrixNeedUpdate();
+  if (fastHelix) fastHelix->setMatrixNeedUpdate();
+  if (slowHelix) slowHelix->setMatrixNeedUpdate();
 }
 WbSolid *WbPropeller::helix(HelixType type) const {
   return type == FAST_HELIX ? static_cast<WbSolid *>(mFastHelix->value()) : static_cast<WbSolid *>(mSlowHelix->value());
@@ -353,12 +332,10 @@ void WbPropeller::propagateSelection(bool selected) {
   WbSolid *const slowHelix = helix(SLOW_HELIX);
   const bool fast = mHelixType == FAST_HELIX;
 
-  if (fastHelix && (fast || pause))
-    fastHelix->propagateSelection(selected);
+  if (fastHelix && (fast || pause)) fastHelix->propagateSelection(selected);
 
   const bool slow = !fast;
-  if (slowHelix && (slow || pause))
-    slowHelix->propagateSelection(selected);
+  if (slowHelix && (slow || pause)) slowHelix->propagateSelection(selected);
 }
 
 void WbPropeller::write(WbWriter &writer) const {
@@ -400,14 +377,11 @@ void WbPropeller::reset(const QString &id) {
   WbBaseNode::reset(id);
 
   WbNode *const d = mDevice->value();
-  if (d)
-    d->reset(id);
+  if (d) d->reset(id);
   WbNode *const fastHelix = mFastHelix->value();
-  if (fastHelix)
-    fastHelix->reset(id);
+  if (fastHelix) fastHelix->reset(id);
   WbNode *const slowHelix = mSlowHelix->value();
-  if (slowHelix)
-    slowHelix->reset(id);
+  if (slowHelix) slowHelix->reset(id);
 
   updateHelix(0.0);
 }
@@ -415,10 +389,8 @@ void WbPropeller::reset(const QString &id) {
 QList<const WbBaseNode *> WbPropeller::findClosestDescendantNodesWithDedicatedWrenNode() const {
   QList<const WbBaseNode *> list;
   const WbBaseNode *const fastHelix = helix(FAST_HELIX);
-  if (fastHelix)
-    list << fastHelix->findClosestDescendantNodesWithDedicatedWrenNode();
+  if (fastHelix) list << fastHelix->findClosestDescendantNodesWithDedicatedWrenNode();
   const WbBaseNode *const slowHelix = helix(SLOW_HELIX);
-  if (slowHelix)
-    list << slowHelix->findClosestDescendantNodesWithDedicatedWrenNode();
+  if (slowHelix) list << slowHelix->findClosestDescendantNodesWithDedicatedWrenNode();
   return list;
 }

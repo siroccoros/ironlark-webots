@@ -126,7 +126,8 @@ public:
   }
 
   // comparison operators
-  // 'almostEquals' use some tolerance when comparing the double values and return true even if the values have inverted signs
+  // 'almostEquals' use some tolerance when comparing the double values and return true even if the values have inverted
+  // signs
   bool almostEquals(const WbRotation &r, double tolerance) const;
   bool operator==(const WbRotation &r) const { return mX == r.mX && mY == r.mY && mZ == r.mZ && mAngle == r.mAngle; }
   bool operator!=(const WbRotation &r) const { return mX != r.mX || mY != r.mY || mZ != r.mZ || mAngle != r.mAngle; }
@@ -134,10 +135,10 @@ public:
   // text conversion
   QString toString(WbPrecision::Level level = WbPrecision::Level::DOUBLE_MAX) const {
     return QString("%1 %2 %3 %4")
-      .arg(WbPrecision::doubleToString(mX, level))
-      .arg(WbPrecision::doubleToString(mY, level))
-      .arg(WbPrecision::doubleToString(mZ, level))
-      .arg(WbPrecision::doubleToString(mAngle, level));
+        .arg(WbPrecision::doubleToString(mX, level))
+        .arg(WbPrecision::doubleToString(mY, level))
+        .arg(WbPrecision::doubleToString(mZ, level))
+        .arg(WbPrecision::doubleToString(mAngle, level));
   }
 
 private:
@@ -167,15 +168,14 @@ inline void WbRotation::normalizeAngle() {
     mAngle -= 2.0 * M_PI;
 }
 
-inline bool WbRotation::almostEquals(const WbRotation &r, double tolerance = WbPrecision::DOUBLE_EQUALITY_TOLERANCE) const {
+inline bool WbRotation::almostEquals(const WbRotation &r,
+                                     double tolerance = WbPrecision::DOUBLE_EQUALITY_TOLERANCE) const {
   if (std::abs(mAngle - r.mAngle) < tolerance) {
-    if (std::abs(mAngle) < tolerance)
-      return true;  // axis can be different but rotation is the same
+    if (std::abs(mAngle) < tolerance) return true;  // axis can be different but rotation is the same
     return std::abs(mX - r.mX) < tolerance && std::abs(mY - r.mY) < tolerance && std::abs(mZ - r.mZ) < tolerance;
   }
   if (std::abs(mAngle + r.mAngle) < tolerance) {
-    if (std::abs(mAngle) < tolerance)
-      return true;  // axis can be different but rotation is the same
+    if (std::abs(mAngle) < tolerance) return true;  // axis can be different but rotation is the same
     return std::abs(mX + r.mX) < tolerance && std::abs(mY + r.mY) < tolerance && std::abs(mZ + r.mZ) < tolerance;
   }
   return false;

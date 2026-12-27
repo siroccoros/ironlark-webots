@@ -57,9 +57,10 @@ WbTranslator::WbTranslator() : mTranslator(NULL), mBasicTranslator(NULL) {
         WbLog::warning(QObject::tr("Cannot load translator for qt_%1.").arg(language));
     } else {
       WbLog::warning(
-        QObject::tr("The language '%1' stored in preferences is not supported. Resetting to the language default (English).")
-          .arg(language),
-        true);
+          QObject::tr(
+              "The language '%1' stored in preferences is not supported. Resetting to the language default (English).")
+              .arg(language),
+          true);
       prefs->setValue("General/language", "");
     }
   }
@@ -103,8 +104,7 @@ const QString &WbTranslator::findKey(const QString &language) const {
   QHashIterator<QString, QString> i(mSupportedLanguages);
   while (i.hasNext()) {
     i.next();
-    if (i.value() == language)
-      return i.key();
+    if (i.value() == language) return i.key();
   }
   assert(0);
   return *(new QString);
@@ -115,8 +115,7 @@ int WbTranslator::findIndex(const QString &language) const {
   QHashIterator<QString, QString> i(mSupportedLanguages);
   while (i.hasNext()) {
     i.next();
-    if (i.key() == language)
-      return counter;
+    if (i.key() == language) return counter;
     counter++;
   }
   assert(0);

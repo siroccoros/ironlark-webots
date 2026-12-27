@@ -25,33 +25,33 @@
 #include <iostream>
 
 namespace wren {
-  namespace JSHelper {
-    bool isTextureFilterAnisotropicOn() {
-      return extension_texture_filter_anisotropic_on;
-    }
+namespace JSHelper {
+bool isTextureFilterAnisotropicOn() {
+  return extension_texture_filter_anisotropic_on;
+}
 
-    void initContext(int width, int height) {
-      EmscriptenWebGLContextAttributes attr;
-      emscripten_webgl_init_context_attributes(&attr);
-      attr.alpha = attr.depth = attr.stencil = attr.antialias = attr.preserveDrawingBuffer = attr.failIfMajorPerformanceCaveat =
-        0;
-      attr.enableExtensionsByDefault = 1;
-      attr.premultipliedAlpha = 0;
-      attr.majorVersion = 2;
-      attr.minorVersion = 2;
-      EMSCRIPTEN_WEBGL_CONTEXT_HANDLE ctx = emscripten_webgl_create_context("#canvas", &attr);
-      emscripten_set_canvas_element_size("#canvas", width, height);
-      emscripten_webgl_make_context_current(ctx);
+void initContext(int width, int height) {
+  EmscriptenWebGLContextAttributes attr;
+  emscripten_webgl_init_context_attributes(&attr);
+  attr.alpha = attr.depth = attr.stencil = attr.antialias = attr.preserveDrawingBuffer =
+      attr.failIfMajorPerformanceCaveat = 0;
+  attr.enableExtensionsByDefault = 1;
+  attr.premultipliedAlpha = 0;
+  attr.majorVersion = 2;
+  attr.minorVersion = 2;
+  EMSCRIPTEN_WEBGL_CONTEXT_HANDLE ctx = emscripten_webgl_create_context("#canvas", &attr);
+  emscripten_set_canvas_element_size("#canvas", width, height);
+  emscripten_webgl_make_context_current(ctx);
 
-      // Needed to suppress a warning on Firefox
-      emscripten_webgl_enable_extension(ctx, "EXT_float_blend");
+  // Needed to suppress a warning on Firefox
+  emscripten_webgl_enable_extension(ctx, "EXT_float_blend");
 
-      JSHelper::extension_texture_filter_anisotropic_on =
-        static_cast<bool>(emscripten_webgl_enable_extension(ctx, "EXT_texture_filter_anisotropic")) ||
-        static_cast<bool>(emscripten_webgl_enable_extension(ctx, "MOZ_EXT_texture_filter_anisotropic")) ||
-        static_cast<bool>(emscripten_webgl_enable_extension(ctx, "WEBKIT_EXT_texture_filter_anisotropic"));
-    }
-  }  // namespace JSHelper
+  JSHelper::extension_texture_filter_anisotropic_on =
+      static_cast<bool>(emscripten_webgl_enable_extension(ctx, "EXT_texture_filter_anisotropic")) ||
+      static_cast<bool>(emscripten_webgl_enable_extension(ctx, "MOZ_EXT_texture_filter_anisotropic")) ||
+      static_cast<bool>(emscripten_webgl_enable_extension(ctx, "WEBKIT_EXT_texture_filter_anisotropic"));
+}
+}  // namespace JSHelper
 }  // namespace wren
 
 float *wrjs_array3(float element0, float element1, float element2) {

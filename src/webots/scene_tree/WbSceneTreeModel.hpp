@@ -86,7 +86,8 @@ private:
   WbTreeItem *mRootItem;
   WbTreeItem *treeIndexToItem(int targetIndex) const;
   static WbTreeItem *treeIndexToItem(WbTreeItem *currentItem, int &index);
-  static void treeIndex(const WbTreeItem *const currentItem, const WbTreeItem *const targetItem, bool &itemFound, int &index);
+  static void treeIndex(const WbTreeItem *const currentItem, const WbTreeItem *const targetItem, bool &itemFound,
+                        int &index);
 
   WbTreeItem *createItemForNode(WbNode *node);
   WbTreeItem *createItemForField(WbField *field);

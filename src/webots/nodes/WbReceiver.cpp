@@ -179,7 +179,8 @@ void WbReceiver::updateTransmissionSetup() {
   WbFieldChecker::resetIntIfLess(this, mByteSize, 8, 8);
 
   if (!isChannelAllowed()) {
-    parsingWarn(tr("'channel' is not included in 'allowedChannels'. Setting 'channel' to %1").arg(mAllowedChannels->item(0)));
+    parsingWarn(
+        tr("'channel' is not included in 'allowedChannels'. Setting 'channel' to %1").arg(mAllowedChannels->item(0)));
     mChannel->setValue(mAllowedChannels->item(0));
   }
 
@@ -191,8 +192,7 @@ bool WbReceiver::isChannelAllowed() {
   if (allowedChannelsSize > 0) {
     const int currentChannel = (int)mChannel->value();
     for (int i = 0; i < allowedChannelsSize; i++) {
-      if (currentChannel == mAllowedChannels->item(i))
-        return true;
+      if (currentChannel == mAllowedChannels->item(i)) return true;
     }
     return false;
   }
@@ -201,8 +201,8 @@ bool WbReceiver::isChannelAllowed() {
 
 void WbReceiver::updateAllowedChannels() {
   if (!isChannelAllowed()) {
-    parsingWarn(
-      tr("'allowedChannels' does not contain current 'channel'. Setting 'channel' to %1.").arg(mAllowedChannels->item(0)));
+    parsingWarn(tr("'allowedChannels' does not contain current 'channel'. Setting 'channel' to %1.")
+                    .arg(mAllowedChannels->item(0)));
     mChannel->setValue(mAllowedChannels->item(0));
   }
 
@@ -243,8 +243,7 @@ void WbReceiver::writeAnswer(WbDataStream &stream) {
     mSensor->resetPendingValue();
   }
 
-  if (mNeedToConfigure)
-    writeConfigure(stream);
+  if (mNeedToConfigure) writeConfigure(stream);
 }
 
 void WbReceiver::handleMessage(QDataStream &stream) {
@@ -339,8 +338,10 @@ void WbReceiver::postPhysicsStep() {
       if (mDirectionNoise->value() == 0)  // No noise on direction
         packet->setEmitterDir(emitterPos / dist);
       else {
-        WbVector3 emitterNoisedPos(emitterPos[0], emitterPos[1], emitterPos[2]);  // Extraction of the real emitter position
-        emitterNoisedPos[0] += dist * mDirectionNoise->value() * WbRandom::nextGaussian();  // Add noise on each components
+        WbVector3 emitterNoisedPos(emitterPos[0], emitterPos[1],
+                                   emitterPos[2]);  // Extraction of the real emitter position
+        emitterNoisedPos[0] +=
+            dist * mDirectionNoise->value() * WbRandom::nextGaussian();  // Add noise on each components
         emitterNoisedPos[1] += dist * mDirectionNoise->value() * WbRandom::nextGaussian();
         emitterNoisedPos[2] += dist * mDirectionNoise->value() * WbRandom::nextGaussian();
         // Recompute distance from new position in order to have a correct normalization of the vector
@@ -354,8 +355,7 @@ void WbReceiver::postPhysicsStep() {
       else {
         double signalStrength = 1.0 / (dist * dist);
         signalStrength *= (1 + mSignalStrengthNoise->value() * WbRandom::nextGaussian());  // add noise
-        if (signalStrength < 0)
-          signalStrength = 0;
+        if (signalStrength < 0) signalStrength = 0;
         packet->setSignalStrength(signalStrength);  // Send noisy signal strength
       }
     }
@@ -368,8 +368,7 @@ void WbReceiver::rayCollisionCallback(dGeomID geom, WbSolid *obstacle) {
     if (t->geom() == geom) {
       // we want to ignore collision of ray with the emitting robot
       // (collision with receiver's robot is already filtered out by odeNearCallback())
-      if (!t->hasCollided() && obstacle->robot() != t->emittingRobot())
-        t->setCollided();
+      if (!t->hasCollided() && obstacle->robot() != t->emittingRobot()) t->setCollided();
 
       return;  // we have found the right packet: no need to look further in the list
     }
@@ -379,8 +378,7 @@ void WbReceiver::rayCollisionCallback(dGeomID geom, WbSolid *obstacle) {
 }
 
 bool WbReceiver::refreshSensorIfNeeded() {
-  if (!isPowerOn() || !mSensor->needToRefresh())
-    return false;
+  if (!isPowerOn() || !mSensor->needToRefresh()) return false;
 
   mReadyQueue.append(mWaitingQueue);
   mWaitingQueue.clear();
@@ -401,7 +399,8 @@ void WbReceiver::reset(const QString &id) {
 }
 
 // return true is a transmission respects the emitter's and receiver's aperture
-bool WbReceiver::checkApertureAndRange(const WbEmitter *emitter, const WbReceiver *receiver, bool checkRangeOnly) const {
+bool WbReceiver::checkApertureAndRange(const WbEmitter *emitter, const WbReceiver *receiver,
+                                       bool checkRangeOnly) const {
   WbVector3 eTranslation = emitter->matrix().translation();
   WbVector3 rTranslation = receiver->matrix().translation();
 
@@ -409,20 +408,17 @@ bool WbReceiver::checkApertureAndRange(const WbEmitter *emitter, const WbReceive
   if (emitter->range() != -1.0) {
     double range2 = emitter->range() * emitter->range();
     double distance = (rTranslation - eTranslation).length2();
-    if (distance > range2)
-      return false;
+    if (distance > range2) return false;
   }
 
-  if (checkRangeOnly)
-    return true;
+  if (checkRangeOnly) return true;
 
   // emission: check that receiver is within emitter's cone
   if (emitter->aperture() > 0.0) {
     const WbVector3 e2r = rTranslation - eTranslation;
     const WbVector4 eAxisX4 = emitter->matrix().column(0);
     const WbVector3 eAxisX3(eAxisX4[0], eAxisX4[1], eAxisX4[2]);
-    if (eAxisX3.angle(e2r) > emitter->aperture() / 2.0)
-      return false;
+    if (eAxisX3.angle(e2r) > emitter->aperture() / 2.0) return false;
   }
 
   // reception: check that emitter is within receiver's cone
@@ -430,8 +426,7 @@ bool WbReceiver::checkApertureAndRange(const WbEmitter *emitter, const WbReceive
     const WbVector3 r2e = eTranslation - rTranslation;
     const WbVector4 rAxisX4 = receiver->matrix().column(0);
     const WbVector3 rAxisX3(rAxisX4[0], rAxisX4[1], rAxisX4[2]);
-    if (rAxisX3.angle(r2e) > receiver->aperture() / 2.0)
-      return false;
+    if (rAxisX3.angle(r2e) > receiver->aperture() / 2.0) return false;
   }
 
   return true;
@@ -468,7 +463,8 @@ void WbReceiver::transmitPacket(WbDataPacket *packet) {
               r->mWaitingQueue.append(new WbDataPacket(*packet));
             else
               // register for collision detection (append)
-              r->mTransmissionList.append(new Transmission(new WbDataPacket(*packet), r, WbOdeContext::instance()->space()));
+              r->mTransmissionList.append(
+                  new Transmission(new WbDataPacket(*packet), r, WbOdeContext::instance()->space()));
           }
         }
       }
@@ -477,8 +473,7 @@ void WbReceiver::transmitPacket(WbDataPacket *packet) {
 
   // the physics receiver channel is 0
   const WbReceiver *physicsReceiver = WbWorld::instance()->worldInfo()->physicsReceiver();
-  if (e->channel() == 0 && physicsReceiver)
-    emit physicsReceiver->dataReceived(packet->data(), packet->dataSize());
+  if (e->channel() == 0 && physicsReceiver) emit physicsReceiver->dataReceived(packet->data(), packet->dataSize());
 
   // we are done with this packet: let's destroy it !
   delete packet;
@@ -491,7 +486,6 @@ void WbReceiver::receiveData(int channel, const void *data, int size) {
 void WbReceiver::transmitData(int channel, const void *data, int size) {
   for (int i = 0; i < gReceiverList.size(); i++) {
     WbReceiver *r = gReceiverList.at(i);
-    if (r->mSensor->isEnabled() && channel == r->channel())
-      r->receiveData(channel, data, size);
+    if (r->mSensor->isEnabled() && channel == r->channel()) r->receiveData(channel, data, size);
   }
 }

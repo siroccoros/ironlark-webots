@@ -18,39 +18,38 @@
 #include "WbMatrix3.hpp"
 #include "WbMatrix4.hpp"
 
-WbWrenMeshBuffers::WbWrenMeshBuffers() :
-  mVertexBuffer(NULL),
-  mNormalBuffer(NULL),
-  mColorBuffer(NULL),
-  mTexCoordBuffer(NULL),
-  mUnwrappedTexCoordsBuffer(NULL),
-  mIndexBuffer(NULL),
-  mVertexIndex(0),
-  mIndex(0),
-  mColorIndex(0),
-  mColorBufferSize(0),
-  mTexCoordSetsCount(0),
-  mVerticesCount(0),
-  mIndicesCount(0),
-  mIsExternalVertexBuffer(false),
-  mIsExternalNormalBuffer(false) {
-}
+WbWrenMeshBuffers::WbWrenMeshBuffers()
+    : mVertexBuffer(NULL),
+      mNormalBuffer(NULL),
+      mColorBuffer(NULL),
+      mTexCoordBuffer(NULL),
+      mUnwrappedTexCoordsBuffer(NULL),
+      mIndexBuffer(NULL),
+      mVertexIndex(0),
+      mIndex(0),
+      mColorIndex(0),
+      mColorBufferSize(0),
+      mTexCoordSetsCount(0),
+      mVerticesCount(0),
+      mIndicesCount(0),
+      mIsExternalVertexBuffer(false),
+      mIsExternalNormalBuffer(false) {}
 
-WbWrenMeshBuffers::WbWrenMeshBuffers(int verticesCount, int indicesCount, int texCoordSetsCount, int colorBufferSize) :
-  mVertexBuffer(NULL),
-  mNormalBuffer(NULL),
-  mColorBuffer(NULL),
-  mTexCoordBuffer(NULL),
-  mUnwrappedTexCoordsBuffer(NULL),
-  mIndexBuffer(NULL),
-  mVertexIndex(0),
-  mIndex(0),
-  mColorIndex(0),
-  mTexCoordSetsCount(texCoordSetsCount),
-  mVerticesCount(verticesCount),
-  mIndicesCount(indicesCount),
-  mIsExternalVertexBuffer(false),
-  mIsExternalNormalBuffer(false) {
+WbWrenMeshBuffers::WbWrenMeshBuffers(int verticesCount, int indicesCount, int texCoordSetsCount, int colorBufferSize)
+    : mVertexBuffer(NULL),
+      mNormalBuffer(NULL),
+      mColorBuffer(NULL),
+      mTexCoordBuffer(NULL),
+      mUnwrappedTexCoordsBuffer(NULL),
+      mIndexBuffer(NULL),
+      mVertexIndex(0),
+      mIndex(0),
+      mColorIndex(0),
+      mTexCoordSetsCount(texCoordSetsCount),
+      mVerticesCount(verticesCount),
+      mIndicesCount(indicesCount),
+      mIsExternalVertexBuffer(false),
+      mIsExternalNormalBuffer(false) {
   resetAll(verticesCount, indicesCount, mTexCoordSetsCount, colorBufferSize);
 }
 
@@ -67,16 +66,14 @@ void WbWrenMeshBuffers::clear() {
 }
 
 void WbWrenMeshBuffers::deleteVertexBuffer() {
-  if (!mIsExternalVertexBuffer)
-    delete[] mVertexBuffer;
+  if (!mIsExternalVertexBuffer) delete[] mVertexBuffer;
   mVertexBuffer = NULL;
   mVertexIndex = 0;
   mIsExternalVertexBuffer = false;
 }
 
 void WbWrenMeshBuffers::deleteNormalBuffer() {
-  if (!mIsExternalNormalBuffer)
-    delete[] mNormalBuffer;
+  if (!mIsExternalNormalBuffer) delete[] mNormalBuffer;
   mNormalBuffer = NULL;
   mIsExternalNormalBuffer = false;
 }
@@ -113,8 +110,7 @@ void WbWrenMeshBuffers::resetAll(int verticesCount, int indicesCount, int texCoo
   }
   mIndexBuffer = new uint32_t[indicesCount];
   mColorBufferSize = colorBufferSize;
-  if (colorBufferSize > 0)
-    mColorBuffer = new uint32_t[colorBufferSize];
+  if (colorBufferSize > 0) mColorBuffer = new uint32_t[colorBufferSize];
 }
 
 void WbWrenMeshBuffers::resetIndices() {
@@ -124,15 +120,13 @@ void WbWrenMeshBuffers::resetIndices() {
 }
 
 void WbWrenMeshBuffers::setVertexBuffer(float *buffer) {
-  if (!mIsExternalVertexBuffer)
-    delete[] mVertexBuffer;
+  if (!mIsExternalVertexBuffer) delete[] mVertexBuffer;
   mVertexBuffer = buffer;
   mIsExternalVertexBuffer = true;
 }
 
 void WbWrenMeshBuffers::setNormalBuffer(float *buffer) {
-  if (!mIsExternalNormalBuffer)
-    delete[] mNormalBuffer;
+  if (!mIsExternalNormalBuffer) delete[] mNormalBuffer;
   mNormalBuffer = buffer;
   mIsExternalNormalBuffer = true;
 }

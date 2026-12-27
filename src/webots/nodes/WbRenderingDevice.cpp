@@ -38,7 +38,8 @@ void WbRenderingDevice::init() {
   mHeight = findSFInt("height");
 }
 
-WbRenderingDevice::WbRenderingDevice(const QString &modelName, WbTokenizer *tokenizer) : WbSolidDevice(modelName, tokenizer) {
+WbRenderingDevice::WbRenderingDevice(const QString &modelName, WbTokenizer *tokenizer)
+    : WbSolidDevice(modelName, tokenizer) {
   init();
 }
 
@@ -67,10 +68,8 @@ void WbRenderingDevice::preFinalize() {
 void WbRenderingDevice::postFinalize() {
   WbSolidDevice::postFinalize();
 
-  if (mWidth)
-    connect(mWidth, &WbSFInt::changed, this, &WbRenderingDevice::updateWidth);
-  if (mHeight)
-    connect(mHeight, &WbSFInt::changed, this, &WbRenderingDevice::updateHeight);
+  if (mWidth) connect(mWidth, &WbSFInt::changed, this, &WbRenderingDevice::updateWidth);
+  if (mHeight) connect(mHeight, &WbSFInt::changed, this, &WbRenderingDevice::updateHeight);
 }
 
 int WbRenderingDevice::width() const {
@@ -88,12 +87,9 @@ int WbRenderingDevice::height() const {
 }
 
 void WbRenderingDevice::setup() {
-  if (mHasBeenSetup)
-    return;
-  if (mWidth)
-    mSetupWidth = mWidth->value();
-  if (mHeight)
-    mSetupHeight = mHeight->value();
+  if (mHasBeenSetup) return;
+  if (mWidth) mSetupWidth = mWidth->value();
+  if (mHeight) mSetupHeight = mHeight->value();
   mHasBeenSetup = true;
 }
 
@@ -106,7 +102,9 @@ void WbRenderingDevice::updateWidth() {
 
   // warn in case of width modification after the setup
   if (mHasBeenSetup)
-    warn(tr("'width' has been modified. This modification will be taken into account after saving and reloading the world."));
+    warn(
+        tr("'width' has been modified. This modification will be taken into account after saving and reloading the "
+           "world."));
 }
 
 void WbRenderingDevice::updateHeight() {
@@ -118,25 +116,24 @@ void WbRenderingDevice::updateHeight() {
 
   // warn in case of height modification after the setup
   if (mHasBeenSetup)
-    warn(tr("'height' has been modified. This modification will be taken into account after saving and reloading the world."));
+    warn(
+        tr("'height' has been modified. This modification will be taken into account after saving and reloading the "
+           "world."));
 }
 
 void WbRenderingDevice::setPixelSize(double pixelSize) {
   if (mOverlay) {
     bool success = mOverlay->resize(pixelSize);
-    if (!success)
-      emit overlayVisibilityChanged(false);
+    if (!success) emit overlayVisibilityChanged(false);
   }
 }
 
 void WbRenderingDevice::moveWindow(int dx, int dy) {
-  if (mOverlay)
-    mOverlay->translateInPixels(dx, dy);
+  if (mOverlay) mOverlay->translateInPixels(dx, dy);
 }
 
 double WbRenderingDevice::pixelSize() const {
-  if (mOverlay)
-    return mOverlay->pixelSize();
+  if (mOverlay) return mOverlay->pixelSize();
   return 1.0;
 }
 
@@ -156,15 +153,13 @@ WbRenderingDevice *WbRenderingDevice::fromMousePosition(int x, int y) {
     }
   }
 
-  if (iMax < 0 || iMax >= size)
-    return NULL;
+  if (iMax < 0 || iMax >= size) return NULL;
 
   return cRenderingDevices.at(iMax);
 }
 
 void WbRenderingDevice::toggleOverlayVisibility(bool enabled, bool emitSignal) {
-  if (!mOverlay)
-    return;
+  if (!mOverlay) return;
 
   if (!enabled) {
     // hide overlay
@@ -177,8 +172,7 @@ void WbRenderingDevice::toggleOverlayVisibility(bool enabled, bool emitSignal) {
     mOverlay->setVisible(enabled, areOverlaysEnabled());
   }
 
-  if (emitSignal)
-    emit overlayVisibilityChanged(enabled);
+  if (emitSignal) emit overlayVisibilityChanged(enabled);
 }
 
 bool WbRenderingDevice::isOverlayEnabled() const {
@@ -187,44 +181,38 @@ bool WbRenderingDevice::isOverlayEnabled() const {
 
 QStringList WbRenderingDevice::perspective() const {
   QStringList perspective;
-  if (mOverlay)
-    perspective = mOverlay->perspective();
+  if (mOverlay) perspective = mOverlay->perspective();
   return perspective;
 }
 
 void WbRenderingDevice::restorePerspective(QStringList &perspective) {
   if (mOverlay) {
     mOverlay->restorePerspective(perspective, areOverlaysEnabled());
-    if (!perspective.isEmpty())
-      emit restoreWindowPerspective(this, perspective);
+    if (!perspective.isEmpty()) emit restoreWindowPerspective(this, perspective);
   }
 }
 
 int WbRenderingDevice::textureGLId() const {
   assert(mOverlay);
-  if (mOverlay)
-    return mOverlay->textureGLId();
+  if (mOverlay) return mOverlay->textureGLId();
   return 0;
 }
 
 int WbRenderingDevice::backgroundTextureGLId() const {
   assert(mOverlay);
-  if (mOverlay)
-    return mOverlay->backgroundTextureGLId();
+  if (mOverlay) return mOverlay->backgroundTextureGLId();
   return 0;
 }
 
 int WbRenderingDevice::maskTextureGLId() const {
   assert(mOverlay);
-  if (mOverlay)
-    return mOverlay->maskTextureGLId();
+  if (mOverlay) return mOverlay->maskTextureGLId();
   return 0;
 }
 
 int WbRenderingDevice::foregroundTextureGLId() const {
   assert(mOverlay);
-  if (mOverlay)
-    return mOverlay->foregroundTextureGLId();
+  if (mOverlay) return mOverlay->foregroundTextureGLId();
   return 0;
 }
 
@@ -232,13 +220,11 @@ void WbRenderingDevice::enableExternalWindow(bool enabled) {
   mIsExternalWindowEnabled = enabled;
   mOverlay->setVisible(!enabled, areOverlaysEnabled());
   emit overlayStatusChanged(!mIsExternalWindowEnabled);
-  if (isPostFinalizedCalled() && !isBeingDeleted())
-    WbWrenRenderingContext::instance()->requestView3dRefresh();
+  if (isPostFinalizedCalled() && !isBeingDeleted()) WbWrenRenderingContext::instance()->requestView3dRefresh();
 }
 
 bool WbRenderingDevice::areOverlaysEnabled() const {
-  if (nodeType() == WB_NODE_CAMERA)
-    return !WbPreferences::instance()->value("View3d/hideAllCameraOverlays").toBool();
+  if (nodeType() == WB_NODE_CAMERA) return !WbPreferences::instance()->value("View3d/hideAllCameraOverlays").toBool();
   // cppcheck-suppress knownConditionTrueFalse
   if (nodeType() == WB_NODE_RANGE_FINDER)
     return !WbPreferences::instance()->value("View3d/hideAllRangeFinderOverlays").toBool();

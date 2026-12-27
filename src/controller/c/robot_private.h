@@ -25,12 +25,12 @@
 
 #ifdef NDEBUG
 #define ROBOT_ASSERT(condition) \
-  {}
+  {                             \
+  }
 #else
-#define ROBOT_ASSERT(condition)                                                     \
-  {                                                                                 \
-    if (!(condition))                                                               \
-      robot_abort("%s:%d: assertion failed: %s\n", __FILE__, __LINE__, #condition); \
+#define ROBOT_ASSERT(condition)                                                                     \
+  {                                                                                                 \
+    if (!(condition)) robot_abort("%s:%d: assertion failed: %s\n", __FILE__, __LINE__, #condition); \
   }
 #endif
 

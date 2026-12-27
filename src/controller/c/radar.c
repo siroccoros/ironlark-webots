@@ -98,8 +98,7 @@ static void radar_cleanup(WbDevice *d) {
 
 static void radar_toggle_remote(WbDevice *d, WbRequest *r) {
   Radar *radar = d->pdata;
-  if (radar->sampling_period != 0)
-    radar->enable = true;
+  if (radar->sampling_period != 0) radar->enable = true;
 }
 
 void wbr_radar_set_targets(WbDeviceTag tag, const WbRadarTarget *targets, int target_number) {
@@ -245,8 +244,7 @@ double wb_radar_get_vertical_fov(WbDeviceTag tag) {
 
 const WbRadarTarget *wb_radar_get_target(WbDeviceTag tag, int index) {
   const Radar *radar = radar_get_struct(tag);
-  if (radar)
-    return (wb_radar_get_targets(tag) + index);
+  if (radar) return (wb_radar_get_targets(tag) + index);
 
   fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return NULL;

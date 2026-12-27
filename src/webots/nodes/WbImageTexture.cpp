@@ -54,7 +54,8 @@
 #include <utility>
 
 // Zero retained CPU QImages after GPU upload! pickColor() reloads lazily only if ever invoked.
-// When --no-rendering is active, defer PBR texture decoding & GL upload until a color camera or color viewport actually needs them.
+// When --no-rendering is active, defer PBR texture decoding & GL upload until a color camera or color viewport actually
+// needs them.
 static bool gDeferTextureLoads = true;
 static QList<WbImageTexture *> gDeferredTextures;
 
@@ -80,14 +81,12 @@ void WbImageTexture::flushDeferredTextures() {
     for (WbImageTexture *tex : pending) {
       tex->mDeferredLoad = false;
       tex->updateWrenTexture();
-      if (tex->isPostFinalizedCalled())
-        emit tex->changed();
+      if (tex->isPostFinalizedCalled()) emit tex->changed();
     }
     WbWrenOpenGlContext::doneWren();
     WbFastImageDecoder::PreloadPool::instance().finish();
   }
-  if (wasDeferring)
-    WbPbrAppearance::flushBrdfTexture();
+  if (wasDeferring) WbPbrAppearance::flushBrdfTexture();
 }
 
 void WbImageTexture::init() {
@@ -128,8 +127,8 @@ WbImageTexture::WbImageTexture(const WbImageTexture &other) : WbBaseNode(other) 
   initFields();
 }
 
-WbImageTexture::WbImageTexture(const aiMaterial *material, aiTextureType textureType, const QString &parentPath) :
-  WbBaseNode("ImageTexture") {
+WbImageTexture::WbImageTexture(const aiMaterial *material, aiTextureType textureType, const QString &parentPath)
+    : WbBaseNode("ImageTexture") {
   init();
 
   aiString pathString("");
@@ -159,12 +158,10 @@ WbImageTexture::~WbImageTexture() {
 }
 
 void WbImageTexture::downloadAssets() {
-  if (mUrl->size() == 0)
-    return;
+  if (mUrl->size() == 0) return;
 
   const QString &completeUrl = WbUrl::computePath(this, "url", mUrl->item(0));
-  if (!WbUrl::isWeb(completeUrl) || WbNetwork::instance()->isCachedWithMapUpdate(completeUrl))
-    return;
+  if (!WbUrl::isWeb(completeUrl) || WbNetwork::instance()->isCachedWithMapUpdate(completeUrl)) return;
 
   delete mDownloader;
   mDownloader = WbDownloadManager::instance()->createDownloader(QUrl(completeUrl), this);
@@ -196,15 +193,13 @@ void WbImageTexture::postFinalize() {
   connect(mFiltering, &WbSFInt::changed, this, &WbImageTexture::updateFiltering);
   connect(WbPreferences::instance(), &WbPreferences::changedByUser, this, &WbImageTexture::updateFiltering);
 
-  if (!WbWorld::instance()->isLoading())
-    emit changed();
+  if (!WbWorld::instance()->isLoading()) emit changed();
 }
 
 bool WbImageTexture::loadTexture() {
   const QString &completeUrl = WbUrl::computePath(this, "url", mUrl->item(0));
   const bool isWebAsset = WbUrl::isWeb(completeUrl);
-  if (isWebAsset && !WbNetwork::instance()->isCachedWithMapUpdate(completeUrl))
-    return false;
+  if (isWebAsset && !WbNetwork::instance()->isCachedWithMapUpdate(completeUrl)) return false;
 
   const QString filePath = isWebAsset ? WbNetwork::instance()->get(completeUrl) : path();
   QFile file(filePath);
@@ -226,21 +221,19 @@ bool WbImageTexture::loadTextureData(QIODevice *device) {
   int h = WbMathsUtilities::nextPowerOf2(imageHeight);
   if (w != imageWidth || h != imageHeight)
     warn(tr("Texture image size of '%1' is not a power of two: rescaling it from %2x%3 to %4x%5.")
-           .arg(path())
-           .arg(imageWidth)
-           .arg(imageHeight)
-           .arg(w)
-           .arg(h));
+             .arg(path())
+             .arg(imageWidth)
+             .arg(imageHeight)
+             .arg(w)
+             .arg(h));
 
   const int quality = WbPreferences::instance()->value("OpenGL/textureQuality", 4).toInt();
   const int multiplier = quality / 2;
   const int divider = 4 * pow(0.5, multiplier);      // 0: 4, 1: 2, 2: 1
   const int maxResolution = pow(2, 9 + multiplier);  // 0: 512, 1: 1024, 2: 2048
   if (divider != 1) {
-    if (w >= maxResolution)
-      w /= divider;
-    if (h >= maxResolution)
-      h /= divider;
+    if (w >= maxResolution) w /= divider;
+    if (h >= maxResolution) h /= divider;
   }
 
   mImage = new QImage();
@@ -273,11 +266,9 @@ void WbImageTexture::updateWrenTexture() {
   // previously loaded images (in gImagesMap) would be deleted which results in an incorrect initialization of the node
   // because the texture is available in the cache but no reference to it remains as the only reference was immediately
   // deleted
-  if (isPostFinalizedCalled())
-    destroyWrenTexture();
+  if (isPostFinalizedCalled()) destroyWrenTexture();
 
-  if (mUrl->size() == 0)
-    return;
+  if (mUrl->size() == 0) return;
 
   if (!WbSimulationState::instance()->isRendering() && gDeferTextureLoads) {
     if (!mDeferredLoad) {
@@ -288,13 +279,12 @@ void WbImageTexture::updateWrenTexture() {
   }
 
   const QString &completeUrl = WbUrl::computePath(this, "url", mUrl->item(0), true);
-  if (completeUrl.isEmpty())
-    return;
+  if (completeUrl.isEmpty()) return;
 
   // Include PBR channel/format mode in WREN cache key so reusing one file in two roles never collides.
   const uint8_t mode = WbFastImageDecoder::detectTextureMode(this);
   const QByteArray cacheKey =
-    (mode == 0) ? completeUrl.toUtf8() : (completeUrl + QStringLiteral("#m") + QChar('0' + mode)).toUtf8();
+      (mode == 0) ? completeUrl.toUtf8() : (completeUrl + QStringLiteral("#m") + QChar('0' + mode)).toUtf8();
 
   // Only load the image from disk if the texture isn't already in the cache
   WrTexture2d *texture = wr_texture_2d_copy_from_cache(cacheKey.constData());
@@ -314,8 +304,7 @@ void WbImageTexture::updateWrenTexture() {
     WbDecodedImage fastImg;
     bool fromPool = WbFastImageDecoder::PreloadPool::instance().take(diskPath.toStdString(), mode, fastImg);
     bool gotFast = fromPool;
-    if (!gotFast)
-      gotFast = WbFastImageDecoder::decodeFile(diskPath.toStdString(), quality, mode, fastImg);
+    if (!gotFast) gotFast = WbFastImageDecoder::decodeFile(diskPath.toStdString(), quality, mode, fastImg);
 
     if (gotFast) {
       mIsMainTextureTransparent = fastImg.hasAlpha;
@@ -326,8 +315,9 @@ void WbImageTexture::updateWrenTexture() {
       wr_texture_set_size(WR_TEXTURE(texture), fastImg.width, fastImg.height);
       wr_texture_set_translucent(WR_TEXTURE(texture), mIsMainTextureTransparent);
       const WrTextureInternalFormat fmt =
-        fastImg.channels == 1 ? WR_TEXTURE_INTERNAL_FORMAT_RED :
-                                (fastImg.channels == 3 ? WR_TEXTURE_INTERNAL_FORMAT_RGB8 : WR_TEXTURE_INTERNAL_FORMAT_RGBA8);
+          fastImg.channels == 1
+              ? WR_TEXTURE_INTERNAL_FORMAT_RED
+              : (fastImg.channels == 3 ? WR_TEXTURE_INTERNAL_FORMAT_RGB8 : WR_TEXTURE_INTERNAL_FORMAT_RGBA8);
       wr_texture_set_internal_format(WR_TEXTURE(texture), fmt);
       wr_texture_2d_set_data(texture, reinterpret_cast<const char *>(fastImg.pixels.get()));
       wr_texture_2d_set_file_path(texture, cacheKey.constData());
@@ -338,8 +328,7 @@ void WbImageTexture::updateWrenTexture() {
         const uint64_t now = WbIronlarkProf::now_ns();
         prof.load_tex_ns += (now - t0);
         prof.load_tex_gl_ns += (now - tGl0);
-        if (fromPool)
-          prof.load_tex_pool_hits++;
+        if (fromPool) prof.load_tex_pool_hits++;
         prof.load_tex_count++;
         prof.load_tex_bytes += fastImg.pixelBytes;
       }
@@ -374,8 +363,7 @@ void WbImageTexture::updateWrenTexture() {
 }
 
 void WbImageTexture::destroyWrenTexture() {
-  if (!mExternalTexture)
-    wr_texture_delete(WR_TEXTURE(mWrenTexture));
+  if (!mExternalTexture) wr_texture_delete(WR_TEXTURE(mWrenTexture));
 
   wr_texture_transform_delete(mWrenTextureTransform);
 
@@ -387,8 +375,7 @@ void WbImageTexture::destroyWrenTexture() {
 }
 
 void WbImageTexture::updateUrl() {
-  if (mUrl->size() == 0)
-    return;
+  if (mUrl->size() == 0) return;
 
   // we want to replace the windows backslash path separators (if any) with cross-platform forward slashes
   const int n = mUrl->size();
@@ -420,23 +407,19 @@ void WbImageTexture::updateUrl() {
 
   updateWrenTexture();
 
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbImageTexture::updateRepeatS() {
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbImageTexture::updateRepeatT() {
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbImageTexture::updateFiltering() {
-  if (WbFieldChecker::resetIntIfNotInRangeWithIncludedBounds(this, mFiltering, 0, 5, 4))
-    return;
+  if (WbFieldChecker::resetIntIfNotInRangeWithIncludedBounds(this, mFiltering, 0, 5, 4)) return;
 
   // The filtering level has an upper bound defined by the maximum supported anisotropy level.
   // A warning is not produced here because the maximum anisotropy level is not up to the user
@@ -444,23 +427,23 @@ void WbImageTexture::updateFiltering() {
   const int maxFiltering = WbPreferences::instance()->value("OpenGL/textureFiltering").toInt();
   mUsedFiltering = qMin(mFiltering->value(), maxFiltering);
 
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbImageTexture::modifyWrenMaterial(WrMaterial *wrenMaterial, const int mainTextureIndex,
                                         const int backgroundTextureIndex) {
-  if (!wrenMaterial)
-    return;
+  if (!wrenMaterial) return;
 
   mWrenTextureIndex = mainTextureIndex;
   wr_material_set_texture(wrenMaterial, WR_TEXTURE(mWrenTexture), mWrenTextureIndex);
   if (mWrenTexture) {
     wr_texture_set_translucent(WR_TEXTURE(mWrenTexture), mIsMainTextureTransparent);
-    wr_material_set_texture_wrap_s(
-      wrenMaterial, mRepeatS->value() ? WR_TEXTURE_WRAP_MODE_REPEAT : WR_TEXTURE_WRAP_MODE_CLAMP_TO_EDGE, mWrenTextureIndex);
-    wr_material_set_texture_wrap_t(
-      wrenMaterial, mRepeatT->value() ? WR_TEXTURE_WRAP_MODE_REPEAT : WR_TEXTURE_WRAP_MODE_CLAMP_TO_EDGE, mWrenTextureIndex);
+    wr_material_set_texture_wrap_s(wrenMaterial,
+                                   mRepeatS->value() ? WR_TEXTURE_WRAP_MODE_REPEAT : WR_TEXTURE_WRAP_MODE_CLAMP_TO_EDGE,
+                                   mWrenTextureIndex);
+    wr_material_set_texture_wrap_t(wrenMaterial,
+                                   mRepeatT->value() ? WR_TEXTURE_WRAP_MODE_REPEAT : WR_TEXTURE_WRAP_MODE_CLAMP_TO_EDGE,
+                                   mWrenTextureIndex);
     wr_material_set_texture_anisotropy(wrenMaterial, 1 << (mUsedFiltering - 1), mWrenTextureIndex);
     wr_material_set_texture_enable_interpolation(wrenMaterial, mUsedFiltering, mWrenTextureIndex);
     wr_material_set_texture_enable_mip_maps(wrenMaterial, mUsedFiltering, mWrenTextureIndex);
@@ -478,10 +461,9 @@ void WbImageTexture::modifyWrenMaterial(WrMaterial *wrenMaterial, const int main
     // background texture can't be transparent
     wr_texture_set_translucent(mWrenBackgroundTexture, false);
 
-    // if there's an opaque background texture, we can't treat the foreground texture as opaque, as we're going to alpha blend
-    // them in the shader anyway
-    if (mWrenTexture)
-      wr_texture_set_translucent(WR_TEXTURE(mWrenTexture), false);
+    // if there's an opaque background texture, we can't treat the foreground texture as opaque, as we're going to alpha
+    // blend them in the shader anyway
+    if (mWrenTexture) wr_texture_set_translucent(WR_TEXTURE(mWrenTexture), false);
 
     wr_material_set_texture_wrap_s(wrenMaterial,
                                    mRepeatS->value() ? WR_TEXTURE_WRAP_MODE_REPEAT : WR_TEXTURE_WRAP_MODE_CLAMP_TO_EDGE,
@@ -527,22 +509,18 @@ void WbImageTexture::unsetBackgroundTexture() {
 }
 
 int WbImageTexture::width() const {
-  if (mWrenTexture)
-    return wr_texture_get_width(WR_TEXTURE(mWrenTexture));
+  if (mWrenTexture) return wr_texture_get_width(WR_TEXTURE(mWrenTexture));
   return 0;
 }
 
 int WbImageTexture::height() const {
-  if (mWrenTexture)
-    return wr_texture_get_height(WR_TEXTURE(mWrenTexture));
+  if (mWrenTexture) return wr_texture_get_height(WR_TEXTURE(mWrenTexture));
   return 0;
 }
 
 void WbImageTexture::pickColor(const WbVector2 &uv, WbRgb &pickedColor) {
-  if (mDeferredLoad)
-    flushDeferredTextures();
-  if (!mWrenTexture)
-    return;
+  if (mDeferredLoad) flushDeferredTextures();
+  if (!mWrenTexture) return;
 
   int w = width();
   int h = height();
@@ -569,15 +547,13 @@ void WbImageTexture::pickColor(const WbVector2 &uv, WbRgb &pickedColor) {
   // bound uv into 0.0 and 1.0 according to the repeatX fields
   if (mRepeatS->value()) {
     u = fmod(u, 1.0);
-    if (u < 0.0)
-      u += 1.0;
+    if (u < 0.0) u += 1.0;
   } else
     u = qBound(0.0, u, 1.0);
 
   if (mRepeatT->value()) {
     v = fmod(v, 1.0);
-    if (v < 0.0)
-      v += 1.0;
+    if (v < 0.0) v += 1.0;
   } else
     v = qBound(0.0, v, 1.0);
 
@@ -585,25 +561,22 @@ void WbImageTexture::pickColor(const WbVector2 &uv, WbRgb &pickedColor) {
   pickedColor.setByteValue((int)data[index + 2], (int)data[index + 1], (int)data[index]);
 
   // debug
-  // printf("pickedColor (u=%f, v=%f): (r=%f g=%f b=%f)\n", u, v, pickedColor.red(), pickedColor.green(), pickedColor.blue());
+  // printf("pickedColor (u=%f, v=%f): (r=%f g=%f b=%f)\n", u, v, pickedColor.red(), pickedColor.green(),
+  // pickedColor.blue());
 }
 
 const QString WbImageTexture::path() const {
-  if (mUrl->size() == 0)
-    return "";
-  if (WbUrl::isWeb(mUrl->item(0)))
-    return mUrl->item(0);
+  if (mUrl->size() == 0) return "";
+  if (WbUrl::isWeb(mUrl->item(0))) return mUrl->item(0);
 
   return WbUrl::computePath(this, "url", mUrl, 0);
 }
 
 bool WbImageTexture::exportNodeHeader(WbWriter &writer) const {
-  if (!writer.isW3d() || !isUseNode() || mRole.isEmpty())
-    return WbBaseNode::exportNodeHeader(writer);
+  if (!writer.isW3d() || !isUseNode() || mRole.isEmpty()) return WbBaseNode::exportNodeHeader(writer);
 
   writer << "<" << w3dName() << " id=\'n" << QString::number(uniqueId()) << "\'";
-  if (defNode())
-    writer << " USE=\'" + QString::number(defNode()->uniqueId()) + "\'";
+  if (defNode()) writer << " USE=\'" + QString::number(defNode()->uniqueId()) + "\'";
   writer << " role=\'" << mRole << "\' ></" + w3dName() + ">";
   return true;
 }
@@ -631,14 +604,12 @@ void WbImageTexture::exportNodeFields(WbWriter &writer) const {
   urlFieldCopy.write(writer);
 
   if (writer.isW3d()) {
-    if (!mRole.isEmpty())
-      writer << " role=\'" << mRole << "\'";
+    if (!mRole.isEmpty()) writer << " role=\'" << mRole << "\'";
   }
 }
 
 void WbImageTexture::exportShallowNode(const WbWriter &writer) const {
-  if (!writer.isW3d() || mUrl->size() == 0)
-    return;
+  if (!writer.isW3d() || mUrl->size() == 0) return;
 
   // note: the texture of the shallow nodes needs to be exported only if the URL is locally defined but not of type
   // 'webots://' since this case would be converted to a remote one that targets the current branch

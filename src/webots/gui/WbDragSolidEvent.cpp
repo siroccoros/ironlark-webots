@@ -33,9 +33,8 @@
 #include <QtCore/QSize>
 
 WbDragHorizontalSolidEvent::WbDragHorizontalSolidEvent(const QPoint &initialPosition, WbViewpoint *viewpoint,
-                                                       WbSolid *selectedSolid) :
-  WbDragHorizontalEvent(initialPosition, viewpoint, selectedSolid),
-  mSelectedSolid(selectedSolid) {
+                                                       WbSolid *selectedSolid)
+    : WbDragHorizontalEvent(initialPosition, viewpoint, selectedSolid), mSelectedSolid(selectedSolid) {
   mSelectedSolid->pausePhysics();
 }
 
@@ -48,9 +47,8 @@ void WbDragHorizontalSolidEvent::apply(const QPoint &currentMousePosition) {
 }
 
 WbDragVerticalSolidEvent::WbDragVerticalSolidEvent(const QPoint &initialPosition, WbViewpoint *viewpoint,
-                                                   WbSolid *selectedSolid) :
-  WbDragVerticalEvent(initialPosition, viewpoint, selectedSolid),
-  mSelectedSolid(selectedSolid) {
+                                                   WbSolid *selectedSolid)
+    : WbDragVerticalEvent(initialPosition, viewpoint, selectedSolid), mSelectedSolid(selectedSolid) {
   mSelectedSolid->pausePhysics();
 }
 
@@ -64,9 +62,9 @@ void WbDragVerticalSolidEvent::apply(const QPoint &currentMousePosition) {
 
 WbDragTranslateAlongAxisSolidEvent::WbDragTranslateAlongAxisSolidEvent(const QPoint &initialMousePosition,
                                                                        const QSize &widgetSize, WbViewpoint *viewpoint,
-                                                                       int handleNumber, WbSolid *selectedSolid) :
-  WbDragTranslateAlongAxisEvent(initialMousePosition, widgetSize, viewpoint, handleNumber, selectedSolid),
-  mSelectedSolid(selectedSolid) {
+                                                                       int handleNumber, WbSolid *selectedSolid)
+    : WbDragTranslateAlongAxisEvent(initialMousePosition, widgetSize, viewpoint, handleNumber, selectedSolid),
+      mSelectedSolid(selectedSolid) {
   mSelectedSolid->pausePhysics();
 }
 
@@ -78,11 +76,10 @@ void WbDragTranslateAlongAxisSolidEvent::apply(const QPoint &currentMousePositio
   WbDragTranslateAlongAxisEvent::apply(currentMousePosition);
 }
 
-WbDragRotateAroundWorldVerticalAxisSolidEvent::WbDragRotateAroundWorldVerticalAxisSolidEvent(const QPoint &initialPosition,
-                                                                                             WbViewpoint *viewpoint,
-                                                                                             WbSolid *selectedSolid) :
-  WbDragRotateAroundWorldVerticalAxisEvent(initialPosition, viewpoint, selectedSolid),
-  mSelectedSolid(selectedSolid) {
+WbDragRotateAroundWorldVerticalAxisSolidEvent::WbDragRotateAroundWorldVerticalAxisSolidEvent(
+    const QPoint &initialPosition, WbViewpoint *viewpoint, WbSolid *selectedSolid)
+    : WbDragRotateAroundWorldVerticalAxisEvent(initialPosition, viewpoint, selectedSolid),
+      mSelectedSolid(selectedSolid) {
   mSelectedSolid->pausePhysics();
 }
 
@@ -94,11 +91,11 @@ void WbDragRotateAroundWorldVerticalAxisSolidEvent::apply(const QPoint &currentM
   WbDragRotateAroundWorldVerticalAxisEvent::apply(currentMousePosition);
 }
 
-WbDragRotateAroundAxisSolidEvent::WbDragRotateAroundAxisSolidEvent(const QPoint &initialMousePosition, const QSize &widgetSize,
-                                                                   WbViewpoint *viewpoint, int handleNumber,
-                                                                   WbSolid *selectedSolid) :
-  WbDragRotateAroundAxisEvent(initialMousePosition, widgetSize, viewpoint, handleNumber, selectedSolid),
-  mSelectedSolid(selectedSolid) {
+WbDragRotateAroundAxisSolidEvent::WbDragRotateAroundAxisSolidEvent(const QPoint &initialMousePosition,
+                                                                   const QSize &widgetSize, WbViewpoint *viewpoint,
+                                                                   int handleNumber, WbSolid *selectedSolid)
+    : WbDragRotateAroundAxisEvent(initialMousePosition, widgetSize, viewpoint, handleNumber, selectedSolid),
+      mSelectedSolid(selectedSolid) {
   mSelectedSolid->pausePhysics();
 }
 
@@ -116,12 +113,12 @@ void WbDragRotateAroundAxisSolidEvent::apply(const QPoint &currentMousePosition)
 // Abstract class
 
 // WbDragPhysicsEvent constructor
-WbDragPhysicsEvent::WbDragPhysicsEvent(const QSize &widgetSize, WbViewpoint *viewpoint, WbSolid *selectedSolid) :
-  WbDragView3DEvent(viewpoint),
-  mSelectedSolid(selectedSolid),
-  mIsLocked(false),
-  mWidgetSize(widgetSize),
-  mViewDistanceScaling(1.0f) {
+WbDragPhysicsEvent::WbDragPhysicsEvent(const QSize &widgetSize, WbViewpoint *viewpoint, WbSolid *selectedSolid)
+    : WbDragView3DEvent(viewpoint),
+      mSelectedSolid(selectedSolid),
+      mIsLocked(false),
+      mWidgetSize(widgetSize),
+      mViewDistanceScaling(1.0f) {
   // init label
   mTextOverlay = WbWrenLabelOverlay::createOrRetrieve(WbWrenLabelOverlay::dragCaptionOverlayId(),
                                                       WbStandardPaths::fontsPath() + "Arial.ttf");
@@ -158,8 +155,7 @@ void WbDragPhysicsEvent::lock() {
 
 void WbDragPhysicsEvent::apply(const QPoint &currentMousePosition) {
   // If the mouse button was released in PAUSE mode, skip updates
-  if (mIsLocked)
-    return;
+  if (mIsLocked) return;
 
   // Updates the World Coordinates of Force or the Torque's end
   mViewpoint->viewpointRay(currentMousePosition.x(), currentMousePosition.y(), mMouseRay);
@@ -178,8 +174,9 @@ void WbDragPhysicsEvent::apply(const QPoint &currentMousePosition) {
   applyChangesToWren();
 
   // display the magnitude of the generated vector in the overlay label
-  const WbVector2 labelPosition = clampLabelPosition((25.0 + currentMousePosition.x()) / mWidgetSize.width(),
-                                                     (-20.0 + currentMousePosition.y()) / mWidgetSize.height(), mTextOverlay);
+  const WbVector2 labelPosition =
+      clampLabelPosition((25.0 + currentMousePosition.x()) / mWidgetSize.width(),
+                         (-20.0 + currentMousePosition.y()) / mWidgetSize.height(), mTextOverlay);
   mTextOverlay->moveToPosition(labelPosition.x(), labelPosition.y());
   mTextOverlay->updateText(magnitudeString());
 }
@@ -210,8 +207,8 @@ void WbDragPhysicsEvent::updateRenderingAndPhysics() {
 
 // WbDragForceEvent functions
 
-WbDragForceEvent::WbDragForceEvent(const QSize &widgetSize, WbViewpoint *viewpoint, WbSolid *selectedSolid) :
-  WbDragPhysicsEvent(widgetSize, viewpoint, selectedSolid) {
+WbDragForceEvent::WbDragForceEvent(const QSize &widgetSize, WbViewpoint *viewpoint, WbSolid *selectedSolid)
+    : WbDragPhysicsEvent(widgetSize, viewpoint, selectedSolid) {
   mRepresentation = new WbForceRepresentation();
   mOrigin = viewpoint->rotationCenter();
   mRelativeOrigin = selectedSolid->matrix().pseudoInversed(mOrigin);
@@ -234,7 +231,8 @@ void WbDragForceEvent::applyToOde() {
 }
 
 QString WbDragForceEvent::magnitudeString() const {
-  return WbPrecision::doubleToString(mScalingFactor * mVector.length2() * mVector.length(), WbPrecision::GUI_MEDIUM) + " N";
+  return WbPrecision::doubleToString(mScalingFactor * mVector.length2() * mVector.length(), WbPrecision::GUI_MEDIUM) +
+         " N";
 }
 
 // Add a torque by dragging the mouse  //
@@ -242,9 +240,9 @@ QString WbDragForceEvent::magnitudeString() const {
 
 // WbDragTorqueEvent functions
 
-WbDragTorqueEvent::WbDragTorqueEvent(const QSize &widgetSize, WbViewpoint *viewpoint, WbSolid *selectedSolid) :
-  WbDragPhysicsEvent(widgetSize, viewpoint, selectedSolid->solidMerger()->solid()),
-  mSolidMerger(selectedSolid->solidMerger()) {
+WbDragTorqueEvent::WbDragTorqueEvent(const QSize &widgetSize, WbViewpoint *viewpoint, WbSolid *selectedSolid)
+    : WbDragPhysicsEvent(widgetSize, viewpoint, selectedSolid->solidMerger()->solid()),
+      mSolidMerger(selectedSolid->solidMerger()) {
   mRepresentation = new WbTorqueRepresentation();
   mOrigin = mSelectedSolid->matrix() * mSolidMerger->centerOfMass();
   mEnd = mOrigin;
@@ -266,5 +264,6 @@ void WbDragTorqueEvent::applyToOde() {
 }
 
 QString WbDragTorqueEvent::magnitudeString() const {
-  return WbPrecision::doubleToString(mScalingFactor * mVector.length2() * mVector.length(), WbPrecision::GUI_MEDIUM) + " Nm";
+  return WbPrecision::doubleToString(mScalingFactor * mVector.length2() * mVector.length(), WbPrecision::GUI_MEDIUM) +
+         " Nm";
 }

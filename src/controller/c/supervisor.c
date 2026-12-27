@@ -160,7 +160,8 @@ typedef struct WbWbContactPointChangeTrackingPrivate {
   bool enable;
 } WbWbContactPointChangeTracking;
 
-static const double invalid_vector[16] = {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN};
+static const double invalid_vector[16] = {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN,
+                                          NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN};
 
 // These functions may be used for debugging:
 //
@@ -185,8 +186,7 @@ static const double invalid_vector[16] = {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN
 // }
 
 static char *supervisor_strdup(const char *src) {
-  if (src == NULL)
-    return NULL;
+  if (src == NULL) return NULL;
   const int l = strlen(src) + 1;
   char *dst = malloc(l);
   memcpy(dst, src, l);
@@ -194,7 +194,8 @@ static char *supervisor_strdup(const char *src) {
 }
 
 // find field in field_list
-static WbFieldStruct *find_field_by_name(const char *field_name, int node_id, int proto_id, bool is_proto_internal_field) {
+static WbFieldStruct *find_field_by_name(const char *field_name, int node_id, int proto_id,
+                                         bool is_proto_internal_field) {
   // TODO: Hash map needed
   WbFieldStruct *field = field_list;
   while (field) {
@@ -222,8 +223,7 @@ static WbFieldStruct *find_field_by_id(int node_id, int proto_id, int field_id, 
 static WbNodeRef find_node_by_id(int id) {
   WbNodeRef node = node_list;
   while (node) {
-    if (node->id == id)
-      return node;
+    if (node->id == id) return node;
     node = node->next;
   }
   return NULL;
@@ -243,34 +243,29 @@ static WbNodeRef find_node_by_def(const char *def_name, const WbNodeRef parent_p
 static WbNodeRef find_node_by_tag(int tag) {
   WbNodeRef node = node_list;
   while (node) {
-    if (node->tag == tag)
-      return node;
+    if (node->tag == tag) return node;
     node = node->next;
   }
   return NULL;
 }
 
 static bool is_node_ref_valid(const WbNodeRef n) {
-  if (!n)
-    return false;
+  if (!n) return false;
 
   WbNodeRef node = node_list;
   while (node) {
-    if (node == n)
-      return true;
+    if (node == n) return true;
     node = node->next;
   }
   return false;
 }
 
 static bool is_proto_ref_valid(const WbProtoRef p) {
-  if (!p)
-    return false;
+  if (!p) return false;
 
   WbProtoRef proto = proto_list;
   while (proto) {
-    if (proto == p)
-      return true;
+    if (proto == p) return true;
     proto = proto->next;
   }
   return false;
@@ -296,15 +291,13 @@ static void delete_proto(WbProtoInfoStruct *proto) {
 }
 
 static void delete_field(WbFieldStruct *field) {
-  if (field->type == WB_SF_STRING || field->type == WB_MF_STRING)
-    free(field->data.sf_string);
+  if (field->type == WB_SF_STRING || field->type == WB_MF_STRING) free(field->data.sf_string);
   free((char *)field->name);
   free(field);
 }
 
 static void remove_proto_from_list(WbProtoRef proto) {
-  if (!proto)
-    return;
+  if (!proto) return;
 
   // look for the previous proto in the list
   if (proto_list == proto)  // the proto is the first of the list
@@ -345,8 +338,7 @@ static void remove_node_from_list(int uid) {
 
   WbNodeRef n = node_list;
   while (n) {
-    if (n->parent_id == uid)
-      n->parent_id = -1;
+    if (n->parent_id == uid) n->parent_id = -1;
     n = n->next;
   }
 
@@ -354,25 +346,21 @@ static void remove_node_from_list(int uid) {
   while (p) {
     WbProtoRef proto = p;
     p = p->next;
-    if (proto->node_unique_id == uid)
-      remove_proto_from_list(proto);
+    if (proto->node_unique_id == uid) remove_proto_from_list(proto);
   }
 }
 
 // extract node DEF name from dot expression
 static const char *extract_node_def(const char *def_name_expression) {
-  if (!def_name_expression)
-    return NULL;
+  if (!def_name_expression) return NULL;
 
   const unsigned int def_length = strlen(def_name_expression);
-  if (def_length == 0)
-    return "";
+  if (def_length == 0) return "";
 
   // search for first '.' from back of def_name
   int i = 0;
   for (i = def_length - 1; i >= 0; --i) {
-    if (def_name_expression[i] == '.')
-      break;
+    if (def_name_expression[i] == '.') break;
   }
 
   // i = -1 || i == '.''s position, so use i + 1 to get first character position
@@ -421,8 +409,8 @@ static void remove_internal_proto_nodes_and_fields_from_list() {
   }
 }
 
-static void add_node_to_list(int uid, WbNodeType type, const char *model_name, const char *def_name, int tag, int parent_id,
-                             bool is_proto) {
+static void add_node_to_list(int uid, WbNodeType type, const char *model_name, const char *def_name, int tag,
+                             int parent_id, bool is_proto) {
   WbNodeRef nodeInList = find_node_by_id(uid);
   if (nodeInList) {
     // already in the list, update DEF name if needed
@@ -469,8 +457,7 @@ static void clean_field_request_garbage_collector() {
   while (field_requests_garbage_list) {
     WbFieldRequest *request = field_requests_garbage_list;
     field_requests_garbage_list = request->next;
-    if (request->is_string)
-      free(request->data.sf_string);
+    if (request->is_string) free(request->data.sf_string);
     free(request);
   }
 }
@@ -572,15 +559,13 @@ static void supervisor_cleanup(WbDevice *d) {
   }
   while (field_requests_list_head) {
     WbFieldRequest *r = field_requests_list_head->next;
-    if (field_requests_list_head->is_string)
-      free(field_requests_list_head->data.sf_string);
+    if (field_requests_list_head->is_string) free(field_requests_list_head->data.sf_string);
     free(field_requests_list_head);
     field_requests_list_head = r;
   }
   field_requests_list_tail = NULL;
   if (sent_field_get_request) {
-    if (sent_field_get_request->is_string)
-      free(sent_field_get_request->data.sf_string);
+    if (sent_field_get_request->is_string) free(sent_field_get_request->data.sf_string);
     free(sent_field_get_request);
     sent_field_get_request = NULL;
   }
@@ -666,8 +651,7 @@ static void supervisor_write_request(WbDevice *d, WbRequest *r) {
     request_write_int32(r, pose_change_tracking.from_node ? pose_change_tracking.from_node->id : 0);
     request_write_int32(r, pose_change_tracking.node->id);
     request_write_uchar(r, pose_change_tracking.enable);
-    if (pose_change_tracking.enable)
-      request_write_int32(r, pose_change_tracking.sampling_period);
+    if (pose_change_tracking.enable) request_write_int32(r, pose_change_tracking.sampling_period);
   } else if (node_get_proto) {
     request_write_uchar(r, C_SUPERVISOR_NODE_GET_PROTO);
     request_write_uint32(r, node_ref);
@@ -678,8 +662,7 @@ static void supervisor_write_request(WbDevice *d, WbRequest *r) {
     request_write_int32(r, field_change_tracking.field->id);
     request_write_uchar(r, field_change_tracking.field->is_proto_internal_field ? 1 : 0);
     request_write_uchar(r, field_change_tracking.enable);
-    if (field_change_tracking.enable)
-      request_write_int32(r, field_change_tracking.sampling_period);
+    if (field_change_tracking.enable) request_write_int32(r, field_change_tracking.sampling_period);
   } else if (!robot_is_immediate_message() || is_field_immediate_message) {
     is_field_immediate_message = false;
     WbFieldRequest *request;
@@ -698,8 +681,7 @@ static void supervisor_write_request(WbDevice *d, WbRequest *r) {
         request_write_int32(r, f->proto_id);
         request_write_uint32(r, f->id);
         request_write_uchar(r, f->is_proto_internal_field ? 1 : 0);
-        if (request->index != -1)
-          request_write_uint32(r, request->index);  // MF fields only
+        if (request->index != -1) request_write_uint32(r, request->index);  // MF fields only
       } else if (request->type == SET) {
         request_write_uchar(r, C_SUPERVISOR_FIELD_SET_VALUE);
         request_write_uint32(r, f->node_unique_id);
@@ -852,8 +834,7 @@ static void supervisor_write_request(WbDevice *d, WbRequest *r) {
     request_write_uint32(r, contact_point_change_tracking.node->id);
     request_write_uchar(r, contact_point_change_tracking.include_descendants ? 1 : 0);
     request_write_uchar(r, contact_point_change_tracking.enable);
-    if (contact_point_change_tracking.enable)
-      request_write_int32(r, contact_point_change_tracking.sampling_period);
+    if (contact_point_change_tracking.enable) request_write_int32(r, contact_point_change_tracking.sampling_period);
   }
   if (contact_points_node_ref) {
     request_write_uchar(r, C_SUPERVISOR_NODE_GET_CONTACT_POINTS);
@@ -970,8 +951,7 @@ static void supervisor_write_request(WbDevice *d, WbRequest *r) {
     }
     save_request = false;
   }
-  if (virtual_reality_headset_is_used_request)
-    request_write_uchar(r, C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_IS_USED);
+  if (virtual_reality_headset_is_used_request) request_write_uchar(r, C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_IS_USED);
   if (virtual_reality_headset_position_request)
     request_write_uchar(r, C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_GET_POSITION);
   if (virtual_reality_headset_orientation_request)
@@ -1042,8 +1022,7 @@ static void supervisor_read_answer(WbDevice *d, WbRequest *r) {
       const bool is_derived = request_read_uchar(r) == 1;
       const int num_fields = request_read_int32(r);
       const char *type_name = request_read_string(r);
-      if (id < 0)
-        break;
+      if (id < 0) break;
       WbProtoInfoStruct *p = malloc(sizeof(WbProtoInfoStruct));
       p->type_name = type_name;
       p->is_derived = is_derived;
@@ -1097,8 +1076,8 @@ static void supervisor_read_answer(WbDevice *d, WbRequest *r) {
                                           sent_field_get_request->field->node_unique_id == field_node_id &&
                                           sent_field_get_request->field->proto_id == field_proto_id &&
                                           sent_field_get_request->field->id == field_id;
-        WbFieldStruct *f = (is_field_get_request) ? sent_field_get_request->field :
-                                                    find_field_by_id(field_node_id, field_proto_id, field_id, false);
+        WbFieldStruct *f = (is_field_get_request) ? sent_field_get_request->field
+                                                  : find_field_by_id(field_node_id, field_proto_id, field_id, false);
         if (f) {
           switch (f->type) {
             case WB_SF_BOOL:
@@ -1158,8 +1137,7 @@ static void supervisor_read_answer(WbDevice *d, WbRequest *r) {
         }
       }
       if (sent_field_get_request) {
-        if (sent_field_get_request->is_string)
-          free(sent_field_get_request->data.sf_string);
+        if (sent_field_get_request->is_string) free(sent_field_get_request->data.sf_string);
         free(sent_field_get_request);
         sent_field_get_request = NULL;
       }
@@ -1182,10 +1160,8 @@ static void supervisor_read_answer(WbDevice *d, WbRequest *r) {
       // They will just defer to the lookup_field
       if (parent_node_id >= 0) {
         WbFieldStruct *field = find_field_by_name(field_name, parent_node_id, -1, false);
-        if (field == NULL)
-          field = find_field_by_name(field_name, parent_node_id, -1, true);
-        if (field)
-          field->count = field_count;
+        if (field == NULL) field = find_field_by_name(field_name, parent_node_id, -1, true);
+        if (field) field->count = field_count;
       }
       break;
     }
@@ -1219,7 +1195,8 @@ static void supervisor_read_answer(WbDevice *d, WbRequest *r) {
       else {
         WbPoseStruct *tmp_pose = pose_collection;
         while (tmp_pose) {
-          if (tmp_pose->to_node->id == to_node_id && (!tmp_pose->from_node || tmp_pose->from_node->id == from_node_id)) {
+          if (tmp_pose->to_node->id == to_node_id &&
+              (!tmp_pose->from_node || tmp_pose->from_node->id == from_node_id)) {
             node_pose = tmp_pose->pose;
             tmp_pose->last_update = wb_robot_get_time();
             break;
@@ -1227,8 +1204,7 @@ static void supervisor_read_answer(WbDevice *d, WbRequest *r) {
           tmp_pose = tmp_pose->next;
         }
       }
-      if (!node_pose)
-        node_pose = pose.pose;
+      if (!node_pose) node_pose = pose.pose;
       for (i = 0; i < 16; i++)
         node_pose[i] = request_read_double(r);
       break;
@@ -1321,7 +1297,8 @@ static void supervisor_read_answer(WbDevice *d, WbRequest *r) {
   clean_field_request_garbage_collector();
 }
 
-static void create_and_append_field_request(WbFieldStruct *f, int action, int index, union WbFieldData data, bool clamp_index) {
+static void create_and_append_field_request(WbFieldStruct *f, int action, int index, union WbFieldData data,
+                                            bool clamp_index) {
   if (clamp_index) {
     const int offset = (action == IMPORT) ? 1 : 0;
     if (f->count != -1 && f->type != WB_SF_NODE && (index >= (f->count + offset) || index < 0)) {
@@ -1333,7 +1310,8 @@ static void create_and_append_field_request(WbFieldStruct *f, int action, int in
   request->type = action;
   request->index = index;
   request->data = data;
-  request->is_string = f->type == WB_SF_STRING || f->type == WB_MF_STRING || (action == IMPORT && f->type == WB_MF_NODE);
+  request->is_string =
+      f->type == WB_SF_STRING || f->type == WB_MF_STRING || (action == IMPORT && f->type == WB_MF_NODE);
   request->field = f;
   request->next = NULL;
   if (request->type == GET)
@@ -1349,7 +1327,8 @@ static void create_and_append_field_request(WbFieldStruct *f, int action, int in
   is_field_immediate_message = request->type != SET;  // set operations are postponed
 }
 
-static void field_operation_with_data(WbFieldStruct *f, int action, int index, union WbFieldData data, const char *function) {
+static void field_operation_with_data(WbFieldStruct *f, int action, int index, union WbFieldData data,
+                                      const char *function) {
   robot_mutex_lock();
   WbFieldRequest *r;
   for (r = field_requests_list_head; r; r = r->next) {
@@ -1382,7 +1361,8 @@ static void field_operation_with_data(WbFieldStruct *f, int action, int index, u
   assert(action != GET || sent_field_get_request == NULL);  // get requests have to be processed immediately so no
                                                             // pending get request should remain
   create_and_append_field_request(f, action, index, data, true);
-  if (action != SET)  // Only setter can be postponed. The getter, import and remove actions have to be applied immediately.
+  if (action !=
+      SET)  // Only setter can be postponed. The getter, import and remove actions have to be applied immediately.
     wb_robot_flush_unlocked(function);
 
   assert(action != GET || sent_field_get_request == NULL);
@@ -1395,14 +1375,12 @@ static void field_operation(WbFieldStruct *f, int action, int index, const char 
   field_operation_with_data(f, action, index, data, function);
 }
 
-static bool check_field(WbFieldRef f, const char *function, WbFieldType type, bool check_type, int *index, bool is_importing,
-                        bool check_type_internal) {
-  if (!robot_check_supervisor(function))
-    return false;
+static bool check_field(WbFieldRef f, const char *function, WbFieldType type, bool check_type, int *index,
+                        bool is_importing, bool check_type_internal) {
+  if (!robot_check_supervisor(function)) return false;
 
   if (!f) {
-    if (!robot_is_quitting())
-      fprintf(stderr, "Error: %s() called with NULL 'field' argument.\n", function);
+    if (!robot_is_quitting()) fprintf(stderr, "Error: %s() called with NULL 'field' argument.\n", function);
     return false;
   }
 
@@ -1428,7 +1406,8 @@ static bool check_field(WbFieldRef f, const char *function, WbFieldType type, bo
 
   if (check_type && ((WbFieldStruct *)f)->type != type) {
     if (!robot_is_quitting())
-      fprintf(stderr, "Error: %s() called with wrong field type: %s.\n", function, wb_supervisor_field_get_type_name(f));
+      fprintf(stderr, "Error: %s() called with wrong field type: %s.\n", function,
+              wb_supervisor_field_get_type_name(f));
     return false;
   }
 
@@ -1441,14 +1420,13 @@ static bool check_field(WbFieldRef f, const char *function, WbFieldType type, bo
       if (count == 0)
         fprintf(stderr, "Error: %s() called on an empty list.\n", function);
       else
-        fprintf(stderr, "Error: %s() called with an out-of-bound index: %d (should be between %d and %d).\n", function, *index,
-                -count - 1 - offset, count + offset);
+        fprintf(stderr, "Error: %s() called with an out-of-bound index: %d (should be between %d and %d).\n", function,
+                *index, -count - 1 - offset, count + offset);
       return false;
     }
 
     // resolve negative index value
-    if (*index < 0)
-      *index += count + 1 + offset;
+    if (*index < 0) *index += count + 1 + offset;
   }
   return true;
 }
@@ -1476,8 +1454,7 @@ static bool check_vector(const char *function, const double values[], int n) {
   }
   int i;
   for (i = 0; i < n; i++) {
-    if (!check_float(function, values[i]))
-      return false;
+    if (!check_float(function, values[i])) return false;
   }
   return true;  // ok
 }
@@ -1485,10 +1462,11 @@ static bool check_vector(const char *function, const double values[], int n) {
 // Protected constants and functions
 
 const int wb_SF_BOOL = WB_SF_BOOL, wb_SF_INT32 = WB_SF_INT32, wb_SF_FLOAT = WB_SF_FLOAT, wb_SF_VEC2F = WB_SF_VEC2F,
-          wb_SF_VEC3F = WB_SF_VEC3F, wb_SF_ROTATION = WB_SF_ROTATION, wb_SF_COLOR = WB_SF_COLOR, wb_SF_STRING = WB_SF_STRING,
-          wb_SF_NODE = WB_SF_NODE, wb_MF = WB_MF, wb_MF_BOOL = WB_MF_BOOL, wb_MF_INT32 = WB_MF_INT32, wb_MF_FLOAT = WB_MF_FLOAT,
-          wb_MF_VEC2F = WB_MF_VEC2F, wb_MF_VEC3F = WB_MF_VEC3F, wb_MF_ROTATION = WB_MF_ROTATION, wb_MF_COLOR = WB_MF_COLOR,
-          wb_MF_STRING = WB_MF_STRING, wb_MF_NODE = WB_MF_NODE;
+          wb_SF_VEC3F = WB_SF_VEC3F, wb_SF_ROTATION = WB_SF_ROTATION, wb_SF_COLOR = WB_SF_COLOR,
+          wb_SF_STRING = WB_SF_STRING, wb_SF_NODE = WB_SF_NODE, wb_MF = WB_MF, wb_MF_BOOL = WB_MF_BOOL,
+          wb_MF_INT32 = WB_MF_INT32, wb_MF_FLOAT = WB_MF_FLOAT, wb_MF_VEC2F = WB_MF_VEC2F, wb_MF_VEC3F = WB_MF_VEC3F,
+          wb_MF_ROTATION = WB_MF_ROTATION, wb_MF_COLOR = WB_MF_COLOR, wb_MF_STRING = WB_MF_STRING,
+          wb_MF_NODE = WB_MF_NODE;
 
 void wb_supervisor_init(WbDevice *d) {
   d->write_request = supervisor_write_request;
@@ -1528,8 +1506,7 @@ void wb_supervisor_set_label(int id, const char *text, double x, double y, doubl
     return;
   }
 
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!text) {
     fprintf(stderr, "Error: %s() called with NULL 'text' argument.\n", __FUNCTION__);
@@ -1567,8 +1544,7 @@ void wb_supervisor_set_label(int id, const char *text, double x, double y, doubl
 }
 
 void wb_supervisor_node_save_state(WbNodeRef node, const char *state_name) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -1586,8 +1562,7 @@ void wb_supervisor_node_save_state(WbNodeRef node, const char *state_name) {
 }
 
 void wb_supervisor_node_load_state(WbNodeRef node, const char *state_name) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -1605,8 +1580,7 @@ void wb_supervisor_node_load_state(WbNodeRef node, const char *state_name) {
 }
 
 void wb_supervisor_export_image(const char *filename, int quality) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!filename || !filename[0]) {
     fprintf(stderr, "Error: %s() called with NULL or empty 'filename' argument.\n", __FUNCTION__);
@@ -1626,10 +1600,9 @@ void wb_supervisor_export_image(const char *filename, int quality) {
   robot_mutex_unlock();
 }
 
-void wb_supervisor_movie_start_recording(const char *filename, int width, int height, int codec, int quality, int acceleration,
-                                         bool caption) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+void wb_supervisor_movie_start_recording(const char *filename, int width, int height, int codec, int quality,
+                                         int acceleration, bool caption) {
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!wb_supervisor_movie_is_ready()) {
     fprintf(stderr, "Error: %s(): movie recording has already been started.\n", __FUNCTION__);
@@ -1667,8 +1640,7 @@ void wb_supervisor_movie_start_recording(const char *filename, int width, int he
 }
 
 void wb_supervisor_movie_stop_recording() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   robot_mutex_lock();
   movie_stop = true;
@@ -1677,8 +1649,7 @@ void wb_supervisor_movie_stop_recording() {
 }
 
 bool wb_supervisor_movie_is_ready() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return false;
+  if (!robot_check_supervisor(__FUNCTION__)) return false;
 
   robot_mutex_lock();
   wb_robot_flush_unlocked(__FUNCTION__);
@@ -1688,8 +1659,7 @@ bool wb_supervisor_movie_is_ready() {
 }
 
 bool wb_supervisor_movie_failed() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return true;
+  if (!robot_check_supervisor(__FUNCTION__)) return true;
 
   robot_mutex_lock();
   wb_robot_flush_unlocked(__FUNCTION__);
@@ -1701,9 +1671,10 @@ bool wb_supervisor_movie_failed() {
 int wb_supervisor_movie_get_status() {
   static bool deprecation_warning = true;
   if (deprecation_warning) {
-    fprintf(stderr,
-            "Warning: %s() is deprecated, use wb_supervisor_movie_is_ready() and wb_supervisor_movie_failed() instead.\n",
-            __FUNCTION__);
+    fprintf(
+        stderr,
+        "Warning: %s() is deprecated, use wb_supervisor_movie_is_ready() and wb_supervisor_movie_failed() instead.\n",
+        __FUNCTION__);
     deprecation_warning = false;
   }
   return movie_status;
@@ -1711,22 +1682,19 @@ int wb_supervisor_movie_get_status() {
 
 void wb_supervisor_start_movie(const char *file, int width, int height, int codec, int quality, int acceleration,
                                bool caption) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   wb_supervisor_movie_start_recording(file, width, height, codec, quality, acceleration, caption);
 }
 
 void wb_supervisor_stop_movie() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   wb_supervisor_movie_stop_recording();
 }
 
 int wb_supervisor_get_movie_status() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return WB_SUPERVISOR_MOVIE_SIMULATION_ERROR;
+  if (!robot_check_supervisor(__FUNCTION__)) return WB_SUPERVISOR_MOVIE_SIMULATION_ERROR;
 
   return wb_supervisor_movie_get_status();
 }
@@ -1734,8 +1702,7 @@ int wb_supervisor_get_movie_status() {
 bool wb_supervisor_animation_start_recording(const char *filename) {
   animation_start_status = true;
 
-  if (!robot_check_supervisor(__FUNCTION__))
-    return false;
+  if (!robot_check_supervisor(__FUNCTION__)) return false;
 
   if (!filename || !filename[0]) {
     fprintf(stderr, "Error: %s() called with NULL or empty 'filename' argument.\n", __FUNCTION__);
@@ -1759,8 +1726,7 @@ bool wb_supervisor_animation_start_recording(const char *filename) {
 bool wb_supervisor_animation_stop_recording() {
   animation_stop_status = true;
 
-  if (!robot_check_supervisor(__FUNCTION__))
-    return false;
+  if (!robot_check_supervisor(__FUNCTION__)) return false;
 
   robot_mutex_lock();
   animation_stop = true;
@@ -1771,8 +1737,7 @@ bool wb_supervisor_animation_stop_recording() {
 }
 
 void wb_supervisor_simulation_quit(int status) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   robot_mutex_lock();
   simulation_quit = true;
@@ -1782,8 +1747,7 @@ void wb_supervisor_simulation_quit(int status) {
 }
 
 void wb_supervisor_simulation_reset() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   robot_mutex_lock();
   simulation_reset = true;
@@ -1792,15 +1756,13 @@ void wb_supervisor_simulation_reset() {
 }
 
 void wb_supervisor_simulation_revert() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   wb_supervisor_world_reload();
 }
 
 void wb_supervisor_simulation_physics_reset() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   wb_supervisor_simulation_reset_physics();
 }
@@ -1810,8 +1772,7 @@ WbSimulationMode wb_supervisor_simulation_get_mode() {
 }
 
 void wb_supervisor_simulation_set_mode(WbSimulationMode mode) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   robot_mutex_lock();
   robot_set_simulation_mode(mode);
@@ -1821,8 +1782,7 @@ void wb_supervisor_simulation_set_mode(WbSimulationMode mode) {
 }
 
 void wb_supervisor_simulation_reset_physics() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   robot_mutex_lock();
   simulation_reset_physics = true;
@@ -1831,15 +1791,13 @@ void wb_supervisor_simulation_reset_physics() {
 }
 
 void wb_supervisor_load_world(const char *filename) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   wb_supervisor_world_load(filename);
 }
 
 void wb_supervisor_world_load(const char *filename) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!filename || !filename[0]) {
     fprintf(stderr, "Error: %s() called with NULL or empty 'filename' argument.\n", __FUNCTION__);
@@ -1853,15 +1811,13 @@ void wb_supervisor_world_load(const char *filename) {
 }
 
 bool wb_supervisor_save_world(const char *filename) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return false;
+  if (!robot_check_supervisor(__FUNCTION__)) return false;
 
   return wb_supervisor_world_save(filename);
 }
 
 bool wb_supervisor_world_save(const char *filename) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return false;
+  if (!robot_check_supervisor(__FUNCTION__)) return false;
 
   if (filename && strcmp("wbt", wb_file_get_extension(filename)) != 0) {
     fprintf(stderr, "Error: the target file given to %s() should have the '.wbt' extension.\n", __FUNCTION__);
@@ -1883,8 +1839,7 @@ bool wb_supervisor_world_save(const char *filename) {
 }
 
 void wb_supervisor_world_reload() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   robot_mutex_lock();
   world_reload = true;
@@ -1893,22 +1848,19 @@ void wb_supervisor_world_reload() {
 }
 
 WbNodeRef wb_supervisor_node_get_root() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   return root_ref;
 }
 
 WbNodeRef wb_supervisor_node_get_self() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   return self_node_ref;
 }
 
 int wb_supervisor_node_get_id(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return -1;
+  if (!robot_check_supervisor(__FUNCTION__)) return -1;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -1917,8 +1869,7 @@ int wb_supervisor_node_get_id(WbNodeRef node) {
   }
 
   if (node->is_proto_internal) {
-    if (!robot_is_quitting())
-      fprintf(stderr, "Error: %s() called for an internal PROTO node.\n", __FUNCTION__);
+    if (!robot_is_quitting()) fprintf(stderr, "Error: %s() called for an internal PROTO node.\n", __FUNCTION__);
     return -1;
   }
 
@@ -1944,8 +1895,7 @@ static WbNodeRef node_get_from_id(int id, const char *function) {
 }
 
 WbNodeRef wb_supervisor_node_get_from_id(int id) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (id < 0) {
     fprintf(stderr, "Error: %s() called with a negative 'id' argument.\n", __FUNCTION__);
@@ -1956,8 +1906,7 @@ WbNodeRef wb_supervisor_node_get_from_id(int id) {
 }
 
 WbNodeRef wb_supervisor_node_get_from_def(const char *def) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (!def || !def[0]) {
     fprintf(stderr, "Error: %s() called with a NULL or empty 'def' argument.\n", __FUNCTION__);
@@ -1973,8 +1922,7 @@ WbNodeRef wb_supervisor_node_get_from_def(const char *def) {
     node_def_name = def;
     node_id = -1;
     wb_robot_flush_unlocked(__FUNCTION__);
-    if (node_id >= 0)
-      result = find_node_by_id(node_id);
+    if (node_id >= 0) result = find_node_by_id(node_id);
     node_def_name = NULL;
     node_id = -1;
   }
@@ -1983,8 +1931,7 @@ WbNodeRef wb_supervisor_node_get_from_def(const char *def) {
 }
 
 WbNodeRef wb_supervisor_node_get_from_device(WbDeviceTag tag) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (tag >= robot_get_number_of_devices()) {
     fprintf(stderr, "Error: %s() called with an invalid 'tag' argument.\n", __FUNCTION__);
@@ -2001,8 +1948,7 @@ WbNodeRef wb_supervisor_node_get_from_device(WbDeviceTag tag) {
     node_tag = tag;
     node_id = -1;
     wb_robot_flush_unlocked(__FUNCTION__);
-    if (node_id >= 0)
-      result = find_node_by_id(node_id);
+    if (node_id >= 0) result = find_node_by_id(node_id);
     node_tag = -1;
     node_id = -1;
     allow_search_in_proto = false;
@@ -2012,8 +1958,7 @@ WbNodeRef wb_supervisor_node_get_from_device(WbDeviceTag tag) {
 }
 
 bool wb_supervisor_node_is_proto(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return false;
+  if (!robot_check_supervisor(__FUNCTION__)) return false;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2025,8 +1970,7 @@ bool wb_supervisor_node_is_proto(WbNodeRef node) {
 }
 
 WbNodeRef wb_supervisor_node_get_from_proto_def(WbNodeRef node, const char *def) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (!def || !def[0]) {
     fprintf(stderr, "Error: %s() called with NULL or empty 'def' argument.\n", __FUNCTION__);
@@ -2040,8 +1984,7 @@ WbNodeRef wb_supervisor_node_get_from_proto_def(WbNodeRef node, const char *def)
   }
 
   if (!node->is_proto) {
-    if (!robot_is_quitting())
-      fprintf(stderr, "Error: %s(): 'node' is not a PROTO node.\n", __FUNCTION__);
+    if (!robot_is_quitting()) fprintf(stderr, "Error: %s(): 'node' is not a PROTO node.\n", __FUNCTION__);
     return NULL;
   }
 
@@ -2071,8 +2014,7 @@ WbNodeRef wb_supervisor_node_get_from_proto_def(WbNodeRef node, const char *def)
 }
 
 WbNodeRef wb_supervisor_node_get_parent_node(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2087,8 +2029,7 @@ WbNodeRef wb_supervisor_node_get_parent_node(WbNodeRef node) {
 }
 
 WbNodeRef wb_supervisor_node_get_selected() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   robot_mutex_lock();
 
@@ -2096,8 +2037,7 @@ WbNodeRef wb_supervisor_node_get_selected() {
   node_get_selected = true;
   node_id = -1;
   wb_robot_flush_unlocked(__FUNCTION__);
-  if (node_id >= 0)
-    result = find_node_by_id(node_id);
+  if (node_id >= 0) result = find_node_by_id(node_id);
   node_id = -1;
   node_get_selected = false;
 
@@ -2106,8 +2046,7 @@ WbNodeRef wb_supervisor_node_get_selected() {
 }
 
 const double *wb_supervisor_node_get_position(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return invalid_vector;
+  if (!robot_check_supervisor(__FUNCTION__)) return invalid_vector;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2120,12 +2059,12 @@ const double *wb_supervisor_node_get_position(WbNodeRef node) {
   wb_robot_flush_unlocked(__FUNCTION__);
   position_node_ref = NULL;
   robot_mutex_unlock();
-  return node->position ? node->position : invalid_vector;  // will be (NaN, NaN, NaN) if n is not derived from Transform
+  return node->position ? node->position
+                        : invalid_vector;  // will be (NaN, NaN, NaN) if n is not derived from Transform
 }
 
 const double *wb_supervisor_node_get_orientation(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return invalid_vector;
+  if (!robot_check_supervisor(__FUNCTION__)) return invalid_vector;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2138,12 +2077,12 @@ const double *wb_supervisor_node_get_orientation(WbNodeRef node) {
   wb_robot_flush_unlocked(__FUNCTION__);
   orientation_node_ref = NULL;
   robot_mutex_unlock();
-  return node->orientation ? node->orientation : invalid_vector;  // will be (NaN, ..., NaN) if n is not derived from Transform
+  return node->orientation ? node->orientation
+                           : invalid_vector;  // will be (NaN, ..., NaN) if n is not derived from Transform
 }
 
 const double *wb_supervisor_node_get_pose(WbNodeRef node, WbNodeRef from_node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return invalid_vector;
+  if (!robot_check_supervisor(__FUNCTION__)) return invalid_vector;
 
   if (from_node != NULL && !is_node_ref_valid(from_node)) {
     if (!robot_is_quitting())
@@ -2180,8 +2119,7 @@ const double *wb_supervisor_node_get_pose(WbNodeRef node, WbNodeRef from_node) {
 }
 
 const double *wb_supervisor_node_get_center_of_mass(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return invalid_vector;
+  if (!robot_check_supervisor(__FUNCTION__)) return invalid_vector;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2200,11 +2138,11 @@ const double *wb_supervisor_node_get_center_of_mass(WbNodeRef node) {
 const double *wb_supervisor_node_get_contact_point(WbNodeRef node, int index) {
   static bool deprecation_warning = true;
   if (deprecation_warning) {
-    fprintf(stderr, "Warning: %s() is deprecated, use wb_supervisor_node_get_contact_points() instead.\n", __FUNCTION__);
+    fprintf(stderr, "Warning: %s() is deprecated, use wb_supervisor_node_get_contact_points() instead.\n",
+            __FUNCTION__);
     deprecation_warning = false;
   }
-  if (!robot_check_supervisor(__FUNCTION__))
-    return invalid_vector;
+  if (!robot_check_supervisor(__FUNCTION__)) return invalid_vector;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2216,9 +2154,9 @@ const double *wb_supervisor_node_get_contact_point(WbNodeRef node, int index) {
   const int descendants = node->contact_points_include_descendants;
 
   if (t <= node->contact_points[descendants].timestamp && node->contact_points[descendants].points)
-    return index < node->contact_points[descendants].n ?
-             node->contact_points[descendants].points[index].point :
-             invalid_vector;  // will be (NaN, NaN, NaN) if n is not a Solid or if there is no contact
+    return index < node->contact_points[descendants].n
+               ? node->contact_points[descendants].points[index].point
+               : invalid_vector;  // will be (NaN, NaN, NaN) if n is not a Solid or if there is no contact
 
   node->contact_points[descendants].timestamp = t;
 
@@ -2228,19 +2166,19 @@ const double *wb_supervisor_node_get_contact_point(WbNodeRef node, int index) {
   contact_points_node_ref = NULL;
   robot_mutex_unlock();
 
-  return (node->contact_points[descendants].points && index < node->contact_points[descendants].n) ?
-           node->contact_points[descendants].points[index].point :
-           invalid_vector;  // will be (NaN, NaN, NaN) if n is not a Solid or if there is no contact
+  return (node->contact_points[descendants].points && index < node->contact_points[descendants].n)
+             ? node->contact_points[descendants].points[index].point
+             : invalid_vector;  // will be (NaN, NaN, NaN) if n is not a Solid or if there is no contact
 }
 
 WbNodeRef wb_supervisor_node_get_contact_point_node(WbNodeRef node, int index) {
   static bool deprecation_warning = true;
   if (deprecation_warning) {
-    fprintf(stderr, "Warning: %s() is deprecated, use wb_supervisor_node_get_contact_points() instead.\n", __FUNCTION__);
+    fprintf(stderr, "Warning: %s() is deprecated, use wb_supervisor_node_get_contact_points() instead.\n",
+            __FUNCTION__);
     deprecation_warning = false;
   }
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2262,8 +2200,7 @@ WbNodeRef wb_supervisor_node_get_contact_point_node(WbNodeRef node, int index) {
     robot_mutex_unlock();
   }
 
-  if (!node->contact_points[descendants].points || index >= node->contact_points[descendants].n)
-    return NULL;
+  if (!node->contact_points[descendants].points || index >= node->contact_points[descendants].n) return NULL;
   allow_search_in_proto = true;
   WbNodeRef result = node_get_from_id(node->contact_points[descendants].points[index].node_id, __FUNCTION__);
   allow_search_in_proto = false;
@@ -2273,11 +2210,11 @@ WbNodeRef wb_supervisor_node_get_contact_point_node(WbNodeRef node, int index) {
 int wb_supervisor_node_get_number_of_contact_points(WbNodeRef node, bool include_descendants) {
   static bool deprecation_warning = true;
   if (deprecation_warning) {
-    fprintf(stderr, "Warning: %s() is deprecated, use wb_supervisor_node_get_contact_points() instead.\n", __FUNCTION__);
+    fprintf(stderr, "Warning: %s() is deprecated, use wb_supervisor_node_get_contact_points() instead.\n",
+            __FUNCTION__);
     deprecation_warning = false;
   }
-  if (!robot_check_supervisor(__FUNCTION__))
-    return -1;
+  if (!robot_check_supervisor(__FUNCTION__)) return -1;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2305,8 +2242,7 @@ int wb_supervisor_node_get_number_of_contact_points(WbNodeRef node, bool include
 }
 
 WbContactPoint *wb_supervisor_node_get_contact_points(WbNodeRef node, bool include_descendants, int *size) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2337,8 +2273,7 @@ WbContactPoint *wb_supervisor_node_get_contact_points(WbNodeRef node, bool inclu
 }
 
 bool wb_supervisor_node_get_static_balance(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return false;
+  if (!robot_check_supervisor(__FUNCTION__)) return false;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2356,8 +2291,7 @@ bool wb_supervisor_node_get_static_balance(WbNodeRef node) {
 }
 
 const char *wb_supervisor_node_get_def(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return "";
+  if (!robot_check_supervisor(__FUNCTION__)) return "";
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2369,8 +2303,7 @@ const char *wb_supervisor_node_get_def(WbNodeRef node) {
 }
 
 WbNodeType wb_supervisor_node_get_type(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return 0;
+  if (!robot_check_supervisor(__FUNCTION__)) return 0;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2382,8 +2315,7 @@ WbNodeType wb_supervisor_node_get_type(WbNodeRef node) {
 }
 
 const char *wb_supervisor_node_get_type_name(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return "";
+  if (!robot_check_supervisor(__FUNCTION__)) return "";
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2391,14 +2323,12 @@ const char *wb_supervisor_node_get_type_name(WbNodeRef node) {
     return "";
   }
 
-  if (!node->model_name)
-    return wb_node_get_name(node->type);
+  if (!node->model_name) return wb_node_get_name(node->type);
   return node->model_name;
 }
 
 const char *wb_supervisor_node_get_base_type_name(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return "";
+  if (!robot_check_supervisor(__FUNCTION__)) return "";
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2410,8 +2340,7 @@ const char *wb_supervisor_node_get_base_type_name(WbNodeRef node) {
 }
 
 WbFieldRef wb_supervisor_node_get_field_by_index(WbNodeRef node, int index) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2439,16 +2368,14 @@ WbFieldRef wb_supervisor_node_get_field_by_index(WbNodeRef node, int index) {
       result = field_list;
     else
       result = find_field_by_id(node->id, -1, index, false);
-    if (result && node->is_proto_internal)
-      result->is_read_only = true;
+    if (result && node->is_proto_internal) result->is_read_only = true;
   }
   robot_mutex_unlock();
   return result;
 }
 
 WbFieldRef wb_supervisor_node_get_base_node_field_by_index(WbNodeRef node, int index) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2477,8 +2404,7 @@ WbFieldRef wb_supervisor_node_get_base_node_field_by_index(WbNodeRef node, int i
       result = field_list;
     else
       result = find_field_by_id(node->id, -1, index, true);
-    if (result)
-      result->is_read_only = true;
+    if (result) result->is_read_only = true;
     allow_search_in_proto = false;
   }
   robot_mutex_unlock();
@@ -2486,8 +2412,7 @@ WbFieldRef wb_supervisor_node_get_base_node_field_by_index(WbNodeRef node, int i
 }
 
 WbFieldRef wb_supervisor_node_get_field(WbNodeRef node, const char *field_name) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2512,8 +2437,7 @@ WbFieldRef wb_supervisor_node_get_field(WbNodeRef node, const char *field_name) 
     if (requested_field_name) {
       requested_field_name = NULL;
       result = field_list;  // was just inserted at list head
-      if (result && node->is_proto_internal)
-        result->is_read_only = true;
+      if (result && node->is_proto_internal) result->is_read_only = true;
     }
   }
   robot_mutex_unlock();
@@ -2521,8 +2445,7 @@ WbFieldRef wb_supervisor_node_get_field(WbNodeRef node, const char *field_name) 
 }
 
 int wb_supervisor_node_get_number_of_fields(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return -1;
+  if (!robot_check_supervisor(__FUNCTION__)) return -1;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2537,14 +2460,12 @@ int wb_supervisor_node_get_number_of_fields(WbNodeRef node) {
   wb_robot_flush_unlocked(__FUNCTION__);
   requested_node_number_of_fields = false;
   robot_mutex_unlock();
-  if (node_number_of_fields > 0)
-    return node_number_of_fields;
+  if (node_number_of_fields > 0) return node_number_of_fields;
   return -1;
 }
 
 int wb_supervisor_node_get_number_of_base_node_fields(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return -1;
+  if (!robot_check_supervisor(__FUNCTION__)) return -1;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2561,14 +2482,12 @@ int wb_supervisor_node_get_number_of_base_node_fields(WbNodeRef node) {
   requested_node_number_of_fields = false;
   allow_search_in_proto = false;
   robot_mutex_unlock();
-  if (node_number_of_fields > 0)
-    return node_number_of_fields;
+  if (node_number_of_fields > 0) return node_number_of_fields;
   return -1;
 }
 
 WbFieldRef wb_supervisor_node_get_base_node_field(WbNodeRef node, const char *field_name) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2577,8 +2496,7 @@ WbFieldRef wb_supervisor_node_get_base_node_field(WbNodeRef node, const char *fi
   }
 
   if (!node->is_proto) {
-    if (!robot_is_quitting())
-      fprintf(stderr, "Error: %s(): 'node' is not a PROTO node.\n", __FUNCTION__);
+    if (!robot_is_quitting()) fprintf(stderr, "Error: %s(): 'node' is not a PROTO node.\n", __FUNCTION__);
     return NULL;
   }
 
@@ -2601,8 +2519,7 @@ WbFieldRef wb_supervisor_node_get_base_node_field(WbNodeRef node, const char *fi
     if (requested_field_name) {
       requested_field_name = NULL;
       result = field_list;  // was just inserted at list head
-      if (result)
-        result->is_read_only = true;
+      if (result) result->is_read_only = true;
     }
     allow_search_in_proto = false;
   }
@@ -2611,8 +2528,7 @@ WbFieldRef wb_supervisor_node_get_base_node_field(WbNodeRef node, const char *fi
 }
 
 void wb_supervisor_node_remove(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node) || node->id == 0) {
     if (!robot_is_quitting())
@@ -2621,8 +2537,7 @@ void wb_supervisor_node_remove(WbNodeRef node) {
   }
 
   if (node->type == WB_NODE_VIEWPOINT || node->type == WB_NODE_WORLD_INFO) {
-    if (!robot_is_quitting())
-      fprintf(stderr, "Error: %s() called with a Viewpoint or WorldInfo node.\n", __FUNCTION__);
+    if (!robot_is_quitting()) fprintf(stderr, "Error: %s() called with a Viewpoint or WorldInfo node.\n", __FUNCTION__);
     return;
   }
 
@@ -2633,8 +2548,7 @@ void wb_supervisor_node_remove(WbNodeRef node) {
 }
 
 const char *wb_supervisor_node_export_string(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return "";
+  if (!robot_check_supervisor(__FUNCTION__)) return "";
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2652,8 +2566,7 @@ const char *wb_supervisor_node_export_string(WbNodeRef node) {
 }
 
 const double *wb_supervisor_node_get_velocity(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return invalid_vector;
+  if (!robot_check_supervisor(__FUNCTION__)) return invalid_vector;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2673,8 +2586,7 @@ const double *wb_supervisor_node_get_velocity(WbNodeRef node) {
 }
 
 void wb_supervisor_node_set_velocity(WbNodeRef node, const double velocity[6]) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2682,8 +2594,7 @@ void wb_supervisor_node_set_velocity(WbNodeRef node, const double velocity[6]) {
     return;
   }
 
-  if (!check_vector(__FUNCTION__, velocity, 6))
-    return;
+  if (!check_vector(__FUNCTION__, velocity, 6)) return;
 
   robot_mutex_lock();
   set_velocity_node_ref = node;
@@ -2695,8 +2606,7 @@ void wb_supervisor_node_set_velocity(WbNodeRef node, const double velocity[6]) {
 }
 
 void wb_supervisor_node_reset_physics(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2712,8 +2622,7 @@ void wb_supervisor_node_reset_physics(WbNodeRef node) {
 }
 
 void wb_supervisor_node_restart_controller(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2729,8 +2638,7 @@ void wb_supervisor_node_restart_controller(WbNodeRef node) {
 }
 
 void wb_supervisor_node_set_visibility(WbNodeRef node, WbNodeRef from, bool visible) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2747,7 +2655,8 @@ void wb_supervisor_node_set_visibility(WbNodeRef node, WbNodeRef from, bool visi
   if (from->type != WB_NODE_VIEWPOINT && from->type != WB_NODE_CAMERA && from->type != WB_NODE_LIDAR &&
       from->type != WB_NODE_RANGE_FINDER) {
     fprintf(stderr,
-            "Error: %s() called with a 'from' argument which is not the viewpoint or a camera, lidar or range-finder device.\n",
+            "Error: %s() called with a 'from' argument which is not the viewpoint or a camera, lidar or range-finder "
+            "device.\n",
             __FUNCTION__);
     return;
   }
@@ -2763,8 +2672,7 @@ void wb_supervisor_node_set_visibility(WbNodeRef node, WbNodeRef from, bool visi
 }
 
 void wb_supervisor_node_move_viewpoint(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2780,8 +2688,7 @@ void wb_supervisor_node_move_viewpoint(WbNodeRef node) {
 }
 
 void wb_supervisor_node_add_force(WbNodeRef node, const double force[3], bool relative) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2789,8 +2696,7 @@ void wb_supervisor_node_add_force(WbNodeRef node, const double force[3], bool re
     return;
   }
 
-  if (!check_vector(__FUNCTION__, force, 3))
-    return;
+  if (!check_vector(__FUNCTION__, force, 3)) return;
 
   robot_mutex_lock();
   add_force_node_ref = node;
@@ -2802,9 +2708,9 @@ void wb_supervisor_node_add_force(WbNodeRef node, const double force[3], bool re
   robot_mutex_unlock();
 }
 
-void wb_supervisor_node_add_force_with_offset(WbNodeRef node, const double force[3], const double offset[3], bool relative) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+void wb_supervisor_node_add_force_with_offset(WbNodeRef node, const double force[3], const double offset[3],
+                                              bool relative) {
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2812,11 +2718,9 @@ void wb_supervisor_node_add_force_with_offset(WbNodeRef node, const double force
     return;
   }
 
-  if (!check_vector(__FUNCTION__, force, 3))
-    return;
+  if (!check_vector(__FUNCTION__, force, 3)) return;
 
-  if (!check_vector(__FUNCTION__, offset, 3))
-    return;
+  if (!check_vector(__FUNCTION__, offset, 3)) return;
 
   robot_mutex_lock();
   add_force_with_offset_node_ref = node;
@@ -2831,8 +2735,7 @@ void wb_supervisor_node_add_force_with_offset(WbNodeRef node, const double force
 }
 
 void wb_supervisor_node_add_torque(WbNodeRef node, const double torque[3], bool relative) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2840,8 +2743,7 @@ void wb_supervisor_node_add_torque(WbNodeRef node, const double torque[3], bool 
     return;
   }
 
-  if (!check_vector(__FUNCTION__, torque, 3))
-    return;
+  if (!check_vector(__FUNCTION__, torque, 3)) return;
 
   robot_mutex_lock();
   add_torque_node_ref = node;
@@ -2854,8 +2756,7 @@ void wb_supervisor_node_add_torque(WbNodeRef node, const double torque[3], bool 
 }
 
 void wb_supervisor_node_set_joint_position(WbNodeRef node, double position, int index) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -2865,7 +2766,8 @@ void wb_supervisor_node_set_joint_position(WbNodeRef node, double position, int 
 
   if (index < 1) {
     if (!robot_is_quitting())
-      fprintf(stderr, "Error: %s() called with an invalid 'index'. Only values greater than or equal to 1 are supported.\n",
+      fprintf(stderr,
+              "Error: %s() called with an invalid 'index'. Only values greater than or equal to 1 are supported.\n",
               __FUNCTION__);
     return;
   }
@@ -2873,7 +2775,8 @@ void wb_supervisor_node_set_joint_position(WbNodeRef node, double position, int 
   if (node->type == WB_NODE_SLIDER_JOINT || node->type == WB_NODE_HINGE_JOINT) {
     if (index != 1) {
       if (!robot_is_quitting())
-        fprintf(stderr, "Error: %s() called with an invalid 'index'. SliderJoint and HingeJoint only support index 1.\n",
+        fprintf(stderr,
+                "Error: %s() called with an invalid 'index'. SliderJoint and HingeJoint only support index 1.\n",
                 __FUNCTION__);
       return;
     }
@@ -2881,7 +2784,8 @@ void wb_supervisor_node_set_joint_position(WbNodeRef node, double position, int 
   } else if (node->type == WB_NODE_HINGE_2_JOINT) {
     if (index > 2) {
       if (!robot_is_quitting())
-        fprintf(stderr, "Error: %s() called with an invalid 'index'. Hinge2Joint only supports index 1 or 2.\n", __FUNCTION__);
+        fprintf(stderr, "Error: %s() called with an invalid 'index'. Hinge2Joint only supports index 1 or 2.\n",
+                __FUNCTION__);
       return;
     }
     valid_node = true;
@@ -2911,17 +2815,14 @@ void wb_supervisor_node_set_joint_position(WbNodeRef node, double position, int 
 }
 
 WbProtoRef wb_supervisor_node_get_proto(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (!is_node_ref_valid(node)) {
-    if (!robot_is_quitting())
-      fprintf(stderr, "Error: %s() called with a NULL 'node' argument.\n", __FUNCTION__);
+    if (!robot_is_quitting()) fprintf(stderr, "Error: %s() called with a NULL 'node' argument.\n", __FUNCTION__);
     return NULL;
   }
 
-  if (!node->is_proto)
-    return NULL;
+  if (!node->is_proto) return NULL;
 
   robot_mutex_lock();
 
@@ -2932,8 +2833,7 @@ WbProtoRef wb_supervisor_node_get_proto(WbNodeRef node) {
     proto_ref = -1;
     node_get_proto = true;
     wb_robot_flush_unlocked(__FUNCTION__);
-    if (proto_list != proto_list_before)
-      node->proto_info = proto_list;
+    if (proto_list != proto_list_before) node->proto_info = proto_list;
     node_get_proto = false;
   }
 
@@ -2943,8 +2843,7 @@ WbProtoRef wb_supervisor_node_get_proto(WbNodeRef node) {
 }
 
 bool wb_supervisor_virtual_reality_headset_is_used() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return false;
+  if (!robot_check_supervisor(__FUNCTION__)) return false;
 
   robot_mutex_lock();
   virtual_reality_headset_is_used_request = true;
@@ -2955,8 +2854,7 @@ bool wb_supervisor_virtual_reality_headset_is_used() {
 }
 
 const double *wb_supervisor_virtual_reality_headset_get_position() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return invalid_vector;
+  if (!robot_check_supervisor(__FUNCTION__)) return invalid_vector;
 
   robot_mutex_lock();
   virtual_reality_headset_position_request = true;
@@ -2969,8 +2867,7 @@ const double *wb_supervisor_virtual_reality_headset_get_position() {
 }
 
 const double *wb_supervisor_virtual_reality_headset_get_orientation() {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return invalid_vector;
+  if (!robot_check_supervisor(__FUNCTION__)) return invalid_vector;
 
   robot_mutex_lock();
   virtual_reality_headset_orientation_request = true;
@@ -2983,15 +2880,13 @@ const double *wb_supervisor_virtual_reality_headset_get_orientation() {
 }
 
 const char *wb_supervisor_field_get_name(WbFieldRef field) {
-  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false))
-    return "";
+  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false)) return "";
 
   return field->name;
 }
 
 WbFieldType wb_supervisor_field_get_type(WbFieldRef field) {
-  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false))
-    return WB_NO_FIELD;
+  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false)) return WB_NO_FIELD;
 
   return ((WbFieldStruct *)field)->type;
 }
@@ -3000,27 +2895,21 @@ int wb_supervisor_field_get_count(WbFieldRef field) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false))
-    return -1;
+  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false)) return -1;
 
-  if (((((WbFieldStruct *)field)->type) & WB_MF) != WB_MF)
-    return -1;
+  if (((((WbFieldStruct *)field)->type) & WB_MF) != WB_MF) return -1;
 
   return ((WbFieldStruct *)field)->count;
 }
 
 WbFieldRef wb_supervisor_field_get_actual_field(WbFieldRef field) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
-  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false))
-    return NULL;
+  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false)) return NULL;
 
-  if (!field->is_read_only)
-    return field;
+  if (!field->is_read_only) return field;
 
-  if (field->lookup_field)
-    return field->lookup_field;
+  if (field->lookup_field) return field->lookup_field;
 
   if (field->actual_field_node_id != -1 && field->actual_field_index != -1) {
     WbNodeRef node = node_get_from_id(field->actual_field_node_id, __FUNCTION__);
@@ -3040,8 +2929,7 @@ void wb_supervisor_node_enable_contact_points_tracking(WbNodeRef node, int sampl
     return;
   }
 
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -3075,8 +2963,7 @@ void wb_supervisor_node_enable_contact_point_tracking(WbNodeRef node, int sampli
 }
 
 void wb_supervisor_node_disable_contact_points_tracking(WbNodeRef node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -3108,8 +2995,7 @@ void wb_supervisor_field_enable_sf_tracking(WbFieldRef field, int sampling_perio
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false)) return;
 
   if (sampling_period < 0) {
     fprintf(stderr, "Error: %s() called with negative sampling period.\n", __FUNCTION__);
@@ -3130,8 +3016,7 @@ void wb_supervisor_field_disable_sf_tracking(WbFieldRef field) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false)) return;
 
   robot_mutex_lock();
   field_change_tracking.field = field;
@@ -3148,8 +3033,7 @@ void wb_supervisor_node_enable_pose_tracking(WbNodeRef node, int sampling_period
     return;
   }
 
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (from_node != NULL && !is_node_ref_valid(from_node)) {
     if (!robot_is_quitting())
@@ -3194,8 +3078,7 @@ void wb_supervisor_node_enable_pose_tracking(WbNodeRef node, int sampling_period
 }
 
 void wb_supervisor_node_disable_pose_tracking(WbNodeRef node, WbNodeRef from_node) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return;
+  if (!robot_check_supervisor(__FUNCTION__)) return;
 
   if (!is_node_ref_valid(node)) {
     if (!robot_is_quitting())
@@ -3222,8 +3105,7 @@ bool wb_supervisor_field_get_sf_bool(WbFieldRef field) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_SF_BOOL, true, NULL, false, false))
-    return false;
+  if (!check_field(field, __FUNCTION__, WB_SF_BOOL, true, NULL, false, false)) return false;
 
   field_operation(field, GET, -1, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_bool;
@@ -3233,8 +3115,7 @@ int wb_supervisor_field_get_sf_int32(WbFieldRef field) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_SF_INT32, true, NULL, false, false))
-    return 0;
+  if (!check_field(field, __FUNCTION__, WB_SF_INT32, true, NULL, false, false)) return 0;
 
   field_operation(field, GET, -1, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_int32;
@@ -3244,8 +3125,7 @@ double wb_supervisor_field_get_sf_float(WbFieldRef field) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_SF_FLOAT, true, NULL, false, false))
-    return 0.0;
+  if (!check_field(field, __FUNCTION__, WB_SF_FLOAT, true, NULL, false, false)) return 0.0;
 
   field_operation(field, GET, -1, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_float;
@@ -3255,8 +3135,7 @@ const double *wb_supervisor_field_get_sf_vec2f(WbFieldRef field) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_SF_VEC2F, true, NULL, false, false))
-    return NULL;
+  if (!check_field(field, __FUNCTION__, WB_SF_VEC2F, true, NULL, false, false)) return NULL;
 
   field_operation(field, GET, -1, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_vec2f;
@@ -3266,8 +3145,7 @@ const double *wb_supervisor_field_get_sf_vec3f(WbFieldRef field) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_SF_VEC3F, true, NULL, false, false))
-    return NULL;
+  if (!check_field(field, __FUNCTION__, WB_SF_VEC3F, true, NULL, false, false)) return NULL;
 
   field_operation(field, GET, -1, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_vec3f;
@@ -3277,8 +3155,7 @@ const double *wb_supervisor_field_get_sf_rotation(WbFieldRef field) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_SF_ROTATION, true, NULL, false, false))
-    return NULL;
+  if (!check_field(field, __FUNCTION__, WB_SF_ROTATION, true, NULL, false, false)) return NULL;
 
   field_operation(field, GET, -1, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_rotation;
@@ -3288,8 +3165,7 @@ const double *wb_supervisor_field_get_sf_color(WbFieldRef field) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_SF_COLOR, true, NULL, false, false))
-    return NULL;
+  if (!check_field(field, __FUNCTION__, WB_SF_COLOR, true, NULL, false, false)) return NULL;
 
   field_operation(field, GET, -1, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_vec3f;
@@ -3299,8 +3175,7 @@ const char *wb_supervisor_field_get_sf_string(WbFieldRef field) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_SF_STRING, true, NULL, false, false))
-    return "";
+  if (!check_field(field, __FUNCTION__, WB_SF_STRING, true, NULL, false, false)) return "";
 
   field_operation(field, GET, -1, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_string;
@@ -3310,16 +3185,13 @@ WbNodeRef wb_supervisor_field_get_sf_node(WbFieldRef field) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_SF_NODE, true, NULL, false, false))
-    return NULL;
+  if (!check_field(field, __FUNCTION__, WB_SF_NODE, true, NULL, false, false)) return NULL;
 
   field_operation(field, GET, -1, __FUNCTION__);
   int id = ((WbFieldStruct *)field)->data.sf_node_uid;
-  if (id <= 0)
-    return NULL;
+  if (id <= 0) return NULL;
   WbNodeRef result = find_node_by_id(id);
-  if (result && ((WbFieldStruct *)field)->is_read_only)
-    result->is_proto_internal = true;
+  if (result && ((WbFieldStruct *)field)->is_read_only) result->is_proto_internal = true;
   return result;
 }
 
@@ -3327,8 +3199,7 @@ bool wb_supervisor_field_get_mf_bool(WbFieldRef field, int index) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_MF_BOOL, true, &index, false, false))
-    return 0;
+  if (!check_field(field, __FUNCTION__, WB_MF_BOOL, true, &index, false, false)) return 0;
 
   field_operation(field, GET, index, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_bool;
@@ -3338,8 +3209,7 @@ int wb_supervisor_field_get_mf_int32(WbFieldRef field, int index) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_MF_INT32, true, &index, false, false))
-    return 0;
+  if (!check_field(field, __FUNCTION__, WB_MF_INT32, true, &index, false, false)) return 0;
 
   field_operation(field, GET, index, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_int32;
@@ -3349,8 +3219,7 @@ double wb_supervisor_field_get_mf_float(WbFieldRef field, int index) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_MF_FLOAT, true, &index, false, false))
-    return 0.0;
+  if (!check_field(field, __FUNCTION__, WB_MF_FLOAT, true, &index, false, false)) return 0.0;
 
   field_operation(field, GET, index, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_float;
@@ -3360,8 +3229,7 @@ const double *wb_supervisor_field_get_mf_vec2f(WbFieldRef field, int index) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_MF_VEC2F, true, &index, false, false))
-    return NULL;
+  if (!check_field(field, __FUNCTION__, WB_MF_VEC2F, true, &index, false, false)) return NULL;
 
   field_operation(field, GET, index, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_vec2f;
@@ -3371,8 +3239,7 @@ const double *wb_supervisor_field_get_mf_vec3f(WbFieldRef field, int index) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_MF_VEC3F, true, &index, false, false))
-    return NULL;
+  if (!check_field(field, __FUNCTION__, WB_MF_VEC3F, true, &index, false, false)) return NULL;
 
   field_operation(field, GET, index, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_vec3f;
@@ -3382,8 +3249,7 @@ const double *wb_supervisor_field_get_mf_color(WbFieldRef field, int index) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_MF_COLOR, true, &index, false, false))
-    return NULL;
+  if (!check_field(field, __FUNCTION__, WB_MF_COLOR, true, &index, false, false)) return NULL;
 
   field_operation(field, GET, index, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_vec3f;
@@ -3393,8 +3259,7 @@ const double *wb_supervisor_field_get_mf_rotation(WbFieldRef field, int index) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_MF_ROTATION, true, &index, false, false))
-    return NULL;
+  if (!check_field(field, __FUNCTION__, WB_MF_ROTATION, true, &index, false, false)) return NULL;
 
   field_operation(field, GET, index, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_rotation;
@@ -3404,8 +3269,7 @@ const char *wb_supervisor_field_get_mf_string(WbFieldRef field, int index) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_MF_STRING, true, &index, false, false))
-    return "";
+  if (!check_field(field, __FUNCTION__, WB_MF_STRING, true, &index, false, false)) return "";
 
   field_operation(field, GET, index, __FUNCTION__);
   return ((WbFieldStruct *)field)->data.sf_string;
@@ -3415,13 +3279,11 @@ WbNodeRef wb_supervisor_field_get_mf_node(WbFieldRef field, int index) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_MF_NODE, true, &index, false, false))
-    return NULL;
+  if (!check_field(field, __FUNCTION__, WB_MF_NODE, true, &index, false, false)) return NULL;
 
   field_operation(field, GET, index, __FUNCTION__);
   WbNodeRef result = find_node_by_id(((WbFieldStruct *)field)->data.sf_node_uid);
-  if (result && ((WbFieldStruct *)field)->is_read_only)
-    result->is_proto_internal = true;
+  if (result && ((WbFieldStruct *)field)->is_read_only) result->is_proto_internal = true;
   return result;
 }
 
@@ -3429,8 +3291,7 @@ void wb_supervisor_field_set_sf_bool(WbFieldRef field, bool value) {
   if (check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false) && field->lookup_field)
     field = field->lookup_field;
 
-  if (!check_field(field, __FUNCTION__, WB_SF_BOOL, true, NULL, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_SF_BOOL, true, NULL, false, true)) return;
 
   union WbFieldData data;
   data.sf_bool = value;
@@ -3438,8 +3299,7 @@ void wb_supervisor_field_set_sf_bool(WbFieldRef field, bool value) {
 }
 
 void wb_supervisor_field_set_sf_int32(WbFieldRef field, int value) {
-  if (!check_field(field, __FUNCTION__, WB_SF_INT32, true, NULL, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_SF_INT32, true, NULL, false, true)) return;
 
   union WbFieldData data;
   data.sf_int32 = value;
@@ -3447,11 +3307,9 @@ void wb_supervisor_field_set_sf_int32(WbFieldRef field, int value) {
 }
 
 void wb_supervisor_field_set_sf_float(WbFieldRef field, double value) {
-  if (!check_field(field, __FUNCTION__, WB_SF_FLOAT, true, NULL, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_SF_FLOAT, true, NULL, false, true)) return;
 
-  if (!check_float(__FUNCTION__, value))
-    return;
+  if (!check_float(__FUNCTION__, value)) return;
 
   union WbFieldData data;
   data.sf_float = value;
@@ -3459,11 +3317,9 @@ void wb_supervisor_field_set_sf_float(WbFieldRef field, double value) {
 }
 
 void wb_supervisor_field_set_sf_vec2f(WbFieldRef field, const double values[2]) {
-  if (!check_field(field, __FUNCTION__, WB_SF_VEC2F, true, NULL, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_SF_VEC2F, true, NULL, false, true)) return;
 
-  if (!check_vector(__FUNCTION__, values, 2))
-    return;
+  if (!check_vector(__FUNCTION__, values, 2)) return;
 
   union WbFieldData data;
   data.sf_vec2f[0] = values[0];
@@ -3472,11 +3328,9 @@ void wb_supervisor_field_set_sf_vec2f(WbFieldRef field, const double values[2]) 
 }
 
 void wb_supervisor_field_set_sf_vec3f(WbFieldRef field, const double values[3]) {
-  if (!check_field(field, __FUNCTION__, WB_SF_VEC3F, true, NULL, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_SF_VEC3F, true, NULL, false, true)) return;
 
-  if (!check_vector(__FUNCTION__, values, 3))
-    return;
+  if (!check_vector(__FUNCTION__, values, 3)) return;
 
   union WbFieldData data;
   data.sf_vec3f[0] = values[0];
@@ -3490,11 +3344,9 @@ static bool isValidRotation(const double r[4]) {
 }
 
 void wb_supervisor_field_set_sf_rotation(WbFieldRef field, const double values[4]) {
-  if (!check_field(field, __FUNCTION__, WB_SF_ROTATION, true, NULL, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_SF_ROTATION, true, NULL, false, true)) return;
 
-  if (!check_vector(__FUNCTION__, values, 4))
-    return;
+  if (!check_vector(__FUNCTION__, values, 4)) return;
 
   if (!isValidRotation(values)) {
     fprintf(stderr, "Error: %s() called with invalid values for the [x y z] axis.\n", __FUNCTION__);
@@ -3514,8 +3366,7 @@ static bool isValidColor(const double rgb[3]) {
 }
 
 void wb_supervisor_field_set_sf_color(WbFieldRef field, const double values[3]) {
-  if (!check_field(field, __FUNCTION__, WB_SF_COLOR, true, NULL, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_SF_COLOR, true, NULL, false, true)) return;
 
   if (!values) {
     fprintf(stderr, "Error: %s() called with a NULL 'values' argument.\n", __FUNCTION__);
@@ -3535,8 +3386,7 @@ void wb_supervisor_field_set_sf_color(WbFieldRef field, const double values[3]) 
 }
 
 void wb_supervisor_field_set_sf_string(WbFieldRef field, const char *value) {
-  if (!check_field(field, __FUNCTION__, WB_SF_STRING, true, NULL, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_SF_STRING, true, NULL, false, true)) return;
 
   if (!value) {
     fprintf(stderr, "Error: %s() called with a NULL string argument.\n", __FUNCTION__);
@@ -3549,8 +3399,7 @@ void wb_supervisor_field_set_sf_string(WbFieldRef field, const char *value) {
 }
 
 void wb_supervisor_field_set_mf_bool(WbFieldRef field, int index, bool value) {
-  if (!check_field(field, __FUNCTION__, WB_MF_BOOL, true, &index, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_BOOL, true, &index, false, true)) return;
 
   union WbFieldData data;
   data.sf_bool = value;
@@ -3558,8 +3407,7 @@ void wb_supervisor_field_set_mf_bool(WbFieldRef field, int index, bool value) {
 }
 
 void wb_supervisor_field_set_mf_int32(WbFieldRef field, int index, int value) {
-  if (!check_field(field, __FUNCTION__, WB_MF_INT32, true, &index, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_INT32, true, &index, false, true)) return;
 
   union WbFieldData data;
   data.sf_int32 = value;
@@ -3567,11 +3415,9 @@ void wb_supervisor_field_set_mf_int32(WbFieldRef field, int index, int value) {
 }
 
 void wb_supervisor_field_set_mf_float(WbFieldRef field, int index, double value) {
-  if (!check_field(field, __FUNCTION__, WB_MF_FLOAT, true, &index, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_FLOAT, true, &index, false, true)) return;
 
-  if (!check_float(__FUNCTION__, value))
-    return;
+  if (!check_float(__FUNCTION__, value)) return;
 
   union WbFieldData data;
   data.sf_float = value;
@@ -3579,11 +3425,9 @@ void wb_supervisor_field_set_mf_float(WbFieldRef field, int index, double value)
 }
 
 void wb_supervisor_field_set_mf_vec2f(WbFieldRef field, int index, const double values[2]) {
-  if (!check_field(field, __FUNCTION__, WB_MF_VEC2F, true, &index, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_VEC2F, true, &index, false, true)) return;
 
-  if (!check_vector(__FUNCTION__, values, 2))
-    return;
+  if (!check_vector(__FUNCTION__, values, 2)) return;
 
   union WbFieldData data;
   data.sf_vec2f[0] = values[0];
@@ -3592,11 +3436,9 @@ void wb_supervisor_field_set_mf_vec2f(WbFieldRef field, int index, const double 
 }
 
 void wb_supervisor_field_set_mf_vec3f(WbFieldRef field, int index, const double values[3]) {
-  if (!check_field(field, __FUNCTION__, WB_MF_VEC3F, true, &index, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_VEC3F, true, &index, false, true)) return;
 
-  if (!check_vector(__FUNCTION__, values, 3))
-    return;
+  if (!check_vector(__FUNCTION__, values, 3)) return;
 
   union WbFieldData data;
   data.sf_vec3f[0] = values[0];
@@ -3606,11 +3448,9 @@ void wb_supervisor_field_set_mf_vec3f(WbFieldRef field, int index, const double 
 }
 
 void wb_supervisor_field_set_mf_rotation(WbFieldRef field, int index, const double values[4]) {
-  if (!check_field(field, __FUNCTION__, WB_MF_ROTATION, true, &index, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_ROTATION, true, &index, false, true)) return;
 
-  if (!check_vector(__FUNCTION__, values, 4))
-    return;
+  if (!check_vector(__FUNCTION__, values, 4)) return;
 
   if (!isValidRotation(values)) {
     fprintf(stderr, "Error: %s() called with invalid values for the [x y z] axis.\n", __FUNCTION__);
@@ -3626,8 +3466,7 @@ void wb_supervisor_field_set_mf_rotation(WbFieldRef field, int index, const doub
 }
 
 void wb_supervisor_field_set_mf_color(WbFieldRef field, int index, const double values[3]) {
-  if (!check_field(field, __FUNCTION__, WB_MF_COLOR, true, &index, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_COLOR, true, &index, false, true)) return;
 
   if (!values) {
     fprintf(stderr, "Error: %s() called with a NULL 'values' argument.\n", __FUNCTION__);
@@ -3647,8 +3486,7 @@ void wb_supervisor_field_set_mf_color(WbFieldRef field, int index, const double 
 }
 
 void wb_supervisor_field_set_mf_string(WbFieldRef field, int index, const char *value) {
-  if (!check_field(field, __FUNCTION__, WB_MF_STRING, true, &index, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_STRING, true, &index, false, true)) return;
 
   if (!value) {
     fprintf(stderr, "Error: %s() called with a NULL string argument.\n", __FUNCTION__);
@@ -3661,8 +3499,7 @@ void wb_supervisor_field_set_mf_string(WbFieldRef field, int index, const char *
 }
 
 void wb_supervisor_field_insert_mf_bool(WbFieldRef field, int index, bool value) {
-  if (!check_field(field, __FUNCTION__, WB_MF_BOOL, true, &index, true, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_BOOL, true, &index, true, true)) return;
 
   union WbFieldData data;
   data.sf_bool = value;
@@ -3670,8 +3507,7 @@ void wb_supervisor_field_insert_mf_bool(WbFieldRef field, int index, bool value)
 }
 
 void wb_supervisor_field_insert_mf_int32(WbFieldRef field, int index, int value) {
-  if (!check_field(field, __FUNCTION__, WB_MF_INT32, true, &index, true, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_INT32, true, &index, true, true)) return;
 
   union WbFieldData data;
   data.sf_int32 = value;
@@ -3679,11 +3515,9 @@ void wb_supervisor_field_insert_mf_int32(WbFieldRef field, int index, int value)
 }
 
 void wb_supervisor_field_insert_mf_float(WbFieldRef field, int index, double value) {
-  if (!check_field(field, __FUNCTION__, WB_MF_FLOAT, true, &index, true, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_FLOAT, true, &index, true, true)) return;
 
-  if (!check_float(__FUNCTION__, value))
-    return;
+  if (!check_float(__FUNCTION__, value)) return;
 
   union WbFieldData data;
   data.sf_float = value;
@@ -3691,11 +3525,9 @@ void wb_supervisor_field_insert_mf_float(WbFieldRef field, int index, double val
 }
 
 void wb_supervisor_field_insert_mf_vec2f(WbFieldRef field, int index, const double values[2]) {
-  if (!check_field(field, __FUNCTION__, WB_MF_VEC2F, true, &index, true, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_VEC2F, true, &index, true, true)) return;
 
-  if (!check_vector(__FUNCTION__, values, 2))
-    return;
+  if (!check_vector(__FUNCTION__, values, 2)) return;
 
   union WbFieldData data;
   data.sf_vec2f[0] = values[0];
@@ -3704,11 +3536,9 @@ void wb_supervisor_field_insert_mf_vec2f(WbFieldRef field, int index, const doub
 }
 
 void wb_supervisor_field_insert_mf_vec3f(WbFieldRef field, int index, const double values[3]) {
-  if (!check_field(field, __FUNCTION__, WB_MF_VEC3F, true, &index, true, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_VEC3F, true, &index, true, true)) return;
 
-  if (!check_vector(__FUNCTION__, values, 3))
-    return;
+  if (!check_vector(__FUNCTION__, values, 3)) return;
 
   union WbFieldData data;
   data.sf_vec3f[0] = values[0];
@@ -3718,11 +3548,9 @@ void wb_supervisor_field_insert_mf_vec3f(WbFieldRef field, int index, const doub
 }
 
 void wb_supervisor_field_insert_mf_rotation(WbFieldRef field, int index, const double values[4]) {
-  if (!check_field(field, __FUNCTION__, WB_MF_ROTATION, true, &index, true, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_ROTATION, true, &index, true, true)) return;
 
-  if (!check_vector(__FUNCTION__, values, 4))
-    return;
+  if (!check_vector(__FUNCTION__, values, 4)) return;
 
   if (!isValidRotation(values)) {
     fprintf(stderr, "Error: %s() called with invalid values for the [x y z] axis.\n", __FUNCTION__);
@@ -3738,8 +3566,7 @@ void wb_supervisor_field_insert_mf_rotation(WbFieldRef field, int index, const d
 }
 
 void wb_supervisor_field_insert_mf_color(WbFieldRef field, int index, const double values[3]) {
-  if (!check_field(field, __FUNCTION__, WB_MF_COLOR, true, &index, true, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_COLOR, true, &index, true, true)) return;
 
   if (!values) {
     fprintf(stderr, "Error: %s() called with a NULL 'values' argument.\n", __FUNCTION__);
@@ -3759,8 +3586,7 @@ void wb_supervisor_field_insert_mf_color(WbFieldRef field, int index, const doub
 }
 
 void wb_supervisor_field_insert_mf_string(WbFieldRef field, int index, const char *value) {
-  if (!check_field(field, __FUNCTION__, WB_MF_STRING, true, &index, true, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF_STRING, true, &index, true, true)) return;
 
   if (!value) {
     fprintf(stderr, "Error: %s() called with a NULL string argument.\n", __FUNCTION__);
@@ -3778,15 +3604,13 @@ void wb_supervisor_field_remove_mf(WbFieldRef field, int index) {
     return;
   }
 
-  if (!check_field(field, __FUNCTION__, WB_MF, false, &index, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_MF, false, &index, false, true)) return;
 
   field_operation(field, REMOVE, index, __FUNCTION__);
 }
 
 void wb_supervisor_field_import_mf_node_from_string(WbFieldRef field, int position, const char *node_string) {
-  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, true)) return;
 
   WbFieldStruct *f = (WbFieldStruct *)field;
   if (f->type != WB_MF_NODE) {
@@ -3809,8 +3633,7 @@ void wb_supervisor_field_import_mf_node_from_string(WbFieldRef field, int positi
   }
 
   // resolve negative position value
-  if (position < 0)
-    position = count + position + 1;
+  if (position < 0) position = count + position + 1;
 
   robot_mutex_lock();
   union WbFieldData data;
@@ -3830,8 +3653,7 @@ void wb_supervisor_field_remove_sf(WbFieldRef field) {
     return;
   }
 
-  if (!check_field(field, __FUNCTION__, WB_SF_NODE, true, NULL, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_SF_NODE, true, NULL, false, true)) return;
 
   field_operation(field, REMOVE, -1, __FUNCTION__);
   field->count = 0;
@@ -3839,8 +3661,7 @@ void wb_supervisor_field_remove_sf(WbFieldRef field) {
 }
 
 void wb_supervisor_field_import_sf_node_from_string(WbFieldRef field, const char *node_string) {
-  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, true))
-    return;
+  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, true)) return;
 
   WbFieldStruct *f = (WbFieldStruct *)field;
   if (f->type != WB_SF_NODE) {
@@ -3874,8 +3695,7 @@ void wb_supervisor_field_import_sf_node_from_string(WbFieldRef field, const char
 }
 
 const char *wb_supervisor_field_get_type_name(WbFieldRef field) {
-  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false))
-    return "";
+  if (!check_field(field, __FUNCTION__, WB_NO_FIELD, false, NULL, false, false)) return "";
 
   switch (field->type) {
     case WB_SF_BOOL:
@@ -3940,8 +3760,7 @@ bool wb_supervisor_proto_is_derived(WbProtoRef proto) {
 }
 
 WbProtoRef wb_supervisor_proto_get_parent(WbProtoRef proto) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (!is_proto_ref_valid(proto)) {
     if (!robot_is_quitting())
@@ -3949,8 +3768,7 @@ WbProtoRef wb_supervisor_proto_get_parent(WbProtoRef proto) {
     return NULL;
   }
 
-  if (!proto->is_derived)
-    return NULL;
+  if (!proto->is_derived) return NULL;
 
   robot_mutex_lock();
 
@@ -3962,8 +3780,7 @@ WbProtoRef wb_supervisor_proto_get_parent(WbProtoRef proto) {
     node_get_proto = true;
     wb_robot_flush_unlocked(__FUNCTION__);
     node_get_proto = false;
-    if (proto_list != proto_list_before)
-      proto->parent = proto_list;
+    if (proto_list != proto_list_before) proto->parent = proto_list;
   }
 
   robot_mutex_unlock();
@@ -3972,8 +3789,7 @@ WbProtoRef wb_supervisor_proto_get_parent(WbProtoRef proto) {
 }
 
 WbFieldRef wb_supervisor_proto_get_field(WbProtoRef proto, const char *field_name) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (!is_proto_ref_valid(proto)) {
     if (!robot_is_quitting())
@@ -3998,8 +3814,7 @@ WbFieldRef wb_supervisor_proto_get_field(WbProtoRef proto, const char *field_nam
     if (requested_field_name) {
       requested_field_name = NULL;
       result = field_list;  // was just inserted at list head
-      if (result)
-        result->is_read_only = true;
+      if (result) result->is_read_only = true;
     }
   }
 
@@ -4015,8 +3830,7 @@ WbFieldRef wb_supervisor_proto_get_field(WbProtoRef proto, const char *field_nam
 }
 
 WbFieldRef wb_supervisor_proto_get_field_by_index(WbProtoRef proto, int index) {
-  if (!robot_check_supervisor(__FUNCTION__))
-    return NULL;
+  if (!robot_check_supervisor(__FUNCTION__)) return NULL;
 
   if (!is_proto_ref_valid(proto)) {
     if (!robot_is_quitting())
@@ -4047,8 +3861,7 @@ WbFieldRef wb_supervisor_proto_get_field_by_index(WbProtoRef proto, int index) {
       result = field_list;
     else
       result = find_field_by_id(proto->node_unique_id, proto->id, index, true);
-    if (result)
-      result->is_read_only = true;
+    if (result) result->is_read_only = true;
     allow_search_in_proto = false;
   }
 

@@ -40,8 +40,7 @@ WbVector3Editor::WbVector3Editor(QWidget *parent) : WbValueEditor(parent), mAppl
   }
 }
 
-WbVector3Editor::~WbVector3Editor() {
-}
+WbVector3Editor::~WbVector3Editor() {}
 
 void WbVector3Editor::recursiveBlockSignals(bool block) {
   blockSignals(block);
@@ -57,8 +56,7 @@ void WbVector3Editor::edit(bool copyOriginalValue) {
   // don't show the results if the Vector3 editor
   // is edited manually (applied) in order to prevent
   // automatic normalization or default value restoration
-  if (mApplied)
-    return;
+  if (mApplied) return;
 
   if (copyOriginalValue) {
     if (singleValue())
@@ -74,8 +72,7 @@ void WbVector3Editor::edit(bool copyOriginalValue) {
     mUnitLabel[i]->setVisible(!hasRetrictedValues);
   }
 
-  if (!hasRetrictedValues)
-    updateSpinBoxes();
+  if (!hasRetrictedValues) updateSpinBoxes();
 }
 
 void WbVector3Editor::takeKeyboardFocus() {
@@ -85,7 +82,8 @@ void WbVector3Editor::takeKeyboardFocus() {
 
 void WbVector3Editor::updateSpinBoxes() {
   for (int i = 0; i < 3; ++i)
-    if (WbSimulationState::instance()->isPaused() || !mSpinBoxes[i]->hasFocus())  // in order to prevent updating while editing
+    if (WbSimulationState::instance()->isPaused() ||
+        !mSpinBoxes[i]->hasFocus())  // in order to prevent updating while editing
       mSpinBoxes[i]->setValueNoSignals(mVector3[i]);
 }
 
@@ -95,10 +93,10 @@ void WbVector3Editor::resetFocus() {
 }
 
 void WbVector3Editor::applyIfNeeded() {
-  if (field() &&
-      ((field()->hasRestrictedValues() && mVector3 != WbVector3(mComboBox->currentText())) ||
-       (!field()->hasRestrictedValues() && (mVector3.x() != mSpinBoxes[0]->value() || mVector3.y() != mSpinBoxes[1]->value() ||
-                                            mVector3.z() != mSpinBoxes[2]->value()))))
+  if (field() && ((field()->hasRestrictedValues() && mVector3 != WbVector3(mComboBox->currentText())) ||
+                  (!field()->hasRestrictedValues() &&
+                   (mVector3.x() != mSpinBoxes[0]->value() || mVector3.y() != mSpinBoxes[1]->value() ||
+                    mVector3.z() != mSpinBoxes[2]->value()))))
     apply();
 }
 
@@ -112,15 +110,13 @@ void WbVector3Editor::apply() {
   mVector3.clamp();
   if (singleValue()) {
     const WbSFVector3 *const sfVector3 = static_cast<WbSFVector3 *>(singleValue());
-    if (sfVector3->value() == mVector3)
-      return;
+    if (sfVector3->value() == mVector3) return;
 
     mPreviousValue->setVector3(sfVector3->value());
 
   } else if (multipleValue()) {
     const WbMFVector3 *const mfVector3 = static_cast<WbMFVector3 *>(multipleValue());
-    if (mfVector3->item(index()) == mVector3)
-      return;
+    if (mfVector3->item(index()) == mVector3) return;
 
     mPreviousValue->setVector3(mfVector3->item(index()));
   }

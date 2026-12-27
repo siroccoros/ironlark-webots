@@ -40,8 +40,7 @@ WbWrenLabelOverlay *WbWrenLabelOverlay::createOrRetrieve(int id, const QString &
 
 WbWrenLabelOverlay *WbWrenLabelOverlay::retrieveById(int id) {
   foreach (WbWrenLabelOverlay *overlay, cLabelOverlays) {
-    if (overlay->id() == id)
-      return overlay;
+    if (overlay->id() == id) return overlay;
   }
   return NULL;
 }
@@ -72,8 +71,7 @@ void WbWrenLabelOverlay::removeLabel(int id) {
 }
 
 void WbWrenLabelOverlay::setText(const QString &text) {
-  if (mText == text)
-    return;
+  if (mText == text) return;
   mTextNeedRedraw = true;
   mText = text;
   mLinesCount = 1 + mText.count('\n');
@@ -85,8 +83,7 @@ void WbWrenLabelOverlay::moveToPosition(float x, float y) {
 }
 
 void WbWrenLabelOverlay::updateText(const QString &text) {
-  if (text == mText)
-    return;
+  if (text == mText) return;
 
   setText(text);
 
@@ -111,16 +108,16 @@ void WbWrenLabelOverlay::applyChangesToWren() {
   updateOverlayDimensions();
 }
 
-WbWrenLabelOverlay::WbWrenLabelOverlay(int id, const QString &font) :
-  mId(id),
-  mFontName(font),
-  mX(0.0f),
-  mY(0.0f),
-  mSize(0.0f),
-  mLinesCount(1),
-  mTextNeedRedraw(false),
-  mOverlay(NULL),
-  mTexture(NULL) {
+WbWrenLabelOverlay::WbWrenLabelOverlay(int id, const QString &font)
+    : mId(id),
+      mFontName(font),
+      mX(0.0f),
+      mY(0.0f),
+      mSize(0.0f),
+      mLinesCount(1),
+      mTextNeedRedraw(false),
+      mOverlay(NULL),
+      mTexture(NULL) {
   cLabelOverlays.append(this);
   mOverlay = wr_overlay_new();
   wr_overlay_set_program(mOverlay, WbWrenShaders::overlayShader());
@@ -203,8 +200,7 @@ void WbWrenLabelOverlay::deleteOverlay() {
 }
 
 void WbWrenLabelOverlay::drawText() {
-  if (!mTextNeedRedraw)
-    return;
+  if (!mTextNeedRedraw) return;
   mTextNeedRedraw = false;
   wr_drawable_texture_clear(mTexture);
   wr_drawable_texture_set_color(mTexture, mColor);
@@ -213,8 +209,7 @@ void WbWrenLabelOverlay::drawText() {
 }
 
 void WbWrenLabelOverlay::updateOverlayDimensions() {
-  if (!mTexture)
-    return;
+  if (!mTexture) return;
 
   int textureWidth = wr_texture_get_width(WR_TEXTURE(mTexture));
   int textureHeight = wr_texture_get_height(WR_TEXTURE(mTexture));

@@ -20,29 +20,29 @@
 
 namespace wren {
 
-  // Represents an infinitely far-away light source.
-  // Although it inherits from Node and can be attached to a Transform, the effect of doing so is nil.
-  class DirectionalLight : public LightNode {
-  public:
-    // Encapsulate memory management
-    static DirectionalLight *createDirectionalLight() { return new DirectionalLight(); }
+// Represents an infinitely far-away light source.
+// Although it inherits from Node and can be attached to a Transform, the effect of doing so is nil.
+class DirectionalLight : public LightNode {
+public:
+  // Encapsulate memory management
+  static DirectionalLight *createDirectionalLight() { return new DirectionalLight(); }
 
-    const glm::vec3 &direction() const { return mDirection; }
+  const glm::vec3 &direction() const { return mDirection; }
 
-    void setDirection(const glm::vec3 &direction);
+  void setDirection(const glm::vec3 &direction);
 
-    LightNode::Type type() override { return TYPE_DIRECTIONAL; }
+  LightNode::Type type() override { return TYPE_DIRECTIONAL; }
 
-  private:
-    DirectionalLight();
-    virtual ~DirectionalLight() override;
+private:
+  DirectionalLight();
+  virtual ~DirectionalLight() override;
 
-    void recomputeAabb() const override { mAabb = gAabbInf; }
+  void recomputeAabb() const override { mAabb = gAabbInf; }
 
-    void recomputeBoundingSphere() const override { mBoundingSphere = gSphereInf; }
+  void recomputeBoundingSphere() const override { mBoundingSphere = gSphereInf; }
 
-    glm::vec3 mDirection;
-  };
+  glm::vec3 mDirection;
+};
 
 }  // namespace wren
 

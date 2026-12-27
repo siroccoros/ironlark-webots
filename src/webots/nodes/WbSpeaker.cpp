@@ -20,17 +20,13 @@
 
 #include <cassert>
 
-WbSpeaker::WbSpeaker(WbTokenizer *tokenizer) : WbSolidDevice("Speaker", tokenizer) {
-}
+WbSpeaker::WbSpeaker(WbTokenizer *tokenizer) : WbSolidDevice("Speaker", tokenizer) {}
 
-WbSpeaker::WbSpeaker(const WbSpeaker &other) : WbSolidDevice(other) {
-}
+WbSpeaker::WbSpeaker(const WbSpeaker &other) : WbSolidDevice(other) {}
 
-WbSpeaker::WbSpeaker(const WbNode &other) : WbSolidDevice(other) {
-}
+WbSpeaker::WbSpeaker(const WbNode &other) : WbSolidDevice(other) {}
 
-WbSpeaker::~WbSpeaker() {
-}
+WbSpeaker::~WbSpeaker() {}
 
 void WbSpeaker::handleMessage(QDataStream &stream) {
   unsigned char command;
@@ -47,8 +43,7 @@ void WbSpeaker::handleMessage(QDataStream &stream) {
         stream >> size;
         stream.skipRawData(size);
         stream >> volume >> pitch >> balance >> side >> loopByte >> rawLength;
-        if (rawLength > 0)
-          stream.skipRawData(rawLength);
+        if (rawLength > 0) stream.skipRawData(rawLength);
       }
       return;
     }

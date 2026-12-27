@@ -24,69 +24,69 @@
 #include <webots/Supervisor.hpp>
 
 namespace webots {
-  class Driver : public Supervisor {
-  public:
-    typedef enum { INDICATOR_OFF, INDICATOR_RIGHT, INDICATOR_LEFT } IndicatorState;
+class Driver : public Supervisor {
+public:
+  typedef enum { INDICATOR_OFF, INDICATOR_RIGHT, INDICATOR_LEFT } IndicatorState;
 
-    typedef enum { SPEED, TORQUE } ControlMode;
+  typedef enum { SPEED, TORQUE } ControlMode;
 
-    typedef enum { DOWN, SLOW, NORMAL, FAST } WiperMode;
+  typedef enum { DOWN, SLOW, NORMAL, FAST } WiperMode;
 
-    // private function for webots_ros2 to identify robots that can use libdriver
-    static bool isInitialisationPossible();
+  // private function for webots_ros2 to identify robots that can use libdriver
+  static bool isInitialisationPossible();
 
-    Driver();
-    static Driver *getDriverInstance();
-    virtual ~Driver();
+  Driver();
+  static Driver *getDriverInstance();
+  virtual ~Driver();
 
-    virtual int step();
+  virtual int step();
 
-    // positive: turn right, negative: turn left
-    void setSteeringAngle(double steeringAngle);
-    double getSteeringAngle();
+  // positive: turn right, negative: turn left
+  void setSteeringAngle(double steeringAngle);
+  double getSteeringAngle();
 
-    void setCruisingSpeed(double speed);
-    double getTargetCruisingSpeed();
+  void setCruisingSpeed(double speed);
+  double getTargetCruisingSpeed();
 
-    double getCurrentSpeed();
+  double getCurrentSpeed();
 
-    void setThrottle(double throttle);
-    double getThrottle();
+  void setThrottle(double throttle);
+  double getThrottle();
 
-    void setBrakeIntensity(double intensity);
-    double getBrakeIntensity();
+  void setBrakeIntensity(double intensity);
+  double getBrakeIntensity();
 
-    void setIndicator(IndicatorState state);
-    void setHazardFlashers(bool state);
+  void setIndicator(IndicatorState state);
+  void setHazardFlashers(bool state);
 
-    IndicatorState getIndicator();
-    bool getHazardFlashers();
+  IndicatorState getIndicator();
+  bool getHazardFlashers();
 
-    void setDippedBeams(bool state);
-    void setAntifogLights(bool state);
+  void setDippedBeams(bool state);
+  void setAntifogLights(bool state);
 
-    bool getDippedBeams();
-    bool getAntifogLights();
+  bool getDippedBeams();
+  bool getAntifogLights();
 
-    double getRpm();
-    int getGear();
-    void setGear(int gear);
-    int getGearNumber();
-    ControlMode getControlMode();
+  double getRpm();
+  int getGear();
+  void setGear(int gear);
+  int getGearNumber();
+  ControlMode getControlMode();
 
-    void setWiperMode(WiperMode mode);
-    WiperMode getWiperMode();
+  void setWiperMode(WiperMode mode);
+  WiperMode getWiperMode();
 
-    // kept for backward compatibility only
-    void setBrake(double brake);
+  // kept for backward compatibility only
+  void setBrake(double brake);
 
-    void setWipersMode(WiperMode mode);
-    WiperMode getWipersMode();
+  void setWipersMode(WiperMode mode);
+  WiperMode getWipersMode();
 
-  private:
-    virtual int step(int t) { return Supervisor::step(t); }
-    static Driver *dInstance;
-  };
+private:
+  virtual int step(int t) { return Supervisor::step(t); }
+  static Driver *dInstance;
+};
 }  // namespace webots
 
 #endif  // DRIVER_HPP

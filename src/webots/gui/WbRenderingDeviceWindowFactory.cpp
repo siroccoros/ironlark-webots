@@ -23,8 +23,7 @@
 WbRenderingDeviceWindowFactory *WbRenderingDeviceWindowFactory::cInstance = NULL;
 
 WbRenderingDeviceWindowFactory *WbRenderingDeviceWindowFactory::instance() {
-  if (!cInstance)
-    cInstance = new WbRenderingDeviceWindowFactory();
+  if (!cInstance) cInstance = new WbRenderingDeviceWindowFactory();
 
   return cInstance;
 }
@@ -60,8 +59,8 @@ WbRenderingDeviceWindowFactory::~WbRenderingDeviceWindowFactory() {
 }
 
 void WbRenderingDeviceWindowFactory::listenToRenderingDevice(const WbRenderingDevice *device) const {
-  connect(device, &WbRenderingDevice::restoreWindowPerspective, this, &WbRenderingDeviceWindowFactory::restoreWindowPerspective,
-          Qt::UniqueConnection);
+  connect(device, &WbRenderingDevice::restoreWindowPerspective, this,
+          &WbRenderingDeviceWindowFactory::restoreWindowPerspective, Qt::UniqueConnection);
 }
 
 void WbRenderingDeviceWindowFactory::showWindowForDevice(WbRenderingDevice *device) {
@@ -90,7 +89,8 @@ QStringList WbRenderingDeviceWindowFactory::windowPerspective(const WbRenderingD
   return QStringList();
 }
 
-void WbRenderingDeviceWindowFactory::restoreWindowPerspective(const WbRenderingDevice *device, const QStringList &perspective) {
+void WbRenderingDeviceWindowFactory::restoreWindowPerspective(const WbRenderingDevice *device,
+                                                              const QStringList &perspective) {
   if (perspective.size() < 5)
     // invalid window perspective
     return;
@@ -98,22 +98,20 @@ void WbRenderingDeviceWindowFactory::restoreWindowPerspective(const WbRenderingD
   bool valid = false;
   for (int i = 0; i < 5; i++)
     valid |= perspective.at(i) != "0";
-  if (!valid)
-    return;  // external window disabled
+  if (!valid) return;  // external window disabled
 
   WbRenderingDeviceWindow *window = getWindowForDevice(const_cast<WbRenderingDevice *>(device), true);
   window->restorePerspective(perspective);
   window->show();
 }
 
-WbRenderingDeviceWindow *WbRenderingDeviceWindowFactory::getWindowForDevice(WbRenderingDevice *device, bool createIfNeeded) {
+WbRenderingDeviceWindow *WbRenderingDeviceWindowFactory::getWindowForDevice(WbRenderingDevice *device,
+                                                                            bool createIfNeeded) {
   for (int i = 0; i < mWindowsList.size(); ++i) {
-    if (mWindowsList[i]->deviceId() == device->uniqueId())
-      return mWindowsList[i];
+    if (mWindowsList[i]->deviceId() == device->uniqueId()) return mWindowsList[i];
   }
 
-  if (!createIfNeeded)
-    return NULL;
+  if (!createIfNeeded) return NULL;
 
   WbRenderingDeviceWindow *window = new WbRenderingDeviceWindow(device);
   connect(device, &WbRenderingDevice::isBeingDestroyed, this, &WbRenderingDeviceWindowFactory::deleteWindow);
@@ -122,8 +120,7 @@ WbRenderingDeviceWindow *WbRenderingDeviceWindowFactory::getWindowForDevice(WbRe
 }
 
 void WbRenderingDeviceWindowFactory::setWindowsEnabled(bool enabled) {
-  if (enabled == mActiveWindowsList.isEmpty())
-    return;
+  if (enabled == mActiveWindowsList.isEmpty()) return;
 
   if (enabled) {
     for (int i = 0; i < mActiveWindowsList.size(); ++i)
@@ -131,8 +128,7 @@ void WbRenderingDeviceWindowFactory::setWindowsEnabled(bool enabled) {
     mActiveWindowsList.clear();
   } else {
     for (int i = 0; i < mWindowsList.size(); ++i) {
-      if (!mWindowsList[i]->isVisible())
-        continue;
+      if (!mWindowsList[i]->isVisible()) continue;
       mActiveWindowsList.append(mWindowsList[i]);
       mWindowsList[i]->close();
     }

@@ -111,8 +111,7 @@ public:
     const int n = mVector.size();
     while (i < n) {
       const WbToken *t = mVector[i];
-      if (t->isEof() || (t->isPunctuation() && t->word() == "]"))
-        break;
+      if (t->isEof() || (t->isPunctuation() && t->word() == "]")) break;
       ++i;
     }
     return i - mIndex;

@@ -101,8 +101,7 @@ WbMatter::~WbMatter() {
 }
 
 void WbMatter::disconnectFromBoundingObjectUpdates(const WbNode *node) const {
-  if (!node)
-    return;
+  if (!node) return;
 
   const WbGroup *const group = dynamic_cast<const WbGroup *>(node);
   // cppcheck-suppress knownConditionTrueFalse
@@ -119,8 +118,7 @@ void WbMatter::disconnectFromBoundingObjectUpdates(const WbNode *node) const {
   }
 
   const WbGeometry *const geometry = dynamic_cast<const WbGeometry *>(node);
-  if (geometry)
-    disconnect(geometry, &WbGeometry::boundingGeometryRemoved, this, &WbMatter::removeBoundingGeometry);
+  if (geometry) disconnect(geometry, &WbGeometry::boundingGeometryRemoved, this, &WbMatter::removeBoundingGeometry);
 }
 
 dSpaceID WbMatter::space() const {
@@ -130,8 +128,7 @@ dSpaceID WbMatter::space() const {
 void WbMatter::postFinalize() {
   WbPose::postFinalize();
 
-  if (mBoundingObject->value())
-    boundingObject()->postFinalize();
+  if (mBoundingObject->value()) boundingObject()->postFinalize();
 
   connectNameUpdates();
   // in case of follow solid option we need also to listen to parameter nodes (non instantiated) updates
@@ -140,8 +137,7 @@ void WbMatter::postFinalize() {
     while (parameter->protoParameterNode())
       parameter = parameter->protoParameterNode();
     const WbMatter *matter = dynamic_cast<WbMatter *>(parameter);
-    if (matter)
-      matter->connectNameUpdates();
+    if (matter) matter->connectNameUpdates();
   }
 
   connect(mLocked, &WbSFBool::changed, this, &WbMatter::updateLocked);
@@ -159,16 +155,14 @@ void WbMatter::reset(const QString &id) {
   WbPose::reset(id);
 
   WbNode *const b = mBoundingObject->value();
-  if (b)
-    b->reset(id);
+  if (b) b->reset(id);
 }
 
 void WbMatter::save(const QString &id) {
   WbPose::save(id);
 
   WbNode *const b = mBoundingObject->value();
-  if (b)
-    b->save(id);
+  if (b) b->save(id);
 }
 
 void WbMatter::connectNameUpdates() const {
@@ -182,8 +176,7 @@ void WbMatter::connectNameUpdates() const {
 void WbMatter::createWrenObjects() {
   WbPose::createWrenObjects();
 
-  if (mBoundingObject->value())
-    boundingObject()->createWrenObjects();
+  if (mBoundingObject->value()) boundingObject()->createWrenObjects();
 
   mMatterCenterTransform = wr_transform_new();
   mMatterCenterRenderable = wr_renderable_new();
@@ -219,11 +212,9 @@ void WbMatter::createWrenObjects() {
 ////////////////////////////
 
 bool WbMatter::isBoundingObjectFinalizationCompleted(WbBaseNode *node) {
-  if (!node)
-    return false;
+  if (!node) return false;
 
-  if (node->isPostFinalizedCalled())
-    return true;
+  if (node->isPostFinalizedCalled()) return true;
 
   connect(node, &WbBaseNode::finalizationCompleted, this, &WbMatter::boundingObjectFinalizationCompleted);
   return false;
@@ -242,16 +233,14 @@ dSpaceID WbMatter::groupSpace() const {
 dSpaceID WbMatter::upperSpace() const {
   assert(areOdeObjectsCreated());
   dSpaceID s = groupSpace();
-  if (s)
-    return s;
+  if (s) return s;
 
   return odeGeom() ? dGeomGetSpace(odeGeom()) : WbOdeContext::instance()->space();
 }
 
 dGeomID WbMatter::odeGeom() const {
   WbBaseNode *const bo = boundingObject();
-  if (bo == NULL)
-    return NULL;
+  if (bo == NULL) return NULL;
 
   const WbGeometry *g = NULL;
 
@@ -264,27 +253,25 @@ dGeomID WbMatter::odeGeom() const {
     g = s ? s->geometry() : dynamic_cast<WbGeometry *>(bo);
   }
 
-  if (g)
-    return g->odeGeom();
+  if (g) return g->odeGeom();
 
   const WbGroup *const gp = dynamic_cast<WbGroup *>(bo);
-  if (gp)
-    return (dGeomID)gp->odeSpace();
+  if (gp) return (dGeomID)gp->odeSpace();
 
   return NULL;
 }
 
 dGeomID WbMatter::createOdeGeomFromGeometry(dSpaceID space, WbGeometry *geometry, bool setOdeData) {
-  if (geometry == NULL)
-    return NULL;
+  if (geometry == NULL) return NULL;
 
   dGeomID geom = geometry->createOdeGeom(space);
 
   if (geom && setOdeData) {
-    // Stores a pointer to the ODE geometry into the WbGeometry node & sets the WbGeometry node and its WbMatter parent node as
-    // reference data
+    // Stores a pointer to the ODE geometry into the WbGeometry node & sets the WbGeometry node and its WbMatter parent
+    // node as reference data
     geometry->setOdeData(geom, this);
-    connect(geometry, &WbGeometry::boundingGeometryRemoved, this, &WbMatter::removeBoundingGeometry, Qt::UniqueConnection);
+    connect(geometry, &WbGeometry::boundingGeometryRemoved, this, &WbMatter::removeBoundingGeometry,
+            Qt::UniqueConnection);
   }
 
   return geom;
@@ -294,7 +281,8 @@ dGeomID WbMatter::createOdeGeomFromPose(dSpaceID space, WbPose *pose) {
   assert(space);
 
   // Listens to insertion/deletion in the children field of the WbPose
-  connect(pose, &WbPose::geometryInPoseInserted, this, &WbMatter::createOdeGeomFromInsertedPoseItem, Qt::UniqueConnection);
+  connect(pose, &WbPose::geometryInPoseInserted, this, &WbMatter::createOdeGeomFromInsertedPoseItem,
+          Qt::UniqueConnection);
   pose->listenToChildrenField();
 
   const int n = pose->childCount();
@@ -304,7 +292,8 @@ dGeomID WbMatter::createOdeGeomFromPose(dSpaceID space, WbPose *pose) {
   }
 
   if (n != 1)
-    pose->parsingWarn(tr("A Pose node inside a 'boundingObject' can only contain one child. Remaining children are ignored."));
+    pose->parsingWarn(
+        tr("A Pose node inside a 'boundingObject' can only contain one child. Remaining children are ignored."));
 
   WbBaseNode *const poseChild = pose->child(0);
   const WbShape *const shape = dynamic_cast<WbShape *>(poseChild);
@@ -315,27 +304,30 @@ dGeomID WbMatter::createOdeGeomFromPose(dSpaceID space, WbPose *pose) {
               Qt::UniqueConnection);
     const WbElevationGrid *const eg = dynamic_cast<WbElevationGrid *>(shape->geometry());
     if (eg)
-      connect(eg, &WbElevationGrid::validElevationGridInserted, shape, &WbShape::geometryInShapeInserted, Qt::UniqueConnection);
+      connect(eg, &WbElevationGrid::validElevationGridInserted, shape, &WbShape::geometryInShapeInserted,
+              Qt::UniqueConnection);
     connect(shape, &WbShape::geometryInShapeInserted, this, &WbMatter::createOdeGeomFromInsertedShapeItem,
             Qt::UniqueConnection);
     shape->connectGeometryField();
   } else if (dynamic_cast<WbGeometry *>(poseChild) == NULL) {
-    pose->parsingWarn(tr("A Pose node inside a 'boundingObject' can only contain one Shape or one Geometry node. The child "
-                         "node is ignored."));
+    pose->parsingWarn(
+        tr("A Pose node inside a 'boundingObject' can only contain one Shape or one Geometry node. The child "
+           "node is ignored."));
   }
 
   WbGeometry *const geometry = pose->geometry();
-  if (geometry == NULL)
-    return NULL;
+  if (geometry == NULL) return NULL;
 
   const WbIndexedFaceSet *const ifs = dynamic_cast<WbIndexedFaceSet *>(geometry);
   // cppcheck-suppress knownConditionTrueFalse
   if (ifs)
-    connect(ifs, &WbIndexedFaceSet::validIndexedFaceSetInserted, pose, &WbPose::geometryInPoseInserted, Qt::UniqueConnection);
+    connect(ifs, &WbIndexedFaceSet::validIndexedFaceSetInserted, pose, &WbPose::geometryInPoseInserted,
+            Qt::UniqueConnection);
 
   const WbElevationGrid *const eg = dynamic_cast<WbElevationGrid *>(geometry);
   if (eg)  // TODO: rename slot?
-    connect(eg, &WbElevationGrid::validElevationGridInserted, pose, &WbPose::geometryInPoseInserted, Qt::UniqueConnection);
+    connect(eg, &WbElevationGrid::validElevationGridInserted, pose, &WbPose::geometryInPoseInserted,
+            Qt::UniqueConnection);
 
   return createOdeGeomFromGeometry(space, geometry);
 }
@@ -346,8 +338,7 @@ void WbMatter::createOdeGeomFromInsertedPoseItem() {
   dGeomID g = createOdeGeomFromPose(upperSpace(), pose);
   if (g) {
     setGeomMatter(g, pose);
-    if (isInsertedOdeGeomPositionUpdateRequired())
-      updateOdeGeomPosition(g);
+    if (isInsertedOdeGeomPositionUpdateRequired()) updateOdeGeomPosition(g);
   }
 }
 
@@ -360,8 +351,7 @@ void WbMatter::createOdeGeomFromInsertedShapeItem() {
   dGeomID insertedGeom;
   if (pose && pose->isInBoundingObject()) {
     insertedGeom = createOdeGeomFromPose(upperSpace(), pose);
-    if (insertedGeom)
-      setGeomMatter(insertedGeom);
+    if (insertedGeom) setGeomMatter(insertedGeom);
   } else {  // no Pose in the boundingObject is a parent of this Shape
     WbIndexedFaceSet *const ifs = dynamic_cast<WbIndexedFaceSet *>(geometry);
     if (ifs)
@@ -370,7 +360,8 @@ void WbMatter::createOdeGeomFromInsertedShapeItem() {
 
     WbElevationGrid *const eg = dynamic_cast<WbElevationGrid *>(geometry);
     if (eg)
-      connect(eg, &WbElevationGrid::validElevationGridInserted, shape, &WbShape::geometryInShapeInserted, Qt::UniqueConnection);
+      connect(eg, &WbElevationGrid::validElevationGridInserted, shape, &WbShape::geometryInShapeInserted,
+              Qt::UniqueConnection);
 
     insertedGeom = createOdeGeomFromGeometry(upperSpace(), geometry);
     if (insertedGeom == NULL) {
@@ -381,13 +372,13 @@ void WbMatter::createOdeGeomFromInsertedShapeItem() {
     setGeomMatter(insertedGeom, geometry);
   }
 
-  if (isInsertedOdeGeomPositionUpdateRequired())
-    updateOdeGeomPosition(insertedGeom);
+  if (isInsertedOdeGeomPositionUpdateRequired()) updateOdeGeomPosition(insertedGeom);
 }
 
 dGeomID WbMatter::createOdeGeomFromGroup(dSpaceID space, WbGroup *group) {  // group is a *WbGroup but not a *WbPose
   // Connections for updates of items
-  connect(group, &WbGroup::finalizedChildAdded, this, &WbMatter::createOdeGeomFromInsertedGroupItem, Qt::UniqueConnection);
+  connect(group, &WbGroup::finalizedChildAdded, this, &WbMatter::createOdeGeomFromInsertedGroupItem,
+          Qt::UniqueConnection);
   dSpaceID simpleSpace = dSimpleSpaceCreate(space);
   dSpaceSetCleanup(simpleSpace, 0);  // Destroying this space won't destroy the dGeoms contained in it
   group->setOdeData(simpleSpace);
@@ -420,8 +411,7 @@ dGeomID WbMatter::createOdeGeomFromGroup(dSpaceID space, WbGroup *group) {  // g
       }
       WbGeometry *const geometry = WbSolidUtilities::geometry(node);
 
-      if (geometry)
-        createOdeGeomFromGeometry(simpleSpace, geometry);
+      if (geometry) createOdeGeomFromGeometry(simpleSpace, geometry);
       // else maybe an empty WbShape: ignore
     }
   }
@@ -440,17 +430,14 @@ void WbMatter::insertValidGeometryInBoundingObject() {
 }
 
 dGeomID WbMatter::createOdeGeomFromNode(dSpaceID space, WbBaseNode *node) {
-  if (!node)
-    return NULL;
+  if (!node) return NULL;
 
   WbPose *const pose = dynamic_cast<WbPose *>(node);
   // cppcheck-suppress knownConditionTrueFalse
-  if (pose)
-    return createOdeGeomFromPose(space, pose);
+  if (pose) return createOdeGeomFromPose(space, pose);
 
   WbGroup *const group = dynamic_cast<WbGroup *>(node);
-  if (group)
-    return createOdeGeomFromGroup(space, group);
+  if (group) return createOdeGeomFromGroup(space, group);
 
   const WbShape *const shape = dynamic_cast<WbShape *>(node);
   if (shape) {
@@ -501,8 +488,7 @@ void WbMatter::updateTranslation() {
   // automatically by Webots (if kinematic mode)
   mNeedToHandleJerk = true;
   if (WbWorld::instance()) {
-    if (WbSolid *s = dynamic_cast<WbSolid *>(this))
-      WbWorld::instance()->markTopSolidActive(s);
+    if (WbSolid *s = dynamic_cast<WbSolid *>(this)) WbWorld::instance()->markTopSolidActive(s);
   }
 }
 
@@ -513,8 +499,7 @@ void WbMatter::updateRotation() {
   // automatically by Webots (if kinematic mode)
   mNeedToHandleJerk = true;
   if (WbWorld::instance()) {
-    if (WbSolid *s = dynamic_cast<WbSolid *>(this))
-      WbWorld::instance()->markTopSolidActive(s);
+    if (WbSolid *s = dynamic_cast<WbSolid *>(this)) WbWorld::instance()->markTopSolidActive(s);
   }
 }
 
@@ -542,8 +527,7 @@ void WbMatter::updateOdePlaceableGeomPosition(dGeomID g) {
   assert(geom);
 
   const WbPose *const up = geom->upperPose();
-  if (!up)
-    return;
+  if (!up) return;
 
   // translates the ODE dGeom
   geom->setOdePosition(up->position());
@@ -564,8 +548,7 @@ void WbMatter::updateOdePlanePosition(dGeomID plane) {
 }
 
 void WbMatter::updateOdeGeomPosition(dGeomID g) {
-  if (g == NULL)
-    return;
+  if (g == NULL) return;
 
   const dSpaceID spaceGeom = WbSolidUtilities::dynamicCastInSpaceID(g);
   if (spaceGeom) {
@@ -592,8 +575,7 @@ void WbMatter::updateOdeGeomPosition(dGeomID g) {
 }
 
 void WbMatter::updateLocked() {
-  if (mLocked)
-    detachResizeManipulator();
+  if (mLocked) detachResizeManipulator();
 
   updateManipulatorVisibility();
 }
@@ -630,8 +612,7 @@ WbBaseNode *WbMatter::boundingObject() const {
 
 // Selection management
 void WbMatter::select(bool selected) {
-  if (mSelected == selected)
-    return;
+  if (mSelected == selected) return;
 
   mSelected = selected;
   propagateSelection(selected);
@@ -643,15 +624,13 @@ void WbMatter::select(bool selected) {
 
 // Method that checks the validity of a boundingObject
 bool WbMatter::checkBoundingObject() const {
-  if (boundingObject() == NULL)
-    return false;
+  if (boundingObject() == NULL) return false;
 
   const WbGroup *const group = dynamic_cast<WbGroup *>(boundingObject());
   if (group) {
     const WbMFNode &children = group->children();
     const int size = children.size();
-    if (size == 0)
-      return false;
+    if (size == 0) return false;
   }
 
   return true;

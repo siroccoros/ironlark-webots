@@ -43,11 +43,12 @@ void wr_scene_apply_pending_updates(WrScene *scene);
 /* The 'materialName' parameter is optional (can be set to NULL for default), and if set, force
 the renderables to use the named material */
 void wr_scene_render(WrScene *scene, const char *material_name, bool culling, bool offScreen);
-void wr_scene_render_to_viewports(WrScene *scene, int count, WrViewport **viewports, const char *material_name, bool culling,
-                                  bool offScreen);
-void wr_scene_raycast_depth(WrScene *scene, const WrTransform *sensor_node, int visibility_mask, const float *local_dir_x,
-                            const float *local_dir_y, const float *local_dir_z, int ray_count, float near_range,
-                            float min_range, float max_range, float range_resolution, float *out_ranges);
+void wr_scene_render_to_viewports(WrScene *scene, int count, WrViewport **viewports, const char *material_name,
+                                  bool culling, bool offScreen);
+void wr_scene_raycast_depth(WrScene *scene, const WrTransform *sensor_node, int visibility_mask,
+                            const float *local_dir_x, const float *local_dir_y, const float *local_dir_z, int ray_count,
+                            float near_range, float min_range, float max_range, float range_resolution,
+                            float *out_ranges);
 
 void wr_scene_set_ambient_light(const float *ambient_light);
 
@@ -56,8 +57,8 @@ int wr_scene_get_active_point_light_count(WrScene *scene);
 int wr_scene_get_active_directional_light_count(WrScene *scene);
 
 /* Expects a 3-component array for 'color' */
-void wr_scene_set_fog(WrScene *scene, WrSceneFogType fogType, WrSceneFogDepthType depthType, const float *color, float density,
-                      float start, float end);
+void wr_scene_set_fog(WrScene *scene, WrSceneFogType fogType, WrSceneFogDepthType depthType, const float *color,
+                      float density, float start, float end);
 void wr_scene_set_skybox(WrScene *scene, WrRenderable *renderable);
 void wr_scene_set_hdr_clear_quad(WrScene *scene, WrRenderable *renderable);
 void wr_scene_set_fog_program(WrScene *scene, WrShaderProgram *program);
@@ -72,7 +73,8 @@ void wr_scene_remove_frame_listener(WrScene *scene, void (*listener)());
 
 void wr_scene_get_main_buffer(int width, int height, unsigned int format, unsigned int data_type, void *buffer);
 
-void wr_scene_init_frame_capture(WrScene *scene, int pixel_buffer_count, unsigned int *pixel_buffer_ids, int frame_size);
+void wr_scene_init_frame_capture(WrScene *scene, int pixel_buffer_count, unsigned int *pixel_buffer_ids,
+                                 int frame_size);
 void wr_scene_bind_pixel_buffer(WrScene *scene, int buffer);
 void *wr_scene_map_pixel_buffer(WrScene *scene, unsigned int access_mode);
 void wr_scene_unmap_pixel_buffer(WrScene *scene);

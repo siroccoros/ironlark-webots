@@ -21,15 +21,11 @@
 #include <wren/post_processing_effect.h>
 #include <wren/viewport.h>
 
-WbWrenAbstractPostProcessingEffect::WbWrenAbstractPostProcessingEffect() :
-  mWrenViewport(NULL),
-  mWrenPostProcessingEffect(NULL),
-  mHasBeenSetup(false) {
-}
+WbWrenAbstractPostProcessingEffect::WbWrenAbstractPostProcessingEffect()
+    : mWrenViewport(NULL), mWrenPostProcessingEffect(NULL), mHasBeenSetup(false) {}
 
 WbWrenAbstractPostProcessingEffect::~WbWrenAbstractPostProcessingEffect() {
-  if (mWrenViewport)
-    wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
+  if (mWrenViewport) wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
 
   wr_post_processing_effect_delete(mWrenPostProcessingEffect);
 }

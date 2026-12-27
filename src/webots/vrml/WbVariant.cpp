@@ -23,8 +23,7 @@
 #include <QtCore/QString>
 #include "../../../include/controller/c/webots/supervisor.h"
 
-WbVariant::WbVariant() : mType(-1), mOwnsNode(false) {
-}
+WbVariant::WbVariant() : mType(-1), mOwnsNode(false) {}
 
 WbVariant::WbVariant(const WbVariant &other) : mType(-1), mOwnsNode(false) {
   setValue(other);
@@ -36,10 +35,8 @@ WbVariant &WbVariant::operator=(const WbVariant &other) {
 }
 
 bool WbVariant::operator==(const WbVariant &other) const {
-  if (other.type() != mType)
-    return false;
-  if (mType == -1)
-    return true;
+  if (other.type() != mType) return false;
+  if (mType == -1) return true;
 
   switch (mType) {
     case WB_SF_BOOL:
@@ -59,8 +56,7 @@ bool WbVariant::operator==(const WbVariant &other) const {
     case WB_SF_ROTATION:
       return other.toRotation() == *mRotation;
     case WB_SF_NODE: {
-      if (!mNode || !other.toNode())
-        return mNode == other.toNode();
+      if (!mNode || !other.toNode()) return mNode == other.toNode();
       return *other.toNode() == *mNode;
     }
     default:
@@ -225,12 +221,10 @@ void WbVariant::setNode(WbNode *n, bool persistent) {
     // If persistent is true, the variant owns its own clone of the node.
     // This is usefull in case of enumeration for the field model.
     mNode = n ? n->cloneAndReferenceProtoInstance() : NULL;
-    if (mNode)
-      mOwnsNode = true;
+    if (mNode) mOwnsNode = true;
   } else {
     mNode = n;
-    if (n)
-      connect(n, &QObject::destroyed, this, &WbVariant::clearNode);
+    if (n) connect(n, &QObject::destroyed, this, &WbVariant::clearNode);
   }
   mType = WB_SF_NODE;
 }

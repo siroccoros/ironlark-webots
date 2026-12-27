@@ -18,9 +18,8 @@
 #include <cassert>
 
 WbResizeAndTranslateCommand::WbResizeAndTranslateCommand(WbGeometry *geometry, const WbVector3 &scale,
-                                                         const WbVector3 &translation, QUndoCommand *parent) :
-  WbResizeCommand(geometry, scale, parent),
-  mTranslation(translation) {
+                                                         const WbVector3 &translation, QUndoCommand *parent)
+    : WbResizeCommand(geometry, scale, parent), mTranslation(translation) {
   mIsTranslationSet = (mTranslation != WbVector3());
 }
 
@@ -49,8 +48,7 @@ void WbResizeAndTranslateCommand::resetValue(bool invertedAction) {
   assert(mGeometry);
 
   WbIndexedFaceSet *indexedFaceSet = dynamic_cast<WbIndexedFaceSet *>(mGeometry);
-  if (!indexedFaceSet)
-    return;
+  if (!indexedFaceSet) return;
 
   if (invertedAction) {
     indexedFaceSet->translate(-mTranslation);

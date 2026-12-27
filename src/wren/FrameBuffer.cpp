@@ -34,323 +34,314 @@
 
 namespace wren {
 
-  void FrameBuffer::deleteFrameBuffer(FrameBuffer *frameBuffer) {
-    if (!frameBuffer)
-      return;
+void FrameBuffer::deleteFrameBuffer(FrameBuffer *frameBuffer) {
+  if (!frameBuffer) return;
 
-    if (glstate::isContextActive()) {
-      frameBuffer->cleanupGl();
-      delete frameBuffer;
-    } else
-      frameBuffer->setRequireAction(GlUser::GL_ACTION_DELETE);
+  if (glstate::isContextActive()) {
+    frameBuffer->cleanupGl();
+    delete frameBuffer;
+  } else
+    frameBuffer->setRequireAction(GlUser::GL_ACTION_DELETE);
+}
+
+void FrameBuffer::appendOutputTexture(TextureRtt *texture) {
+  assert(mOutputDrawBuffers.size() <= static_cast<size_t>(glstate::maxFrameBufferDrawBuffers()));
+
+  mOutputDrawBuffers.push_back(DrawBuffer(false, mOutputTextures.size()));
+  mOutputTextures.push_back(texture);
+}
+
+void FrameBuffer::appendOutputTextureDisable(TextureRtt *texture) {
+  assert(mOutputDrawBuffers.size() <= static_cast<size_t>(glstate::maxFrameBufferDrawBuffers()));
+
+  mOutputDrawBuffers.push_back(DrawBuffer(false, mOutputTextures.size()));
+  mOutputTextures.push_back(texture);
+
+  mOutputDrawBuffers[mOutputDrawBuffers.size() - 1].mIsEnabled = false;
+}
+
+void FrameBuffer::appendOutputRenderBuffer(WrTextureInternalFormat format) {
+  assert(mOutputDrawBuffers.size() <= static_cast<size_t>(glstate::maxFrameBufferDrawBuffers()));
+
+  mOutputDrawBuffers.push_back(DrawBuffer(true, mOutputRenderBuffers.size()));
+  mOutputRenderBuffers.push_back(RenderBuffer(Texture::GL_FORMAT_PARAMS[format]));
+}
+
+void FrameBuffer::enableCopying(size_t index, bool enable) {
+  assert(index < mOutputDrawBuffers.size());
+
+  if (static_cast<bool>(mOutputDrawBuffers[index].mGlNamePbo) == enable) return;
+
+  // Create a pixel buffer object. This is lets us asynchronously copy
+  // the framebuffer output to CPU memory at a later stage.
+  if (enable) {
+    const Texture::GlFormatParams &params = drawBufferFormat(index);
+    glGenBuffers(1, &mOutputDrawBuffers[index].mGlNamePbo);
+    glstate::bindPixelPackBuffer(mOutputDrawBuffers[index].mGlNamePbo);
+    glBufferData(GL_PIXEL_PACK_BUFFER, mWidth * mHeight * params.mPixelSize, NULL, GL_STREAM_READ);
+    glstate::releasePixelPackBuffer(mOutputDrawBuffers[index].mGlNamePbo);
+    initiateCopyToPbo();
+  } else {
+    glDeleteBuffers(1, &mOutputDrawBuffers[index].mGlNamePbo);
+    mOutputDrawBuffers[index].mGlNamePbo = 0;
   }
 
-  void FrameBuffer::appendOutputTexture(TextureRtt *texture) {
-    assert(mOutputDrawBuffers.size() <= static_cast<size_t>(glstate::maxFrameBufferDrawBuffers()));
+  mIsCopyingEnabled = false;
+  for (const DrawBuffer &buffer : mOutputDrawBuffers) {
+    if (buffer.mGlNamePbo) mIsCopyingEnabled = true;
+  }
+}
 
-    mOutputDrawBuffers.push_back(DrawBuffer(false, mOutputTextures.size()));
-    mOutputTextures.push_back(texture);
+void FrameBuffer::enableDrawBuffer(size_t index, bool enable) {
+  assert(index < mOutputDrawBuffers.size());
+
+  mOutputDrawBuffers[index].mIsEnabled = enable;
+}
+
+void FrameBuffer::disableAllDrawBuffers() {
+  for (DrawBuffer &drawBuffer : mOutputDrawBuffers)
+    drawBuffer.mIsEnabled = false;
+}
+
+void FrameBuffer::setup() {
+  if (glstate::isContextActive())
+    prepareGl();
+  else
+    setRequireAction(GlUser::GL_ACTION_PREPARE);
+}
+
+void FrameBuffer::bind() const {
+  glstate::bindFrameBuffer(mGlName);
+
+  unsigned int drawBuffers[16];
+  size_t count = 0;
+  const size_t n = mOutputDrawBuffers.size();
+  for (size_t i = 0; i < n && count < 16; ++i) {
+    if (mOutputDrawBuffers[i].mIsEnabled) drawBuffers[count++] = GL_COLOR_ATTACHMENT0 + i;
   }
 
-  void FrameBuffer::appendOutputTextureDisable(TextureRtt *texture) {
-    assert(mOutputDrawBuffers.size() <= static_cast<size_t>(glstate::maxFrameBufferDrawBuffers()));
+  glDrawBuffers(static_cast<GLsizei>(count), drawBuffers);
+}
 
-    mOutputDrawBuffers.push_back(DrawBuffer(false, mOutputTextures.size()));
-    mOutputTextures.push_back(texture);
+void FrameBuffer::blitToScreen() const {
+  glstate::bindDrawFrameBuffer(0);
 
-    mOutputDrawBuffers[mOutputDrawBuffers.size() - 1].mIsEnabled = false;
+  blit(0, true, false, false, 0, 0, mWidth, mHeight, 0, 0, mWidth, mHeight);
+}
+
+void FrameBuffer::release() const {
+  glstate::releaseFrameBuffer(mGlName);
+}
+
+void FrameBuffer::initiateCopyToPbo() {
+  if (!mGlName) return;
+
+  const unsigned int currentReadFrameBuffer = glstate::boundReadFrameBuffer();
+  const unsigned int currentPixelPackBuffer = glstate::boundPixelPackBuffer();
+  glstate::bindReadFrameBuffer(mGlName);
+
+  for (size_t i = 0; i < mOutputDrawBuffers.size(); ++i) {
+    if (mOutputDrawBuffers[i].mGlNamePbo) {
+      const Texture::GlFormatParams &params = drawBufferFormat(i);
+
+      glReadBuffer(GL_COLOR_ATTACHMENT0 + i);
+
+      glstate::bindPixelPackBuffer(mOutputDrawBuffers[i].mGlNamePbo);
+
+      glReadPixels(0, 0, mWidth, mHeight, params.mFormat, params.mDataType, 0);
+
+      glstate::releasePixelPackBuffer(mOutputDrawBuffers[i].mGlNamePbo);
+    }
   }
 
-  void FrameBuffer::appendOutputRenderBuffer(WrTextureInternalFormat format) {
-    assert(mOutputDrawBuffers.size() <= static_cast<size_t>(glstate::maxFrameBufferDrawBuffers()));
+  glstate::bindPixelPackBuffer(currentPixelPackBuffer);
+  glstate::bindReadFrameBuffer(currentReadFrameBuffer);
+}
 
-    mOutputDrawBuffers.push_back(DrawBuffer(true, mOutputRenderBuffers.size()));
-    mOutputRenderBuffers.push_back(RenderBuffer(Texture::GL_FORMAT_PARAMS[format]));
+void FrameBuffer::copyContents(size_t index, void *data) {
+  assert(index < mOutputDrawBuffers.size());
+  assert(mOutputDrawBuffers[index].mGlNamePbo);
+
+  const unsigned int currentPixelPackBuffer = glstate::boundPixelPackBuffer();
+  glstate::bindPixelPackBuffer(mOutputDrawBuffers[index].mGlNamePbo);
+
+  const Texture::GlFormatParams &params = drawBufferFormat(index);
+
+#ifdef __EMSCRIPTEN__
+  EM_ASM_(
+      { Module.ctx.getBufferSubData(Module.ctx.PIXEL_PACK_BUFFER, $2, HEAPU8.subarray($0, $0 + $1)); }, data,
+      params.mPixelSize * mWidth * mHeight, 0);
+#else
+  glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, params.mPixelSize * mWidth * mHeight, data);
+#endif
+
+  glstate::bindPixelPackBuffer(currentPixelPackBuffer);
+}
+
+void FrameBuffer::copyPixel(size_t index, int x, int y, void *data, bool flipY) {
+  assert(index < mOutputDrawBuffers.size());
+  assert(mOutputDrawBuffers[index].mGlNamePbo);
+
+  const unsigned int currentPixelPackBuffer = glstate::boundPixelPackBuffer();
+  glstate::bindPixelPackBuffer(mOutputDrawBuffers[index].mGlNamePbo);
+
+  const Texture::GlFormatParams &params = drawBufferFormat(index);
+  const int rowIndex = flipY ? (mHeight - 1 - y) : y;
+
+#ifdef __EMSCRIPTEN__
+  int offset = params.mPixelSize * (rowIndex * mWidth + x);
+  EM_ASM_(
+      { Module.ctx.getBufferSubData(Module.ctx.PIXEL_PACK_BUFFER, $2, HEAPU8.subarray($0, $0 + $1)); }, data,
+      params.mPixelSize, offset);
+#else
+  glGetBufferSubData(GL_PIXEL_PACK_BUFFER, params.mPixelSize * (rowIndex * mWidth + x), params.mPixelSize, data);
+#endif
+  glstate::bindPixelPackBuffer(currentPixelPackBuffer);
+}
+
+void FrameBuffer::copyDepthPixel(int x, int y, void *data, bool flipY) {
+  assert(mIsDepthBufferEnabled || mDepthTexture);
+
+  const unsigned int currentReadFrameBuffer = glstate::boundReadFrameBuffer();
+
+  glstate::bindReadFrameBuffer(mGlName);
+
+#ifdef __EMSCRIPTEN__
+  glReadPixels(x, (flipY ? mHeight - 1 - y : y), 1, 1, GL_RGBA, GL_FLOAT, data);
+#else
+  glReadPixels(x, (flipY ? mHeight - 1 - y : y), 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, data);
+#endif
+  if (config::requiresDepthBufferDistortion()) {
+    GLfloat *fData = static_cast<GLfloat *>(data);
+    fData[0] = fData[0] * fData[0];
   }
+  glstate::bindReadFrameBuffer(currentReadFrameBuffer);
+}
 
-  void FrameBuffer::enableCopying(size_t index, bool enable) {
-    assert(index < mOutputDrawBuffers.size());
+void FrameBuffer::blit(size_t index, bool blitColor, bool blitDepth, bool blitStencil, int srcX, int srcY, int srcWidth,
+                       int srcHeight, int destX, int destY, int destWidth, int destHeight) const {
+  unsigned int frameBufferGlName = mGlName;
 
-    if (static_cast<bool>(mOutputDrawBuffers[index].mGlNamePbo) == enable)
-      return;
+  assert(frameBufferGlName);
+  assert(!blitDepth || (mIsDepthBufferEnabled || mDepthTexture));
+  assert(!blitStencil || (mIsDepthBufferEnabled ||
+                          (mDepthTexture && mDepthTexture->glFormatParams().mInternalFormat == GL_DEPTH24_STENCIL8)));
 
-    // Create a pixel buffer object. This is lets us asynchronously copy
-    // the framebuffer output to CPU memory at a later stage.
-    if (enable) {
-      const Texture::GlFormatParams &params = drawBufferFormat(index);
-      glGenBuffers(1, &mOutputDrawBuffers[index].mGlNamePbo);
-      glstate::bindPixelPackBuffer(mOutputDrawBuffers[index].mGlNamePbo);
-      glBufferData(GL_PIXEL_PACK_BUFFER, mWidth * mHeight * params.mPixelSize, NULL, GL_STREAM_READ);
-      glstate::releasePixelPackBuffer(mOutputDrawBuffers[index].mGlNamePbo);
-      initiateCopyToPbo();
+  if (!blitColor && !blitDepth && !blitStencil) return;
+
+  int flags = 0;
+  if (blitColor) flags |= GL_COLOR_BUFFER_BIT;
+  if (blitDepth) flags |= GL_DEPTH_BUFFER_BIT;
+  if (blitStencil) flags |= GL_STENCIL_BUFFER_BIT;
+
+  const unsigned int currentReadFrameBuffer = glstate::boundReadFrameBuffer();
+
+  glstate::bindReadFrameBuffer(frameBufferGlName);
+  glBindFramebuffer(GL_READ_FRAMEBUFFER, frameBufferGlName);
+  glReadBuffer(GL_COLOR_ATTACHMENT0 + index);
+  glBlitFramebuffer(srcX, srcY, srcX + (srcWidth ? srcWidth : mWidth), srcY + (srcHeight ? srcHeight : mHeight), destX,
+                    destY, destX + (destWidth ? destWidth : mWidth), destY + (destHeight ? destHeight : mHeight), flags,
+                    GL_NEAREST);
+
+  glstate::bindReadFrameBuffer(currentReadFrameBuffer);
+}
+
+FrameBuffer::FrameBuffer()
+    : mGlName(0),
+      mGlNameDepthBuffer(0),
+      mIsDepthBufferEnabled(false),
+      mIsCopyingEnabled(false),
+      mWidth(0),
+      mHeight(0),
+      mDepthTexture(NULL) {}
+
+const Texture::GlFormatParams &FrameBuffer::drawBufferFormat(size_t index) const {
+  if (mOutputDrawBuffers[index].mIsRenderBuffer)
+    return mOutputRenderBuffers[mOutputDrawBuffers[index].mStorageIndex].mGlFormatParams;
+  else
+    return mOutputTextures[mOutputDrawBuffers[index].mStorageIndex]->glFormatParams();
+}
+
+void FrameBuffer::swapTexture(const TextureRtt *texture) {
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture->glName(), 0);
+}
+
+void FrameBuffer::prepareGl() {
+  assert(!mGlName);
+  assert(mWidth && mHeight);
+
+  const unsigned int currentReadFrameBuffer = glstate::boundReadFrameBuffer();
+  const unsigned int currentDrawFrameBuffer = glstate::boundDrawFrameBuffer();
+
+  glGenFramebuffers(1, &mGlName);
+  glstate::bindFrameBuffer(mGlName);
+
+  assert(mOutputDrawBuffers.size() <= static_cast<size_t>(glstate::maxFrameBufferDrawBuffers()));
+  for (size_t i = 0; i < mOutputDrawBuffers.size(); ++i) {
+    // output draw buffers can be backed either by a renderbuffer or by a texture
+    if (mOutputDrawBuffers[i].mIsRenderBuffer) {
+      RenderBuffer &renderBuffer = mOutputRenderBuffers[mOutputDrawBuffers[i].mStorageIndex];
+      glGenRenderbuffers(1, &renderBuffer.mGlName);
+      glstate::bindRenderBuffer(renderBuffer.mGlName);
+      glRenderbufferStorage(GL_RENDERBUFFER, renderBuffer.mGlFormatParams.mInternalFormat, mWidth, mHeight);
+      glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_RENDERBUFFER, renderBuffer.mGlName);
     } else {
-      glDeleteBuffers(1, &mOutputDrawBuffers[index].mGlNamePbo);
-      mOutputDrawBuffers[index].mGlNamePbo = 0;
-    }
+      TextureRtt *texture = mOutputTextures[mOutputDrawBuffers[i].mStorageIndex];
+      if (!texture->glName()) {
+        texture->setSize(mWidth, mHeight);
+        texture->prepareGl();
+      } else
+        assert(texture->width() == mWidth && texture->height() == mHeight);
 
-    mIsCopyingEnabled = false;
-    for (const DrawBuffer &buffer : mOutputDrawBuffers) {
-      if (buffer.mGlNamePbo)
-        mIsCopyingEnabled = true;
-    }
-  }
-
-  void FrameBuffer::enableDrawBuffer(size_t index, bool enable) {
-    assert(index < mOutputDrawBuffers.size());
-
-    mOutputDrawBuffers[index].mIsEnabled = enable;
-  }
-
-  void FrameBuffer::disableAllDrawBuffers() {
-    for (DrawBuffer &drawBuffer : mOutputDrawBuffers)
-      drawBuffer.mIsEnabled = false;
-  }
-
-  void FrameBuffer::setup() {
-    if (glstate::isContextActive())
-      prepareGl();
-    else
-      setRequireAction(GlUser::GL_ACTION_PREPARE);
-  }
-
-  void FrameBuffer::bind() const {
-    glstate::bindFrameBuffer(mGlName);
-
-    unsigned int drawBuffers[16];
-    size_t count = 0;
-    const size_t n = mOutputDrawBuffers.size();
-    for (size_t i = 0; i < n && count < 16; ++i) {
       if (mOutputDrawBuffers[i].mIsEnabled)
-        drawBuffers[count++] = GL_COLOR_ATTACHMENT0 + i;
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, texture->glName(), 0);
     }
-
-    glDrawBuffers(static_cast<GLsizei>(count), drawBuffers);
   }
 
-  void FrameBuffer::blitToScreen() const {
-    glstate::bindDrawFrameBuffer(0);
+  if (mIsDepthBufferEnabled) {
+    if (mDepthTexture) {
+      assert(mDepthTexture->glFormatParams().mInternalFormat == GL_DEPTH24_STENCIL8 ||
+             mDepthTexture->glFormatParams().mInternalFormat == GL_DEPTH_COMPONENT32F);
+      if (!mDepthTexture->glName()) {
+        mDepthTexture->setSize(mWidth, mHeight);
+        mDepthTexture->prepareGl();
+      }
 
-    blit(0, true, false, false, 0, 0, mWidth, mHeight, 0, 0, mWidth, mHeight);
+      if (mDepthTexture->glFormatParams().mInternalFormat == GL_DEPTH24_STENCIL8)
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, mDepthTexture->glName(), 0);
+      else
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, mDepthTexture->glName(), 0);
+    } else {
+      glGenRenderbuffers(1, &mGlNameDepthBuffer);
+      glstate::bindRenderBuffer(mGlNameDepthBuffer);
+      glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_STENCIL, mWidth, mHeight);
+      glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, mGlNameDepthBuffer);
+    }
   }
 
-  void FrameBuffer::release() const {
-    glstate::releaseFrameBuffer(mGlName);
-  }
+  assert(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
 
-  void FrameBuffer::initiateCopyToPbo() {
-    if (!mGlName)
-      return;
+  glstate::bindRenderBuffer(0);
+  glstate::bindReadFrameBuffer(currentReadFrameBuffer);
+  glstate::bindDrawFrameBuffer(currentDrawFrameBuffer);
+}
 
-    const unsigned int currentReadFrameBuffer = glstate::boundReadFrameBuffer();
-    const unsigned int currentPixelPackBuffer = glstate::boundPixelPackBuffer();
-    glstate::bindReadFrameBuffer(mGlName);
+void FrameBuffer::cleanupGl() {
+  if (mGlName) {
+    release();
 
     for (size_t i = 0; i < mOutputDrawBuffers.size(); ++i) {
-      if (mOutputDrawBuffers[i].mGlNamePbo) {
-        const Texture::GlFormatParams &params = drawBufferFormat(i);
+      if (mOutputDrawBuffers[i].mGlNamePbo) glDeleteBuffers(1, &mOutputDrawBuffers[i].mGlNamePbo);
 
-        glReadBuffer(GL_COLOR_ATTACHMENT0 + i);
-
-        glstate::bindPixelPackBuffer(mOutputDrawBuffers[i].mGlNamePbo);
-
-        glReadPixels(0, 0, mWidth, mHeight, params.mFormat, params.mDataType, 0);
-
-        glstate::releasePixelPackBuffer(mOutputDrawBuffers[i].mGlNamePbo);
-      }
+      if (mOutputDrawBuffers[i].mIsRenderBuffer)
+        glDeleteRenderbuffers(1, &mOutputRenderBuffers[mOutputDrawBuffers[i].mStorageIndex].mGlName);
     }
 
-    glstate::bindPixelPackBuffer(currentPixelPackBuffer);
-    glstate::bindReadFrameBuffer(currentReadFrameBuffer);
+    glDeleteFramebuffers(1, &mGlName);
+
+    if (mIsDepthBufferEnabled && !mDepthTexture) glDeleteRenderbuffers(1, &mGlNameDepthBuffer);
   }
-
-  void FrameBuffer::copyContents(size_t index, void *data) {
-    assert(index < mOutputDrawBuffers.size());
-    assert(mOutputDrawBuffers[index].mGlNamePbo);
-
-    const unsigned int currentPixelPackBuffer = glstate::boundPixelPackBuffer();
-    glstate::bindPixelPackBuffer(mOutputDrawBuffers[index].mGlNamePbo);
-
-    const Texture::GlFormatParams &params = drawBufferFormat(index);
-
-#ifdef __EMSCRIPTEN__
-    EM_ASM_({ Module.ctx.getBufferSubData(Module.ctx.PIXEL_PACK_BUFFER, $2, HEAPU8.subarray($0, $0 + $1)); }, data,
-            params.mPixelSize * mWidth * mHeight, 0);
-#else
-    glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, params.mPixelSize * mWidth * mHeight, data);
-#endif
-
-    glstate::bindPixelPackBuffer(currentPixelPackBuffer);
-  }
-
-  void FrameBuffer::copyPixel(size_t index, int x, int y, void *data, bool flipY) {
-    assert(index < mOutputDrawBuffers.size());
-    assert(mOutputDrawBuffers[index].mGlNamePbo);
-
-    const unsigned int currentPixelPackBuffer = glstate::boundPixelPackBuffer();
-    glstate::bindPixelPackBuffer(mOutputDrawBuffers[index].mGlNamePbo);
-
-    const Texture::GlFormatParams &params = drawBufferFormat(index);
-    const int rowIndex = flipY ? (mHeight - 1 - y) : y;
-
-#ifdef __EMSCRIPTEN__
-    int offset = params.mPixelSize * (rowIndex * mWidth + x);
-    EM_ASM_({ Module.ctx.getBufferSubData(Module.ctx.PIXEL_PACK_BUFFER, $2, HEAPU8.subarray($0, $0 + $1)); }, data,
-            params.mPixelSize, offset);
-#else
-    glGetBufferSubData(GL_PIXEL_PACK_BUFFER, params.mPixelSize * (rowIndex * mWidth + x), params.mPixelSize, data);
-#endif
-    glstate::bindPixelPackBuffer(currentPixelPackBuffer);
-  }
-
-  void FrameBuffer::copyDepthPixel(int x, int y, void *data, bool flipY) {
-    assert(mIsDepthBufferEnabled || mDepthTexture);
-
-    const unsigned int currentReadFrameBuffer = glstate::boundReadFrameBuffer();
-
-    glstate::bindReadFrameBuffer(mGlName);
-
-#ifdef __EMSCRIPTEN__
-    glReadPixels(x, (flipY ? mHeight - 1 - y : y), 1, 1, GL_RGBA, GL_FLOAT, data);
-#else
-    glReadPixels(x, (flipY ? mHeight - 1 - y : y), 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, data);
-#endif
-    if (config::requiresDepthBufferDistortion()) {
-      GLfloat *fData = static_cast<GLfloat *>(data);
-      fData[0] = fData[0] * fData[0];
-    }
-    glstate::bindReadFrameBuffer(currentReadFrameBuffer);
-  }
-
-  void FrameBuffer::blit(size_t index, bool blitColor, bool blitDepth, bool blitStencil, int srcX, int srcY, int srcWidth,
-                         int srcHeight, int destX, int destY, int destWidth, int destHeight) const {
-    unsigned int frameBufferGlName = mGlName;
-
-    assert(frameBufferGlName);
-    assert(!blitDepth || (mIsDepthBufferEnabled || mDepthTexture));
-    assert(!blitStencil || (mIsDepthBufferEnabled ||
-                            (mDepthTexture && mDepthTexture->glFormatParams().mInternalFormat == GL_DEPTH24_STENCIL8)));
-
-    if (!blitColor && !blitDepth && !blitStencil)
-      return;
-
-    int flags = 0;
-    if (blitColor)
-      flags |= GL_COLOR_BUFFER_BIT;
-    if (blitDepth)
-      flags |= GL_DEPTH_BUFFER_BIT;
-    if (blitStencil)
-      flags |= GL_STENCIL_BUFFER_BIT;
-
-    const unsigned int currentReadFrameBuffer = glstate::boundReadFrameBuffer();
-
-    glstate::bindReadFrameBuffer(frameBufferGlName);
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, frameBufferGlName);
-    glReadBuffer(GL_COLOR_ATTACHMENT0 + index);
-    glBlitFramebuffer(srcX, srcY, srcX + (srcWidth ? srcWidth : mWidth), srcY + (srcHeight ? srcHeight : mHeight), destX, destY,
-                      destX + (destWidth ? destWidth : mWidth), destY + (destHeight ? destHeight : mHeight), flags, GL_NEAREST);
-
-    glstate::bindReadFrameBuffer(currentReadFrameBuffer);
-  }
-
-  FrameBuffer::FrameBuffer() :
-    mGlName(0),
-    mGlNameDepthBuffer(0),
-    mIsDepthBufferEnabled(false),
-    mIsCopyingEnabled(false),
-    mWidth(0),
-    mHeight(0),
-    mDepthTexture(NULL) {
-  }
-
-  const Texture::GlFormatParams &FrameBuffer::drawBufferFormat(size_t index) const {
-    if (mOutputDrawBuffers[index].mIsRenderBuffer)
-      return mOutputRenderBuffers[mOutputDrawBuffers[index].mStorageIndex].mGlFormatParams;
-    else
-      return mOutputTextures[mOutputDrawBuffers[index].mStorageIndex]->glFormatParams();
-  }
-
-  void FrameBuffer::swapTexture(const TextureRtt *texture) {
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture->glName(), 0);
-  }
-
-  void FrameBuffer::prepareGl() {
-    assert(!mGlName);
-    assert(mWidth && mHeight);
-
-    const unsigned int currentReadFrameBuffer = glstate::boundReadFrameBuffer();
-    const unsigned int currentDrawFrameBuffer = glstate::boundDrawFrameBuffer();
-
-    glGenFramebuffers(1, &mGlName);
-    glstate::bindFrameBuffer(mGlName);
-
-    assert(mOutputDrawBuffers.size() <= static_cast<size_t>(glstate::maxFrameBufferDrawBuffers()));
-    for (size_t i = 0; i < mOutputDrawBuffers.size(); ++i) {
-      // output draw buffers can be backed either by a renderbuffer or by a texture
-      if (mOutputDrawBuffers[i].mIsRenderBuffer) {
-        RenderBuffer &renderBuffer = mOutputRenderBuffers[mOutputDrawBuffers[i].mStorageIndex];
-        glGenRenderbuffers(1, &renderBuffer.mGlName);
-        glstate::bindRenderBuffer(renderBuffer.mGlName);
-        glRenderbufferStorage(GL_RENDERBUFFER, renderBuffer.mGlFormatParams.mInternalFormat, mWidth, mHeight);
-        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_RENDERBUFFER, renderBuffer.mGlName);
-      } else {
-        TextureRtt *texture = mOutputTextures[mOutputDrawBuffers[i].mStorageIndex];
-        if (!texture->glName()) {
-          texture->setSize(mWidth, mHeight);
-          texture->prepareGl();
-        } else
-          assert(texture->width() == mWidth && texture->height() == mHeight);
-
-        if (mOutputDrawBuffers[i].mIsEnabled)
-          glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, texture->glName(), 0);
-      }
-    }
-
-    if (mIsDepthBufferEnabled) {
-      if (mDepthTexture) {
-        assert(mDepthTexture->glFormatParams().mInternalFormat == GL_DEPTH24_STENCIL8 ||
-               mDepthTexture->glFormatParams().mInternalFormat == GL_DEPTH_COMPONENT32F);
-        if (!mDepthTexture->glName()) {
-          mDepthTexture->setSize(mWidth, mHeight);
-          mDepthTexture->prepareGl();
-        }
-
-        if (mDepthTexture->glFormatParams().mInternalFormat == GL_DEPTH24_STENCIL8)
-          glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, mDepthTexture->glName(), 0);
-        else
-          glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, mDepthTexture->glName(), 0);
-      } else {
-        glGenRenderbuffers(1, &mGlNameDepthBuffer);
-        glstate::bindRenderBuffer(mGlNameDepthBuffer);
-        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_STENCIL, mWidth, mHeight);
-        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, mGlNameDepthBuffer);
-      }
-    }
-
-    assert(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
-
-    glstate::bindRenderBuffer(0);
-    glstate::bindReadFrameBuffer(currentReadFrameBuffer);
-    glstate::bindDrawFrameBuffer(currentDrawFrameBuffer);
-  }
-
-  void FrameBuffer::cleanupGl() {
-    if (mGlName) {
-      release();
-
-      for (size_t i = 0; i < mOutputDrawBuffers.size(); ++i) {
-        if (mOutputDrawBuffers[i].mGlNamePbo)
-          glDeleteBuffers(1, &mOutputDrawBuffers[i].mGlNamePbo);
-
-        if (mOutputDrawBuffers[i].mIsRenderBuffer)
-          glDeleteRenderbuffers(1, &mOutputRenderBuffers[mOutputDrawBuffers[i].mStorageIndex].mGlName);
-      }
-
-      glDeleteFramebuffers(1, &mGlName);
-
-      if (mIsDepthBufferEnabled && !mDepthTexture)
-        glDeleteRenderbuffers(1, &mGlNameDepthBuffer);
-    }
-  }
+}
 
 }  // namespace wren
 
@@ -364,12 +355,13 @@ void wr_frame_buffer_delete(WrFrameBuffer *frame_buffer) {
 }
 
 void wr_frame_buffer_append_output_texture(WrFrameBuffer *frame_buffer, WrTextureRtt *texture) {
-  reinterpret_cast<wren::FrameBuffer *>(frame_buffer)->appendOutputTexture(reinterpret_cast<wren::TextureRtt *>(texture));
+  reinterpret_cast<wren::FrameBuffer *>(frame_buffer)
+      ->appendOutputTexture(reinterpret_cast<wren::TextureRtt *>(texture));
 }
 
 void wr_frame_buffer_append_output_texture_disable(WrFrameBuffer *frame_buffer, WrTextureRtt *texture) {
   reinterpret_cast<wren::FrameBuffer *>(frame_buffer)
-    ->appendOutputTextureDisable(reinterpret_cast<wren::TextureRtt *>(texture));
+      ->appendOutputTextureDisable(reinterpret_cast<wren::TextureRtt *>(texture));
 }
 
 void wr_frame_buffer_set_depth_texture(WrFrameBuffer *frame_buffer, WrTextureRtt *texture) {

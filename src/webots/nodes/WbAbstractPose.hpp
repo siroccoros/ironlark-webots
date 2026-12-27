@@ -118,7 +118,8 @@ protected:
   void createTranslateRotateManipulatorIfNeeded();
   bool mTranslateRotateManipulatorInitialized;
 
-  void inline setTranslationAndRotationFromOde(double tx, double ty, double tz, double rx, double ry, double rz, double angle);
+  void inline setTranslationAndRotationFromOde(double tx, double ty, double tz, double rx, double ry, double rz,
+                                               double angle);
 
   // WREN objects and methods
   void deleteWrenObjects();
@@ -142,8 +143,8 @@ private:
   virtual void updateMatrix() const;
 };
 
-void inline WbAbstractPose::setTranslationAndRotationFromOde(double tx, double ty, double tz, double rx, double ry, double rz,
-                                                             double angle) {
+void inline WbAbstractPose::setTranslationAndRotationFromOde(double tx, double ty, double tz, double rx, double ry,
+                                                             double rz, double angle) {
   mTranslation->setValueFromOde(tx, ty, tz);
   mRotation->setValueFromOde(rx, ry, rz, angle);
 }

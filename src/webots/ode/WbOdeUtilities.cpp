@@ -19,6 +19,5 @@ void WbOdeUtilities::convertSpringAndDampingConstants(double spring, double damp
   const double hs = timeStep * spring;
   cfm = 1.0 / (hs + damping);
   erp = hs * cfm;
-  if (erp > 1.0)
-    erp = 1.0;
+  if (erp > 1.0) erp = 1.0;
 }

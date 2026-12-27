@@ -95,8 +95,7 @@ void WbTrack::preFinalize() {
   }
 
   WbBaseNode *node = dynamic_cast<WbBaseNode *>(mGeometryField->value());
-  if (node)
-    node->preFinalize();
+  if (node) node->preFinalize();
 }
 
 void WbTrack::createWrenObjects() {
@@ -106,8 +105,7 @@ void WbTrack::createWrenObjects() {
   findAndConnectAnimatedGeometries(false, &shapeNodes);
 
   WbNode *node = mGeometryField->value();
-  if (node != NULL)
-    static_cast<WbBaseNode *>(node)->createWrenObjects();
+  if (node != NULL) static_cast<WbBaseNode *>(node)->createWrenObjects();
 }
 
 void WbTrack::postFinalize() {
@@ -117,8 +115,7 @@ void WbTrack::postFinalize() {
   WbSolid *node = this;
   while (node) {
     mBodyID = node->body();
-    if (mBodyID)
-      break;
+    if (mBodyID) break;
     node = WbNodeUtilities::findUpperSolid(node);
   }
 
@@ -133,8 +130,7 @@ void WbTrack::postFinalize() {
 
   if (childCount() > 0) {
     WbGroup *group = dynamic_cast<WbGroup *>(child(0));
-    if (group)
-      connect(group, &WbGroup::childrenChanged, this, &WbTrack::updateChildren);
+    if (group) connect(group, &WbGroup::childrenChanged, this, &WbTrack::updateChildren);
     if (mShape)
       connect(mShape, &WbShape::wrenMaterialChanged, this, &WbTrack::updateTextureTransform, Qt::UniqueConnection);
   }
@@ -142,8 +138,7 @@ void WbTrack::postFinalize() {
 
   // animated geometries
   WbBaseNode *geometry = dynamic_cast<WbBaseNode *>(mGeometryField->value());
-  if (geometry)
-    geometry->postFinalize();
+  if (geometry) geometry->postFinalize();
   updateAnimatedGeometriesPath();
 
   connect(mGeometryField, &WbSFNode::changed, this, &WbTrack::updateAnimatedGeometries);
@@ -159,8 +154,7 @@ void WbTrack::setMatrixNeedUpdate() {
   WbSolid::setMatrixNeedUpdate();
 
   WbNode *node = mGeometryField->value();
-  if (node != NULL)
-    static_cast<WbBaseNode *>(node)->setMatrixNeedUpdate();
+  if (node != NULL) static_cast<WbBaseNode *>(node)->setMatrixNeedUpdate();
 }
 
 void WbTrack::addDevice(int index) {
@@ -174,31 +168,27 @@ void WbTrack::reset(const QString &id) {
   WbSolid::reset(id);
 
   WbNode *const g = mGeometryField->value();
-  if (g)
-    g->reset(id);
+  if (g) g->reset(id);
   for (int i = 0; i < mDeviceField->size(); ++i)
     mDeviceField->item(i)->reset(id);
 
   mMotorPosition = 0.0;
   mSurfaceVelocity = 0.0;
-  if (mTextureTransform)
-    mTextureTransform->setTranslation(mSavedTextureTransformTranslations[id]);
+  if (mTextureTransform) mTextureTransform->setTranslation(mSavedTextureTransformTranslations[id]);
 }
 
 void WbTrack::save(const QString &id) {
   WbSolid::save(id);
 
   WbNode *const g = mGeometryField->value();
-  if (g)
-    g->save(id);
+  if (g) g->save(id);
   for (int i = 0; i < mDeviceField->size(); ++i)
     mDeviceField->item(i)->save(id);
 
   mSavedTextureTransformTranslations[id] = WbVector2();
   if (mShape && mShape->abstractAppearance()) {
     mTextureTransform = mShape->abstractAppearance()->textureTransform();
-    if (mTextureTransform)
-      mSavedTextureTransformTranslations[id] = mTextureTransform->translation();
+    if (mTextureTransform) mSavedTextureTransformTranslations[id] = mTextureTransform->translation();
   }
 }
 
@@ -210,19 +200,16 @@ void WbTrack::updateDevices() {
     WbNode *node = it.next();
     if (!mLinearMotor) {
       mLinearMotor = dynamic_cast<WbLinearMotor *>(node);
-      if (mLinearMotor)
-        continue;
+      if (mLinearMotor) continue;
     }
-    if (!mBrake)
-      mBrake = dynamic_cast<WbBrake *>(node);
+    if (!mBrake) mBrake = dynamic_cast<WbBrake *>(node);
   }
 }
 
 bool WbTrack::findAndConnectAnimatedGeometries(bool connectSignals, QList<WbShape *> *shapeList) {
   // cppcheck-suppress constVariablePointer
   WbBaseNode *geometry = dynamic_cast<WbBaseNode *>(mGeometryField->value());
-  if (!geometry)
-    return false;
+  if (!geometry) return false;
 
   QList<WbBaseNode *> geometryNodes;
   geometryNodes.append(geometry);
@@ -244,8 +231,7 @@ bool WbTrack::findAndConnectAnimatedGeometries(bool connectSignals, QList<WbShap
         if (s->geometry())
           connect(s->geometry(), &WbGeometry::changed, this, &WbTrack::updateAnimatedGeometries, Qt::UniqueConnection);
       }
-      if (shapeList != NULL)
-        shapeList->append(s);
+      if (shapeList != NULL) shapeList->append(s);
       continue;
     }
 
@@ -254,7 +240,8 @@ bool WbTrack::findAndConnectAnimatedGeometries(bool connectSignals, QList<WbShap
       // group, pose or transform nodes
       if (connectSignals) {
         connect(g, &WbGroup::finalizedChildAdded, this, &WbTrack::updateAnimatedGeometries, Qt::UniqueConnection);
-        connect(g->childrenField(), &WbMFNode::itemRemoved, this, &WbTrack::updateAnimatedGeometries, Qt::UniqueConnection);
+        connect(g->childrenField(), &WbMFNode::itemRemoved, this, &WbTrack::updateAnimatedGeometries,
+                Qt::UniqueConnection);
       }
       for (int j = 0; j < g->childCount(); ++j)
         geometryNodes.append(g->child(j));
@@ -274,11 +261,12 @@ bool WbTrack::findAndConnectAnimatedGeometries(bool connectSignals, QList<WbShap
       if (slot2) {
         // cppcheck-suppress constVariablePointer
         WbBaseNode *endPoint = dynamic_cast<WbBaseNode *>(slot2->endPoint());
-        if (endPoint)
-          geometryNodes.append(endPoint);
-        connect(slot2->endPointField(), &WbSFNode::changed, this, &WbTrack::updateAnimatedGeometries, Qt::UniqueConnection);
+        if (endPoint) geometryNodes.append(endPoint);
+        connect(slot2->endPointField(), &WbSFNode::changed, this, &WbTrack::updateAnimatedGeometries,
+                Qt::UniqueConnection);
       }
-      connect(slot->endPointField(), &WbSFNode::changed, this, &WbTrack::updateAnimatedGeometries, Qt::UniqueConnection);
+      connect(slot->endPointField(), &WbSFNode::changed, this, &WbTrack::updateAnimatedGeometries,
+              Qt::UniqueConnection);
       continue;
     }
 
@@ -308,8 +296,7 @@ void WbTrack::updateShapeNode() {
   mShape = dynamic_cast<WbShape *>(firstChild);
   if (!mShape) {
     const WbGroup *group = dynamic_cast<WbGroup *>(firstChild);
-    if (group && group->children().size() > 0)
-      mShape = dynamic_cast<WbShape *>(group->child(0));
+    if (group && group->children().size() > 0) mShape = dynamic_cast<WbShape *>(group->child(0));
   }
   updateTextureTransform();
 }
@@ -323,9 +310,10 @@ void WbTrack::updateTextureTransform() {
       mSavedTextureTransformTranslations[stateId()] = mTextureTransform->translation();
       QList<WbNode *> useNodesList = WbVrmlNodeUtilities::findUseNodeAncestors(mTextureTransform);
       if (!useNodesList.isEmpty()) {
-        mTextureTransform->parsingWarn(tr("Non-admissible TextureTransform USE node inside Track node."
-                                          "This and ancestor USE nodes turned into DEF nodes: if texture animation enabled, "
-                                          "the USE texture transform values will change independently from DEF node ones."));
+        mTextureTransform->parsingWarn(
+            tr("Non-admissible TextureTransform USE node inside Track node."
+               "This and ancestor USE nodes turned into DEF nodes: if texture animation enabled, "
+               "the USE texture transform values will change independently from DEF node ones."));
         const int size = useNodesList.size();
         if (size > 0) {
           for (int i = 0; i < size; ++i)
@@ -335,7 +323,7 @@ void WbTrack::updateTextureTransform() {
       }
     } else if (!mTextureAnimationField->value().isNull())
       mShape->abstractAppearance()->parsingWarn(
-        tr("Texture animation is enabled only if the TextureTransform node is explicitly defined."));
+          tr("Texture animation is enabled only if the TextureTransform node is explicitly defined."));
     if (isPostFinalizedCalled())
       connect(mShape->abstractAppearance(), &WbAppearance::changed, this, &WbTrack::updateTextureTransform,
               Qt::UniqueConnection);
@@ -370,8 +358,7 @@ void WbTrack::updateWheelsList() {
 }
 
 void WbTrack::clearWheelsList() {
-  if (mWheelsList.isEmpty())
-    return;
+  if (mWheelsList.isEmpty()) return;
 
   for (int i = 0; i < mWheelsList.size(); ++i)
     disconnect(mWheelsList[i], &WbTrackWheel::changed, this, &WbTrack::updateAnimatedGeometriesPath);
@@ -385,8 +372,7 @@ QVector<WbLogicalDevice *> WbTrack::devices() const {
   WbMFNode::Iterator it(*mDeviceField);
   while (it.hasNext()) {
     device = dynamic_cast<WbLogicalDevice *>(it.next());
-    if (device)
-      devices.append(device);
+    if (device) devices.append(device);
   }
   return devices;
 }
@@ -396,41 +382,35 @@ WbPositionSensor *WbTrack::positionSensor() const {
   WbMFNode::Iterator it(*mDeviceField);
   while (it.hasNext()) {
     s = dynamic_cast<WbPositionSensor *>(it.next());
-    if (s)
-      return s;
+    if (s) return s;
   }
   return NULL;
 }
 
 WbLinearMotor *WbTrack::motor() const {
-  if (isPreFinalizedCalled())
-    return mLinearMotor;
+  if (isPreFinalizedCalled()) return mLinearMotor;
 
   WbMFNode::Iterator it(*mDeviceField);
   while (it.hasNext()) {
     WbLinearMotor *m = dynamic_cast<WbLinearMotor *>(it.next());
-    if (m)
-      return m;
+    if (m) return m;
   }
   return NULL;
 }
 
 WbBrake *WbTrack::brake() const {
-  if (isPreFinalizedCalled())
-    return mBrake;
+  if (isPreFinalizedCalled()) return mBrake;
 
   WbMFNode::Iterator it(*mDeviceField);
   while (it.hasNext()) {
     WbBrake *b = dynamic_cast<WbBrake *>(it.next());
-    if (b)
-      return b;
+    if (b) return b;
   }
   return NULL;
 }
 
 void WbTrack::updateAnimatedGeometriesPath() {
-  if (!isPostFinalizedCalled())
-    return;
+  if (!isPostFinalizedCalled()) return;
 
   mPathLength = 0.0;
   mPathList.clear();
@@ -465,28 +445,23 @@ void WbTrack::updateAnimatedGeometriesAfterFinalization(WbBaseNode *node) {
 void WbTrack::updateAnimatedGeometries() {
   clearAnimatedGeometries();
 
-  if (mWheelsList.isEmpty())
-    return;
+  if (mWheelsList.isEmpty()) return;
 
   int numGeometries = mGeometriesCountField->value();
   const WbBaseNode *geometry = dynamic_cast<WbBaseNode *>(mGeometryField->value());
-  if (numGeometries <= 0 || !geometry)
-    return;
+  if (numGeometries <= 0 || !geometry) return;
 
   QList<WbShape *> shapeNodes;
   bool success = findAndConnectAnimatedGeometries(isPostFinalizedCalled(), &shapeNodes);
-  if (!success)
-    return;
+  if (!success) return;
 
   for (int i = 0; i < shapeNodes.size(); ++i) {
     WbGeometry *geom = shapeNodes[i]->geometry();
-    if (geom == NULL)
-      continue;
+    if (geom == NULL) continue;
 
     WbIndexedFaceSet *ifs = dynamic_cast<WbIndexedFaceSet *>(geom);
     // cppcheck-suppress knownConditionTrueFalse
-    if (ifs)
-      ifs->updateTriangleMesh();
+    if (ifs) ifs->updateTriangleMesh();
 
     if (!geom->isPostFinalizedCalled())
       connect(geom, &WbBaseNode::finalizationCompleted, this, &WbTrack::updateAnimatedGeometriesAfterFinalization,
@@ -499,7 +474,8 @@ void WbTrack::updateAnimatedGeometries() {
       object->geometry = geom;
       object->material = shapeNodes[i]->wrenMaterial();
       object->castShadows = shapeNodes[i]->isCastShadowsEnabled();
-      connect(shapeNodes[i], &WbShape::wrenMaterialChanged, this, &WbTrack::updateAnimatedGeometries, Qt::UniqueConnection);
+      connect(shapeNodes[i], &WbShape::wrenMaterialChanged, this, &WbTrack::updateAnimatedGeometries,
+              Qt::UniqueConnection);
 
       // Hide WREN node (visible by default)
       wr_node_set_visible(wrenNode, false);
@@ -558,8 +534,7 @@ void WbTrack::updateAnimatedGeometries() {
       mWrenNodes.append(WR_NODE(meshTransform));
     }
 
-    if (i == 0)
-      stepSize = mPathStepSize;
+    if (i == 0) stepSize = mPathStepSize;
 
     wr_transform_attach_child(wrenNode(), WR_NODE(transform));
     mBeltElements.append(transform);
@@ -569,8 +544,7 @@ void WbTrack::updateAnimatedGeometries() {
 }
 
 void WbTrack::clearAnimatedGeometries() {
-  if (!mAnimatedObjectList.isEmpty())
-    WbWrenVertexArrayFrameListener::instance()->unsubscribeTrack(this);
+  if (!mAnimatedObjectList.isEmpty()) WbWrenVertexArrayFrameListener::instance()->unsubscribeTrack(this);
 
   for (WrNode *node : mWrenNodes)
     wr_node_delete(node);
@@ -597,8 +571,7 @@ void WbTrack::prePhysicsStep(double ms) {
       dMass mass;
       dBodyGetMass(mBodyID, &mass);
       double force = mLinearMotor->rawInput();
-      if (mBrake)
-        force -= mBrake->getBrakingDampingConstant() * mSurfaceVelocity;
+      if (mBrake) force -= mBrake->getBrakingDampingConstant() * mSurfaceVelocity;
       mSurfaceVelocity = force * sec / mass.mass;
     } else
       // position or velocity control
@@ -630,8 +603,7 @@ void WbTrack::prePhysicsStep(double ms) {
 }
 
 void WbTrack::animateMesh() {
-  if (mAnimatedObjectList.isEmpty())
-    return;
+  if (mAnimatedObjectList.isEmpty()) return;
 
   double stepSize = mAnimationStepSize;
   mAnimationStepSize = 0;
@@ -663,8 +635,7 @@ void WbTrack::animateMesh() {
 
 WbTrack::BeltPosition WbTrack::computeNextGeometryPosition(WbTrack::BeltPosition current, double stepSize,
                                                            bool segmentChanged) const {
-  if (stepSize == 0)
-    return current;
+  if (stepSize == 0) return current;
 
   const bool isPositiveStep = stepSize >= 0;
   const bool singleWheelCase = mWheelsList.size() == 1;
@@ -698,12 +669,10 @@ WbTrack::BeltPosition WbTrack::computeNextGeometryPosition(WbTrack::BeltPosition
           c2 = relativePosition;
         }
         double angle = atan2(c2.x() * c1.y() - c2.y() * c1.x(), c2.x() * c1.x() + c2.y() * c1.y());
-        if (angle < 0)
-          angle += 2 * M_PI;
+        if (angle < 0) angle += 2 * M_PI;
 
         maxStepSize = angle * segment.radius;
-        if (maxStepSize < 0)
-          maxStepSize += 2 * M_PI;
+        if (maxStepSize < 0) maxStepSize += 2 * M_PI;
       }
 
       if (fabs(stepSize) <= maxStepSize) {
@@ -715,8 +684,7 @@ WbTrack::BeltPosition WbTrack::computeNextGeometryPosition(WbTrack::BeltPosition
         if (segmentChanged) {
           if (!isPositiveStep) {
             int previousStep = current.segmentIndex + 1;
-            if (previousStep == mPathList.size())
-              previousStep = 0;
+            if (previousStep == mPathList.size()) previousStep = 0;
             rotation = mPathList[previousStep].initialRotation;
           } else
             rotation = segment.initialRotation;
@@ -736,20 +704,19 @@ WbTrack::BeltPosition WbTrack::computeNextGeometryPosition(WbTrack::BeltPosition
 
   if (newStepSize != newStepSize) {  // NAN
     // abort generation
-    parsingWarn(tr("Error during computation of Track animated geometries. "
-                   "Please check the TrackWheel nodes in 'children' field."));
+    parsingWarn(
+        tr("Error during computation of Track animated geometries. "
+           "Please check the TrackWheel nodes in 'children' field."));
     return BeltPosition(WbVector2(), 0.0, -1);
   }
 
   int nextSegmentIndex = current.segmentIndex;
   if (isPositiveStep) {
     ++nextSegmentIndex;
-    if (nextSegmentIndex == mPathList.size())
-      nextSegmentIndex = 0;
+    if (nextSegmentIndex == mPathList.size()) nextSegmentIndex = 0;
   } else {
     --nextSegmentIndex;
-    if (nextSegmentIndex == -1)
-      nextSegmentIndex = mPathList.size() - 1;
+    if (nextSegmentIndex == -1) nextSegmentIndex = mPathList.size() - 1;
   }
   current.segmentIndex = nextSegmentIndex;
   return computeNextGeometryPosition(current, newStepSize, true);
@@ -759,8 +726,7 @@ void WbTrack::computeBeltPath() {
   mPathLength = 0.0;
 
   int wheelsCount = mWheelsList.size();
-  if (wheelsCount <= 0)
-    return;
+  if (wheelsCount <= 0) return;
 
   WbVector2 center(mWheelsList[0]->position());
   double radius = mWheelsList[0]->radius();
@@ -779,8 +745,7 @@ void WbTrack::computeBeltPath() {
 
   bool wheelsPositionError = false;
   for (int w = 0; w < wheelsCount; ++w) {
-    if (w == wheelsCount - 1)
-      nextIndex = 0;
+    if (w == wheelsCount - 1) nextIndex = 0;
 
     WbVector2 nextCenter = mWheelsList[nextIndex]->position();
     double nextRadius = mWheelsList[nextIndex]->radius();
@@ -797,8 +762,7 @@ void WbTrack::computeBeltPath() {
       // outer tangent
       double relAngle = WbMathsUtilities::clampedAcos((radius - nextRadius) / distanceVector.length());
       assert(!std::isnan(relAngle));
-      if (isWheelInner == 0)
-        relAngle = -relAngle;
+      if (isWheelInner == 0) relAngle = -relAngle;
       absAngle = relAngle + wheelsAngle;
       pointA = WbVector2(cos(absAngle), sin(absAngle)) * radius + center;
       pointB = WbVector2(cos(absAngle), sin(absAngle)) * nextRadius + nextCenter;
@@ -806,11 +770,11 @@ void WbTrack::computeBeltPath() {
       // inner tangent
       double relAngle = WbMathsUtilities::clampedAcos((radius + nextRadius) / distanceVector.length());
       assert(!std::isnan(relAngle));
-      if (isWheelInner == 0)
-        relAngle = -relAngle;
+      if (isWheelInner == 0) relAngle = -relAngle;
       absAngle = relAngle + wheelsAngle;
       pointA.setXy(radius * cos(absAngle) + center.x(), radius * sin(absAngle) + center.y());
-      pointB.setXy(nextRadius * cos(absAngle + M_PI) + nextCenter.x(), nextRadius * sin(absAngle + M_PI) + nextCenter.y());
+      pointB.setXy(nextRadius * cos(absAngle + M_PI) + nextCenter.x(),
+                   nextRadius * sin(absAngle + M_PI) + nextCenter.y());
     }
 
     if (w == 0)
@@ -827,8 +791,7 @@ void WbTrack::computeBeltPath() {
         inc.setXy(-1, -1);
       }
       double angle = atan2(c2.x() * c1.y() - c2.y() * c1.x(), c2.x() * c1.x() + c2.y() * c1.y());
-      if (angle < 0)
-        angle += 2 * M_PI;
+      if (angle < 0) angle += 2 * M_PI;
       mPathLength += radius * angle;
       // round path
       mPathList.append(PathSegment(previousPoint, pointA, previousRotation, radius, center, inc));
@@ -856,28 +819,27 @@ void WbTrack::computeBeltPath() {
   WbVector2 c1(previousPoint - firstWheelCenter);
   WbVector2 c2(firstPoint - firstWheelCenter);
   double angle = atan2(c2.x() * c1.y() - c2.y() * c1.x(), c2.x() * c1.x() + c2.y() * c1.y());
-  if (angle < 0)
-    angle += 2 * M_PI;
+  if (angle < 0) angle += 2 * M_PI;
   mPathLength += radius * angle;
   mPathList.append(PathSegment(previousPoint, firstPoint, previousRotation, radius, firstWheelCenter, WbVector2(1, 1)));
 
   if (wheelsPositionError)
     // multiple wheels at the same location
-    parsingWarn(tr("Two or more consecutive TrackWheel nodes are located at the same position. "
-                   "Only the first node is used."));
+    parsingWarn(
+        tr("Two or more consecutive TrackWheel nodes are located at the same position. "
+           "Only the first node is used."));
 }
 
 void WbTrack::exportAnimatedGeometriesMesh(WbWriter &writer) const {
-  if (mAnimatedObjectList.size() == 0 || writer.isUrdf())
-    return;
+  if (mAnimatedObjectList.size() == 0 || writer.isUrdf()) return;
 
   const WbNode *node = mGeometryField->value();
 
   QString positionString =
-    QString("%1").arg(WbPrecision::doubleToString(mBeltPositions[0].position.x(), WbPrecision::DOUBLE_MAX)) + " 0 " +
-    QString("%1").arg(WbPrecision::doubleToString(mBeltPositions[0].position.y(), WbPrecision::DOUBLE_MAX));
+      QString("%1").arg(WbPrecision::doubleToString(mBeltPositions[0].position.x(), WbPrecision::DOUBLE_MAX)) + " 0 " +
+      QString("%1").arg(WbPrecision::doubleToString(mBeltPositions[0].position.y(), WbPrecision::DOUBLE_MAX));
   QString rotationString =
-    QString("0 1 0 %1").arg(WbPrecision::doubleToString(mBeltPositions[0].rotation, WbPrecision::DOUBLE_MAX));
+      QString("0 1 0 %1").arg(WbPrecision::doubleToString(mBeltPositions[0].rotation, WbPrecision::DOUBLE_MAX));
 
   if (writer.isW3d())
     writer << "<Pose role='animatedGeometry'>";
@@ -949,16 +911,14 @@ void WbTrack::exportNodeSubNodes(WbWriter &writer) const {
   }
 
   // write animated geometries
-  if (!writer.isW3d() && !writer.isUrdf() && !isEmpty)
-    writer << "\n";
+  if (!writer.isW3d() && !writer.isUrdf() && !isEmpty) writer << "\n";
   isEmpty |= mAnimatedObjectList.isEmpty();
 
   exportAnimatedGeometriesMesh(writer);
 
   if (!writer.isW3d() && !writer.isUrdf()) {
     writer.decreaseIndent();
-    if (!isEmpty)
-      writer.indent();
+    if (!isEmpty) writer.indent();
     writer << "]\n";
   }
 }

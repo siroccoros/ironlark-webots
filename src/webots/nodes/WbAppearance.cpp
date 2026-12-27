@@ -47,23 +47,19 @@ WbAppearance::WbAppearance(const WbNode &other) : WbAbstractAppearance(other) {
   init();
 }
 
-WbAppearance::~WbAppearance() {
-}
+WbAppearance::~WbAppearance() {}
 
 void WbAppearance::downloadAssets() {
   WbBaseNode::downloadAssets();
-  if (texture())
-    texture()->downloadAssets();
+  if (texture()) texture()->downloadAssets();
 }
 
 void WbAppearance::preFinalize() {
   WbAbstractAppearance::preFinalize();
 
-  if (material())
-    material()->preFinalize();
+  if (material()) material()->preFinalize();
 
-  if (texture())
-    texture()->preFinalize();
+  if (texture()) texture()->preFinalize();
 
   updateMaterial();
   updateTexture();
@@ -72,42 +68,33 @@ void WbAppearance::preFinalize() {
 void WbAppearance::postFinalize() {
   WbAbstractAppearance::postFinalize();
 
-  if (material())
-    material()->postFinalize();
-  if (texture())
-    texture()->postFinalize();
+  if (material()) material()->postFinalize();
+  if (texture()) texture()->postFinalize();
 
   connect(mMaterial, &WbSFNode::changed, this, &WbAppearance::updateMaterial);
   connect(mTexture, &WbSFNode::changed, this, &WbAppearance::updateTexture);
-  if (!WbWorld::instance()->isLoading())
-    emit changed();
+  if (!WbWorld::instance()->isLoading()) emit changed();
 }
 
 void WbAppearance::reset(const QString &id) {
   WbAbstractAppearance::reset(id);
 
   WbNode *const m = mMaterial->value();
-  if (m)
-    m->reset(id);
+  if (m) m->reset(id);
   WbNode *const t = mTexture->value();
-  if (t)
-    t->reset(id);
+  if (t) t->reset(id);
 }
 
 void WbAppearance::updateMaterial() {
-  if (material())
-    connect(material(), &WbMaterial::changed, this, &WbAppearance::updateMaterial, Qt::UniqueConnection);
+  if (material()) connect(material(), &WbMaterial::changed, this, &WbAppearance::updateMaterial, Qt::UniqueConnection);
 
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbAppearance::updateTexture() {
-  if (texture())
-    connect(texture(), &WbImageTexture::changed, this, &WbAppearance::updateTexture, Qt::UniqueConnection);
+  if (texture()) connect(texture(), &WbImageTexture::changed, this, &WbAppearance::updateTexture, Qt::UniqueConnection);
 
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 WbMaterial *WbAppearance::material() const {
@@ -121,10 +108,8 @@ WbImageTexture *WbAppearance::texture() const {
 void WbAppearance::createWrenObjects() {
   WbAbstractAppearance::createWrenObjects();
 
-  if (material())
-    material()->createWrenObjects();
-  if (texture())
-    texture()->createWrenObjects();
+  if (material()) material()->createWrenObjects();
+  if (texture()) texture()->createWrenObjects();
 }
 
 WrMaterial *WbAppearance::fillWrenDefaultMaterial(WrMaterial *wrenMaterial) {

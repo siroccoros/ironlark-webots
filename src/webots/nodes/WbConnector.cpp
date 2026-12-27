@@ -96,11 +96,9 @@ WbConnector::WbConnector(const WbNode &other) : WbSolidDevice(other) {
 
 WbConnector::~WbConnector() {
   // remove bonds (fixed joints)
-  if (mPeer)
-    detachFromPeer();
+  if (mPeer) detachFromPeer();
 
-  if (areWrenObjectsInitialized())
-    deleteWrenObjects();
+  if (areWrenObjectsInitialized()) deleteWrenObjects();
 
   gConnectorList.removeOne(this);
 }
@@ -181,13 +179,11 @@ void WbConnector::updateDistanceTolerance() {
 }
 
 void WbConnector::updateAxisTolerance() {
-  if (mAxisTolerance->clip(0.0, M_PI))
-    parsingWarn(tr("'axisTolerance' must be between 0 and pi."));
+  if (mAxisTolerance->clip(0.0, M_PI)) parsingWarn(tr("'axisTolerance' must be between 0 and pi."));
 }
 
 void WbConnector::updateRotationTolerance() {
-  if (mRotationTolerance->clip(0.0, M_PI))
-    parsingWarn(tr("'rotationTolerance' must between 0 and pi."));
+  if (mRotationTolerance->clip(0.0, M_PI)) parsingWarn(tr("'rotationTolerance' must between 0 and pi."));
 }
 
 void WbConnector::updateTensileStrength() {
@@ -245,16 +241,12 @@ void WbConnector::rotateBodies(WbConnector *other, const dQuaternion q, const dB
 
   // multiply quaternions (rotation)
   dQuaternion q1n, q2n;
-  if (q1)
-    dQMultiply0(q1n, q, q1);  // q
-  if (q2)
-    dQMultiply1(q2n, q, q2);  // inverse of q
+  if (q1) dQMultiply0(q1n, q, q1);  // q
+  if (q2) dQMultiply1(q2n, q, q2);  // inverse of q
 
   // change current bodies orientation
-  if (q1)
-    dBodySetQuaternion(b1, q1n);
-  if (q2)
-    dBodySetQuaternion(b2, q2n);
+  if (q1) dBodySetQuaternion(b1, q1n);
+  if (q2) dBodySetQuaternion(b2, q2n);
 }
 
 // rotate both (parent) bodies such that the connectors x-axes
@@ -270,8 +262,7 @@ void WbConnector::snapXAxes(WbConnector *other, dQuaternion q, const dBodyID b1,
   WbVector3 w = x1.cross(x2);
 
   // if x1 and x2 are collinear we are already x-aligned
-  if (w.isNull())
-    return;  // nothing to do
+  if (w.isNull()) return;  // nothing to do
 
   if (upperSolid()->bodyMerger() && other->upperSolid()->bodyMerger())  // rotate b1 and b2 towards each other halfway
     dQFromAxisAndAngle(q, w[0], w[1], w[2], unitVectorsAngle(x1, x2) / 2.0);
@@ -306,8 +297,7 @@ void WbConnector::snapRotation(WbConnector *other, const WbVector3 &z1, const Wb
                                const dBodyID b2) {
   // if n == 0 we don't need to mSnap
   const int n = mNumberOfRotations->value();
-  if (n == 0)
-    return;  // nothing to do
+  if (n == 0) return;  // nothing to do
 
   // use dot product to find angle of rotation
   // z1.z2 = |z1|*|z2| * cos(alpha)
@@ -315,8 +305,7 @@ void WbConnector::snapRotation(WbConnector *other, const WbVector3 &z1, const Wb
   double alpha = unitVectorsAngle(z1, z2);
 
   // if the vectors are collinear (parallel) there is nothing to do
-  if (alpha == 0.0)
-    return;
+  if (alpha == 0.0) return;
 
   // find w rotation axis from z1 to z2
   WbVector3 w = z1.cross(z2);
@@ -368,7 +357,7 @@ void WbConnector::snapOrigins(WbConnector *other, const dBodyID b1, const dBodyI
 // gcc version 13, 12.1.0 and 12.2.0 is raising a false positive warning here about dangling pointers
 #pragma GCC diagnostic push
 #if (__GNUC__ == 12 && __GNUC_MINOR__ >= 1 && __GNUC_MINOR__ <= 2 && __GNUC_PATCHLEVEL__ == 0) || \
-  (__GNUC__ == 13 && __GNUC_MINOR__ == 1 && __GNUC_PATCHLEVEL__ == 0)
+    (__GNUC__ == 13 && __GNUC_MINOR__ == 1 && __GNUC_PATCHLEVEL__ == 0)
 #pragma GCC diagnostic ignored "-Wdangling-pointer"
 #endif
   // retrive current body positions and shift them
@@ -434,8 +423,8 @@ void WbConnector::createFixedJoint(WbConnector *other, const dBodyID b1, const d
   dJointSetFixed(mFixedJoint);
 
   // if necessary add feedback structure to joint
-  if (mTensileStrength->value() != -1.0 || mShearStrength->value() != -1.0 || mPeer->mTensileStrength->value() != -1.0 ||
-      mPeer->mShearStrength->value() != -1.0)
+  if (mTensileStrength->value() != -1.0 || mShearStrength->value() != -1.0 ||
+      mPeer->mTensileStrength->value() != -1.0 || mPeer->mShearStrength->value() != -1.0)
     dJointSetFeedback(mFixedJoint, new dJointFeedback);
 }
 
@@ -443,12 +432,10 @@ void WbConnector::attachTo(WbConnector *other) {
   assert(!mPeer);
 
   // if other connector is already attached: give up
-  if (other->mPeer)
-    return;
+  if (other->mPeer) return;
 
   // either mUnilateralLock or the other's side agreement is required to lock
-  if (!(mUnilateralLock->isTrue() || other->mIsLocked->isTrue()))
-    return;
+  if (!(mUnilateralLock->isTrue() || other->mIsLocked->isTrue())) return;
 
   const dBodyID b1 = WbNodeUtilities::findBodyMerger(this);
   const dBodyID b2 = WbNodeUtilities::findBodyMerger(other);
@@ -540,8 +527,7 @@ void WbConnector::detachIfForceExceedStrength() {
   assert(mPeer && mFixedJoint);
 
   dJointFeedback *fb = dJointGetFeedback(mFixedJoint);
-  if (!fb)
-    return;  // user does not want rupture simulation
+  if (!fb) return;  // user does not want rupture simulation
 
   // the tensile direction corresponds to the positive x-axis
   // compute how much of the measured force is aligned with the x-axis
@@ -573,13 +559,11 @@ void WbConnector::detachIfForceExceedStrength() {
 
 void WbConnector::prePhysicsStep(double ms) {
   bool skipAttach = mPeer != NULL;
-  if (mFixedJoint)
-    detachIfForceExceedStrength();
+  if (mFixedJoint) detachIfForceExceedStrength();
 
   // handle pre-locked mStartup case (must be done once only)
   if (mStartup) {
-    if (mIsLocked->isTrue())
-      lock();
+    if (mIsLocked->isTrue()) lock();
     mStartup = false;
   }
 
@@ -589,8 +573,7 @@ void WbConnector::prePhysicsStep(double ms) {
   // autolocking (if not just detached)
   if (!skipAttach && !mPeer && mAutoLock->isTrue() && mIsLocked->isTrue()) {
     WbConnector *presence = detectPresence();
-    if (presence)
-      attachTo(presence);
+    if (presence) attachTo(presence);
   }
 }
 
@@ -605,8 +588,7 @@ void WbConnector::lock() {
 
   if (!mPeer) {
     WbConnector *presence = detectPresence();
-    if (presence)
-      attachTo(presence);
+    if (presence) attachTo(presence);
   }
 }
 
@@ -619,8 +601,7 @@ void WbConnector::unlock() {
 
   mIsLocked->setValue(false);
 
-  if (mPeer && (mUnilateralUnlock->isTrue() || mPeer->mIsLocked->isFalse()))
-    detachFromPeer();
+  if (mPeer && (mUnilateralUnlock->isTrue() || mPeer->mIsLocked->isFalse())) detachFromPeer();
 }
 
 // search in the whole list a connector that meets the
@@ -667,8 +648,7 @@ bool WbConnector::isXAlignedWith(const WbConnector *other) const {
 // rotationally aligned according to mNumberOfRotations and mRotationTolerance
 bool WbConnector::isZAlignedWith(const WbConnector *other) const {
   // if n == 0 any rotational alignment is fine
-  if (mNumberOfRotations->isZero())
-    return true;
+  if (mNumberOfRotations->isZero()) return true;
 
   // compare the connectors z-axis orientation in global coordinate system
   // (the vector [ matrix[4], matrix[5], matrix[6] ] represents a connectors z-axis
@@ -733,8 +713,7 @@ bool WbConnector::refreshSensorIfNeeded() {
 void WbConnector::reset(const QString &id) {
   WbSolidDevice::reset(id);
   mIsLocked->setValue(mIsInitiallyLocked[id]);
-  if (mPeer)
-    detachFromPeer();
+  if (mPeer) detachFromPeer();
   mStartup = true;
   mNeedToReconfigure = true;
 }
@@ -753,13 +732,11 @@ void WbConnector::writeAnswer(WbDataStream &stream) {
     mSensor->resetPendingValue();
   }
 
-  if (mNeedToReconfigure)
-    addConfigure(stream);
+  if (mNeedToReconfigure) addConfigure(stream);
 }
 
 void WbConnector::writeConfigure(WbDataStream &) {
-  if (robot())
-    mSensor->connectToRobotSignal(robot());
+  if (robot()) mSensor->connectToRobotSignal(robot());
 }
 
 void WbConnector::addConfigure(WbDataStream &stream) {
@@ -889,8 +866,7 @@ void WbConnector::assembleAxes(WbConnector *other) {
   WbVector3 t = p2 - p1;
 
   // if necessary translate whole solid
-  if (!t.isNull())
-    solid->translate(t[0], t[1], t[2]);
+  if (!t.isNull()) solid->translate(t[0], t[1], t[2]);
 
   // update ODE bodies
   // solid->setBody();
@@ -899,8 +875,7 @@ void WbConnector::assembleAxes(WbConnector *other) {
 void WbConnector::assembleWith(WbConnector *other) {
   assembleAxes(other);
 
-  if (mAutoLock->isTrue())
-    mIsLocked->setValue(true);
+  if (mAutoLock->isTrue()) mIsLocked->setValue(true);
 
   if (mIsLocked->isTrue())
     createFixedJoint(other, WbNodeUtilities::findBodyMerger(this), WbNodeUtilities::findBodyMerger(other));
@@ -922,8 +897,7 @@ void WbConnector::hasMoved() {
 // look recursively through Solid and notify each Connector
 void WbConnector::solidHasMoved(WbSolid *solid) {
   // when the simulation is running we don's allow changes
-  if (WbSimulationState::instance()->isFast())
-    return;
+  if (WbSimulationState::instance()->isFast()) return;
 
   WbConnector *connector = dynamic_cast<WbConnector *>(solid);
   if (connector)
@@ -992,7 +966,8 @@ void WbConnector::createWrenObjects() {
 
   connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::optionalRenderingChanged, this,
           &WbConnector::updateOptionalRendering);
-  connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this, &WbConnector::updateLineScale);
+  connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this,
+          &WbConnector::updateLineScale);
 
   WbSolidDevice::createWrenObjects();
 
@@ -1011,8 +986,7 @@ void WbConnector::updateOptionalRendering(int option) {
 }
 
 void WbConnector::applyOptionalRenderingToWren() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   wr_static_mesh_delete(mRotationsMesh);
   mRotationsMesh = NULL;

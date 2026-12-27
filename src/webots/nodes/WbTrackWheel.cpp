@@ -43,8 +43,7 @@ WbTrackWheel::WbTrackWheel(const WbNode &other) : WbPose(other) {
   init();
 }
 
-WbTrackWheel::~WbTrackWheel() {
-}
+WbTrackWheel::~WbTrackWheel() {}
 
 void WbTrackWheel::preFinalize() {
   WbPose::preFinalize();
@@ -66,19 +65,16 @@ void WbTrackWheel::postFinalize() {
 void WbTrackWheel::updatePosition() {
   setTranslation(mPosition->x(), 0, mPosition->y());
   updateTranslation();
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbTrackWheel::updateRadius() {
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mRadius, 0.1) && isPostFinalizedCalled())
-    emit changed();
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mRadius, 0.1) && isPostFinalizedCalled()) emit changed();
 }
 
 void WbTrackWheel::rotate(double traveledDistance) {
   double angle = traveledDistance / radius();
-  if (mInner->value())
-    angle = -angle;
+  if (mInner->value()) angle = -angle;
 
   WbRotation newRotation(WbMatrix3(0, -1, 0, angle) * rotation().toMatrix3());
   newRotation.normalize();
@@ -91,8 +87,7 @@ bool WbTrackWheel::shallExport() const {
 }
 
 void WbTrackWheel::write(WbWriter &writer) const {
-  if (writer.isUrdf())
-    return;
+  if (writer.isUrdf()) return;
   WbPose::write(writer);
 }
 
@@ -106,8 +101,7 @@ QStringList WbTrackWheel::fieldsToSynchronizeWithW3d() const {
 }
 
 void WbTrackWheel::exportNodeFields(WbWriter &writer) const {
-  if (!writer.isW3d())
-    return;
+  if (!writer.isW3d()) return;
 
   WbBaseNode::exportNodeFields(writer);
   writer << " rotation=\'" << mRotation->value() << "\'";

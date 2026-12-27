@@ -74,16 +74,14 @@ WbRotationalMotor *WbHingeJoint::rotationalMotor() const {
   WbRotationalMotor *motor = NULL;
   for (int i = 0; i < mDevice->size(); ++i) {
     motor = dynamic_cast<WbRotationalMotor *>(mDevice->item(i));
-    if (motor)
-      return motor;
+    if (motor) return motor;
   }
 
   return NULL;
 }
 
 void WbHingeJoint::updateEndPointZeroTranslationAndRotation() {
-  if (solidEndPoint() == NULL)
-    return;
+  if (solidEndPoint() == NULL) return;
 
   WbRotation ir;
   WbVector3 it;
@@ -99,11 +97,9 @@ void WbHingeJoint::updateEndPointZeroTranslationAndRotation() {
     qMinus = WbQuaternion(ax, -angle);
     const WbQuaternion &q = ir.toQuaternion();
     WbQuaternion qNormalized = qMinus * q;
-    if (qNormalized.w() != 1.0)
-      qNormalized.normalize();
+    if (qNormalized.w() != 1.0) qNormalized.normalize();
     mEndPointZeroRotation = WbRotation(qNormalized);
-    if (mEndPointZeroRotation.angle() == 0.0)
-      mEndPointZeroRotation = WbRotation(ax.x(), ax.y(), ax.z(), 0.0);
+    if (mEndPointZeroRotation.angle() == 0.0) mEndPointZeroRotation = WbRotation(ax.x(), ax.y(), ax.z(), 0.0);
   }
   const WbVector3 &an = anchor();
   mEndPointZeroTranslation = qMinus * (it - an) + an;
@@ -114,21 +110,17 @@ void WbHingeJoint::computeEndPointSolidPositionFromParameters(WbVector3 &transla
   const WbQuaternion q(ax, mPosition);
   const WbQuaternion iq(mEndPointZeroRotation.toQuaternion());
   WbQuaternion qp(q * iq);
-  if (qp.w() != 1.0)
-    qp.normalize();
+  if (qp.w() != 1.0) qp.normalize();
   rotation.fromQuaternion(qp);
-  if (rotation.angle() == 0.0)
-    rotation = WbRotation(ax.x(), ax.y(), ax.z(), 0.0);
+  if (rotation.angle() == 0.0) rotation = WbRotation(ax.x(), ax.y(), ax.z(), 0.0);
   const WbVector3 &a = anchor();
   translation = q * (mEndPointZeroTranslation - a) + a;
 }
 
 bool WbHingeJoint::setJoint() {
-  if (!WbBasicJoint::setJoint())
-    return false;
+  if (!WbBasicJoint::setJoint()) return false;
 
-  if (mJoint == NULL)
-    mJoint = dJointCreateHinge(WbOdeContext::instance()->world(), 0);
+  if (mJoint == NULL) mJoint = dJointCreateHinge(WbOdeContext::instance()->world(), 0);
 
   const WbSolid *const s = solidEndPoint();
   setOdeJoint(s ? s->body() : NULL, upperSolid()->bodyMerger());
@@ -164,10 +156,8 @@ void WbHingeJoint::applyToOdeStopErp() {
   const WbWorldInfo *const wi = WbWorld::instance()->worldInfo();
   const double erp = (p && p->stopErp() != -1) ? p->stopErp() : wi->erp();
 
-  if (nodeType() == WB_NODE_HINGE_JOINT)
-    dJointSetHingeParam(mJoint, dParamStopERP, erp);
-  if (nodeType() == WB_NODE_HINGE_2_JOINT)
-    dJointSetHinge2Param(mJoint, dParamStopERP, erp);
+  if (nodeType() == WB_NODE_HINGE_JOINT) dJointSetHingeParam(mJoint, dParamStopERP, erp);
+  if (nodeType() == WB_NODE_HINGE_2_JOINT) dJointSetHinge2Param(mJoint, dParamStopERP, erp);
 }
 
 void WbHingeJoint::applyToOdeStopCfm() {
@@ -177,10 +167,8 @@ void WbHingeJoint::applyToOdeStopCfm() {
   const WbWorldInfo *const wi = WbWorld::instance()->worldInfo();
   const double cfm = (p && p->stopCfm() != -1) ? p->stopCfm() : wi->cfm();
 
-  if (nodeType() == WB_NODE_HINGE_JOINT)
-    dJointSetHingeParam(mJoint, dParamStopCFM, cfm);
-  if (nodeType() == WB_NODE_HINGE_2_JOINT)
-    dJointSetHinge2Param(mJoint, dParamStopCFM, cfm);
+  if (nodeType() == WB_NODE_HINGE_JOINT) dJointSetHingeParam(mJoint, dParamStopCFM, cfm);
+  if (nodeType() == WB_NODE_HINGE_2_JOINT) dJointSetHinge2Param(mJoint, dParamStopCFM, cfm);
 }
 
 void WbHingeJoint::applyToOdeAxis() {
@@ -188,22 +176,18 @@ void WbHingeJoint::applyToOdeAxis() {
 
   const WbMatrix4 &m4 = upperPose()->matrix();
   WbVector3 a = m4.sub3x3MatrixDot(axis());
-  if (mIsReverseJoint)
-    a = -a;  // the axis should be inverted when the upper solid has no physics node
+  if (mIsReverseJoint) a = -a;  // the axis should be inverted when the upper solid has no physics node
   dJointSetHingeAxis(mJoint, a.x(), a.y(), a.z());
-  if (mSpringAndDamperMotor)
-    dJointSetAMotorAxis(mSpringAndDamperMotor, 0, 1, a.x(), a.y(), a.z());
+  if (mSpringAndDamperMotor) dJointSetAMotorAxis(mSpringAndDamperMotor, 0, 1, a.x(), a.y(), a.z());
 }
 
 void WbHingeJoint::applyToOdeSuspensionAxis() {
   // suspension along the suspension axis
   const WbHingeJointParameters *const hp = hingeJointParameters();
-  if (hp == NULL)
-    return;
+  if (hp == NULL) return;
   const WbMatrix4 &m4 = upperPose()->matrix();
   WbVector3 a = m4.sub3x3MatrixDot(hp->suspensionAxis());
-  if (mIsReverseJoint)
-    a = -a;  // the axis should be inverted when the upper solid has no physics node
+  if (mIsReverseJoint) a = -a;  // the axis should be inverted when the upper solid has no physics node
   a.normalize();
   if (nodeType() == WB_NODE_HINGE_2_JOINT)
     dJointSetHinge2SuspensionAxis(mJoint, a.x(), a.y(), a.z());
@@ -218,8 +202,7 @@ void WbHingeJoint::applyToOdeAnchor() {
 
   const WbMatrix4 &m4 = upperPose()->matrix();
   const WbVector3 &t = m4 * anchor();
-  if (nodeType() == WB_NODE_HINGE_2_JOINT)
-    dJointSetHinge2Anchor(mJoint, t.x(), t.y(), t.z());
+  if (nodeType() == WB_NODE_HINGE_2_JOINT) dJointSetHinge2Anchor(mJoint, t.x(), t.y(), t.z());
   // cppcheck-suppress knownConditionTrueFalse
   else if (nodeType() == WB_NODE_BALL_JOINT)
     dJointSetBallAnchor(mJoint, t.x(), t.y(), t.z());
@@ -261,8 +244,7 @@ void WbHingeJoint::applyToOdeSpringAndDampingConstants(dBodyID body, dBodyID par
   WbOdeUtilities::convertSpringAndDampingConstants(s, d, wi->basicTimeStep() * 0.001, cfm, erp);
 
   const dWorldID world = parentBody ? dBodyGetWorld(parentBody) : dBodyGetWorld(body);
-  if (mSpringAndDamperMotor == NULL)
-    mSpringAndDamperMotor = dJointCreateAMotor(world, 0);
+  if (mSpringAndDamperMotor == NULL) mSpringAndDamperMotor = dJointCreateAMotor(world, 0);
 
   dJointAttach(mSpringAndDamperMotor, parentBody, body);
 
@@ -272,8 +254,7 @@ void WbHingeJoint::applyToOdeSpringAndDampingConstants(dBodyID body, dBodyID par
   // Axis setting
   const WbMatrix4 &m4 = upperPose()->matrix();
   WbVector3 a = m4.sub3x3MatrixDot(axis());
-  if (mIsReverseJoint)
-    a = -a;
+  if (mIsReverseJoint) a = -a;
   dJointSetAMotorAxis(mSpringAndDamperMotor, 0, 1, a.x(), a.y(), a.z());
 
   // Stops
@@ -292,8 +273,7 @@ void WbHingeJoint::applyToOdeSpringAndDampingConstants(dBodyID body, dBodyID par
 void WbHingeJoint::applyToOdeSuspension() {
   // suspension along the suspension axis
   const WbHingeJointParameters *const hp = hingeJointParameters();
-  if (hp == NULL)
-    return;
+  if (hp == NULL) return;
 
   const double s = hp->suspensionSpringConstant();
   const double d = hp->suspensionDampingConstant();
@@ -337,8 +317,7 @@ void WbHingeJoint::prePhysicsStep(double ms) {
     // eventually add spring and damping forces
     if (mSpringAndDamperMotor) {
       double angle = dJointGetHingeAngle(mJoint);
-      if (mIsReverseJoint)
-        angle = -angle;
+      if (mIsReverseJoint) angle = -angle;
       dJointSetAMotorAngle(mSpringAndDamperMotor, 0, angle);
     }
   } else if (rm && rm->runKinematicControl(ms, mPosition)) {  // kinematic mode
@@ -348,8 +327,7 @@ void WbHingeJoint::prePhysicsStep(double ms) {
       updatePosition(mPosition);
     if (rm->hasMuscles()) {
       double velocityPercentage = rm->currentVelocity() / rm->maxVelocity();
-      if (rm->kinematicVelocitySign() == -1)
-        velocityPercentage = -velocityPercentage;
+      if (rm->kinematicVelocitySign() == -1) velocityPercentage = -velocityPercentage;
       emit updateMuscleStretch(velocityPercentage, true, 1);
     }
   }
@@ -362,18 +340,15 @@ void WbHingeJoint::postPhysicsStep() {
 
   // First update the position roughly based on the angular rate of the joint so that it is within pi radians...
   double angleRate = dJointGetHingeAngleRate(mJoint);
-  if (mIsReverseJoint)
-    angleRate = -angleRate;
+  if (mIsReverseJoint) angleRate = -angleRate;
   mPosition -= angleRate * mTimeStep / 1000.0;
   // ...then refine the update to correspond to the actual measured angle (which is normalized to [-pi,pi]
   double angle = dJointGetHingeAngle(mJoint);
-  if (!mIsReverseJoint)
-    angle = -angle;
+  if (!mIsReverseJoint) angle = -angle;
   mPosition = WbMathsUtilities::normalizeAngle(angle + mOdePositionOffset, mPosition);
 
   WbJointParameters *const p = parameters();
-  if (p)
-    p->setPositionFromOde(mPosition);
+  if (p) p->setPositionFromOde(mPosition);
 
   if (isEnabled() && rm && rm->hasMuscles() && !rm->userControl())
     // dynamic position or velocity control
@@ -384,8 +359,7 @@ void WbHingeJoint::updatePosition() {
   // Update triggered by an artificial move, i.e. a move caused by the user or a Supervisor
   const WbJointParameters *const p = parameters();
 
-  if (solidReference() == NULL && solidEndPoint())
-    updatePosition(p ? p->position() : mPosition);
+  if (solidReference() == NULL && solidEndPoint()) updatePosition(p ? p->position() : mPosition);
 
   emit updateMuscleStretch(0.0, true, 1);
 }
@@ -396,8 +370,7 @@ void WbHingeJoint::updatePosition(double position) {
   // called after an artificial move
   mPosition = position;
   WbMotor *m = motor();
-  if (m && !m->isConfigureDone())
-    m->setTargetPosition(position);
+  if (m && !m->isConfigureDone()) m->setTargetPosition(position);
   WbVector3 translation;
   WbRotation rotation;
   computeEndPointSolidPositionFromParameters(translation, rotation);
@@ -423,17 +396,14 @@ void WbHingeJoint::updateParameters() {
 }
 
 void WbHingeJoint::updateSuspension() {
-  if (isEnabled())
-    applyToOdeSuspension();
+  if (isEnabled()) applyToOdeSuspension();
 }
 
 void WbHingeJoint::updateMinAndMaxStop(double min, double max) {
   const WbJointParameters *const p = dynamic_cast<WbJointParameters *>(sender());
-  if (min <= -M_PI)
-    p->parsingWarn(tr("HingeJoint 'minStop' must be greater than -pi to be effective."));
+  if (min <= -M_PI) p->parsingWarn(tr("HingeJoint 'minStop' must be greater than -pi to be effective."));
 
-  if (max >= M_PI)
-    p->parsingWarn(tr("HingeJoint 'maxStop' must be less than pi to be effective."));
+  if (max >= M_PI) p->parsingWarn(tr("HingeJoint 'maxStop' must be less than pi to be effective."));
 
   const WbRotationalMotor *const rm = rotationalMotor();
   if (rm) {
@@ -448,18 +418,15 @@ void WbHingeJoint::updateMinAndMaxStop(double min, double max) {
     }
   }
 
-  if (mJoint)
-    applyToOdeMinAndMaxStop();
+  if (mJoint) applyToOdeMinAndMaxStop();
 }
 
 void WbHingeJoint::updateStopErp() {
-  if (mJoint)
-    applyToOdeStopErp();
+  if (mJoint) applyToOdeStopErp();
 }
 
 void WbHingeJoint::updateStopCfm() {
-  if (mJoint)
-    applyToOdeStopCfm();
+  if (mJoint) applyToOdeStopCfm();
 }
 
 void WbHingeJoint::updateAnchor() {
@@ -467,8 +434,7 @@ void WbHingeJoint::updateAnchor() {
   // but do not modify the initial endPoint pose
   updatePosition();
 
-  if (mJoint)
-    applyToOdeAnchor();
+  if (mJoint) applyToOdeAnchor();
 
   if (WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_JOINT_AXES)) {
     updateJointAxisRepresentation();
@@ -518,8 +484,7 @@ WbVector3 WbHingeJoint::anchor() const {
 }
 
 void WbHingeJoint::updateOdeWorldCoordinates() {
-  if (!mJoint || !isPostFinalizedCalled())
-    return;
+  if (!mJoint || !isPostFinalizedCalled()) return;
 
   const WbHingeJointParameters *p = hingeJointParameters();
   if (p && (p->suspensionSpringConstant() != 0.0 || p->suspensionDampingConstant() != 0.0))
@@ -528,13 +493,11 @@ void WbHingeJoint::updateOdeWorldCoordinates() {
 
   applyToOdeAxis();
   applyToOdeAnchor();
-  if (p)
-    applyToOdeSuspensionAxis();
+  if (p) applyToOdeSuspensionAxis();
 }
 
 void WbHingeJoint::updateJointAnchorRepresentation() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   wr_static_mesh_delete(mAnchorMesh);
 

@@ -40,9 +40,8 @@ void WbLightRepresentation::updateScreenScale(int width, int height) {
                                              reinterpret_cast<const char *>(&screenScale));
 }
 
-WbLightRepresentation::WbLightRepresentation(WrTransform *parent, const WbVector3 &position) :
-  mPosition(position),
-  mQImage(NULL) {
+WbLightRepresentation::WbLightRepresentation(WrTransform *parent, const WbVector3 &position)
+    : mPosition(position), mQImage(NULL) {
   // Load sun texture (512x512 ARGB)
   QByteArray imagePath = QFileInfo("gl:textures/light_representation.png").absoluteFilePath().toUtf8();
   mTexture = wr_texture_2d_copy_from_cache(imagePath.constData());
@@ -66,7 +65,7 @@ WbLightRepresentation::WbLightRepresentation(WrTransform *parent, const WbVector
   // Null normals as we wont use them
   const float normals[12] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
   const float textureCoordinates[8] = {
-    0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f,
+      0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f,
   };
   const unsigned int indices[6] = {2, 1, 0, 0, 3, 2};
   mMesh = wr_static_mesh_new(4, 6, vertices, normals, textureCoordinates, textureCoordinates, indices, false);

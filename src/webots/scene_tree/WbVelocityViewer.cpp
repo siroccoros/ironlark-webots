@@ -22,11 +22,8 @@
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QVBoxLayout>
 
-WbVelocityViewer::WbVelocityViewer(QWidget *parent) :
-  QWidget(parent),
-  mSolid(NULL),
-  mIsSelected(false),
-  mRelativeToComboBox(new QComboBox(this)) {
+WbVelocityViewer::WbVelocityViewer(QWidget *parent)
+    : QWidget(parent), mSolid(NULL), mIsSelected(false), mRelativeToComboBox(new QComboBox(this)) {
   QVBoxLayout *vBoxLayout = new QVBoxLayout(this);
 
   // Relative to combo box
@@ -66,19 +63,18 @@ WbVelocityViewer::~WbVelocityViewer() {
 }
 
 void WbVelocityViewer::clean() {
-  if (mSolid)
-    disconnect(mSolid, &WbSolid::destroyed, this, &WbVelocityViewer::clean);
+  if (mSolid) disconnect(mSolid, &WbSolid::destroyed, this, &WbVelocityViewer::clean);
   mSolid = NULL;
 }
 
 void WbVelocityViewer::stopUpdating() {
   if (mSolid)
-    disconnect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this, &WbVelocityViewer::requestUpdate);
+    disconnect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this,
+               &WbVelocityViewer::requestUpdate);
 }
 
 void WbVelocityViewer::show(WbSolid *solid) {
-  if (mSolid)
-    disconnect(mSolid, &WbSolid::destroyed, this, &WbVelocityViewer::clean);
+  if (mSolid) disconnect(mSolid, &WbSolid::destroyed, this, &WbVelocityViewer::clean);
 
   mSolid = solid;
 
@@ -88,14 +84,13 @@ void WbVelocityViewer::show(WbSolid *solid) {
     connect(mSolid, &WbSolid::destroyed, this, &WbVelocityViewer::clean, Qt::UniqueConnection);
 
     if (mIsSelected)
-      connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this, &WbVelocityViewer::requestUpdate,
-              Qt::UniqueConnection);
+      connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this,
+              &WbVelocityViewer::requestUpdate, Qt::UniqueConnection);
   }
 }
 
 void WbVelocityViewer::requestUpdate() {
-  if (WbGuiRefreshOracle::instance()->canRefreshNow())
-    update();
+  if (WbGuiRefreshOracle::instance()->canRefreshNow()) update();
 }
 
 void WbVelocityViewer::update() {
@@ -134,15 +129,15 @@ void WbVelocityViewer::setSelected(bool selected) {
 }
 
 void WbVelocityViewer::triggerPhysicsUpdates() {
-  if (mSolid == NULL)
-    return;
+  if (mSolid == NULL) return;
 
   if (mIsSelected) {
-    connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this, &WbVelocityViewer::requestUpdate,
-            Qt::UniqueConnection);
+    connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this,
+            &WbVelocityViewer::requestUpdate, Qt::UniqueConnection);
     update();
   } else
-    disconnect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this, &WbVelocityViewer::requestUpdate);
+    disconnect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this,
+               &WbVelocityViewer::requestUpdate);
 }
 
 void WbVelocityViewer::updateRelativeToComboBox() {

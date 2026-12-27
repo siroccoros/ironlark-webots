@@ -29,40 +29,39 @@ namespace {
 //(1) Sort
 //(2) Backtracking to remove all right turns
 
-// (1) The indices of a list of points are sorted with respect to both their polar angles and distances to the first point
-// (anchor) Although quadratic on average, insertion sort is the fastest algorithms for sorting very small arrays.
+// (1) The indices of a list of points are sorted with respect to both their polar angles and distances to the first
+// point (anchor) Although quadratic on average, insertion sort is the fastest algorithms for sorting very small arrays.
 
-// The following macro describes the order used on points in the plane during the sort phasis of the scan: first we compare the
-// angles, then the distances to the anchor The threshold is important as it avoids false negatives when points are closed to be
-// aligned; false positives can be removed in a second step
+// The following macro describes the order used on points in the plane during the sort phasis of the scan: first we
+// compare the angles, then the distances to the anchor The threshold is important as it avoids false negatives when
+// points are closed to be aligned; false positives can be removed in a second step
 #define ORDER(k, l)                                                   \
   ((cosinus.at(indices.at(k)) < cosinus.at(l) - COSINUS_THRESHOLD) || \
    (cosinus.at(indices.at(k)) < cosinus.at(l) + COSINUS_THRESHOLD && distance.at(indices.at(k)) > distance.at(l)))
 
-  void straightInsertionSort(QVector<int> &indices, const QVector<double> &cosinus, const QVector<double> &distance) {
-    static const double COSINUS_THRESHOLD = 1e-6;
-    const int size = indices.size();
-    int i;
-    for (i = 2; i < size; ++i) {
-      int j = i;
-      int temp = indices[i];
-      while (j > 1 && ORDER(j - 1, temp)) {
-        indices[j] = indices.at(j - 1);
-        --j;
-      }
-      indices[j] = temp;
+void straightInsertionSort(QVector<int> &indices, const QVector<double> &cosinus, const QVector<double> &distance) {
+  static const double COSINUS_THRESHOLD = 1e-6;
+  const int size = indices.size();
+  int i;
+  for (i = 2; i < size; ++i) {
+    int j = i;
+    int temp = indices[i];
+    while (j > 1 && ORDER(j - 1, temp)) {
+      indices[j] = indices.at(j - 1);
+      --j;
     }
+    indices[j] = temp;
   }
+}
 
-  // Tests whether the elbow [A, B] union [B, C] turns right or not, i.e., whether the oriented angle (BC, BA) is positive or
-  // not
-  bool rightTurn(const WbVector2 &A, const WbVector2 &B, const WbVector2 &C) {
-    const double determinant_BC_BA = (C.x() - B.x()) * (A.y() - B.y()) - (C.y() - B.y()) * (A.x() - B.x());
-    if (determinant_BC_BA > 0.0)
-      return false;  // it turns left
+// Tests whether the elbow [A, B] union [B, C] turns right or not, i.e., whether the oriented angle (BC, BA) is positive
+// or not
+bool rightTurn(const WbVector2 &A, const WbVector2 &B, const WbVector2 &C) {
+  const double determinant_BC_BA = (C.x() - B.x()) * (A.y() - B.y()) - (C.y() - B.y()) * (A.x() - B.x());
+  if (determinant_BC_BA > 0.0) return false;  // it turns left
 
-    return true;  // it turns right or the three points are aligned
-  }
+  return true;  // it turns right or the three points are aligned
+}
 };  // namespace
 
 bool WbMathsUtilities::isPowerOf2(unsigned int n) {
@@ -88,8 +87,8 @@ int WbMathsUtilities::round(double n) {
 // Graham scan algorithm adapted from Sedgewick //
 //////////////////////////////////////////////////
 
-// The method extracts a list of indices corresponding to the extremal points of the convex hull of the provided list (the
-// y-coordinate is ignored) and returns the size of the convex hull. Note: we suppose that points.size() >= 4;
+// The method extracts a list of indices corresponding to the extremal points of the convex hull of the provided list
+// (the y-coordinate is ignored) and returns the size of the convex hull. Note: we suppose that points.size() >= 4;
 int WbMathsUtilities::convexHull(const QVector<WbVector2> &points, QVector<int> &hullIndices) {
   const int size = points.size();  // size >= 4
   double minY = points.at(0).y();
@@ -103,8 +102,7 @@ int WbMathsUtilities::convexHull(const QVector<WbVector2> &points, QVector<int> 
   }
 
   for (i = 0; i < size; ++i) {
-    if (points.at(i).y() == minY && points.at(i).x() >= points.at(iMin).x())
-      iMin = i;
+    if (points.at(i).y() == minY && points.at(i).x() >= points.at(iMin).x()) iMin = i;
   }
 
   // Ignore false positive warning produced by some versions of GCC.
@@ -182,14 +180,11 @@ int WbMathsUtilities::twoStepsConvexHull(const QVector<WbVector2> &points, QVect
 
 bool WbMathsUtilities::isConvex(const WbPolygon &p) {
   const int sizeMinusOne = p.actualSize() - 1;
-  if (sizeMinusOne < 3)
-    return true;
+  if (sizeMinusOne < 3) return true;
   for (int i = 1; i < sizeMinusOne; ++i) {
-    if (rightTurn(p.at(i - 1), p.at(i), p.at(i + 1)))
-      return false;
+    if (rightTurn(p.at(i - 1), p.at(i), p.at(i + 1))) return false;
   }
-  if (rightTurn(p.at(sizeMinusOne - 1), p.at(sizeMinusOne), p.at(0)))
-    return false;
+  if (rightTurn(p.at(sizeMinusOne - 1), p.at(sizeMinusOne), p.at(0))) return false;
   return true;
 }
 
@@ -227,8 +222,7 @@ bool WbMathsUtilities::isZeroAngle(double angle) {
   static const double ZERO_ANGLE_THRESHOLD = 1e-10;
   double ratio;
   const double reminder = modf(angle / TWO_PI, &ratio);
-  if (fabs(reminder) < ZERO_ANGLE_THRESHOLD)
-    return true;
+  if (fabs(reminder) < ZERO_ANGLE_THRESHOLD) return true;
 
   return false;
 }
@@ -283,7 +277,8 @@ void WbMathsUtilities::printMatrix3x4(const char *str, const double *m) {
 // Instead of keeping the sequence of continued fraction terms,
 // we just keep the last partial product of these matrices.
 ////////////////////////////////////////////////////////////////////////
-bool WbMathsUtilities::computeRationalApproximation(double value, int maxDenominator, int &numerator, int &denominator) {
+bool WbMathsUtilities::computeRationalApproximation(double value, int maxDenominator, int &numerator,
+                                                    int &denominator) {
   double x = value;
   long ai = 0;
 
@@ -303,14 +298,12 @@ bool WbMathsUtilities::computeRationalApproximation(double value, int maxDenomin
     m[1][0] = t;
 
     // detect division by zero
-    if (x == (double)ai)
-      break;
+    if (x == (double)ai) break;
 
     x = 1 / (x - (double)ai);
 
     // detect failure;
-    if (x > 0x7FFFFFFF)
-      break;
+    if (x > 0x7FFFFFFF) break;
   }
 
   // approximate remaining to 0

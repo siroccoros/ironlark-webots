@@ -44,8 +44,7 @@ static QHash<QString, WbProtoModel *> gFindModelCache;
 
 static const QHash<QString, QString> &readExternProtoHeaders(const QString &url) {
   auto it = gFileExternProtoHeaders.find(url);
-  if (it != gFileExternProtoHeaders.end())
-    return it.value();
+  if (it != gFileExternProtoHeaders.end()) return it.value();
 
   QHash<QString, QString> map;
   const QString diskPath = WbUrl::isWeb(url) ? WbNetwork::instance()->get(url) : url;
@@ -57,8 +56,7 @@ static const QHash<QString, QString> &readExternProtoHeaders(const QString &url)
       const char *end = p + raw.size();
       while (p < end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n'))
         ++p;
-      if (p == end || *p == '#')
-        continue;
+      if (p == end || *p == '#') continue;
       if (end - p >= 10 && memcmp(p, "IMPORTABLE", 10) == 0 && (p + 10 == end || p[10] == ' ' || p[10] == '\t')) {
         p += 10;
         while (p < end && (*p == ' ' || *p == '\t'))
@@ -74,8 +72,7 @@ static const QHash<QString, QString> &readExternProtoHeaders(const QString &url)
             if (declUrl.endsWith(".proto", Qt::CaseInsensitive)) {
               const int slash = std::max(declUrl.lastIndexOf('/'), declUrl.lastIndexOf('\\'));
               const QString name = declUrl.mid(slash + 1, declUrl.size() - slash - 1 - 6);
-              if (!map.contains(name))
-                map.insert(name, declUrl);
+              if (!map.contains(name)) map.insert(name, declUrl);
             }
           }
         }
@@ -89,8 +86,7 @@ static const QHash<QString, QString> &readExternProtoHeaders(const QString &url)
 }
 
 WbProtoManager *WbProtoManager::instance() {
-  if (!gInstance)
-    gInstance = new WbProtoManager();
+  if (!gInstance) gInstance = new WbProtoManager();
   return gInstance;
 }
 
@@ -107,12 +103,12 @@ WbProtoManager::WbProtoManager() {
   mProtoInfoGenerationTime.insert(PROTO_EXTRA, QDateTime::fromSecsSinceEpoch(0));
 }
 
-// we do not delete the PROTO models here: each PROTO model is automatically deleted when its last PROTO instance is deleted
+// we do not delete the PROTO models here: each PROTO model is automatically deleted when its last PROTO instance is
+// deleted
 WbProtoManager::~WbProtoManager() {
   cleanup();
 
-  if (gInstance == this)
-    gInstance = NULL;
+  if (gInstance == this) gInstance = NULL;
 }
 
 WbProtoModel *WbProtoManager::readModel(const QString &url, const QString &worldPath, const QString &prefix,
@@ -120,15 +116,14 @@ WbProtoModel *WbProtoManager::readModel(const QString &url, const QString &world
   WbTokenizer tokenizer;
   const QString path = WbUrl::isWeb(url) ? WbNetwork::instance()->get(url) : url;
   int errors = tokenizer.tokenize(path, prefix);
-  if (errors > 0)
-    return NULL;
+  if (errors > 0) return NULL;
 
   WbParser parser(&tokenizer);
-  if (!parser.parseProtoInterface(worldPath))
-    return NULL;
+  if (!parser.parseProtoInterface(worldPath)) return NULL;
 
   tokenizer.rewind();
-  while (tokenizer.peekWord() == "EXTERNPROTO" || tokenizer.peekWord() == "IMPORTABLE")  // consume EXTERNPROTO declarations
+  while (tokenizer.peekWord() == "EXTERNPROTO" ||
+         tokenizer.peekWord() == "IMPORTABLE")  // consume EXTERNPROTO declarations
     parser.skipExternProto();
 
   const bool prevInstantiateMode = WbNode::instantiateMode();
@@ -142,14 +137,14 @@ WbProtoModel *WbProtoManager::readModel(const QString &url, const QString &world
   return model;
 }
 
-WbProtoModel *WbProtoManager::findModel(const QString &modelName, const QString &worldPath, const QString &parentFilePath,
-                                        const QStringList &baseTypeList) {
-  if (modelName.isEmpty())
-    return NULL;
+WbProtoModel *WbProtoManager::findModel(const QString &modelName, const QString &worldPath,
+                                        const QString &parentFilePath, const QStringList &baseTypeList) {
+  if (modelName.isEmpty()) return NULL;
 
   assert(!parentFilePath.isEmpty());  // cannot find a model unless we know where to look
 
-  const bool canUseFindCache = !mImportedFromSupervisor && mExternProtoClipboardBuffer.isEmpty() && baseTypeList.isEmpty();
+  const bool canUseFindCache =
+      !mImportedFromSupervisor && mExternProtoClipboardBuffer.isEmpty() && baseTypeList.isEmpty();
   QString findCacheKey;
   if (canUseFindCache) {
     findCacheKey.reserve(parentFilePath.size() + 1 + modelName.size());
@@ -157,8 +152,7 @@ WbProtoModel *WbProtoManager::findModel(const QString &modelName, const QString 
     findCacheKey += QChar('\0');
     findCacheKey += modelName;
     auto cit = gFindModelCache.constFind(findCacheKey);
-    if (cit != gFindModelCache.constEnd())
-      return cit.value();
+    if (cit != gFindModelCache.constEnd()) return cit.value();
   }
 
   QString protoDeclaration;
@@ -168,21 +162,19 @@ WbProtoModel *WbProtoManager::findModel(const QString &modelName, const QString 
     // check the clipboard buffer
     if (protoDeclaration.isEmpty() && !mExternProtoClipboardBuffer.isEmpty()) {
       foreach (const WbExternProto *item, mExternProtoClipboardBuffer) {
-        if (item->name() == modelName)
-          protoDeclaration = item->url();
+        if (item->name() == modelName) protoDeclaration = item->url();
       }
     }
 
     // determine the location of the PROTO based on the EXTERNPROTO declaration in the parent file
-    if (protoDeclaration.isEmpty())
-      protoDeclaration = findExternProtoDeclarationInFile(parentFilePath, modelName);
+    if (protoDeclaration.isEmpty()) protoDeclaration = findExternProtoDeclarationInFile(parentFilePath, modelName);
   }
 
-  // for IMPORTABLE proto nodes the declaration is in the EXTERNPROTO list, nodes added with add-node follow a different pipe
+  // for IMPORTABLE proto nodes the declaration is in the EXTERNPROTO list, nodes added with add-node follow a different
+  // pipe
   if (protoDeclaration.isEmpty()) {
     foreach (const WbExternProto *proto, mExternProto) {
-      if (proto->name() == modelName && proto->isImportable())
-        protoDeclaration = proto->url();
+      if (proto->name() == modelName && proto->isImportable()) protoDeclaration = proto->url();
     }
     // for supervisor imported nodes, only the first level should be exclusively checked in the IMPORTABLE list
     mImportedFromSupervisor = false;
@@ -194,23 +186,24 @@ WbProtoModel *WbProtoManager::findModel(const QString &modelName, const QString 
     foreach (WbProtoModel *model, mModels) {
       // if the resolved url is one among the known ones, return the model
       if (WbUrl::resolveUrl(model->url()) == targetUrl) {
-        if (canUseFindCache)
-          gFindModelCache.insert(findCacheKey, model);
+        if (canUseFindCache) gFindModelCache.insert(findCacheKey, model);
         return model;
       }
     }
   }
 
-  // if the protoDeclaration is still empty then none was given so find a valid one using the backwards compatibility mechanism
+  // if the protoDeclaration is still empty then none was given so find a valid one using the backwards compatibility
+  // mechanism
   if (protoDeclaration.isEmpty()) {
     protoDeclaration = injectDeclarationByBackwardsCompatibility(modelName);
     bool foundProtoVersion = false;
     const WbVersion protoVersion = checkProtoVersion(parentFilePath, &foundProtoVersion);
     if (foundProtoVersion && protoVersion < WbVersion(2022, 1, 0)) {
-      const QString backwardsCompatibilityMessage = tr("Please adapt your project to R2025a following these instructions: "
-                                                       "https://cyberbotics.com/doc/guide/upgrading-webots");
+      const QString backwardsCompatibilityMessage =
+          tr("Please adapt your project to R2025a following these instructions: "
+             "https://cyberbotics.com/doc/guide/upgrading-webots");
       const QString outdatedProtoMessage =
-        tr("'%1' must be converted because EXTERNPROTO declarations are missing.").arg(parentFilePath);
+          tr("'%1' must be converted because EXTERNPROTO declarations are missing.").arg(parentFilePath);
       displayMissingDeclarations(backwardsCompatibilityMessage);
       displayMissingDeclarations(outdatedProtoMessage);
     } else {
@@ -221,27 +214,27 @@ WbProtoModel *WbProtoManager::findModel(const QString &modelName, const QString 
         url = protoDeclaration;
       else
         url = QDir(QFileInfo(mCurrentWorld).absolutePath()).relativeFilePath(protoDeclaration);
-      const QString errorMessage =
-        (!protoDeclaration.isEmpty() || isProtoInCategory(modelName, PROTO_WEBOTS)) ?
-          tr("Missing declaration for '%1', add: 'EXTERNPROTO \"%2\"' to '%3'.").arg(modelName).arg(url).arg(parentFilePath) :
-          tr("Missing declaration for '%1', unknown node.").arg(modelName);
+      const QString errorMessage = (!protoDeclaration.isEmpty() || isProtoInCategory(modelName, PROTO_WEBOTS))
+                                       ? tr("Missing declaration for '%1', add: 'EXTERNPROTO \"%2\"' to '%3'.")
+                                             .arg(modelName)
+                                             .arg(url)
+                                             .arg(parentFilePath)
+                                       : tr("Missing declaration for '%1', unknown node.").arg(modelName);
 
       displayMissingDeclarations(errorMessage);
     }
-    if (protoDeclaration.isEmpty())
-      return NULL;
+    if (protoDeclaration.isEmpty()) return NULL;
   }
 
   // a PROTO declaration is provided, enforce it
   QString modelPath;  // how the PROTO is referenced
   if (WbUrl::isWeb(protoDeclaration)) {
     // The PROTO is a remote asset, check if it's already cached
-    if (WbNetwork::instance()->isCachedWithMapUpdate(protoDeclaration))
-      modelPath = protoDeclaration;
+    if (WbNetwork::instance()->isCachedWithMapUpdate(protoDeclaration)) modelPath = protoDeclaration;
   } else if (WbUrl::isLocalUrl(protoDeclaration) || QDir::isRelativePath(protoDeclaration)) {
     // two possibitilies arise if the declaration is local (webots://)
-    // 1. the parent PROTO is in the cache (all its references are always 'webots://'): it may happen if a PROTO references
-    // another PROTO (both being cached)
+    // 1. the parent PROTO is in the cache (all its references are always 'webots://'): it may happen if a PROTO
+    // references another PROTO (both being cached)
     // 2. the PROTO is actually locally available
     // option (1) needs to be checked first, otherwise in the webots development environment the declarations aren't
     // respected (since a local version of the PROTO exists virtually every time)
@@ -273,23 +266,23 @@ WbProtoModel *WbProtoManager::findModel(const QString &modelName, const QString 
     assert(QFileInfo(parentFilePath).exists());
     modelPath = WbUrl::combinePaths(protoDeclaration, parentFilePath);
   }
-  // Check mModels again using the fully-resolved canonical modelPath (fixes O(N) re-parsing of nested webots:// / relative
-  // PROTOs).
+  // Check mModels again using the fully-resolved canonical modelPath (fixes O(N) re-parsing of nested webots:// /
+  // relative PROTOs).
   if (!modelPath.isEmpty()) {
     const QString resolvedModelPath = WbUrl::resolveUrl(modelPath);
     foreach (WbProtoModel *model, mModels) {
       if (WbUrl::resolveUrl(model->url()) == resolvedModelPath) {
-        if (canUseFindCache)
-          gFindModelCache.insert(findCacheKey, model);
+        if (canUseFindCache) gFindModelCache.insert(findCacheKey, model);
         return model;
       }
     }
   }
   // determine prefix and disk location from modelPath
-  const QString modelDiskPath = WbUrl::isWeb(modelPath) && WbNetwork::instance()->isCachedWithMapUpdate(modelPath) ?
-                                  WbNetwork::instance()->get(modelPath) :
-                                  modelPath;
-  const QString prefix = WbUrl::computePrefix(modelPath);  // used to retrieve remote assets (replaces webots:// in the body)
+  const QString modelDiskPath = WbUrl::isWeb(modelPath) && WbNetwork::instance()->isCachedWithMapUpdate(modelPath)
+                                    ? WbNetwork::instance()->get(modelPath)
+                                    : modelPath;
+  const QString prefix =
+      WbUrl::computePrefix(modelPath);  // used to retrieve remote assets (replaces webots:// in the body)
 
   if (!modelPath.isEmpty() && QFileInfo(modelDiskPath).exists()) {
     WbProtoModel *model = readModel(modelPath, worldPath, prefix, baseTypeList);
@@ -297,8 +290,7 @@ WbProtoModel *WbProtoManager::findModel(const QString &modelName, const QString 
       return NULL;
     mModels << model;
     model->ref();
-    if (canUseFindCache)
-      gFindModelCache.insert(findCacheKey, model);
+    if (canUseFindCache) gFindModelCache.insert(findCacheKey, model);
     return model;
   }
 
@@ -306,16 +298,14 @@ WbProtoModel *WbProtoManager::findModel(const QString &modelName, const QString 
 }
 
 QString WbProtoManager::findExternProtoDeclarationInFile(const QString &url, const QString &modelName) {
-  if (url.isEmpty())
-    return QString();
+  if (url.isEmpty()) return QString();
   return readExternProtoHeaders(url).value(modelName);
 }
 
 QMap<QString, QString> WbProtoManager::undeclaredProtoNodes(const QString &filename) {
   QMap<QString, QString> protoNodeList;
 
-  if (!filename.endsWith(".wbt", Qt::CaseInsensitive))
-    return protoNodeList;
+  if (!filename.endsWith(".wbt", Qt::CaseInsensitive)) return protoNodeList;
 
   // Fast O(1) header line check before ever tokenizing a multi-MB world file!
   {
@@ -324,7 +314,8 @@ QMap<QString, QString> WbProtoManager::undeclaredProtoNodes(const QString &filen
       const QString firstLine = QString::fromUtf8(hdrFile.readLine()).trimmed();
       if (firstLine.startsWith('#')) {
         WbVersion hdrVersion;
-        if (hdrVersion.fromString(firstLine.mid(1).trimmed(), "^VRML_SIM ", " utf8$") && hdrVersion >= WbVersion(2022, 1, 0))
+        if (hdrVersion.fromString(firstLine.mid(1).trimmed(), "^VRML_SIM ", " utf8$") &&
+            hdrVersion >= WbVersion(2022, 1, 0))
           return protoNodeList;
       }
     }
@@ -335,14 +326,14 @@ QMap<QString, QString> WbProtoManager::undeclaredProtoNodes(const QString &filen
   WbParser parser(&tokenizer);
 
   // only apply mechanism to worlds prior to R2022b
-  if (tokenizer.fileVersion() >= WbVersion(2022, 1, 0))
-    return protoNodeList;
+  if (tokenizer.fileVersion() >= WbVersion(2022, 1, 0)) return protoNodeList;
   // fill queue with nodes referenced by the world file
   QStringList queue;
   queue << parser.protoNodeList();
 
-  displayMissingDeclarations(tr("Please adapt your project to R2025a following these instructions: "
-                                "https://cyberbotics.com/doc/guide/upgrading-webots"));
+  displayMissingDeclarations(
+      tr("Please adapt your project to R2025a following these instructions: "
+         "https://cyberbotics.com/doc/guide/upgrading-webots"));
 
   // list all PROTO nodes which are known
   QMap<QString, QString> localProto;
@@ -377,11 +368,11 @@ QMap<QString, QString> WbProtoManager::undeclaredProtoNodes(const QString &filen
     url = WbUrl::resolveUrl(url);
     assert(url.endsWith(".proto", Qt::CaseInsensitive));
 
-    if (!protoNodeList.contains(proto))
-      protoNodeList.insert(proto, url);
+    if (!protoNodeList.contains(proto)) protoNodeList.insert(proto, url);
 
     if (!WbUrl::isWeb(url)) {
-      // open the PROTO file and extract all PROTO nodes it refrerences by brute force (comparing against the known nodes)
+      // open the PROTO file and extract all PROTO nodes it refrerences by brute force (comparing against the known
+      // nodes)
       QFile file(url);
       if (file.open(QIODevice::ReadOnly)) {
         const QByteArray &contents = file.readAll();
@@ -410,7 +401,8 @@ void WbProtoManager::retrieveExternProto(const QString &filename, bool reloading
   mTreeRoot = new WbProtoTreeItem(filename, NULL, false);
   connect(mTreeRoot, &WbProtoTreeItem::finished, this, &WbProtoManager::loadWorld);
 
-  // backwards compatibility mechanism: populate the tree with urls which are not declared by EXTERNPROTO (worlds < R2022b)
+  // backwards compatibility mechanism: populate the tree with urls which are not declared by EXTERNPROTO (worlds <
+  // R2022b)
   QMapIterator<QString, QString> it(undeclaredProtoNodes(filename));
   while (it.hasNext())
     mTreeRoot->insert(it.next().value());
@@ -430,7 +422,8 @@ void WbProtoManager::retrieveExternProto(const QString &filename) {
 void WbProtoManager::retrieveLocalProtoDependencies() {
   QStringList dependencies;
   // current project
-  QDirIterator it(WbProject::current()->protosPath(), QStringList() << "*.proto", QDir::Files, QDirIterator::Subdirectories);
+  QDirIterator it(WbProject::current()->protosPath(), QStringList() << "*.proto", QDir::Files,
+                  QDirIterator::Subdirectories);
   while (it.hasNext())
     dependencies << it.next();
   // extra projects
@@ -471,7 +464,7 @@ void WbProtoManager::loadWorld() {
 
   // determine what changed from the previous session (and therefore what is no longer needed)
   QSet<QString> difference = QSet<QString>(mPreviousSessionProto.begin(), mPreviousSessionProto.end())
-                               .subtract(QSet<QString>(mSessionProto.begin(), mSessionProto.end()));
+                                 .subtract(QSet<QString>(mSessionProto.begin(), mSessionProto.end()));
 
   QList<WbProtoModel *>::iterator modelIt = mModels.begin();
   while (modelIt != mModels.end()) {
@@ -482,7 +475,8 @@ void WbProtoManager::loadWorld() {
       ++modelIt;
   }
 
-  // declare all root PROTO defined at the world level, and inferred by backwards compatibility, to the list of EXTERNPROTO
+  // declare all root PROTO defined at the world level, and inferred by backwards compatibility, to the list of
+  // EXTERNPROTO
   foreach (const WbProtoTreeItem *const child, mTreeRoot->children())
     declareExternProto(child->name(), child->url(), child->isImportable());
 
@@ -492,13 +486,11 @@ void WbProtoManager::loadWorld() {
 }
 
 void WbProtoManager::loadWebotsProtoMap() {
-  if (!mWebotsProtoList.empty())
-    return;  // Webots proto list already generated
+  if (!mWebotsProtoList.empty()) return;  // Webots proto list already generated
 
   const QString filename(WbStandardPaths::resourcesPath() + QString("proto-list.xml"));
   QFile file(filename);
-  if (!file.open(QFile::ReadOnly | QFile::Text))
-    return;
+  if (!file.open(QFile::ReadOnly | QFile::Text)) return;
 
   QXmlStreamReader reader(&file);
   if (reader.readNextStartElement()) {
@@ -560,8 +552,8 @@ void WbProtoManager::loadWebotsProtoMap() {
           }
           description = description.replace("\\n", "\n");
           // cppcheck-suppress constVariablePointer
-          WbProtoInfo *const info = new WbProtoInfo(url, baseType, license, licenseUrl, documentationUrl, description, slotType,
-                                                    tags, parameters, parents, needsRobotAncestor);
+          WbProtoInfo *const info = new WbProtoInfo(url, baseType, license, licenseUrl, documentationUrl, description,
+                                                    slotType, tags, parameters, parents, needsRobotAncestor);
           mWebotsProtoList.insert(name, info);
         } else
           reader.raiseError(tr("Expected 'proto' element."));
@@ -573,8 +565,7 @@ void WbProtoManager::loadWebotsProtoMap() {
 }
 
 void WbProtoManager::generateProtoInfoMap(int category, bool regenerate) {
-  if (!regenerate)
-    return;
+  if (!regenerate) return;
 
   QMap<QString, WbProtoInfo *> *map;
   switch (category) {
@@ -603,12 +594,12 @@ void WbProtoManager::generateProtoInfoMap(int category, bool regenerate) {
   const QStringList protos = listProtoInCategory(category);
   const QDateTime lastGenerationTime = mProtoInfoGenerationTime.value(category);
   foreach (const QString &protoPath, protos) {
-    if (!QFileInfo(protoPath).exists())
-      continue;  // PROTO was deleted
+    if (!QFileInfo(protoPath).exists()) continue;  // PROTO was deleted
 
     QString protoInferredPath;
     QString protoName;
-    const bool isCachedWithMapUpdateProto = WbFileUtil::isLocatedInDirectory(protoPath, WbStandardPaths::cachedAssetsPath());
+    const bool isCachedWithMapUpdateProto =
+        WbFileUtil::isLocatedInDirectory(protoPath, WbStandardPaths::cachedAssetsPath());
     if (isCachedWithMapUpdateProto) {  // cached file, infer name from reverse lookup
       protoInferredPath = WbNetwork::instance()->getUrlFromEphemeralCache(protoPath);
       protoName = QUrl(protoInferredPath).fileName().replace(".proto", "", Qt::CaseInsensitive);
@@ -625,10 +616,11 @@ void WbProtoManager::generateProtoInfoMap(int category, bool regenerate) {
       }
 
       WbProtoInfo *info;
-      const bool isWebotsProto = isProtoInCategory(protoName, PROTO_WEBOTS) &&
-                                 (WbUrl::resolveUrl(protoUrl(protoName, PROTO_WEBOTS)) == WbUrl::resolveUrl(protoInferredPath));
-      // for distributions, the official PROTO can be used only if it is in the cache, which is not the case in the development
-      // environment
+      const bool isWebotsProto =
+          isProtoInCategory(protoName, PROTO_WEBOTS) &&
+          (WbUrl::resolveUrl(protoUrl(protoName, PROTO_WEBOTS)) == WbUrl::resolveUrl(protoInferredPath));
+      // for distributions, the official PROTO can be used only if it is in the cache, which is not the case in the
+      // development environment
       if (isWebotsProto && (isCachedWithMapUpdateProto || WbUrl::isLocalUrl(protoPath)))
         // the proto is an official one, both in name and url, so copy the info from the one provided in proto-list.xml
         // note: a copy is necessary because other categories can be deleted, but the webots one can't and shouldn't
@@ -753,8 +745,7 @@ bool WbProtoManager::isProtoInCategory(const QString &protoName, int category) c
 
 QString WbProtoManager::protoUrl(const QString &protoName, int category) const {
   const QMap<QString, WbProtoInfo *> &map = protoInfoMap(category);
-  if (map.contains(protoName))
-    return map.value(protoName)->url();
+  if (map.contains(protoName)) return map.value(protoName)->url();
 
   return QString();
 }
@@ -763,16 +754,14 @@ WbProtoInfo *WbProtoManager::generateInfoFromProtoFile(const QString &protoFileN
   assert(QFileInfo(protoFileName).exists());
   WbTokenizer tokenizer;
   const int errors = tokenizer.tokenize(protoFileName);
-  if (errors > 0)
-    return NULL;  // invalid PROTO file
+  if (errors > 0) return NULL;  // invalid PROTO file
 
   WbParser parser(&tokenizer);
-  if (!parser.parseProtoInterface(mCurrentWorld))
-    return NULL;  // invalid PROTO file
+  if (!parser.parseProtoInterface(mCurrentWorld)) return NULL;  // invalid PROTO file
 
-  const QString url = WbFileUtil::isLocatedInDirectory(protoFileName, WbStandardPaths::cachedAssetsPath()) ?
-                        WbNetwork::instance()->getUrlFromEphemeralCache(protoFileName) :
-                        protoFileName;
+  const QString url = WbFileUtil::isLocatedInDirectory(protoFileName, WbStandardPaths::cachedAssetsPath())
+                          ? WbNetwork::instance()->getUrlFromEphemeralCache(protoFileName)
+                          : protoFileName;
 
   tokenizer.rewind();
   WbProtoModel *protoModel = NULL;
@@ -851,8 +840,7 @@ QString WbProtoManager::declareExternProto(const QString &protoName, const QStri
       mExternProto[i]->setImportable(mExternProto[i]->isImportable() || importable);
       if (mExternProto[i]->url() != expandedProtoPath) {
         previousUrl = mExternProto[i]->url();
-        if (forceUpdate)
-          mExternProto[i]->setUrl(expandedProtoPath);
+        if (forceUpdate) mExternProto[i]->setUrl(expandedProtoPath);
       }
       return previousUrl;
     }
@@ -875,8 +863,7 @@ void WbProtoManager::purgeUnusedExternProtoDeclarations(const QSet<QString> &pro
 QString WbProtoManager::externProtoUrl(const WbNode *node, bool formatted) const {
   for (int i = 0; i < mExternProto.size(); ++i) {
     if (mExternProto[i]->name() == node->modelName()) {
-      if (formatted)
-        return formatExternProtoPath(mExternProto[i]->url());
+      if (formatted) return formatExternProtoPath(mExternProto[i]->url());
       return mExternProto[i]->url();
     }
   }
@@ -884,8 +871,7 @@ QString WbProtoManager::externProtoUrl(const WbNode *node, bool formatted) const
   // PROTO might be declared in PROTO file instead of world file
   // for example for default PROTO parameter nodes
   if (node->proto()) {
-    if (formatted)
-      return formatExternProtoPath(node->proto()->url());
+    if (formatted) return formatExternProtoPath(node->proto()->url());
     return node->proto()->url();
   }
 
@@ -904,8 +890,7 @@ void WbProtoManager::saveToExternProtoClipboardBuffer(const QString &url) {
 
 void WbProtoManager::saveToExternProtoClipboardBuffer(const QList<const WbNode *> &nodes) {
   foreach (const WbNode *node, nodes) {
-    if (!node->proto())
-      continue;
+    if (!node->proto()) continue;
 
     saveToExternProtoClipboardBuffer(node->proto()->url());
   }
@@ -933,7 +918,8 @@ void WbProtoManager::removeImportableExternProto(const QString &protoName, WbNod
   for (int i = mExternProto.size() - 1; i >= 0; --i) {
     if (mExternProto[i]->name() == protoName) {
       assert(mExternProto[i]->isImportable());
-      // only IMPORTABLE nodes should be removed using this function, instantiated nodes are removed when deleting the node
+      // only IMPORTABLE nodes should be removed using this function, instantiated nodes are removed when deleting the
+      // node
       mExternProto[i]->setImportable(false);
       if (!WbVrmlNodeUtilities::existsVisibleProtoNodeNamed(protoName, root)) {
         delete mExternProto[i];
@@ -968,8 +954,7 @@ QString WbProtoManager::formatExternProtoPath(const QString &url) const {
 
 bool WbProtoManager::isImportableExternProtoDeclared(const QString &protoName) {
   for (int i = 0; i < mExternProto.size(); ++i) {
-    if (mExternProto[i]->name() == protoName && mExternProto[i]->isImportable())
-      return true;
+    if (mExternProto[i]->name() == protoName && mExternProto[i]->isImportable()) return true;
   }
 
   return false;
@@ -979,8 +964,7 @@ void WbProtoManager::releaseTransientParseData() {
   gFileExternProtoHeaders.clear();
   gFindModelCache.clear();
   for (int i = 0; i < mModels.size(); ++i)
-    if (mModels[i])
-      mModels[i]->releaseTransientParseData();
+    if (mModels[i]) mModels[i]->releaseTransientParseData();
 }
 
 void WbProtoManager::cleanup() {
@@ -1005,27 +989,23 @@ QString WbProtoManager::injectDeclarationByBackwardsCompatibility(const QString 
   // check if it's the current project
   const QStringList projectProto = listProtoInCategory(PROTO_PROJECT);
   foreach (const QString &proto, projectProto) {
-    if (proto.contains(modelName + ".proto", Qt::CaseInsensitive))
-      return QFileInfo(proto).absoluteFilePath();
+    if (proto.contains(modelName + ".proto", Qt::CaseInsensitive)) return QFileInfo(proto).absoluteFilePath();
   }
   // check if it's in the EXTRA projects
   const QStringList extraProto = listProtoInCategory(PROTO_EXTRA);
   foreach (const QString &proto, extraProto) {
-    if (proto.contains(modelName + ".proto", Qt::CaseInsensitive))
-      return QFileInfo(proto).absoluteFilePath();
+    if (proto.contains(modelName + ".proto", Qt::CaseInsensitive)) return QFileInfo(proto).absoluteFilePath();
   }
   // check among the  official ones
   if (isProtoInCategory(modelName, PROTO_WEBOTS)) {
     QString url = mWebotsProtoList.value(modelName)->url();
     if (WbUrl::isWeb(url)) {
-      if (WbNetwork::instance()->isCachedWithMapUpdate(url))
-        return url;
+      if (WbNetwork::instance()->isCachedWithMapUpdate(url)) return url;
     }
 
     if (WbUrl::isLocalUrl(url)) {
       url = QDir::cleanPath(url.replace("webots://", WbStandardPaths::webotsHomePath()));
-      if (QFileInfo(url).exists())
-        return url;
+      if (QFileInfo(url).exists()) return url;
     }
   }
 

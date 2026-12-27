@@ -33,7 +33,8 @@ static inline bool boxVersusPlane(dGeomID g1, dGeomID g2) {
          (dGeomGetClass(g1) == dPlaneClass && dGeomGetClass(g2) == dBoxClass);
 }
 
-WbContactPointsRepresentation::WbContactPointsRepresentation(WbWrenRenderingContext *context) : mRenderingContext(context) {
+WbContactPointsRepresentation::WbContactPointsRepresentation(WbWrenRenderingContext *context)
+    : mRenderingContext(context) {
   connect(WbSimulationState::instance(), &WbSimulationState::renderingStateChanged, this,
           &WbContactPointsRepresentation::handleSimulationState);
   connect(mRenderingContext, &WbWrenRenderingContext::optionalRenderingChanged, this,
@@ -102,8 +103,7 @@ WbContactPointsRepresentation::~WbContactPointsRepresentation() {
 }
 
 void WbContactPointsRepresentation::updateOptionalRendering(int option) {
-  if (option != WbWrenRenderingContext::VF_CONTACT_POINTS)
-    return;
+  if (option != WbWrenRenderingContext::VF_CONTACT_POINTS) return;
 
   const WbSimulationWorld *const world = WbSimulationWorld::instance();
   if (world) {
@@ -135,8 +135,7 @@ void WbContactPointsRepresentation::updateRendering() {
     const dContactGeom &cg = odeContacts[i].contactGeom();
     const dReal *const pos = cg.pos;
     for (int j = 0; j < 3; ++j) {
-      if (!std::isfinite((float)(pos[j])))
-        return;
+      if (!std::isfinite((float)(pos[j]))) return;
     }
   }
 
@@ -169,23 +168,23 @@ void WbContactPointsRepresentation::updateRendering() {
       if (k == 2) {
         addVertex(mContactMesh, index++, odeContacts[cg0].contactGeom().pos[0], odeContacts[cg0].contactGeom().pos[1],
                   odeContacts[cg0].contactGeom().pos[2]);
-        addVertex(mContactMesh, index++, odeContacts[cg0 + 1].contactGeom().pos[0], odeContacts[cg0 + 1].contactGeom().pos[1],
-                  odeContacts[cg0 + 1].contactGeom().pos[2]);
+        addVertex(mContactMesh, index++, odeContacts[cg0 + 1].contactGeom().pos[0],
+                  odeContacts[cg0 + 1].contactGeom().pos[1], odeContacts[cg0 + 1].contactGeom().pos[2]);
       } else if (k == 4 && boxVersusPlane(odeContacts[cg0].contactGeom().g1, odeContacts[cg0].contactGeom().g2)) {
         addVertex(mContactMesh, index++, odeContacts[cg0].contactGeom().pos[0], odeContacts[cg0].contactGeom().pos[1],
                   odeContacts[cg0].contactGeom().pos[2]);
-        addVertex(mContactMesh, index++, odeContacts[cg0 + 1].contactGeom().pos[0], odeContacts[cg0 + 1].contactGeom().pos[1],
-                  odeContacts[cg0 + 1].contactGeom().pos[2]);
-        addVertex(mContactMesh, index++, odeContacts[cg0 + 1].contactGeom().pos[0], odeContacts[cg0 + 1].contactGeom().pos[1],
-                  odeContacts[cg0 + 1].contactGeom().pos[2]);
-        addVertex(mContactMesh, index++, odeContacts[cg0 + 3].contactGeom().pos[0], odeContacts[cg0 + 3].contactGeom().pos[1],
-                  odeContacts[cg0 + 3].contactGeom().pos[2]);
-        addVertex(mContactMesh, index++, odeContacts[cg0 + 3].contactGeom().pos[0], odeContacts[cg0 + 3].contactGeom().pos[1],
-                  odeContacts[cg0 + 3].contactGeom().pos[2]);
-        addVertex(mContactMesh, index++, odeContacts[cg0 + 2].contactGeom().pos[0], odeContacts[cg0 + 2].contactGeom().pos[1],
-                  odeContacts[cg0 + 2].contactGeom().pos[2]);
-        addVertex(mContactMesh, index++, odeContacts[cg0 + 2].contactGeom().pos[0], odeContacts[cg0 + 2].contactGeom().pos[1],
-                  odeContacts[cg0 + 2].contactGeom().pos[2]);
+        addVertex(mContactMesh, index++, odeContacts[cg0 + 1].contactGeom().pos[0],
+                  odeContacts[cg0 + 1].contactGeom().pos[1], odeContacts[cg0 + 1].contactGeom().pos[2]);
+        addVertex(mContactMesh, index++, odeContacts[cg0 + 1].contactGeom().pos[0],
+                  odeContacts[cg0 + 1].contactGeom().pos[1], odeContacts[cg0 + 1].contactGeom().pos[2]);
+        addVertex(mContactMesh, index++, odeContacts[cg0 + 3].contactGeom().pos[0],
+                  odeContacts[cg0 + 3].contactGeom().pos[1], odeContacts[cg0 + 3].contactGeom().pos[2]);
+        addVertex(mContactMesh, index++, odeContacts[cg0 + 3].contactGeom().pos[0],
+                  odeContacts[cg0 + 3].contactGeom().pos[1], odeContacts[cg0 + 3].contactGeom().pos[2]);
+        addVertex(mContactMesh, index++, odeContacts[cg0 + 2].contactGeom().pos[0],
+                  odeContacts[cg0 + 2].contactGeom().pos[1], odeContacts[cg0 + 2].contactGeom().pos[2]);
+        addVertex(mContactMesh, index++, odeContacts[cg0 + 2].contactGeom().pos[0],
+                  odeContacts[cg0 + 2].contactGeom().pos[1], odeContacts[cg0 + 2].contactGeom().pos[2]);
         addVertex(mContactMesh, index++, odeContacts[cg0].contactGeom().pos[0], odeContacts[cg0].contactGeom().pos[1],
                   odeContacts[cg0].contactGeom().pos[2]);
         // Draws a polygon
@@ -202,8 +201,8 @@ void WbContactPointsRepresentation::updateRendering() {
         }
 
         // Closes the polygon
-        addVertex(mContactMesh, index++, odeContacts[cg - 1].contactGeom().pos[0], odeContacts[cg - 1].contactGeom().pos[1],
-                  odeContacts[cg - 1].contactGeom().pos[2]);
+        addVertex(mContactMesh, index++, odeContacts[cg - 1].contactGeom().pos[0],
+                  odeContacts[cg - 1].contactGeom().pos[1], odeContacts[cg - 1].contactGeom().pos[2]);
         addVertex(mContactMesh, index++, odeContacts[cg0].contactGeom().pos[0], odeContacts[cg0].contactGeom().pos[1],
                   odeContacts[cg0].contactGeom().pos[2]);
       }

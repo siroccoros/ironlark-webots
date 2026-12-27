@@ -27,11 +27,10 @@
 
 #include <assert.h>
 
-// The ODE interface does not allow to simply cast a dGeomID in a dSpaceID although dSpace inherits from dGeom; this forces the
-// use of a reinterpret_cast Note: this is possible because the internal stucture dxSpace inherits of dxGeom
+// The ODE interface does not allow to simply cast a dGeomID in a dSpaceID although dSpace inherits from dGeom; this
+// forces the use of a reinterpret_cast Note: this is possible because the internal stucture dxSpace inherits of dxGeom
 dSpaceID WbSolidUtilities::dynamicCastInSpaceID(dGeomID g) {
-  if (g == NULL || !dGeomIsSpace(g))
-    return NULL;
+  if (g == NULL || !dGeomIsSpace(g)) return NULL;
 
   return reinterpret_cast<dSpaceID>(g);
 }
@@ -54,13 +53,11 @@ void WbSolidUtilities::setDefaultMass(dMass *m) {
 
 // The mass is supposed to be homogeneously spread over the body boundingObject
 void WbSolidUtilities::addMass(dMass *const mass, WbNode *const node, double density, bool warning) {
-  if (!node)
-    return;
+  if (!node) return;
 
   const WbShape *const shape = dynamic_cast<WbShape *>(node);
   if (shape) {
-    if (shape->geometry() == NULL)
-      return;
+    if (shape->geometry() == NULL) return;
     addMass(mass, shape->geometry(), density, warning);
     return;
   }
@@ -101,13 +98,12 @@ void WbSolidUtilities::addMass(dMass *const mass, WbNode *const node, double den
     WbMFNode::Iterator it(group->children());
     while (it.hasNext())
       addMass(&m, it.next(), density, warning);
-    if (m.mass > 0.0)
-      dMassAdd(mass, &m);
+    if (m.mass > 0.0) dMassAdd(mass, &m);
     return;
   }
 
-  static const QString defaultValues(
-    QObject::tr(": the corresponding added mass defaults to 1kg, the added inertia matrix defaults to the identity matrix."));
+  static const QString defaultValues(QObject::tr(
+      ": the corresponding added mass defaults to 1kg, the added inertia matrix defaults to the identity matrix."));
 
   WbSphere *const sphere = dynamic_cast<WbSphere *>(node);
   if (sphere) {
@@ -186,7 +182,7 @@ void WbSolidUtilities::addMass(dMass *const mass, WbNode *const node, double den
       if (warning)
         tmg->parsingInfo(QObject::tr("The creation of the %1 physical boundaries failed because its geometry is not "
                                      "suitable for representing a bounded closed volume")
-                           .arg(name) +
+                             .arg(name) +
                          defaultValues);
       setDefaultMass(&m);
       return;
@@ -200,9 +196,10 @@ void WbSolidUtilities::addMass(dMass *const mass, WbNode *const node, double den
       setDefaultMass(&m);
       if (warning)
         tmg->parsingWarn(
-          QObject::tr("Mass properties computation failed for this %1").arg(name) + defaultValues +
-          QObject::tr("Please check this geometry has no singularities and can suitably represent a bounded closed volume. "
-                      "Note in particular that every triangle should appear only once with its 'outward' orientation."));
+            QObject::tr("Mass properties computation failed for this %1").arg(name) + defaultValues +
+            QObject::tr(
+                "Please check this geometry has no singularities and can suitably represent a bounded closed volume. "
+                "Note in particular that every triangle should appear only once with its 'outward' orientation."));
     }
     dMassAdd(mass, &m);
     tmg->setOdeMass(&m);
@@ -220,8 +217,7 @@ void WbSolidUtilities::addMass(dMass *const mass, WbNode *const node, double den
 // Recursive method that checks the validity of a boundingObject: USED FOR DEBUG ONLY
 // (Note: such check is already done during the contruction process which issues appropriate warnings)
 bool WbSolidUtilities::checkBoundingObject(WbNode *const node) {
-  if (node == NULL)
-    return false;
+  if (node == NULL) return false;
 
   const WbPose *const pose = dynamic_cast<WbPose *>(node);
   // cppcheck-suppress knownConditionTrueFalse
@@ -229,19 +225,19 @@ bool WbSolidUtilities::checkBoundingObject(WbNode *const node) {
     WbNode *child = pose->child(0);
     if (child == NULL) {
       node->parsingWarn(
-        QObject::tr("Invalid 'boundingObject' (a Pose has no 'geometry'): the inertia matrix cannot be calculated."));
+          QObject::tr("Invalid 'boundingObject' (a Pose has no 'geometry'): the inertia matrix cannot be calculated."));
       return false;
     }
 
     const WbGeometry *const g = dynamic_cast<WbGeometry *>(child);
     // cppcheck-suppress knownConditionTrueFalse
-    if (g)
-      return true;
+    if (g) return true;
 
     const WbShape *const shape = dynamic_cast<WbShape *>(child);
     if (shape == NULL || shape->geometry() == NULL) {
-      node->parsingWarn(QObject::tr("Invalid 'boundingObject' (a Pose, or a Shape within a Pose, has no 'geometry'): the "
-                                    "inertia matrix cannot be calculated."));
+      node->parsingWarn(
+          QObject::tr("Invalid 'boundingObject' (a Pose, or a Shape within a Pose, has no 'geometry'): the "
+                      "inertia matrix cannot be calculated."));
       return false;
     }
   }
@@ -249,7 +245,7 @@ bool WbSolidUtilities::checkBoundingObject(WbNode *const node) {
   const WbShape *const shape = dynamic_cast<WbShape *>(node);
   if (shape && shape->geometry() == NULL) {
     node->parsingWarn(QObject::tr(
-      "Invalid 'boundingObject' (a Shape's 'geometry' field is not set): the inertia matrix cannot be calculated."));
+        "Invalid 'boundingObject' (a Shape's 'geometry' field is not set): the inertia matrix cannot be calculated."));
     return false;
   }
 
@@ -259,12 +255,11 @@ bool WbSolidUtilities::checkBoundingObject(WbNode *const node) {
     const int size = children.size();
     if (size == 0) {
       node->parsingWarn(
-        QObject::tr("Invalid 'boundingObject' (Group with no child set): the inertia matrix cannot be calculated."));
+          QObject::tr("Invalid 'boundingObject' (Group with no child set): the inertia matrix cannot be calculated."));
       return false;
     }
     for (int i = 0; i < size; ++i) {
-      if (!checkBoundingObject(children.item(i)))
-        return false;
+      if (!checkBoundingObject(children.item(i))) return false;
     }
   }
 
@@ -272,13 +267,11 @@ bool WbSolidUtilities::checkBoundingObject(WbNode *const node) {
 }
 
 WbGeometry *WbSolidUtilities::geometry(WbNode *const node) {
-  if (!node)
-    return NULL;
+  if (!node) return NULL;
 
   WbGeometry *const geometry = dynamic_cast<WbGeometry *>(node);
   // cppcheck-suppress knownConditionTrueFalse
-  if (geometry)
-    return geometry;
+  if (geometry) return geometry;
 
   const WbShape *const shape = dynamic_cast<WbShape *>(node);
   if (shape) {

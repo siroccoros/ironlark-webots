@@ -18,18 +18,18 @@
 #include <webots/Device.hpp>
 
 namespace webots {
-  class Gyro : public Device {
-  public:
-    explicit Gyro(const std::string &name) : Device(name) {}  // Use Robot::getGyro() instead
-    explicit Gyro(WbDeviceTag tag) : Device(tag) {}
-    virtual ~Gyro() {}
-    virtual void enable(int samplingPeriod);
-    virtual void disable();
-    int getSamplingPeriod() const;
-    const double *getValues() const;
-    int getLookupTableSize() const;
-    const double *getLookupTable() const;
-  };
+class Gyro : public Device {
+public:
+  explicit Gyro(const std::string &name) : Device(name) {}  // Use Robot::getGyro() instead
+  explicit Gyro(WbDeviceTag tag) : Device(tag) {}
+  virtual ~Gyro() {}
+  virtual void enable(int samplingPeriod);
+  virtual void disable();
+  int getSamplingPeriod() const;
+  const double *getValues() const;
+  int getLookupTableSize() const;
+  const double *getLookupTable() const;
+};
 }  // namespace webots
 
 #endif  // GYRO_HPP

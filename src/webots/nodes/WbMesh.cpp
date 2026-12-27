@@ -64,16 +64,13 @@ WbMesh::WbMesh(const WbNode &other) : WbTriangleMeshGeometry(other) {
   init();
 }
 
-WbMesh::~WbMesh() {
-}
+WbMesh::~WbMesh() {}
 
 void WbMesh::downloadAssets() {
-  if (mUrl->size() == 0)
-    return;
+  if (mUrl->size() == 0) return;
 
   const QString &completeUrl = WbUrl::computePath(this, "url", mUrl, 0);
-  if (!WbUrl::isWeb(completeUrl) || WbNetwork::instance()->isCachedWithMapUpdate(completeUrl))
-    return;
+  if (!WbUrl::isWeb(completeUrl) || WbNetwork::instance()->isCachedWithMapUpdate(completeUrl)) return;
 
   delete mDownloader;
   mDownloader = WbDownloadManager::instance()->createDownloader(QUrl(completeUrl), this);
@@ -105,7 +102,8 @@ void WbMesh::postFinalize() {
 }
 
 void WbMesh::createResizeManipulator() {
-  mResizeManipulator = new WbRegularResizeManipulator(uniqueId(), WbWrenAbstractResizeManipulator::ResizeConstraint::X_EQUAL_Y);
+  mResizeManipulator =
+      new WbRegularResizeManipulator(uniqueId(), WbWrenAbstractResizeManipulator::ResizeConstraint::X_EQUAL_Y);
 }
 
 bool WbMesh::checkIfNameExists(const aiScene *scene, const QString &name) const {
@@ -117,8 +115,7 @@ bool WbMesh::checkIfNameExists(const aiScene *scene, const QString &name) const 
     queue.pop_front();
     for (unsigned int i = 0; i < node->mNumMeshes; ++i) {
       const aiMesh *mesh = scene->mMeshes[node->mMeshes[i]];
-      if (name == mesh->mName.data)
-        return true;
+      if (name == mesh->mName.data) return true;
     }
   }
   return false;
@@ -130,7 +127,12 @@ void WbMesh::updateTriangleMesh(bool issueWarnings) {
   struct ScopedMeshProf {
     WbIronlarkProf &p;
     uint64_t t;
-    ~ScopedMeshProf() { if (p.enabled) { p.load_mesh_ns += (WbIronlarkProf::now_ns() - t); p.load_mesh_count++; } }
+    ~ScopedMeshProf() {
+      if (p.enabled) {
+        p.load_mesh_ns += (WbIronlarkProf::now_ns() - t);
+        p.load_mesh_count++;
+      }
+    }
   } scopedProf{prof, t0};
   const QString &filePath = WbUrl::computePath(this, "url", mUrl, 0, true);
   if (filePath.isEmpty() || filePath == WbUrl::missingTexture()) {
@@ -139,8 +141,9 @@ void WbMesh::updateTriangleMesh(bool issueWarnings) {
   }
 
   Assimp::Importer importer;
-  importer.SetPropertyInteger(AI_CONFIG_PP_RVC_FLAGS, aiComponent_CAMERAS | aiComponent_LIGHTS | aiComponent_BONEWEIGHTS |
-                                                        aiComponent_ANIMATIONS | aiComponent_TEXTURES | aiComponent_COLORS);
+  importer.SetPropertyInteger(AI_CONFIG_PP_RVC_FLAGS, aiComponent_CAMERAS | aiComponent_LIGHTS |
+                                                          aiComponent_BONEWEIGHTS | aiComponent_ANIMATIONS |
+                                                          aiComponent_TEXTURES | aiComponent_COLORS);
   const aiScene *scene;
   const unsigned int flags = aiProcess_ValidateDataStructure | aiProcess_Triangulate | aiProcess_GenSmoothNormals |
                              aiProcess_JoinIdenticalVertices | aiProcess_OptimizeGraph | aiProcess_RemoveComponent |
@@ -185,22 +188,20 @@ void WbMesh::updateTriangleMesh(bool issueWarnings) {
   // Assimp fix for up_axis, adapted from https://github.com/assimp/assimp/issues/849
   if (mIsCollada)  // rotate around X by 90° to swap Y and Z axis
     scene->mRootNode->mTransformation =
-      aiMatrix4x4(1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1) * scene->mRootNode->mTransformation;
+        aiMatrix4x4(1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1) * scene->mRootNode->mTransformation;
 
   // count total number of vertices and faces
   int totalVertices = 0;
   int totalFaces = 0;
   for (unsigned int i = 0; i < scene->mNumMeshes; ++i) {
     const aiMesh *mesh = scene->mMeshes[i];
-    if (mIsCollada && !mName->value().isEmpty() && mName->value() != mesh->mName.data)
-      continue;
+    if (mIsCollada && !mName->value().isEmpty() && mName->value() != mesh->mName.data) continue;
 
-    if (mIsCollada && mMaterialIndex->value() >= 0 && mMaterialIndex->value() != (int)mesh->mMaterialIndex)
-      continue;
+    if (mIsCollada && mMaterialIndex->value() >= 0 && mMaterialIndex->value() != (int)mesh->mMaterialIndex) continue;
 
     if (mesh->mNumVertices > 100000)
       warn(tr("Mesh '%1' has more than 100'000 vertices, it is recommended to reduce the number of vertices.")
-             .arg(mesh->mName.C_Str()));
+               .arg(mesh->mName.C_Str()));
 
     totalVertices += mesh->mNumVertices;
     totalFaces += mesh->mNumFaces;
@@ -236,11 +237,9 @@ void WbMesh::updateTriangleMesh(bool issueWarnings) {
     // merge all the meshes of this node
     for (unsigned int i = 0; i < node->mNumMeshes; ++i) {
       const aiMesh *mesh = scene->mMeshes[node->mMeshes[i]];
-      if (mIsCollada && mName->value() != "" && mName->value() != mesh->mName.data)
-        continue;
+      if (mIsCollada && mName->value() != "" && mName->value() != mesh->mName.data) continue;
 
-      if (mIsCollada && mMaterialIndex->value() >= 0 && mMaterialIndex->value() != (int)mesh->mMaterialIndex)
-        continue;
+      if (mIsCollada && mMaterialIndex->value() >= 0 && mMaterialIndex->value() != (int)mesh->mMaterialIndex) continue;
 
       for (size_t j = 0; j < mesh->mNumVertices; ++j) {
         // extract the coordinate
@@ -291,7 +290,8 @@ void WbMesh::updateTriangleMesh(bool issueWarnings) {
     return;
   }
 
-  mTriangleMeshError = mTriangleMesh->init(coordData, normalData, texCoordData, indexData, totalVertices, currentIndexIndex);
+  mTriangleMeshError =
+      mTriangleMesh->init(coordData, normalData, texCoordData, indexData, totalVertices, currentIndexIndex);
 
   if (issueWarnings) {
     foreach (const QString &warning, mTriangleMesh->warnings())
@@ -309,7 +309,8 @@ void WbMesh::updateTriangleMesh(bool issueWarnings) {
 
 uint64_t WbMesh::computeHash() const {
   const QString &completeUrl = WbUrl::computePath(this, "url", mUrl, 0);
-  const QString meshPathNameIndex = completeUrl + (mIsCollada ? mName->value() + QString::number(mMaterialIndex->value()) : "");
+  const QString meshPathNameIndex =
+      completeUrl + (mIsCollada ? mName->value() + QString::number(mMaterialIndex->value()) : "");
   const QByteArray key = meshPathNameIndex.toUtf8();
   const uint64_t hash = WbTriangleMeshCache::sipHash13x(key.constData(), key.size());
   return hash;
@@ -355,8 +356,7 @@ void WbMesh::updateUrl() {
 
   if (areWrenObjectsInitialized()) {
     buildWrenMesh(true);
-    if (n > 0)
-      emit wrenObjectsCreated();  // throw signal to update pickable state
+    if (n > 0) emit wrenObjectsCreated();  // throw signal to update pickable state
   }
 
   if (isAValidBoundingObject()) {
@@ -369,51 +369,39 @@ void WbMesh::updateUrl() {
     applyToOdeData();
   }
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbMesh::updateCcw() {
   setCcw(mCcw->value());
 
-  if (areWrenObjectsInitialized())
-    buildWrenMesh(true);
+  if (areWrenObjectsInitialized()) buildWrenMesh(true);
 
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbMesh::updateName() {
-  if (!mIsCollada)
-    return;
+  if (!mIsCollada) return;
 
-  if (areWrenObjectsInitialized())
-    buildWrenMesh(true);
+  if (areWrenObjectsInitialized()) buildWrenMesh(true);
 
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbMesh::updateMaterialIndex() {
-  if (!mIsCollada)
-    return;
+  if (!mIsCollada) return;
 
-  if (areWrenObjectsInitialized())
-    buildWrenMesh(true);
+  if (areWrenObjectsInitialized()) buildWrenMesh(true);
 
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbMesh::exportNodeFields(WbWriter &writer) const {
-  if (!(writer.isW3d() || writer.isProto()))
-    return;
+  if (!(writer.isW3d() || writer.isProto())) return;
 
-  if (mUrl->size() == 0)
-    return;
+  if (mUrl->size() == 0) return;
 
   WbField urlFieldCopy(*findField("url", true));
   for (int i = 0; i < mUrl->size(); ++i) {

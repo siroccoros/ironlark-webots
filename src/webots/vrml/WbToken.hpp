@@ -41,7 +41,9 @@ public:
   bool isKeyword() const { return mType == KEYWORD; }
   bool isNumeric() const { return mType == NUMERIC; }
   bool isPunctuation() const { return mType == PUNCTUATION; }
-  bool isBoolean() const { return mType == KEYWORD && (mWord == QLatin1String("TRUE") || mWord == QLatin1String("FALSE")); }
+  bool isBoolean() const {
+    return mType == KEYWORD && (mWord == QLatin1String("TRUE") || mWord == QLatin1String("FALSE"));
+  }
   bool isTemplateStatement() const { return mType == TEMPLATE_STATEMENT; }
   bool isEof() const { return mType == END; }
 

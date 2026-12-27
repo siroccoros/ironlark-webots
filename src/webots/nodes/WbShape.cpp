@@ -56,16 +56,13 @@ WbShape::WbShape(const WbNode &other) : WbBaseNode(other) {
 }
 
 WbShape::~WbShape() {
-  if (mWrenMaterial)
-    wr_material_delete(mWrenMaterial);
+  if (mWrenMaterial) wr_material_delete(mWrenMaterial);
 }
 
 void WbShape::downloadAssets() {
   WbBaseNode::downloadAssets();
-  if (abstractAppearance())
-    abstractAppearance()->downloadAssets();
-  if (geometry())
-    geometry()->downloadAssets();
+  if (abstractAppearance()) abstractAppearance()->downloadAssets();
+  if (geometry()) geometry()->downloadAssets();
 }
 
 void WbShape::preFinalize() {
@@ -73,11 +70,9 @@ void WbShape::preFinalize() {
 
   // handle both kinds of appearance nodes
   WbBaseNode *baseNode = dynamic_cast<WbBaseNode *>(mAppearance->value());
-  if (baseNode)
-    baseNode->preFinalize();
+  if (baseNode) baseNode->preFinalize();
 
-  if (geometry())
-    geometry()->preFinalize();
+  if (geometry()) geometry()->preFinalize();
 
   updateAppearance();
   updateGeometry();
@@ -88,11 +83,9 @@ void WbShape::postFinalize() {
 
   // handle both kinds of appearance nodes
   WbBaseNode *baseNode = dynamic_cast<WbBaseNode *>(mAppearance->value());
-  if (baseNode)
-    baseNode->postFinalize();
+  if (baseNode) baseNode->postFinalize();
 
-  if (geometry())
-    geometry()->postFinalize();
+  if (geometry()) geometry()->postFinalize();
 
   connect(mAppearance, &WbSFNode::changed, this, &WbShape::updateAppearance);
   connect(mGeometry, &WbSFNode::changed, this, &WbShape::updateGeometry);
@@ -113,12 +106,10 @@ void WbShape::reset(const QString &id) {
 
   // handle both kinds of appearance nodes
   WbBaseNode *baseNode = dynamic_cast<WbBaseNode *>(mAppearance->value());
-  if (baseNode)
-    baseNode->reset(id);
+  if (baseNode) baseNode->reset(id);
 
   WbNode *const geometryNode = mGeometry->value();
-  if (geometryNode)
-    geometryNode->reset(id);
+  if (geometryNode) geometryNode->reset(id);
 }
 
 WbAppearance *WbShape::appearance() const {
@@ -135,32 +126,28 @@ WbAbstractAppearance *WbShape::abstractAppearance() const {
 
 void WbShape::propagateSelection(bool selected) {
   WbGeometry *const g = geometry();
-  if (g)
-    geometry()->propagateSelection(selected);
+  if (g) geometry()->propagateSelection(selected);
 }
 
-void WbShape::updateCollisionMaterial(bool triggerChange, bool onSelection) {  // for WbShapes lying into a bounding object only
+void WbShape::updateCollisionMaterial(bool triggerChange,
+                                      bool onSelection) {  // for WbShapes lying into a bounding object only
   WbGeometry *const g = geometry();
-  if (g)
-    geometry()->updateCollisionMaterial(triggerChange, onSelection);
+  if (g) geometry()->updateCollisionMaterial(triggerChange, onSelection);
 }
 
 void WbShape::setScaleNeedUpdate() {  // for any WbShape
   WbGeometry *const g = geometry();
-  if (g)
-    g->setScaleNeedUpdate();
+  if (g) g->setScaleNeedUpdate();
 }
 
 void WbShape::setSleepMaterial() {
   WbGeometry *const g = geometry();
-  if (g)
-    geometry()->setSleepMaterial();
+  if (g) geometry()->setSleepMaterial();
 }
 
 void WbShape::updateSegmentationColor(const WbRgb &color) {
   WbGeometry *const g = geometry();
-  if (g)
-    g->setSegmentationColor(color);
+  if (g) g->setSegmentationColor(color);
 }
 
 void WbShape::updateAppearance() {
@@ -176,8 +163,7 @@ void WbShape::updateAppearance() {
 }
 
 void WbShape::updateGeometry() {
-  if (isInBoundingObject())
-    return;
+  if (isInBoundingObject()) return;
 
   const WbGeometry *const g = geometry();
   if (g) {
@@ -211,8 +197,7 @@ void WbShape::updateCastShadows() {
 void WbShape::updateIsPickable() {
   assert(!isInBoundingObject());
   WbGeometry *const g = geometry();
-  if (g)
-    g->setPickable(mIsPickable->value());
+  if (g) g->setPickable(mIsPickable->value());
 }
 
 void WbShape::setAppearance(WbAppearance *appearance) {
@@ -231,8 +216,7 @@ void WbShape::setGeometry(WbGeometry *geometry) {
 }
 
 void WbShape::updateGeometryMaterial() {
-  if (areWrenObjectsInitialized())
-    applyMaterialToGeometry();
+  if (areWrenObjectsInitialized()) applyMaterialToGeometry();
 }
 
 bool WbShape::isCastShadowsEnabled() const {
@@ -241,8 +225,7 @@ bool WbShape::isCastShadowsEnabled() const {
 
 WbBoundingSphere *WbShape::boundingSphere() const {
   const WbGeometry *const g = geometry();
-  if (g)
-    return g->boundingSphere();
+  if (g) return g->boundingSphere();
 
   return NULL;
 }
@@ -252,18 +235,15 @@ void WbShape::createWrenObjects() {
 
   // handle both kinds of appearance nodes
   WbBaseNode *baseNode = dynamic_cast<WbBaseNode *>(mAppearance->value());
-  if (baseNode)
-    baseNode->createWrenObjects();
+  if (baseNode) baseNode->createWrenObjects();
 
   WbGeometry *const g = geometry();
-  if (g)
-    g->createWrenObjects();
+  if (g) g->createWrenObjects();
 }
 
 void WbShape::applyMaterialToGeometry() {
   WbGeometry *const g = geometry();
-  if (!mWrenMaterial)
-    createWrenMaterial(WR_MATERIAL_PHONG);
+  if (!mWrenMaterial) createWrenMaterial(WR_MATERIAL_PHONG);
 
   if (g) {
     if (appearance()) {
@@ -275,8 +255,8 @@ void WbShape::applyMaterialToGeometry() {
           g->setTransparent(false);
       } else {
         mWrenMaterial = WbAppearance::fillWrenDefaultMaterial(mWrenMaterial);
-        // We need to call setTransparent for default appearance in case a previous transparent appearance was existing and
-        // replaced by the default one.
+        // We need to call setTransparent for default appearance in case a previous transparent appearance was existing
+        // and replaced by the default one.
         g->setTransparent(false);
       }
     } else if (pbrAppearance() && g->nodeType() != WB_NODE_POINT_SET) {
@@ -290,13 +270,12 @@ void WbShape::applyMaterialToGeometry() {
       }
     } else {
       mWrenMaterial = WbAppearance::fillWrenDefaultMaterial(mWrenMaterial);
-      // We need to call setTransparent for default appearance in case a previous transparent appearance was existing and
-      // replaced by the default one.
+      // We need to call setTransparent for default appearance in case a previous transparent appearance was existing
+      // and replaced by the default one.
       g->setTransparent(false);
     }
 
-    if (!g->isInBoundingObject())
-      g->setWrenMaterial(mWrenMaterial, mCastShadows->value());
+    if (!g->isInBoundingObject()) g->setWrenMaterial(mWrenMaterial, mCastShadows->value());
 
     emit wrenMaterialChanged();
   }
@@ -316,10 +295,8 @@ void WbShape::pickColor(const WbRay &ray, WbRgb &pickedColor, double *roughness,
   pickedColor = WbRgb(1.0f, 1.0f, 1.0f);  // default value
   WbVector2 uv(-1, -1);
 
-  if (roughness)
-    *roughness = 0.0;
-  if (occlusion)
-    *occlusion = 0.0;
+  if (roughness) *roughness = 0.0;
+  if (occlusion) *occlusion = 0.0;
 
   if (geom) {
     float paintContribution = 0.0f;
@@ -347,8 +324,7 @@ void WbShape::pickColor(const WbRay &ray, WbRgb &pickedColor, double *roughness,
           pickedColor.setGreen(pickedColor.green() * alpha);
           pickedColor.setBlue(pickedColor.blue() * alpha);
 
-          if (roughness)
-            *roughness = pbrApp->roughness();
+          if (roughness) *roughness = pbrApp->roughness();
         }
 
         return;
@@ -393,8 +369,7 @@ void WbShape::pickColor(const WbRay &ray, WbRgb &pickedColor, double *roughness,
       diffuseColor.setGreen(diffuseColor.green() * alpha);
       diffuseColor.setBlue(diffuseColor.blue() * alpha);
 
-      if (roughness)
-        *roughness = pbrApp->roughness();
+      if (roughness) *roughness = pbrApp->roughness();
 
       // texture color
       if (pbrApp->isBaseColorTextureLoaded()) {
@@ -408,10 +383,8 @@ void WbShape::pickColor(const WbRay &ray, WbRgb &pickedColor, double *roughness,
 
         // retrieve the corresponding color in the texture
         pbrApp->pickColorInBaseColorTexture(textureColor, uv);
-        if (roughness && pbrApp->isRoughnessTextureLoaded())
-          pbrApp->pickRoughnessInTexture(roughness, uv);
-        if (occlusion && pbrApp->isOcclusionTextureLoaded())
-          pbrApp->pickOcclusionInTexture(occlusion, uv);
+        if (roughness && pbrApp->isRoughnessTextureLoaded()) pbrApp->pickRoughnessInTexture(roughness, uv);
+        if (occlusion && pbrApp->isOcclusionTextureLoaded()) pbrApp->pickOcclusionInTexture(occlusion, uv);
       }
     } else if (paintTexture) {
       pickedColor = paintColor;
@@ -431,8 +404,7 @@ void WbShape::pickColor(const WbRay &ray, WbRgb &pickedColor, double *roughness,
 
 void WbShape::createWrenMaterial(int type) {
   const float defaultColor[] = {1.0f, 1.0f, 1.0f};
-  if (mWrenMaterial)
-    wr_material_delete(mWrenMaterial);
+  if (mWrenMaterial) wr_material_delete(mWrenMaterial);
 
   if (type == WR_MATERIAL_PHONG) {
     mWrenMaterial = wr_phong_material_new();
@@ -448,8 +420,7 @@ void WbShape::createWrenMaterial(int type) {
 QList<const WbBaseNode *> WbShape::findClosestDescendantNodesWithDedicatedWrenNode() const {
   QList<const WbBaseNode *> list;
   const WbGeometry *const g = geometry();
-  if (g)
-    list << g;
+  if (g) list << g;
   return list;
 }
 

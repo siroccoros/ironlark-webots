@@ -149,8 +149,7 @@ public:
   // normalization: |length| = 1.0
   void normalize() {
     const double l = length();
-    if (l)
-      *this /= l;
+    if (l) *this /= l;
   }
   WbVector3 normalized() const {
     const double l = length();
@@ -214,17 +213,16 @@ public:
   }
 
   // test if this point is on a given line segment
-  bool isOnEdgeBetweenVertices(const WbVector3 &lineStart, const WbVector3 &lineEnd, const double tolerance = 0.000001) const {
+  bool isOnEdgeBetweenVertices(const WbVector3 &lineStart, const WbVector3 &lineEnd,
+                               const double tolerance = 0.000001) const {
     const WbVector3 lineSegment = lineEnd - lineStart;
     const WbVector3 toPoint = WbVector3(mX, mY, mZ) - lineStart;
 
     // the points aren't aligned
-    if (!lineSegment.cross(toPoint).almostEquals(WbVector3(), tolerance))
-      return false;
+    if (!lineSegment.cross(toPoint).almostEquals(WbVector3(), tolerance)) return false;
 
     // the point isn't on the segment
-    if (lineSegment.dot(toPoint) < 0 || lineSegment.dot(toPoint) > lineSegment.length2())
-      return false;
+    if (lineSegment.dot(toPoint) < 0 || lineSegment.dot(toPoint) > lineSegment.length2()) return false;
 
     return true;
   }
@@ -232,9 +230,9 @@ public:
   // text conversion
   QString toString(WbPrecision::Level level = WbPrecision::DOUBLE_MAX) const {
     return QString("%1 %2 %3")
-      .arg(WbPrecision::doubleToString(mX, level))
-      .arg(WbPrecision::doubleToString(mY, level))
-      .arg(WbPrecision::doubleToString(mZ, level));
+        .arg(WbPrecision::doubleToString(mX, level))
+        .arg(WbPrecision::doubleToString(mY, level))
+        .arg(WbPrecision::doubleToString(mZ, level));
   }
 
 private:

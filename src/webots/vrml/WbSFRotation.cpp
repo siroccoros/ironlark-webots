@@ -23,7 +23,8 @@ void WbSFRotation::readSFRotation(WbTokenizer *tokenizer, const QString &worldPa
   for (int i = 0; i < 4; ++i) {
     const WbToken *tok = tokenizer->nextToken();
     if (!tok->isNumeric()) {
-      tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
+      tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()),
+                             tokenizer->lastToken());
       tokenizer->ungetToken();
       tokenizer->setError();
       return;
@@ -34,24 +35,21 @@ void WbSFRotation::readSFRotation(WbTokenizer *tokenizer, const QString &worldPa
 }
 
 void WbSFRotation::setValue(const WbRotation &v) {
-  if (mValue == v)
-    return;
+  if (mValue == v) return;
 
   mValue = v;
   emit changed();
 }
 
 void WbSFRotation::setValue(double x, double y, double z, double angle) {
-  if (mValue == WbRotation(x, y, z, angle))
-    return;
+  if (mValue == WbRotation(x, y, z, angle)) return;
 
   mValue.setAxisAngle(x, y, z, angle);
   emit changed();
 }
 
 void WbSFRotation::setValueByUser(const WbRotation &v, bool changedFromSupervisor) {
-  if (mValue == v)
-    return;
+  if (mValue == v) return;
 
   mValue = v;
   // emit before changed() to be sure this instance is not deleted during PROTO template regeneration
@@ -76,8 +74,7 @@ double WbSFRotation::component(int index) const {
 }
 
 void WbSFRotation::setComponent(int index, double d) {
-  if (component(index) == d)
-    return;
+  if (component(index) == d) return;
 
   switch (index) {
     case 0:
@@ -100,8 +97,7 @@ void WbSFRotation::setComponent(int index, double d) {
 }
 
 WbSFRotation &WbSFRotation::operator=(const WbSFRotation &other) {
-  if (mValue == other.mValue)
-    return *this;
+  if (mValue == other.mValue) return *this;
 
   mValue = other.mValue;
   emit changed();

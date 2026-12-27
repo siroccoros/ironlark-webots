@@ -63,20 +63,17 @@ WbHinge2Joint::WbHinge2Joint(const WbNode &other) : WbHingeJoint(other) {
   init();
 }
 
-WbHinge2Joint::~WbHinge2Joint() {
-}
+WbHinge2Joint::~WbHinge2Joint() {}
 
 void WbHinge2Joint::preFinalize() {
   WbHingeJoint::preFinalize();
 
   for (int i = 0; i < devices2Number(); ++i) {
-    if (device2(i) && !device2(i)->isPreFinalizedCalled())
-      device2(i)->preFinalize();
+    if (device2(i) && !device2(i)->isPreFinalizedCalled()) device2(i)->preFinalize();
   }
 
   WbBaseNode *const p2 = dynamic_cast<WbBaseNode *>(mParameters2->value());
-  if (p2 && !p2->isPreFinalizedCalled())
-    p2->preFinalize();
+  if (p2 && !p2->isPreFinalizedCalled()) p2->preFinalize();
 
   updateParameters2();
 
@@ -87,27 +84,24 @@ void WbHinge2Joint::postFinalize() {
   WbHingeJoint::postFinalize();
 
   for (int i = 0; i < devices2Number(); ++i) {
-    if (device2(i) && !device2(i)->isPostFinalizedCalled())
-      device2(i)->postFinalize();
+    if (device2(i) && !device2(i)->isPostFinalizedCalled()) device2(i)->postFinalize();
   }
 
   WbBaseNode *const p2 = dynamic_cast<WbBaseNode *>(mParameters2->value());
-  if (p2 && !p2->isPostFinalizedCalled())
-    p2->postFinalize();
+  if (p2 && !p2->isPostFinalizedCalled()) p2->postFinalize();
 
   connect(mDevice2, &WbMFNode::itemChanged, this, &WbHinge2Joint::addDevice2);
   connect(mDevice2, &WbMFNode::itemInserted, this, &WbHinge2Joint::addDevice2);
   connect(mParameters2, &WbSFNode::changed, this, &WbHinge2Joint::updateParameters);
   if (brake2())
-    connect(brake2(), &WbBrake::brakingChanged, this, &WbHinge2Joint::updateSpringAndDampingConstants, Qt::UniqueConnection);
+    connect(brake2(), &WbBrake::brakingChanged, this, &WbHinge2Joint::updateSpringAndDampingConstants,
+            Qt::UniqueConnection);
 }
 
 bool WbHinge2Joint::setJoint() {
-  if (!WbBasicJoint::setJoint())
-    return false;
+  if (!WbBasicJoint::setJoint()) return false;
 
-  if (mJoint == NULL)
-    mJoint = dJointCreateHinge2(WbOdeContext::instance()->world(), 0);
+  if (mJoint == NULL) mJoint = dJointCreateHinge2(WbOdeContext::instance()->world(), 0);
 
   const WbSolid *const s = solidEndPoint();
   dBodyID body = s ? s->body() : NULL;
@@ -150,17 +144,14 @@ double WbHinge2Joint::initialPosition(int index) const {
 void WbHinge2Joint::setPosition(double position, int index) {
   WbJoint::setPosition(position, index);
 
-  if (index != 2)
-    return;
+  if (index != 2) return;
 
   mPosition2 = position;
   mOdePositionOffset2 = position;
   WbJointParameters *const p2 = parameters2();
-  if (p2)
-    p2->setPosition(mPosition2);
+  if (p2) p2->setPosition(mPosition2);
   WbMotor *const m2 = motor2();
-  if (m2)
-    m2->setTargetPosition(position);
+  if (m2) m2->setTargetPosition(position);
 }
 
 bool WbHinge2Joint::resetJointPositions() {
@@ -284,8 +275,7 @@ void WbHinge2Joint::applyToOdeSpringAndDampingConstants(dBodyID body, dBodyID pa
   WbOdeUtilities::convertSpringAndDampingConstants(s2, d2, t, cfm2, erp2);
 
   const dWorldID world = parentBody ? dBodyGetWorld(parentBody) : dBodyGetWorld(body);
-  if (mSpringAndDamperMotor == NULL)
-    mSpringAndDamperMotor = dJointCreateAMotor(world, 0);
+  if (mSpringAndDamperMotor == NULL) mSpringAndDamperMotor = dJointCreateAMotor(world, 0);
 
   dJointAttach(mSpringAndDamperMotor, parentBody, body);
 
@@ -375,30 +365,25 @@ void WbHinge2Joint::prePhysicsStep(double ms) {
   } else {
     const bool run1 = rm && rm->runKinematicControl(ms, mPosition);
     if (run1) {
-      if (p)
-        p->setPosition(mPosition);
+      if (p) p->setPosition(mPosition);
       if (rm->hasMuscles()) {
         double velocityPercentage = rm->currentVelocity() / rm->maxVelocity();
-        if (rm->kinematicVelocitySign() == -1)
-          velocityPercentage = -velocityPercentage;
+        if (rm->kinematicVelocitySign() == -1) velocityPercentage = -velocityPercentage;
         emit updateMuscleStretch(velocityPercentage, true, 1);
       }
     }
 
     const bool run2 = rm2 && rm2->runKinematicControl(ms, mPosition2);
     if (run2) {
-      if (p2)
-        p2->setPosition(mPosition2);
+      if (p2) p2->setPosition(mPosition2);
       if (rm2->hasMuscles()) {
         double velocityPercentage = rm2->currentVelocity() / rm2->maxVelocity();
-        if (rm2->kinematicVelocitySign() == -1)
-          velocityPercentage = -velocityPercentage;
+        if (rm2->kinematicVelocitySign() == -1) velocityPercentage = -velocityPercentage;
         emit updateMuscleStretch(velocityPercentage, true, 2);
       }
     }
 
-    if (run1 || run2)
-      updatePositions(mPosition, mPosition2);
+    if (run1 || run2) updatePositions(mPosition, mPosition2);
   }
   mTimeStep = ms;
 }
@@ -414,8 +399,7 @@ void WbHinge2Joint::postPhysicsStep() {
   mPosition = WbMathsUtilities::normalizeAngle(-dJointGetHinge2Angle1(mJoint) + mOdePositionOffset, mPosition);
 
   WbJointParameters *const p = parameters();
-  if (p)
-    p->setPositionFromOde(mPosition);
+  if (p) p->setPositionFromOde(mPosition);
   if (isEnabled() && rm && rm->hasMuscles() && !rm->userControl())
     // dynamic position or velocity control
     emit updateMuscleStretch(rm->computeFeedback() / rm->maxForceOrTorque(), false, 1);
@@ -425,8 +409,7 @@ void WbHinge2Joint::postPhysicsStep() {
   // ...then refine the update to correspond to the actual measured angle (which is normalized to [-pi,pi])
   mPosition2 = WbMathsUtilities::normalizeAngle(dJointGetHinge2Angle2(mJoint) + mOdePositionOffset2, mPosition2);
   WbJointParameters *const p2 = parameters2();
-  if (p2)
-    p2->setPositionFromOde(mPosition2);
+  if (p2) p2->setPositionFromOde(mPosition2);
   if (isEnabled() && rm2 && rm2->hasMuscles() && !rm2->userControl())
     // dynamic position or velocity control
     emit updateMuscleStretch(rm2->computeFeedback() / rm2->maxForceOrTorque(), false, 2);
@@ -439,8 +422,7 @@ void WbHinge2Joint::reset(const QString &id) {
     mDevice2->item(i)->reset(id);
 
   WbNode *const p = mParameters2->value();
-  if (p)
-    p->reset(id);
+  if (p) p->reset(id);
 
   setPosition(mSavedPositions2[id], 2);
 }
@@ -449,8 +431,7 @@ void WbHinge2Joint::resetPhysics() {
   WbJoint::resetPhysics();
 
   WbMotor *const m = motor2();
-  if (m)
-    m->resetPhysics();
+  if (m) m->resetPhysics();
 }
 
 void WbHinge2Joint::save(const QString &id) {
@@ -460,15 +441,13 @@ void WbHinge2Joint::save(const QString &id) {
     mDevice2->item(i)->save(id);
 
   WbNode *const p = mParameters2->value();
-  if (p)
-    p->save(id);
+  if (p) p->save(id);
 
   mSavedPositions2[id] = mPosition2;
 }
 
 void WbHinge2Joint::updateEndPointZeroTranslationAndRotation() {
-  if (solidEndPoint() == NULL)
-    return;
+  if (solidEndPoint() == NULL) return;
 
   WbRotation ir;
   WbVector3 it;
@@ -476,7 +455,8 @@ void WbHinge2Joint::updateEndPointZeroTranslationAndRotation() {
 
   WbQuaternion qp;
   if (WbMathsUtilities::isZeroAngle(mPosition) && WbMathsUtilities::isZeroAngle(mPosition2))
-    mEndPointZeroRotation = ir;  // Keeps track of the original axis if the angle is zero as it defines the second DoF axis
+    mEndPointZeroRotation =
+        ir;  // Keeps track of the original axis if the angle is zero as it defines the second DoF axis
   else {
     const WbQuaternion q(axis(), -mPosition);
     const WbQuaternion q2(axis2(), -mPosition2);
@@ -523,10 +503,8 @@ void WbHinge2Joint::updatePositions(double position, double position2) {
   mPosition2 = position2;
   WbMotor *m1 = motor();
   WbMotor *m2 = motor2();
-  if (m1 && !m1->isConfigureDone())
-    m1->setTargetPosition(position);
-  if (m2 && !m2->isConfigureDone())
-    m2->setTargetPosition(position2);
+  if (m1 && !m1->isConfigureDone()) m1->setTargetPosition(position);
+  if (m2 && !m2->isConfigureDone()) m2->setTargetPosition(position2);
   WbVector3 translation;
   WbRotation rotation;
   computeEndPointSolidPositionFromParameters(translation, rotation);
@@ -563,8 +541,7 @@ void WbHinge2Joint::updateMinAndMaxStop(double min, double max) {
     }
   }
 
-  if (mJoint)
-    applyToOdeMinAndMaxStop();
+  if (mJoint) applyToOdeMinAndMaxStop();
 }
 
 void WbHinge2Joint::updateParameters() {
@@ -584,7 +561,8 @@ void WbHinge2Joint::addDevice2(int index) {
   }
   WbBrake *brake = dynamic_cast<WbBrake *>(mDevice2->item(index));
   if (brake)
-    connect(brake, &WbBrake::brakingChanged, this, &WbHinge2Joint::updateSpringAndDampingConstants, Qt::UniqueConnection);
+    connect(brake, &WbBrake::brakingChanged, this, &WbHinge2Joint::updateSpringAndDampingConstants,
+            Qt::UniqueConnection);
 }
 
 void WbHinge2Joint::updateParameters2() {
@@ -592,9 +570,10 @@ void WbHinge2Joint::updateParameters2() {
   if (p2) {
     mOdePositionOffset2 = p2->position();
     mPosition2 = mOdePositionOffset2;
-    connect(p2, &WbJointParameters::minAndMaxStopChanged, this, &WbHinge2Joint::updateMinAndMaxStop, Qt::UniqueConnection);
-    connect(p2, &WbJointParameters::springAndDampingConstantsChanged, this, &WbHinge2Joint::updateSpringAndDampingConstants,
+    connect(p2, &WbJointParameters::minAndMaxStopChanged, this, &WbHinge2Joint::updateMinAndMaxStop,
             Qt::UniqueConnection);
+    connect(p2, &WbJointParameters::springAndDampingConstantsChanged, this,
+            &WbHinge2Joint::updateSpringAndDampingConstants, Qt::UniqueConnection);
     connect(p2, &WbJointParameters::axisChanged, this, &WbHinge2Joint::updateAxis, Qt::UniqueConnection);
     connect(p2, SIGNAL(positionChanged()), this, SLOT(updatePosition()), Qt::UniqueConnection);
   }
@@ -608,8 +587,7 @@ WbMotor *WbHinge2Joint::motor2() const {
   WbMotor *motor = NULL;
   for (int i = 0; i < mDevice2->size(); ++i) {
     motor = dynamic_cast<WbMotor *>(mDevice2->item(i));
-    if (motor)
-      return motor;
+    if (motor) return motor;
   }
 
   return NULL;
@@ -619,8 +597,7 @@ WbPositionSensor *WbHinge2Joint::positionSensor2() const {
   WbPositionSensor *sensor = NULL;
   for (int i = 0; i < mDevice2->size(); ++i) {
     sensor = dynamic_cast<WbPositionSensor *>(mDevice2->item(i));
-    if (sensor)
-      return sensor;
+    if (sensor) return sensor;
   }
 
   return NULL;
@@ -630,8 +607,7 @@ WbBrake *WbHinge2Joint::brake2() const {
   WbBrake *brake = NULL;
   for (int i = 0; i < mDevice2->size(); ++i) {
     brake = dynamic_cast<WbBrake *>(mDevice2->item(i));
-    if (brake)
-      return brake;
+    if (brake) return brake;
   }
 
   return NULL;
@@ -641,8 +617,7 @@ WbRotationalMotor *WbHinge2Joint::rotationalMotor2() const {
   WbRotationalMotor *motor = NULL;
   for (int i = 0; i < mDevice2->size(); ++i) {
     motor = dynamic_cast<WbRotationalMotor *>(mDevice2->item(i));
-    if (motor)
-      return motor;
+    if (motor) return motor;
   }
 
   return NULL;
@@ -685,14 +660,12 @@ void WbHinge2Joint::createWrenObjects() {
 
   // create Wren objects for Muscle devices
   for (int i = 0; i < devices2Number(); ++i) {
-    if (device2(i))
-      device2(i)->createWrenObjects();
+    if (device2(i)) device2(i)->createWrenObjects();
   }
 }
 
 void WbHinge2Joint::updateJointAxisRepresentation() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   wr_static_mesh_delete(mMesh);
 

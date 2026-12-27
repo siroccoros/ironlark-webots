@@ -80,7 +80,8 @@ private:
   QStringList mApiWords;
   QStringList mPreprocessorWords;
 
-  WbLanguage(int code, const QString &name, const QString &defaultFileSuffix, const QString &commentPrefix, bool isCompilable);
+  WbLanguage(int code, const QString &name, const QString &defaultFileSuffix, const QString &commentPrefix,
+             bool isCompilable);
   ~WbLanguage();
   void addKeywords(const QString &words);
   void addApiWords(const QString &words);

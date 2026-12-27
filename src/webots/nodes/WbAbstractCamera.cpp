@@ -94,7 +94,8 @@ void WbAbstractCamera::init() {
   mImageChanged = false;
 }
 
-WbAbstractCamera::WbAbstractCamera(const QString &modelName, WbTokenizer *tokenizer) : WbRenderingDevice(modelName, tokenizer) {
+WbAbstractCamera::WbAbstractCamera(const QString &modelName, WbTokenizer *tokenizer)
+    : WbRenderingDevice(modelName, tokenizer) {
   init();
 }
 
@@ -110,15 +111,13 @@ WbAbstractCamera::~WbAbstractCamera() {
   delete mImageMemoryMappedFile;
   delete mSensor;
 
-  if (areWrenObjectsInitialized())
-    deleteWren();
+  if (areWrenObjectsInitialized()) deleteWren();
 }
 
 void WbAbstractCamera::preFinalize() {
   WbRenderingDevice::preFinalize();
 
-  if (lens())
-    lens()->preFinalize();
+  if (lens()) lens()->preFinalize();
 
   mSensor = new WbSensor();
 
@@ -138,10 +137,8 @@ void WbAbstractCamera::postFinalize() {
   connect(mFieldOfView, &WbSFDouble::changed, this, &WbAbstractCamera::updateFieldOfView);
   connect(mProjection, &WbSFString::changed, this, &WbAbstractCamera::updateProjection);
   connect(mNoise, &WbSFDouble::changed, this, &WbAbstractCamera::updateNoise);
-  if (mLens)
-    connect(mLens, &WbSFNode::changed, this, &WbAbstractCamera::updateLens);
-  if (mMotionBlur)
-    connect(mMotionBlur, &WbSFDouble::changed, this, &WbAbstractCamera::updateMotionBlur);
+  if (mLens) connect(mLens, &WbSFNode::changed, this, &WbAbstractCamera::updateLens);
+  if (mMotionBlur) connect(mMotionBlur, &WbSFDouble::changed, this, &WbAbstractCamera::updateMotionBlur);
   connect(mSensor, &WbSensor::stateChanged, this, &WbAbstractCamera::applyFrustumToWren);
   connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::optionalRenderingChanged, this,
           &WbAbstractCamera::updateOptionalRendering);
@@ -180,29 +177,27 @@ void WbAbstractCamera::deleteWren() {
   }
 
   cCameraCounter--;
-  if (cCameraCounter == 0)
-    resetStaticCounters();
+  if (cCameraCounter == 0) resetStaticCounters();
 }
 
 void WbAbstractCamera::initializeImageMemoryMappedFile() {
   mSendMemoryMappedFile = true;
   delete mImageMemoryMappedFile;
   mImageMemoryMappedFile = initializeMemoryMappedFile();
-  if (mImageMemoryMappedFile)
-    mImageData = static_cast<unsigned char *>(mImageMemoryMappedFile->data());
+  if (mImageMemoryMappedFile) mImageData = static_cast<unsigned char *>(mImageMemoryMappedFile->data());
 }
 
 WbMemoryMappedFile *WbAbstractCamera::initializeMemoryMappedFile(const QString &id) {
-  // On Linux, we need to use memory mapped files named snap.webots.* to be compliant with the strict confinement policy of snap
-  // applications.
+  // On Linux, we need to use memory mapped files named snap.webots.* to be compliant with the strict confinement policy
+  // of snap applications.
   const QString folder = WbStandardPaths::webotsTmpPath() + "ipc/" + QUrl::toPercentEncoding(robot()->name());
   const QString memoryMappedFileName = folder + "/snap.webots." + QUrl::toPercentEncoding(name()) + id;
   QDir().mkpath(folder);
   WbMemoryMappedFile *imageMemoryMappedFile = new WbMemoryMappedFile(memoryMappedFileName);
-  // A controller of the previous simulation may have not released cleanly the memory mapped file (e.g. when the controller
-  // crashes). This can be detected by trying to attach, and the memory mapped file may be cleaned by detaching.
-  if (imageMemoryMappedFile->attach())
-    imageMemoryMappedFile->detach();
+  // A controller of the previous simulation may have not released cleanly the memory mapped file (e.g. when the
+  // controller crashes). This can be detected by trying to attach, and the memory mapped file may be cleaned by
+  // detaching.
+  if (imageMemoryMappedFile->attach()) imageMemoryMappedFile->detach();
   if (!imageMemoryMappedFile->create(size())) {
     const QString message = tr("Cannot allocate memory mapped file for camera image.");
     warn(message);
@@ -217,8 +212,7 @@ void WbAbstractCamera::setup() {
   cCameraCounter++;
 
   initializeImageMemoryMappedFile();
-  if (!mImageMemoryMappedFile)
-    return;
+  if (!mImageMemoryMappedFile) return;
 
   WbRenderingDevice::setup();
 
@@ -253,12 +247,10 @@ void WbAbstractCamera::updateCameraTexture() {
 // Generally, computeValue() acquires the data from the RTT
 // handle and copies the resulting value in the memory mapped file
 void WbAbstractCamera::computeValue() {
-  if (!hasBeenSetup())
-    return;
+  if (!hasBeenSetup()) return;
 
   WbPerformanceLog *log = WbPerformanceLog::instance();
-  if (log)
-    log->startMeasure(WbPerformanceLog::DEVICE_RENDERING, deviceName());
+  if (log) log->startMeasure(WbPerformanceLog::DEVICE_RENDERING, deviceName());
 
   // enable viewpoint's invisible nodes
   // they will be re-disabled after the controller step
@@ -269,15 +261,13 @@ void WbAbstractCamera::computeValue() {
   for (int i = 0; i < invisibleNodesCount; ++i)
     wr_node_set_visible(WR_NODE(mInvisibleNodes.at(i)->wrenNode()), false);
 
-  if (mWrenCamera && WbAbstractCamera::needToRender())
-    mWrenCamera->render();
+  if (mWrenCamera && WbAbstractCamera::needToRender()) mWrenCamera->render();
   render();
 
   for (int i = 0; i < invisibleNodesCount; ++i)
     wr_node_set_visible(WR_NODE(mInvisibleNodes.at(i)->wrenNode()), true);
 
-  if (log)
-    log->stopMeasure(WbPerformanceLog::DEVICE_RENDERING, deviceName());
+  if (log) log->stopMeasure(WbPerformanceLog::DEVICE_RENDERING, deviceName());
 }
 
 void WbAbstractCamera::copyImageToMemoryMappedFile(WbWrenCamera *camera, unsigned char *data) {
@@ -323,8 +313,7 @@ void WbAbstractCamera::reset(const QString &id) {
 
   if (mLens) {
     WbNode *const l = mLens->value();
-    if (l)
-      l->reset(id);
+    if (l) l->reset(id);
   }
 
   for (int i = 0; i < mInvisibleNodes.size(); ++i)
@@ -367,8 +356,7 @@ bool WbAbstractCamera::setInprocSamplingPeriod(int ms) {
   mSensor->setRefreshRate(mRefreshRate);
   applyMotionBlurToWren();
   emit enabled(this, isEnabled());
-  if (!hasBeenSetup())
-    setup();
+  if (!hasBeenSetup()) setup();
   mHasExternControllerChanged = false;
   mSendMemoryMappedFile = false;
   return true;
@@ -399,8 +387,7 @@ void WbAbstractCamera::writeAnswer(WbDataStream &stream) {
     mImageChanged = false;
   }
 
-  if (mNeedToConfigure)
-    addConfigureToStream(stream, true);
+  if (mNeedToConfigure) addConfigureToStream(stream, true);
 
   if (mSendMemoryMappedFile && !mIsRemoteExternController) {
     stream << (short unsigned int)tag();
@@ -533,10 +520,11 @@ void WbAbstractCamera::createWrenCamera() {
           &WbAbstractCamera::updatePostProcessingEffect, Qt::UniqueConnection);
 
   // create the camera
-  bool enableAntiAliasing = antiAliasing() && !WbPreferences::instance()->value("OpenGL/disableAntiAliasing", true).toBool();
+  bool enableAntiAliasing =
+      antiAliasing() && !WbPreferences::instance()->value("OpenGL/disableAntiAliasing", true).toBool();
   mWrenCamera =
-    new WbWrenCamera(wrenNode(), width(), height(), nearValue(), minRange(), maxRange(), fieldOfView(), mCharType,
-                     enableAntiAliasing, mProjection->value(), static_cast<float>(explicitVerticalFieldOfView()));
+      new WbWrenCamera(wrenNode(), width(), height(), nearValue(), minRange(), maxRange(), fieldOfView(), mCharType,
+                       enableAntiAliasing, mProjection->value(), static_cast<float>(explicitVerticalFieldOfView()));
 }
 
 void WbAbstractCamera::applyCameraSettings() {
@@ -550,13 +538,11 @@ void WbAbstractCamera::applyCameraSettings() {
   applyLensToWren();
   applyNoiseToWren();
 
-  if (mExternalWindowEnabled)
-    updateTextureUpdateNotifications(mExternalWindowEnabled);
+  if (mExternalWindowEnabled) updateTextureUpdateNotifications(mExternalWindowEnabled);
 }
 
 void WbAbstractCamera::updateBackground() {
-  if (!mWrenCamera)
-    return;
+  if (!mWrenCamera) return;
 
   const WbBackground *background = WbBackground::firstInstance();
   if (background)
@@ -579,8 +565,7 @@ void WbAbstractCamera::applyCameraSettingsToWren() {
 
 void WbAbstractCamera::createWrenOverlay() {
   QStringList previousSettings;
-  if (mOverlay)
-    previousSettings = mOverlay->perspective();
+  if (mOverlay) previousSettings = mOverlay->perspective();
 
   delete mOverlay;
   mOverlay = NULL;
@@ -589,12 +574,12 @@ void WbAbstractCamera::createWrenOverlay() {
     mWrenCamera->setSize(width(), height());
     if (mCharType == 'r')
       mOverlay = new WbWrenTextureOverlay(image(), width(), height(), WbWrenTextureOverlay::TEXTURE_TYPE_DEPTH,
-                                          WbWrenTextureOverlay::OVERLAY_TYPE_RANGE_FINDER, mWrenCamera->getWrenTexture(),
-                                          maxRange(), true, false);
+                                          WbWrenTextureOverlay::OVERLAY_TYPE_RANGE_FINDER,
+                                          mWrenCamera->getWrenTexture(), maxRange(), true, false);
     else if (mCharType == 'c')
-      mOverlay =
-        new WbWrenTextureOverlay(image(), width(), height(), WbWrenTextureOverlay::TEXTURE_TYPE_BGRA,
-                                 WbWrenTextureOverlay::OVERLAY_TYPE_CAMERA, mWrenCamera->getWrenTexture(), 1.0, false, false);
+      mOverlay = new WbWrenTextureOverlay(image(), width(), height(), WbWrenTextureOverlay::TEXTURE_TYPE_BGRA,
+                                          WbWrenTextureOverlay::OVERLAY_TYPE_CAMERA, mWrenCamera->getWrenTexture(), 1.0,
+                                          false, false);
   } else {
     if (mCharType == 'r')
       mOverlay = new WbWrenTextureOverlay(image(), width(), height(), WbWrenTextureOverlay::TEXTURE_TYPE_DEPTH,
@@ -603,10 +588,8 @@ void WbAbstractCamera::createWrenOverlay() {
       mOverlay = new WbWrenTextureOverlay(image(), width(), height(), WbWrenTextureOverlay::TEXTURE_TYPE_BGRA,
                                           WbWrenTextureOverlay::OVERLAY_TYPE_CAMERA, NULL, 1.0, false, false);
   }
-  if (!mOverlay)
-    return;
-  if (mCharType == 'r')
-    mOverlay->setMaxRange(maxRange());
+  if (!mOverlay) return;
+  if (mCharType == 'r') mOverlay->setMaxRange(maxRange());
 
   if (!previousSettings.isEmpty())
     mOverlay->restorePerspective(previousSettings, areOverlaysEnabled());
@@ -644,29 +627,26 @@ void WbAbstractCamera::updateLens() {
     connect(lens(), &WbLens::radialCoefficientsChanged, this, &WbAbstractCamera::applyLensToWren);
     connect(lens(), &WbLens::tangentialCoefficientsChanged, this, &WbAbstractCamera::applyLensToWren);
   }
-  if (hasBeenSetup())
-    applyLensToWren();
+  if (hasBeenSetup()) applyLensToWren();
 }
 
 void WbAbstractCamera::updateFieldOfView() {
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mFieldOfView, 0.7854))
-    return;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mFieldOfView, 0.7854)) return;
   if (isPlanarProjection() && fieldOfView() > M_PI) {
-    parsingWarn(tr(
-      "Invalid 'fieldOfView' changed to 0.7854. The field of view is limited to pi if the 'projection' field is \"planar\"."));
+    parsingWarn(
+        tr("Invalid 'fieldOfView' changed to 0.7854. The field of view is limited to pi if the 'projection' field is "
+           "\"planar\"."));
     mFieldOfView->setValue(0.7854);
     return;
   }
 
   mNeedToConfigure = true;
 
-  if (hasBeenSetup())
-    applyFieldOfViewToWren();
+  if (hasBeenSetup()) applyFieldOfViewToWren();
 
   if (areWrenObjectsInitialized()) {
     applyFrustumToWren();
-    if (isPlanarProjection() && hasBeenSetup())
-      updateFrustumDisplay();
+    if (isPlanarProjection() && hasBeenSetup()) updateFrustumDisplay();
   }
 }
 
@@ -685,31 +665,25 @@ void WbAbstractCamera::updateProjection() {
     setup();
   }
 
-  if (areWrenObjectsInitialized())
-    applyFrustumToWren();
+  if (areWrenObjectsInitialized()) applyFrustumToWren();
 
   updateFieldOfView();
 }
 
 void WbAbstractCamera::updateAntiAliasing() {
-  if (hasBeenSetup())
-    setup();
+  if (hasBeenSetup()) setup();
 }
 
 void WbAbstractCamera::updateMotionBlur() {
-  if (!mMotionBlur || WbFieldChecker::resetDoubleIfNegative(this, mMotionBlur, 0.0))
-    return;
+  if (!mMotionBlur || WbFieldChecker::resetDoubleIfNegative(this, mMotionBlur, 0.0)) return;
 
-  if (hasBeenSetup())
-    applyMotionBlurToWren();
+  if (hasBeenSetup()) applyMotionBlurToWren();
 }
 
 void WbAbstractCamera::updateNoise() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mNoise, 0.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mNoise, 0.0)) return;
 
-  if (hasBeenSetup())
-    applyNoiseToWren();
+  if (hasBeenSetup()) applyNoiseToWren();
 }
 
 /////////////////////
@@ -717,13 +691,11 @@ void WbAbstractCamera::updateNoise() {
 /////////////////////
 
 void WbAbstractCamera::applyNearToWren() {
-  if (mWrenCamera)
-    mWrenCamera->setNear(nearValue());
+  if (mWrenCamera) mWrenCamera->setNear(nearValue());
 }
 
 void WbAbstractCamera::applyFieldOfViewToWren() {
-  if (mWrenCamera)
-    mWrenCamera->setFieldOfView(mFieldOfView->value());
+  if (mWrenCamera) mWrenCamera->setFieldOfView(mFieldOfView->value());
 }
 
 void WbAbstractCamera::applyMotionBlurToWren() {
@@ -749,8 +721,7 @@ void WbAbstractCamera::applyLensToWren() {
 }
 
 void WbAbstractCamera::applyNoiseToWren() {
-  if (!mWrenCamera)
-    return;
+  if (!mWrenCamera) return;
   if (mCharType == 'c')
     mWrenCamera->setColorNoise(mNoise->value());
   else
@@ -802,8 +773,7 @@ void WbAbstractCamera::applyFrustumToWren() {
   wr_static_mesh_delete(mMesh);
   mMesh = NULL;
 
-  if (!isFrustumEnabled())
-    return;
+  if (!isFrustumEnabled()) return;
 
   WbRgb frustumColorRgb;
   if (mSensor->isEnabled() && mSensor->isFirstValueReady())
@@ -926,8 +896,7 @@ void WbAbstractCamera::applyFrustumToWren() {
 void WbAbstractCamera::updateFrustumDisplay() {
   wr_node_set_visible(WR_NODE(mFrustumDisplayTransform), false);
 
-  if (!mWrenCamera || !isFrustumEnabled())
-    return;
+  if (!mWrenCamera || !isFrustumEnabled()) return;
 
   const float n = minRange();
   const float quadWidth = 2.0f * n * tanf(mFieldOfView->value() / 2.0f);
@@ -953,14 +922,12 @@ void WbAbstractCamera::updateTextureUpdateNotifications(bool enabled) {
 }
 
 void WbAbstractCamera::enableExternalWindowForAttachedCamera(bool enabled) {
-  if (mExternalWindowEnabled)
-    return;
+  if (mExternalWindowEnabled) return;
   updateTextureUpdateNotifications(enabled);
 }
 
 void WbAbstractCamera::enableExternalWindow(bool enabled) {
   WbRenderingDevice::enableExternalWindow(enabled);
   mExternalWindowEnabled = enabled;
-  if (mWrenCamera)
-    updateTextureUpdateNotifications(mExternalWindowEnabled);
+  if (mWrenCamera) updateTextureUpdateNotifications(mExternalWindowEnabled);
 }

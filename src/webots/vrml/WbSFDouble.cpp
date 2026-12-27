@@ -22,7 +22,8 @@ void WbSFDouble::readSFDouble(WbTokenizer *tokenizer, const QString &worldPath) 
   mValue = 0.0;
   const WbToken *tok = tokenizer->nextToken();
   if (!tok->isNumeric()) {
-    tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
+    tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()),
+                           tokenizer->lastToken());
     tokenizer->ungetToken();
     tokenizer->setError();
     return;
@@ -31,8 +32,7 @@ void WbSFDouble::readSFDouble(WbTokenizer *tokenizer, const QString &worldPath) 
 }
 
 void WbSFDouble::makeAbsolute() {
-  if (mValue >= 0.0)
-    return;
+  if (mValue >= 0.0) return;
 
   mValue = ::fabs(mValue);
   emit changed();
@@ -55,32 +55,28 @@ bool WbSFDouble::clip(double min, double max) {
 }
 
 void WbSFDouble::setValue(double d) {
-  if (mValue == d)
-    return;
+  if (mValue == d) return;
 
   mValue = d;
   emit changed();
 }
 
 void WbSFDouble::add(double d) {
-  if (d == 0.0)
-    return;
+  if (d == 0.0) return;
 
   mValue += d;
   emit changed();
 }
 
 void WbSFDouble::mult(double factor) {
-  if (factor == 1.0)
-    return;
+  if (factor == 1.0) return;
 
   mValue *= factor;
   emit changed();
 }
 
 WbSFDouble &WbSFDouble::operator=(const WbSFDouble &other) {
-  if (mValue == other.mValue)
-    return *this;
+  if (mValue == other.mValue) return *this;
 
   mValue = other.mValue;
   emit changed();

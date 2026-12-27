@@ -43,235 +43,215 @@
 
 namespace wren {
 
-  const char *Renderable::cUseMaterialName = NULL;
-  int Renderable::cUseMaterialSlot = -1;
+const char *Renderable::cUseMaterialName = NULL;
+int Renderable::cUseMaterialSlot = -1;
 
-  int Renderable::optionalMaterialSlot(const char *name) {
-    if (!name)
-      return -1;
-    if (std::strcmp(name, "encodeDepth") == 0)
-      return OPT_MAT_ENCODE_DEPTH;
-    if (std::strcmp(name, "picking") == 0)
-      return OPT_MAT_PICKING;
-    if (std::strcmp(name, "segmentation") == 0)
-      return OPT_MAT_SEGMENTATION;
-    if (std::strcmp(name, "depth") == 0)
-      return OPT_MAT_DEPTH;
-    return -1;
+int Renderable::optionalMaterialSlot(const char *name) {
+  if (!name) return -1;
+  if (std::strcmp(name, "encodeDepth") == 0) return OPT_MAT_ENCODE_DEPTH;
+  if (std::strcmp(name, "picking") == 0) return OPT_MAT_PICKING;
+  if (std::strcmp(name, "segmentation") == 0) return OPT_MAT_SEGMENTATION;
+  if (std::strcmp(name, "depth") == 0) return OPT_MAT_DEPTH;
+  return -1;
+}
+
+void Renderable::setUseMaterial(const char *materialName) {
+  cUseMaterialName = materialName;
+  cUseMaterialSlot = optionalMaterialSlot(materialName);
+}
+
+void Renderable::setOptionalMaterial(const std::string &name, Material *material) {
+  const int slot = optionalMaterialSlot(name.c_str());
+  if (slot >= 0)
+    mFastOptionalMaterials[slot] = material;
+  else
+    mOptionalMaterials[name] = material;
+}
+
+void Renderable::setMesh(Mesh *mesh) {
+  if (mesh == mMesh) return;
+
+  mMesh = mesh;
+  setBoundingVolumeDirty();
+  setCastShadows(mCastShadows);
+}
+
+void Renderable::setCastShadows(bool castShadows) {
+  // GPU shadow maps support meshes of ANY triangle count (no 65535-vert stencil cap!)
+  mCastShadows = castShadows;
+}
+
+const glm::mat4 &Renderable::parentMatrix() const {
+  return mParent->matrix();
+}
+
+Material *Renderable::optionalMaterial(const std::string &name) const {
+  const int slot = optionalMaterialSlot(name.c_str());
+  if (slot >= 0) return mFastOptionalMaterials[slot];
+  const auto it = mOptionalMaterials.find(name);
+  if (it == mOptionalMaterials.end())
+    return NULL;
+  else
+    return it->second;
+}
+
+bool Renderable::zSortedRendering() const {
+  return mZSortedRendering || mDefaultMaterial->isTranslucent();
+}
+
+void Renderable::render(const ShaderProgram *program) {
+  if (!mEffectiveMaterial) return;
+
+  assert(mMesh);
+
+  // Only bind material program if no override program has been specified
+  mEffectiveMaterial->bind(!program);
+
+  const ShaderProgram *effectiveProgram = program ? program : mEffectiveMaterial->defaultProgram();
+
+  setupAndRender(effectiveProgram);
+}
+
+void Renderable::renderWithoutMaterial(const ShaderProgram *program) {
+  assert(program);
+  assert(mMesh);
+
+  program->bind();
+
+  setupAndRender(program);
+}
+
+void Renderable::recomputeBoundingSphereInViewSpace(const glm::mat4 &viewMatrix) {
+  mBoundingSphereInViewSpace = boundingSphere();
+
+  if (!mInViewSpace) mBoundingSphereInViewSpace.mCenter = viewMatrix * glm::vec4(mBoundingSphere.mCenter, 1.0f);
+}
+
+void Renderable::recomputeAabb() const {
+  if (!mParent) return;
+
+  if (!mMesh) {
+    Node::recomputeAabb();
+    return;
   }
 
-  void Renderable::setUseMaterial(const char *materialName) {
-    cUseMaterialName = materialName;
-    cUseMaterialSlot = optionalMaterialSlot(materialName);
-  }
-
-  void Renderable::setOptionalMaterial(const std::string &name, Material *material) {
-    const int slot = optionalMaterialSlot(name.c_str());
-    if (slot >= 0)
-      mFastOptionalMaterials[slot] = material;
-    else
-      mOptionalMaterials[name] = material;
-  }
-
-  void Renderable::setMesh(Mesh *mesh) {
-    if (mesh == mMesh)
-      return;
-
-    mMesh = mesh;
-    setBoundingVolumeDirty();
-    setCastShadows(mCastShadows);
-  }
-
-  void Renderable::setCastShadows(bool castShadows) {
-    // GPU shadow maps support meshes of ANY triangle count (no 65535-vert stencil cap!)
-    mCastShadows = castShadows;
-  }
-
-  const glm::mat4 &Renderable::parentMatrix() const {
-    return mParent->matrix();
-  }
-
-  Material *Renderable::optionalMaterial(const std::string &name) const {
-    const int slot = optionalMaterialSlot(name.c_str());
-    if (slot >= 0)
-      return mFastOptionalMaterials[slot];
-    const auto it = mOptionalMaterials.find(name);
-    if (it == mOptionalMaterials.end())
-      return NULL;
-    else
-      return it->second;
-  }
-
-  bool Renderable::zSortedRendering() const {
-    return mZSortedRendering || mDefaultMaterial->isTranslucent();
-  }
-
-  void Renderable::render(const ShaderProgram *program) {
-    if (!mEffectiveMaterial)
-      return;
-
-    assert(mMesh);
-
-    // Only bind material program if no override program has been specified
-    mEffectiveMaterial->bind(!program);
-
-    const ShaderProgram *effectiveProgram = program ? program : mEffectiveMaterial->defaultProgram();
-
-    setupAndRender(effectiveProgram);
-  }
-
-  void Renderable::renderWithoutMaterial(const ShaderProgram *program) {
-    assert(program);
-    assert(mMesh);
-
-    program->bind();
-
-    setupAndRender(program);
-  }
-
-  void Renderable::recomputeBoundingSphereInViewSpace(const glm::mat4 &viewMatrix) {
-    mBoundingSphereInViewSpace = boundingSphere();
-
-    if (!mInViewSpace)
-      mBoundingSphereInViewSpace.mCenter = viewMatrix * glm::vec4(mBoundingSphere.mCenter, 1.0f);
-  }
-
-  void Renderable::recomputeAabb() const {
-    if (!mParent)
-      return;
-
-    if (!mMesh) {
-      Node::recomputeAabb();
-      return;
-    }
-
-    const primitive::Aabb local = mMesh->recomputeAabb(mParent->scale());
-    const glm::vec3 localCenter = 0.5f * (local.mBounds[0] + local.mBounds[1]);
-    const glm::vec3 localHalf = glm::abs(0.5f * (local.mBounds[1] - local.mBounds[0]));
-    const glm::mat3 rot = glm::mat3_cast(mParent->orientation());
-    const glm::vec3 worldCenter = rot * localCenter + mParent->position();
-    const glm::vec3 worldHalf(
+  const primitive::Aabb local = mMesh->recomputeAabb(mParent->scale());
+  const glm::vec3 localCenter = 0.5f * (local.mBounds[0] + local.mBounds[1]);
+  const glm::vec3 localHalf = glm::abs(0.5f * (local.mBounds[1] - local.mBounds[0]));
+  const glm::mat3 rot = glm::mat3_cast(mParent->orientation());
+  const glm::vec3 worldCenter = rot * localCenter + mParent->position();
+  const glm::vec3 worldHalf(
       std::abs(rot[0][0]) * localHalf.x + std::abs(rot[1][0]) * localHalf.y + std::abs(rot[2][0]) * localHalf.z,
       std::abs(rot[0][1]) * localHalf.x + std::abs(rot[1][1]) * localHalf.y + std::abs(rot[2][1]) * localHalf.z,
       std::abs(rot[0][2]) * localHalf.x + std::abs(rot[1][2]) * localHalf.y + std::abs(rot[2][2]) * localHalf.z);
-    mAabb = primitive::Aabb(worldCenter - worldHalf, worldCenter + worldHalf);
+  mAabb = primitive::Aabb(worldCenter - worldHalf, worldCenter + worldHalf);
+}
+
+void Renderable::recomputeBoundingSphere() const {
+  if (!mParent) return;
+
+  if (!mMesh) {
+    Node::recomputeBoundingSphere();
+    return;
   }
 
-  void Renderable::recomputeBoundingSphere() const {
-    if (!mParent)
-      return;
+  mBoundingSphere = mMesh->recomputeBoundingSphere(mParent->scale());
+  mBoundingSphere.mCenter = mParent->orientation() * mBoundingSphere.mCenter;
+  mBoundingSphere.mCenter += mParent->position();
+}
 
-    if (!mMesh) {
-      Node::recomputeBoundingSphere();
-      return;
+bool Renderable::isTranslucent() const {
+  if (!mDefaultMaterial) return false;
+
+  return mDefaultMaterial->isTranslucent();
+}
+
+size_t Renderable::sortingId() const {
+  return (mFaceCulling ? 1 : 0) | (mMesh->sortingId() << 1) | (mDefaultMaterial->sortingId() << 16);
+}
+
+void Renderable::updateFromParent() {
+  if (!isVisible() || !mMesh) return;
+
+  if (Renderable::cUseMaterialName) {
+    if (Renderable::cUseMaterialSlot >= 0)
+      mEffectiveMaterial = mFastOptionalMaterials[Renderable::cUseMaterialSlot];
+    else {
+      const auto it = mOptionalMaterials.find(Renderable::cUseMaterialName);
+      mEffectiveMaterial = (it == mOptionalMaterials.end()) ? NULL : it->second;
     }
+  } else
+    mEffectiveMaterial = mDefaultMaterial;
 
-    mBoundingSphere = mMesh->recomputeBoundingSphere(mParent->scale());
-    mBoundingSphere.mCenter = mParent->orientation() * mBoundingSphere.mCenter;
-    mBoundingSphere.mCenter += mParent->position();
-  }
+  Scene::instance()->enqueueRenderable(this);
+}
 
-  bool Renderable::isTranslucent() const {
-    if (!mDefaultMaterial)
-      return false;
+const primitive::Aabb &Renderable::aabb() {
+  if (mMesh->isAabbDirty()) recomputeAabb();
 
-    return mDefaultMaterial->isTranslucent();
-  }
+  return Node::aabb();
+}
 
-  size_t Renderable::sortingId() const {
-    return (mFaceCulling ? 1 : 0) | (mMesh->sortingId() << 1) | (mDefaultMaterial->sortingId() << 16);
-  }
+const primitive::Sphere &Renderable::boundingSphere() const {
+  if (mMesh->isBoundingSphereDirty()) recomputeBoundingSphere();
 
-  void Renderable::updateFromParent() {
-    if (!isVisible() || !mMesh)
-      return;
+  return Node::boundingSphere();
+}
 
-    if (Renderable::cUseMaterialName) {
-      if (Renderable::cUseMaterialSlot >= 0)
-        mEffectiveMaterial = mFastOptionalMaterials[Renderable::cUseMaterialSlot];
-      else {
-        const auto it = mOptionalMaterials.find(Renderable::cUseMaterialName);
-        mEffectiveMaterial = (it == mOptionalMaterials.end()) ? NULL : it->second;
-      }
-    } else
-      mEffectiveMaterial = mDefaultMaterial;
+void Renderable::setMatrixDirty() const {
+  Node::setMatrixDirty();
+}
 
-    Scene::instance()->enqueueRenderable(this);
-  }
+Renderable::Renderable()
+    : mDefaultMaterial(NULL),
+      mEffectiveMaterial(NULL),
+      mFastOptionalMaterials{NULL, NULL, NULL, NULL},
+      mOptionalMaterials(),
+      mMesh(NULL),
+      mDrawingMode(WR_RENDERABLE_DRAWING_MODE_TRIANGLES),
+      mDrawingOrder(WR_RENDERABLE_DRAWING_ORDER_MAIN),
+      mVisibilityFlags(0xFFFFFFFF),
+      mCastShadows(true),
+      mReceiveShadows(true),
+      mSceneCulling(true),
+      mInViewSpace(false),
+      mZSortedRendering(false),
+      mFaceCulling(true),
+      mInvertFrontFace(false),
+      mPointSize(-1.0f) {}
 
-  const primitive::Aabb &Renderable::aabb() {
-    if (mMesh->isAabbDirty())
-      recomputeAabb();
+Renderable::~Renderable() {
+  Scene::notifyRenderableDestroyed(this);
+}
 
-    return Node::aabb();
-  }
+void Renderable::setupAndRender(const ShaderProgram *program) {
+  // Few Renderables use premultiplied alpha, if this is the case then
+  // save current blend state and restore it after rendering
+  const unsigned int blendSrcFactor = glstate::blendSrcFactor();
+  const unsigned int blendDestFactor = glstate::blendDestFactor();
+  if (mDefaultMaterial->hasPremultipliedAlpha()) glstate::setBlendFunc(GL_ONE, blendDestFactor);
 
-  const primitive::Sphere &Renderable::boundingSphere() const {
-    if (mMesh->isBoundingSphereDirty())
-      recomputeBoundingSphere();
+  if (config::isPointSizeEnabled() && mPointSize > 0.0f)
+    glUniform1f(program->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_POINT_SIZE), mPointSize);
 
-    return Node::boundingSphere();
-  }
+  glstate::setCullFace(mFaceCulling);
 
-  void Renderable::setMatrixDirty() const {
-    Node::setMatrixDirty();
-  }
+  glUniformMatrix4fv(program->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM), 1, false,
+                     glm::value_ptr(mParent->matrix()));
 
-  Renderable::Renderable() :
-    mDefaultMaterial(NULL),
-    mEffectiveMaterial(NULL),
-    mFastOptionalMaterials{NULL, NULL, NULL, NULL},
-    mOptionalMaterials(),
-    mMesh(NULL),
-    mDrawingMode(WR_RENDERABLE_DRAWING_MODE_TRIANGLES),
-    mDrawingOrder(WR_RENDERABLE_DRAWING_ORDER_MAIN),
-    mVisibilityFlags(0xFFFFFFFF),
-    mCastShadows(true),
-    mReceiveShadows(true),
-    mSceneCulling(true),
-    mInViewSpace(false),
-    mZSortedRendering(false),
-    mFaceCulling(true),
-    mInvertFrontFace(false),
-    mPointSize(-1.0f) {
-  }
+  // to render cw and ccw meshes (uses cached uniform location + state tracking, never glGetUniformLocation)
+  const unsigned int frontFaceMode = glstate::getFrontFace();
+  const glm::vec3 &scale = parent()->scale();
+  const bool negScale = (scale.x * scale.y * scale.z < 0.0f);
+  if (mInvertFrontFace) glstate::setFrontFace((frontFaceMode == GL_CCW) ? GL_CW : GL_CCW);
+  program->setReverseNormals(mInvertFrontFace != negScale);
 
-  Renderable::~Renderable() {
-    Scene::notifyRenderableDestroyed(this);
-  }
+  mMesh->render(mDrawingMode);
 
-  void Renderable::setupAndRender(const ShaderProgram *program) {
-    // Few Renderables use premultiplied alpha, if this is the case then
-    // save current blend state and restore it after rendering
-    const unsigned int blendSrcFactor = glstate::blendSrcFactor();
-    const unsigned int blendDestFactor = glstate::blendDestFactor();
-    if (mDefaultMaterial->hasPremultipliedAlpha())
-      glstate::setBlendFunc(GL_ONE, blendDestFactor);
+  if (mInvertFrontFace) glstate::setFrontFace(frontFaceMode);
 
-    if (config::isPointSizeEnabled() && mPointSize > 0.0f)
-      glUniform1f(program->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_POINT_SIZE), mPointSize);
-
-    glstate::setCullFace(mFaceCulling);
-
-    glUniformMatrix4fv(program->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM), 1, false,
-                       glm::value_ptr(mParent->matrix()));
-
-    // to render cw and ccw meshes (uses cached uniform location + state tracking, never glGetUniformLocation)
-    const unsigned int frontFaceMode = glstate::getFrontFace();
-    const glm::vec3 &scale = parent()->scale();
-    const bool negScale = (scale.x * scale.y * scale.z < 0.0f);
-    if (mInvertFrontFace)
-      glstate::setFrontFace((frontFaceMode == GL_CCW) ? GL_CW : GL_CCW);
-    program->setReverseNormals(mInvertFrontFace != negScale);
-
-    mMesh->render(mDrawingMode);
-
-    if (mInvertFrontFace)
-      glstate::setFrontFace(frontFaceMode);
-
-    if (mDefaultMaterial->hasPremultipliedAlpha())
-      glstate::setBlendFunc(blendSrcFactor, blendDestFactor);
-  }
+  if (mDefaultMaterial->hasPremultipliedAlpha()) glstate::setBlendFunc(blendSrcFactor, blendDestFactor);
+}
 
 }  // namespace wren
 
@@ -289,17 +269,17 @@ void wr_renderable_set_material(WrRenderable *renderable, WrMaterial *material, 
     if (material->type == WR_MATERIAL_PHONG) {
       if (!name)
         reinterpret_cast<wren::Renderable *>(renderable)
-          ->setDefaultMaterial(reinterpret_cast<wren::PhongMaterial *>(material->data));
+            ->setDefaultMaterial(reinterpret_cast<wren::PhongMaterial *>(material->data));
       else
         reinterpret_cast<wren::Renderable *>(renderable)
-          ->setOptionalMaterial(std::string(name), reinterpret_cast<wren::PhongMaterial *>(material->data));
+            ->setOptionalMaterial(std::string(name), reinterpret_cast<wren::PhongMaterial *>(material->data));
     } else {
       if (!name)
         reinterpret_cast<wren::Renderable *>(renderable)
-          ->setDefaultMaterial(reinterpret_cast<wren::PbrMaterial *>(material->data));
+            ->setDefaultMaterial(reinterpret_cast<wren::PbrMaterial *>(material->data));
       else
         reinterpret_cast<wren::Renderable *>(renderable)
-          ->setOptionalMaterial(std::string(name), reinterpret_cast<wren::PbrMaterial *>(material->data));
+            ->setOptionalMaterial(std::string(name), reinterpret_cast<wren::PbrMaterial *>(material->data));
     }
   }
 }
@@ -347,7 +327,7 @@ WrMaterial *wr_renderable_get_material(WrRenderable *renderable, const char *nam
     return defaultMaterial->materialStructure();
   } else {
     const wren::Material *optionalMaterial =
-      reinterpret_cast<wren::Renderable *>(renderable)->optionalMaterial(std::string(name));
+        reinterpret_cast<wren::Renderable *>(renderable)->optionalMaterial(std::string(name));
     if (optionalMaterial)
       return optionalMaterial->materialStructure();
     else

@@ -30,8 +30,7 @@
 static QStack<WbNodeReader *> gCallStack;
 
 WbNodeReader *WbNodeReader::current() {
-  if (gCallStack.isEmpty())
-    return NULL;
+  if (gCallStack.isEmpty()) return NULL;
 
   return gCallStack.top();
 }
@@ -51,15 +50,14 @@ WbNode *WbNodeReader::createNode(const QString &modelName, WbTokenizer *tokenize
     return WbNodeFactory::instance()->createNode(WbNodeModel::compatibleNodeName(modelName), tokenizer);
 
   if (modelName == "Transform")
-    return WbVrmlNodeUtilities::transformBackwardCompatibility(tokenizer) ? new WbNode("Pose", worldPath, tokenizer) :
-                                                                            new WbNode("Transform", worldPath, tokenizer);
+    return WbVrmlNodeUtilities::transformBackwardCompatibility(tokenizer)
+               ? new WbNode("Pose", worldPath, tokenizer)
+               : new WbNode("Transform", worldPath, tokenizer);
   else {
-    if (WbNodeModel::findModel(modelName))
-      return new WbNode(modelName, worldPath, tokenizer);
+    if (WbNodeModel::findModel(modelName)) return new WbNode(modelName, worldPath, tokenizer);
   }
   WbProtoModel *const proto = WbProtoManager::instance()->findModel(modelName, worldPath, fileName);
-  if (proto)
-    return WbNode::createProtoInstance(proto, tokenizer, worldPath);
+  if (proto) return WbNode::createProtoInstance(proto, tokenizer, worldPath);
 
   tokenizer->reportError(QObject::tr("Skipped unknown '%1' node or PROTO").arg(modelName));
   return NULL;
@@ -104,11 +102,9 @@ WbNode *WbNodeReader::readNode(WbTokenizer *tokenizer, const QString &worldPath)
     tokenizer->setError();
     return NULL;
   }
-  if (tokenizer->hasError())
-    return NULL;
+  if (tokenizer->hasError()) return NULL;
   if (!node) {
-    if (tokenizer->lastWord() != "}")
-      tokenizer->skipNode();
+    if (tokenizer->lastWord() != "}") tokenizer->skipNode();
     return NULL;
   }
 
@@ -127,7 +123,8 @@ QList<WbNode *> WbNodeReader::readNodes(WbTokenizer *tokenizer, const QString &w
   tokenizer->rewind();
 
   WbParser parser(tokenizer);
-  while (tokenizer->peekWord() == "EXTERNPROTO" || tokenizer->peekWord() == "IMPORTABLE")  // consume EXTERNPROTO declarations
+  while (tokenizer->peekWord() == "EXTERNPROTO" ||
+         tokenizer->peekWord() == "IMPORTABLE")  // consume EXTERNPROTO declarations
     parser.skipExternProto();
 
   QList<WbNode *> nodes;
@@ -144,8 +141,7 @@ QList<WbNode *> WbNodeReader::readNodes(WbTokenizer *tokenizer, const QString &w
     }
     if (node) {
       nodes.append(node);
-      if (onTopNode)
-        onTopNode(node);
+      if (onTopNode) onTopNode(node);
     }
   }
 
@@ -161,6 +157,5 @@ void WbNodeReader::addDefNode(WbNode *defNode) {
 }
 
 void WbNodeReader::removeDefNode(WbNode *defNode) {
-  if (mDefs.value(defNode->defName()) == defNode)
-    mDefs.remove(defNode->defName());
+  if (mDefs.value(defNode->defName()) == defNode) mDefs.remove(defNode->defName());
 }

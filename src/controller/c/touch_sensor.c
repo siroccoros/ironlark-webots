@@ -119,8 +119,7 @@ static void touch_sensor_cleanup(WbDevice *d) {
 
 static void touch_sensor_toggle_remote(WbDevice *d, WbRequest *r) {
   TouchSensor *ts = (TouchSensor *)d->pdata;
-  if (ts->sampling_period != 0)
-    ts->enable = true;
+  if (ts->sampling_period != 0) ts->enable = true;
 }
 
 void wbr_touch_sensor_set_value(WbDeviceTag tag, double value) {
@@ -210,7 +209,8 @@ double wb_touch_sensor_get_value(WbDeviceTag tag) {
       fprintf(stderr, "Error: you should use wb_touch_sensor_get_values() instead.\n");
     } else {
       if (ts->sampling_period <= 0)
-        fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_touch_sensor_enable().\n", __FUNCTION__);
+        fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_touch_sensor_enable().\n",
+                __FUNCTION__);
       value = ts->values[0];
     }
   } else
@@ -229,7 +229,8 @@ const double *wb_touch_sensor_get_values(WbDeviceTag tag) {
       fprintf(stderr, "Error: you should use wb_touch_sensor_get_value() instead.\n");
     } else {
       if (ts->sampling_period <= 0)
-        fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_touch_sensor_enable().\n", __FUNCTION__);
+        fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_touch_sensor_enable().\n",
+                __FUNCTION__);
       values = ts->values;
     }
   } else

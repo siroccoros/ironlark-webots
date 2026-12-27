@@ -42,16 +42,16 @@ static int g_failures = 0;
 
 static void make_unit_box(std::vector<glm::vec3> &v, std::vector<unsigned int> &idx) {
   v = {
-    {-0.5f, -0.5f, -0.5f}, {0.5f, -0.5f, -0.5f}, {0.5f, 0.5f, -0.5f}, {-0.5f, 0.5f, -0.5f},
-    {-0.5f, -0.5f,  0.5f}, {0.5f, -0.5f,  0.5f}, {0.5f, 0.5f,  0.5f}, {-0.5f, 0.5f,  0.5f},
+      {-0.5f, -0.5f, -0.5f}, {0.5f, -0.5f, -0.5f}, {0.5f, 0.5f, -0.5f}, {-0.5f, 0.5f, -0.5f},
+      {-0.5f, -0.5f, 0.5f},  {0.5f, -0.5f, 0.5f},  {0.5f, 0.5f, 0.5f},  {-0.5f, 0.5f, 0.5f},
   };
   idx = {
-    0, 2, 1, 0, 3, 2,  // -Z
-    4, 5, 6, 4, 6, 7,  // +Z
-    0, 1, 5, 0, 5, 4,  // -Y
-    2, 3, 7, 2, 7, 6,  // +Y
-    0, 4, 7, 0, 7, 3,  // -X
-    1, 2, 6, 1, 6, 5,  // +X
+      0, 2, 1, 0, 3, 2,  // -Z
+      4, 5, 6, 4, 6, 7,  // +Z
+      0, 1, 5, 0, 5, 4,  // -Y
+      2, 3, 7, 2, 7, 6,  // +Y
+      0, 4, 7, 0, 7, 3,  // -X
+      1, 2, 6, 1, 6, 5,  // +X
   };
 }
 
@@ -120,20 +120,20 @@ static void test_lidar_raycaster() {
   glm::mat4 mNegZero = mBox;
   mNegZero[0][1] = -0.0f;
   std::vector<wren::StaticRecord> recs2 = {
-    {reinterpret_cast<const void *>(0x1000), boxV.data(), mBox, 1},
-    {reinterpret_cast<const void *>(0x2000), boxV.data(), mBox, 1},
+      {reinterpret_cast<const void *>(0x1000), boxV.data(), mBox, 1},
+      {reinterpret_cast<const void *>(0x2000), boxV.data(), mBox, 1},
   };
   rc.setStaticBvh(std::move(recs2), tris);
   std::vector<wren::StaticRecord> curNegZero = {
-    {reinterpret_cast<const void *>(0x1000), boxV.data(), mNegZero, 1},
-    {reinterpret_cast<const void *>(0x2000), boxV.data(), mBox, 1},
+      {reinterpret_cast<const void *>(0x1000), boxV.data(), mNegZero, 1},
+      {reinterpret_cast<const void *>(0x2000), boxV.data(), mBox, 1},
   };
   CHECK(rc.checkStaticValid(curNegZero), "checkStaticValid must treat -0.0f == +0.0f");
 
   glm::mat4 mMoved = glm::translate(glm::mat4(1.0f), glm::vec3(4.0f, 0.0f, 0.0f));
   std::vector<wren::StaticRecord> curReplaceAndMove = {
-    {reinterpret_cast<const void *>(0x0500), boxV.data(), mBox, 1},
-    {reinterpret_cast<const void *>(0x2000), boxV.data(), mMoved, 1},
+      {reinterpret_cast<const void *>(0x0500), boxV.data(), mBox, 1},
+      {reinterpret_cast<const void *>(0x2000), boxV.data(), mMoved, 1},
   };
   CHECK(!rc.checkStaticValid(curReplaceAndMove), "checkStaticValid must detect structural mismatch");
   CHECK(rc.isMarkedDynamic(reinterpret_cast<const void *>(0x2000)),
@@ -184,20 +184,21 @@ static void test_negative_scale_aabb_and_sphere() {
 static void test_fast_image_decoder(const fs::path &texDir) {
   std::printf("[asan/ubsan] 3. Production WbFastImageDecoder::decodeFile (PNG/JPEG + corrupt setjmp safety)\n");
   WbDecodedImage img;
-  CHECK(WbFastImageDecoder::decodeFile((texDir / "normal_albedo.png").string(), 4, 0, img) && img.ok && img.width == 16 &&
-          img.height == 16 && img.channels == 4 && img.pixelBytes == 16 * 16 * 4,
+  CHECK(WbFastImageDecoder::decodeFile((texDir / "normal_albedo.png").string(), 4, 0, img) && img.ok &&
+            img.width == 16 && img.height == 16 && img.channels == 4 && img.pixelBytes == 16 * 16 * 4,
         "valid RGBA PNG mode=0 decode");
   img = {};
-  CHECK(WbFastImageDecoder::decodeFile((texDir / "test_roughness.png").string(), 4, 2, img) && img.ok && img.width == 16 &&
-          img.height == 16 && img.channels == 1 && img.pixelBytes == 16 * 16 && img.pixels[0] == 180,
+  CHECK(WbFastImageDecoder::decodeFile((texDir / "test_roughness.png").string(), 4, 2, img) && img.ok &&
+            img.width == 16 && img.height == 16 && img.channels == 1 && img.pixelBytes == 16 * 16 &&
+            img.pixels[0] == 180,
         "valid RGB PNG mode=2 R8 extraction");
   img = {};
   CHECK(WbFastImageDecoder::decodeFile((texDir / "test_albedo.jpg").string(), 4, 0, img) && img.ok && img.width == 16 &&
-          img.height == 16 && (img.channels == 3 || img.channels == 4),
+            img.height == 16 && (img.channels == 3 || img.channels == 4),
         "valid RGB JPEG mode=0 decode");
   img = {};
   CHECK(WbFastImageDecoder::decodeFile((texDir / "test_albedo.jpg").string(), 4, 2, img) && img.ok && img.width == 16 &&
-          img.height == 16 && img.channels == 1,
+            img.height == 16 && img.channels == 1,
         "valid RGB JPEG mode=2 grayscale decode");
   img = {};
   CHECK(!WbFastImageDecoder::decodeFile((texDir / "corrupt.png").string(), 4, 0, img),

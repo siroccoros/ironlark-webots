@@ -65,8 +65,7 @@ void WbMFBool::insertItem(int index, const bool &b) {
 }
 
 WbMFBool &WbMFBool::operator=(const WbMFBool &other) {
-  if (mVector == other.mVector)
-    return *this;
+  if (mVector == other.mVector) return *this;
 
   mVector = other.mVector;
   emit changed();

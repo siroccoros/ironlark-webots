@@ -228,11 +228,14 @@ static void wb_display_write_request(WbDevice *d, WbRequest *r) {
       free(current_message->property_message);
     } else if (message & 0x20) {  // a drawing primitive
       request_write_int16(r, current_message->primitive_message->psize);
-      request_write_data(r, current_message->primitive_message->px, current_message->primitive_message->psize * sizeof(int));
-      request_write_data(r, current_message->primitive_message->py, current_message->primitive_message->psize * sizeof(int));
+      request_write_data(r, current_message->primitive_message->px,
+                         current_message->primitive_message->psize * sizeof(int));
+      request_write_data(r, current_message->primitive_message->py,
+                         current_message->primitive_message->psize * sizeof(int));
       if (message == C_DISPLAY_DRAW_TEXT)
         request_write_string(r, current_message->primitive_message->ptxt);
-      else if (message == C_DISPLAY_DRAW_RECTANGLE || message == C_DISPLAY_DRAW_OVAL || message == C_DISPLAY_DRAW_POLYGON)
+      else if (message == C_DISPLAY_DRAW_RECTANGLE || message == C_DISPLAY_DRAW_OVAL ||
+               message == C_DISPLAY_DRAW_POLYGON)
         request_write_uchar(r, current_message->primitive_message->pfill ? 1 : 0);
       free(current_message->primitive_message->px);
       free(current_message->primitive_message->py);
@@ -244,8 +247,7 @@ static void wb_display_write_request(WbDevice *d, WbRequest *r) {
         request_write_int16(r, current_message->image_message->x);
         request_write_int16(r, current_message->image_message->y);
       }
-      if (message == C_DISPLAY_IMAGE_PASTE)
-        request_write_uchar(r, current_message->image_message->blend ? 1 : 0);
+      if (message == C_DISPLAY_IMAGE_PASTE) request_write_uchar(r, current_message->image_message->blend ? 1 : 0);
       if (message == C_DISPLAY_IMAGE_COPY || message == C_DISPLAY_IMAGE_LOAD) {
         request_write_int16(r, current_message->image_message->width);
         request_write_int16(r, current_message->image_message->height);
@@ -254,7 +256,7 @@ static void wb_display_write_request(WbDevice *d, WbRequest *r) {
         request_write_uchar(r, current_message->image_message->format);
         request_write_data(r, current_message->image_message->image,
                            current_message->image_message->width * current_message->image_message->height *
-                             display_get_channel_number(current_message->image_message->format));
+                               display_get_channel_number(current_message->image_message->format));
         free(current_message->image_message->image);
       }
       free(current_message->image_message);
@@ -278,8 +280,7 @@ static void wb_display_cleanup(WbDevice *d) {
       free(dp->messages_head->primitive_message->ptxt);
       free(dp->messages_head->primitive_message);
     } else if (dp->messages_head->message & 0x40) {
-      if (dp->messages_head->message == C_DISPLAY_IMAGE_LOAD)
-        free(dp->messages_head->image_message->image);
+      if (dp->messages_head->message == C_DISPLAY_IMAGE_LOAD) free(dp->messages_head->image_message->image);
       free(dp->messages_head->image_message);
     } else {
       free(dp->messages_head->property_message);
@@ -307,8 +308,7 @@ static void wb_display_draw_primitive(WbDeviceTag tag, int primitive, const int 
     memcpy(p->py, y, size * sizeof(int));
     if (txt) {
       p->ptxt = (char *)malloc(strlen(txt) + 1);
-      if (p->ptxt)
-        strcpy(p->ptxt, txt);
+      if (p->ptxt) strcpy(p->ptxt, txt);
     } else
       p->ptxt = NULL;
     m->primitive_message = p;
@@ -358,15 +358,13 @@ static void wb_display_set_property(WbDeviceTag tag, int primitive, void *data, 
 
 static void display_toggle_remote(WbDevice *d, WbRequest *r) {
   const Display *display = d->pdata;
-  if (display->hasBeenUsed)
-    request_write_uchar(r, C_DISPLAY_IMAGE_GET_ALL);
+  if (display->hasBeenUsed) request_write_uchar(r, C_DISPLAY_IMAGE_GET_ALL);
 }
 
 void wbr_display_save_image(WbDeviceTag tag, int id, int width, int height, unsigned char *image) {
   Display *d = wb_display_get_struct(tag);
   if (d) {
-    if (!save_image(d, id, width, height, image))
-      fprintf(stderr, "%s(): wrong id.\n", __FUNCTION__);
+    if (!save_image(d, id, width, height, image)) fprintf(stderr, "%s(): wrong id.\n", __FUNCTION__);
   } else
     fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
 }
@@ -829,7 +827,8 @@ void wb_display_image_save(WbDeviceTag tag, WbImageRef ir, const char *filename)
   }
   unsigned char type = g_image_get_type(filename);
   if (type != G_IMAGE_PNG && type != G_IMAGE_JPEG) {
-    fprintf(stderr, "Error: %s(): unsupported file format. Supported file formats are \".jpg\" and \".png\".\n", __FUNCTION__);
+    fprintf(stderr, "Error: %s(): unsupported file format. Supported file formats are \".jpg\" and \".png\".\n",
+            __FUNCTION__);
     return;
   }
   DisplayMessage *m = (DisplayMessage *)malloc(sizeof(DisplayMessage));

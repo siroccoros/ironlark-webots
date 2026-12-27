@@ -19,30 +19,29 @@
 
 namespace wren {
 
-  PositionalLight::PositionalLight() :
-    mIsPositionDirty(true),
-    mPositionAbsolute(gVec3Zeros),
-    mPositionRelative(gVec3Zeros),
-    mRadius(100.0f),
-    mAttenuationConstant(1.0f),
-    mAttenuationLinear(0.0f),
-    mAttenuationQuadratic(0.0f) {
-  }
+PositionalLight::PositionalLight()
+    : mIsPositionDirty(true),
+      mPositionAbsolute(gVec3Zeros),
+      mPositionRelative(gVec3Zeros),
+      mRadius(100.0f),
+      mAttenuationConstant(1.0f),
+      mAttenuationLinear(0.0f),
+      mAttenuationQuadratic(0.0f) {}
 
-  void PositionalLight::setPosition(const glm::vec3 &position) {
-    mPositionRelative = position;
-    mIsPositionDirty = true;
-    mIsAabbDirty = mIsBoundingSphereDirty = true;
-  }
+void PositionalLight::setPosition(const glm::vec3 &position) {
+  mPositionRelative = position;
+  mIsPositionDirty = true;
+  mIsAabbDirty = mIsBoundingSphereDirty = true;
+}
 
-  void PositionalLight::setRadius(float radius) {
-    mRadius = radius;
-  }
+void PositionalLight::setRadius(float radius) {
+  mRadius = radius;
+}
 
-  void PositionalLight::setAttenuation(float attenuationConstant, float attenuationLinear, float attenuationQuadratic) {
-    mAttenuationConstant = attenuationConstant;
-    mAttenuationLinear = attenuationLinear;
-    mAttenuationQuadratic = attenuationQuadratic;
-  }
+void PositionalLight::setAttenuation(float attenuationConstant, float attenuationLinear, float attenuationQuadratic) {
+  mAttenuationConstant = attenuationConstant;
+  mAttenuationLinear = attenuationLinear;
+  mAttenuationQuadratic = attenuationQuadratic;
+}
 
 }  // namespace wren

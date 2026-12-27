@@ -28,7 +28,8 @@
 //
 // 1. Add an entry to the WrGlslLayoutUniform enum
 // 2. When creating a shader that uses this uniform, call ShaderProgram::useUniform with the enum value as argument
-// 3. When modifying the data using glUniform, call ShaderProgram::uniformLocation with the enum value to get the location
+// 3. When modifying the data using glUniform, call ShaderProgram::uniformLocation with the enum value to get the
+// location
 
 // Procedure for adding a new uniform buffer or extending an existing one:
 //
@@ -40,108 +41,109 @@
 // After following these steps, the buffer will be automatically created on initialization and its binding point
 // will be associated with the correct index for each shader program (see ShaderProgram::prepareGl).
 //
-// 5. When creating a shader that uses this uniform buffer, call ShaderProgram::useUniformBuffer with the enum value as argument
+// 5. When creating a shader that uses this uniform buffer, call ShaderProgram::useUniformBuffer with the enum value as
+// argument
 // 6. Modify the data inside the buffer by calling UniformBuffer::writeValue
 
 namespace wren {
-  namespace GlslLayout {
-    // Uniform buffer structs (GLSL std140 layout rules)
-    // https://khronos.org/registry/OpenGL/specs/gl/glspec45.core.pdf#page=159
-    struct PhongMaterial {
-      glm::vec4 mAmbient;
-      glm::vec4 mDiffuse;
-      glm::vec4 mSpecularAndExponent;
-      glm::vec4 mEmissiveAndOpacity;
-      glm::vec4 mTextureFlags;  // x, y, z, w: materialTexture[0]..[3]
-    };
+namespace GlslLayout {
+// Uniform buffer structs (GLSL std140 layout rules)
+// https://khronos.org/registry/OpenGL/specs/gl/glspec45.core.pdf#page=159
+struct PhongMaterial {
+  glm::vec4 mAmbient;
+  glm::vec4 mDiffuse;
+  glm::vec4 mSpecularAndExponent;
+  glm::vec4 mEmissiveAndOpacity;
+  glm::vec4 mTextureFlags;  // x, y, z, w: materialTexture[0]..[3]
+};
 
-    struct PbrMaterial {
-      glm::vec4 mBaseColorAndTransparency;
-      glm::vec4 mRoughnessMetalnessNormalMapFactorOcclusion;
-      glm::vec4 mBackgroundColorAndIblStrength;
-      glm::vec4 mEmissiveColorAndIntensity;
-      glm::vec4 mBaseColorRoughnessMetalnessOcclusionMapFlags;  // x, y, z, w: materialTexture[0]..[3]
-      glm::vec4 mNormalBrdfEmissiveBackgroundFlags;
-      glm::vec4 mPenFlags;
-      glm::vec4 mCubeTextureFlags;
-    };
+struct PbrMaterial {
+  glm::vec4 mBaseColorAndTransparency;
+  glm::vec4 mRoughnessMetalnessNormalMapFactorOcclusion;
+  glm::vec4 mBackgroundColorAndIblStrength;
+  glm::vec4 mEmissiveColorAndIntensity;
+  glm::vec4 mBaseColorRoughnessMetalnessOcclusionMapFlags;  // x, y, z, w: materialTexture[0]..[3]
+  glm::vec4 mNormalBrdfEmissiveBackgroundFlags;
+  glm::vec4 mPenFlags;
+  glm::vec4 mCubeTextureFlags;
+};
 
-    struct DirectionalLight {
-      glm::vec4 mColorAndIntensity;
-      glm::vec4 mDirection;
-    };
+struct DirectionalLight {
+  glm::vec4 mColorAndIntensity;
+  glm::vec4 mDirection;
+};
 
-    struct PointLight {
-      glm::vec4 mColorAndIntensity;
-      glm::vec4 mPosition;
-      glm::vec4 mAttenuationAndRadius;
-    };
+struct PointLight {
+  glm::vec4 mColorAndIntensity;
+  glm::vec4 mPosition;
+  glm::vec4 mAttenuationAndRadius;
+};
 
-    struct SpotLight {
-      glm::vec4 mColorAndIntensity;
-      glm::vec4 mPosition;
-      glm::vec4 mDirection;
-      glm::vec4 mAttenuationAndRadius;
-      glm::vec4 mSpotParams;
-    };
+struct SpotLight {
+  glm::vec4 mColorAndIntensity;
+  glm::vec4 mPosition;
+  glm::vec4 mDirection;
+  glm::vec4 mAttenuationAndRadius;
+  glm::vec4 mSpotParams;
+};
 
-    struct Lights {
-      DirectionalLight mDirectionalLights[gMaxActiveDirectionalLights];
-      PointLight mPointLights[gMaxActivePointLights];
-      SpotLight mSpotLights[gMaxActiveSpotLights];
-      glm::vec4 mAmbientLight;
-      glm::ivec3 mLightCount;
-      float pad;  // pad the struct to get the same size as the std140 struct in shaders where vec3 is counted as a vec4
-    };
+struct Lights {
+  DirectionalLight mDirectionalLights[gMaxActiveDirectionalLights];
+  PointLight mPointLights[gMaxActivePointLights];
+  SpotLight mSpotLights[gMaxActiveSpotLights];
+  glm::vec4 mAmbientLight;
+  glm::ivec3 mLightCount;
+  float pad;  // pad the struct to get the same size as the std140 struct in shaders where vec3 is counted as a vec4
+};
 
-    // Used for doing one pass per light
-    struct LightRenderable {
-      glm::ivec4 mActiveLights;
-    };
+// Used for doing one pass per light
+struct LightRenderable {
+  glm::ivec4 mActiveLights;
+};
 
-    struct Fog {
-      glm::vec2 mMode;    // x: disabled, exp, exp2, y: depth, distance
-      glm::vec2 padding;  // unused
-      glm::vec4 mParams;  // x: density, y: density^2, z: end, w: inv. scale
-      glm::vec4 mColor;
-    };
+struct Fog {
+  glm::vec2 mMode;    // x: disabled, exp, exp2, y: depth, distance
+  glm::vec2 padding;  // unused
+  glm::vec4 mParams;  // x: density, y: density^2, z: end, w: inv. scale
+  glm::vec4 mColor;
+};
 
-    struct Overlay {
-      glm::vec4 mPositionAndSize;  // in percentage of the OpenGL viewport size
-      glm::vec4 mDefaultSize;      // x,y: size, z: render default size instead of actual overlay
-      glm::vec4 mBorderColor;
-      glm::vec4 mBackgroundColor;
-      glm::vec4 mTextureFlags;  // x: flip vertically, y: additional texture count, z:  maxRange (depth textures only),
-                                // w: overlay transparency
-      glm::uvec2 mActiveFlags;  // x: active textures, y: border
-      glm::vec2 mSizeInPixels;  // x,y: size in screen pixels
-      glm::vec2 mBorderSize;    // x: vertical size, y: horizontal size
-    };
+struct Overlay {
+  glm::vec4 mPositionAndSize;  // in percentage of the OpenGL viewport size
+  glm::vec4 mDefaultSize;      // x,y: size, z: render default size instead of actual overlay
+  glm::vec4 mBorderColor;
+  glm::vec4 mBackgroundColor;
+  glm::vec4 mTextureFlags;  // x: flip vertically, y: additional texture count, z:  maxRange (depth textures only),
+                            // w: overlay transparency
+  glm::uvec2 mActiveFlags;  // x: active textures, y: border
+  glm::vec2 mSizeInPixels;  // x,y: size in screen pixels
+  glm::vec2 mBorderSize;    // x: vertical size, y: horizontal size
+};
 
-    struct CameraTransforms {
-      glm::mat4 mView;
-      glm::mat4 mProjection;
-      glm::mat4 mInfiniteProjection;
-    };
+struct CameraTransforms {
+  glm::mat4 mView;
+  glm::mat4 mProjection;
+  glm::mat4 mInfiniteProjection;
+};
 
-    struct ShadowMap {
-      glm::mat4 mLightSpaceMatrix[2];
-      glm::vec4 mCascadeSplits;     // x: split0, y: maxDist, z: shadowEnabled (0/1), w: lightIndex
-      glm::vec4 mTexelSizeAndBias;  // x: 1/res, y: normalBias, z: depthBias, w: unused
-    };
+struct ShadowMap {
+  glm::mat4 mLightSpaceMatrix[2];
+  glm::vec4 mCascadeSplits;     // x: split0, y: maxDist, z: shadowEnabled (0/1), w: lightIndex
+  glm::vec4 mTexelSizeAndBias;  // x: 1/res, y: normalBias, z: depthBias, w: unused
+};
 
-    // Vertex attribute locations in vertex shader
-    extern const unsigned int gLocationCoords;
-    extern const unsigned int gLocationNormals;
-    extern const unsigned int gLocationTexCoords;
-    extern const unsigned int gLocationColors;
-    extern const unsigned int gLocationUnwrappedTexCoords;
+// Vertex attribute locations in vertex shader
+extern const unsigned int gLocationCoords;
+extern const unsigned int gLocationNormals;
+extern const unsigned int gLocationTexCoords;
+extern const unsigned int gLocationColors;
+extern const unsigned int gLocationUnwrappedTexCoords;
 
-    extern const std::vector<const char *> gUniformNames;
-    extern const std::vector<const char *> gUniformBufferNames;
-    extern const std::vector<int> gUniformBufferSizes;
+extern const std::vector<const char *> gUniformNames;
+extern const std::vector<const char *> gUniformBufferNames;
+extern const std::vector<int> gUniformBufferSizes;
 
-  }  // namespace GlslLayout
+}  // namespace GlslLayout
 }  // namespace wren
 
 #endif

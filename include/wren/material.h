@@ -67,7 +67,8 @@ void wr_phong_material_set_emissive(WrMaterial *material, const float *emissive)
 void wr_phong_material_set_shininess(WrMaterial *material, float shininess);
 void wr_phong_material_set_transparency(WrMaterial *material, float transparency);
 void wr_phong_material_set_all_parameters(WrMaterial *material, const float *ambient, const float *diffuse,
-                                          const float *specular, const float *emissive, float shininess, float transparency);
+                                          const float *specular, const float *emissive, float shininess,
+                                          float transparency);
 bool wr_phong_material_is_translucent(const WrMaterial *material);
 void wr_phong_material_set_color_per_vertex(WrMaterial *material, bool enabled);
 
@@ -86,8 +87,8 @@ void wr_pbr_material_set_occlusion_map_strength(WrMaterial *material, float occl
 void wr_pbr_material_set_emissive_intensity(WrMaterial *material, float emissive_intensity);
 void wr_pbr_material_set_all_parameters(WrMaterial *material, const float *background_color, const float *base_color,
                                         float transparency, float roughness, float metalness, float ibl_strength,
-                                        float normal_map_factor, float occlusion_map_strength, const float *emissive_color,
-                                        float emissive_intensity);
+                                        float normal_map_factor, float occlusion_map_strength,
+                                        const float *emissive_color, float emissive_intensity);
 bool wr_pbr_material_is_translucent(const WrMaterial *material);
 
 #ifdef __cplusplus

@@ -40,8 +40,7 @@ __declspec(dllexport) DWORD NvOptimusEnablement = 0x00000001;
 static void RedirectIOToConsole() {
   long int file_type = GetFileType(GetStdHandle(STD_OUTPUT_HANDLE));
   if (file_type != FILE_TYPE_PIPE) {
-    if (!AttachConsole(ATTACH_PARENT_PROCESS))
-      return;  // attempt to use the parent's console
+    if (!AttachConsole(ATTACH_PARENT_PROCESS)) return;  // attempt to use the parent's console
     (void)freopen("CONOUT$", "w", stdout);
     (void)freopen("CONOUT$", "w", stderr);
     (void)freopen("CONIN$", "r", stdin);
@@ -67,8 +66,7 @@ static void catchMessageOutput(QtMsgType type, const QMessageLogContext &context
   }
 
   QString message = msg;
-  if (context.file != NULL)
-    message += QString("(%s:%u, %s)").arg(context.file).arg(context.line).arg(context.function);
+  if (context.file != NULL) message += QString("(%s:%u, %s)").arg(context.file).arg(context.line).arg(context.function);
   switch (type) {
     case QtInfoMsg:
       fprintf(stderr, "Info: %s\n", message.toUtf8().constData());
@@ -133,18 +131,19 @@ int main(int argc, char *argv[]) {
     qputenv("MSYS2_HOME", QString(webotsDirPath + "/msys64").toUtf8());  // useful to Python >= 3.8 controllers
   const QString relativeQtPluginsPath("/mingw64/share/qt6/plugins");
   const QString webotsQtPluginsPath(webotsDirPath + "/msys64" + relativeQtPluginsPath);
-  const QString qtPluginsPath = QDir(webotsQtPluginsPath).exists() ? webotsQtPluginsPath : MSYS2_HOME + relativeQtPluginsPath;
+  const QString qtPluginsPath =
+      QDir(webotsQtPluginsPath).exists() ? webotsQtPluginsPath : MSYS2_HOME + relativeQtPluginsPath;
 #endif
 
   const QString QT_QPA_PLATFORM_PLUGIN_PATH = qEnvironmentVariable("QT_QPA_PLATFORM_PLUGIN_PATH");
   if (QT_QPA_PLATFORM_PLUGIN_PATH.isEmpty())
     QCoreApplication::addLibraryPath(
 #ifdef _WIN32
-      qtPluginsPath
+        qtPluginsPath
 #elif defined(__APPLE__)
-      webotsDirPath + "/Contents/lib/webots/qt/plugins"
+        webotsDirPath + "/Contents/lib/webots/qt/plugins"
 #else
-      webotsDirPath + "/lib/webots/qt/plugins"
+        webotsDirPath + "/lib/webots/qt/plugins"
 #endif
     );
 
@@ -161,17 +160,16 @@ int main(int argc, char *argv[]) {
     while (!in.atEnd()) {
       line = in.readLine();
       line = line.trimmed();
-      if (line.startsWith("#") || line.isEmpty())
-        continue;
+      if (line.startsWith("#") || line.isEmpty()) continue;
       QRegularExpression *re = new QRegularExpression(
-        line, QRegularExpression::ExtendedPatternSyntaxOption | QRegularExpression::UseUnicodePropertiesOption);
+          line, QRegularExpression::ExtendedPatternSyntaxOption | QRegularExpression::UseUnicodePropertiesOption);
       if (re->isValid())
         gQtMessageFilters.append(re);
       else {
         QString message = QString("regular expression '%1' in file '%2' is invalid: %3")
-                            .arg(line)
-                            .arg(qtFiltersFilePath)
-                            .arg(re->errorString());
+                              .arg(line)
+                              .arg(qtFiltersFilePath)
+                              .arg(re->errorString());
         fprintf(stderr, "%s\n", message.toUtf8().constData());
       }
     }

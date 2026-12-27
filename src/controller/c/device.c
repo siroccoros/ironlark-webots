@@ -37,8 +37,7 @@ WbNodeType wb_device_get_node_type(WbDeviceTag dt) {
 
 void wb_device_cleanup(WbDevice *d) {
   free(d->name);
-  if (d->cleanup)
-    d->cleanup(d);
+  if (d->cleanup) d->cleanup(d);
   free(d);
 }
 

@@ -26,91 +26,92 @@
 
 namespace wren {
 
-  class Texture;
+class Texture;
 
-  // Defines a GLSL program created by compiling and linking a vertex shader and a fragment shader source.
-  class ShaderProgram : public GlUser {
-  public:
-    // Encapsulate memory management
-    static ShaderProgram *createShaderProgram() { return new ShaderProgram(); }
-    static void deleteShaderProgram(ShaderProgram *program);
+// Defines a GLSL program created by compiling and linking a vertex shader and a fragment shader source.
+class ShaderProgram : public GlUser {
+public:
+  // Encapsulate memory management
+  static ShaderProgram *createShaderProgram() { return new ShaderProgram(); }
+  static void deleteShaderProgram(ShaderProgram *program);
 
-    void setVertexShaderPath(const char *vertexShaderPath) {
-      assert(vertexShaderPath);
-      mVertexShaderPath.assign(vertexShaderPath);
-    }
+  void setVertexShaderPath(const char *vertexShaderPath) {
+    assert(vertexShaderPath);
+    mVertexShaderPath.assign(vertexShaderPath);
+  }
 
-    void setFragmentShaderPath(const char *fragmentShaderPath) {
-      assert(fragmentShaderPath);
-      mFragmentShaderPath.assign(fragmentShaderPath);
-    }
+  void setFragmentShaderPath(const char *fragmentShaderPath) {
+    assert(fragmentShaderPath);
+    mFragmentShaderPath.assign(fragmentShaderPath);
+  }
 
-    unsigned int glName() const { return mGlName; }
+  unsigned int glName() const { return mGlName; }
 
-    // Lets the user declare which built-in uniforms need to be available in the shader
-    void useUniform(WrGlslLayoutUniform uniform);
-    void useUniformBuffer(WrGlslLayoutUniformBuffer uniformBuffer);
+  // Lets the user declare which built-in uniforms need to be available in the shader
+  void useUniform(WrGlslLayoutUniform uniform);
+  void useUniformBuffer(WrGlslLayoutUniformBuffer uniformBuffer);
 
-    // Create a uniform whose value can be set by the user
-    template<class T> void createCustomUniform(const std::string &name, const T &initialValue) {
-      mCustomUniforms.emplace(std::make_pair(name, new CustomUniform<T>(name, initialValue)));
-    }
+  // Create a uniform whose value can be set by the user
+  template <class T>
+  void createCustomUniform(const std::string &name, const T &initialValue) {
+    mCustomUniforms.emplace(std::make_pair(name, new CustomUniform<T>(name, initialValue)));
+  }
 
-    template<class T> void setCustomUniformValue(const std::string &name, const T &value) {
-      auto it = mCustomUniforms.find(name);
-      assert(it != mCustomUniforms.end());
-      it->second->setValue(reinterpret_cast<const char *>(&value));
-    }
+  template <class T>
+  void setCustomUniformValue(const std::string &name, const T &value) {
+    auto it = mCustomUniforms.find(name);
+    assert(it != mCustomUniforms.end());
+    it->second->setValue(reinterpret_cast<const char *>(&value));
+  }
 
-    // Internal, used by wren to modify the value of built-in uniforms
-    int uniformLocation(WrGlslLayoutUniform uniform) const {
-      if (!mGlName)
-        return -1;
+  // Internal, used by wren to modify the value of built-in uniforms
+  int uniformLocation(WrGlslLayoutUniform uniform) const {
+    if (!mGlName) return -1;
 
-      assert(uniform >= 0 && uniform < mUniformLocations.size());
-      return mUniformLocations[uniform];
-    }
+    assert(uniform >= 0 && uniform < mUniformLocations.size());
+    return mUniformLocations[uniform];
+  }
 
-    int reverseNormalsLocation() const { return mReverseNormalsLocation; }
-    void setReverseNormals(bool reverse) const;
+  int reverseNormalsLocation() const { return mReverseNormalsLocation; }
+  void setReverseNormals(bool reverse) const;
 
-    bool hasVertexShadercompilationFailed() const { return mHasVertexShaderCompilationFailed; }
-    bool hasFragmentShadercompilationFailed() const { return mHasFragmentShaderCompilationFailed; }
-    const std::string &compilationLog() const { return mCompilationLog; }
+  bool hasVertexShadercompilationFailed() const { return mHasVertexShaderCompilationFailed; }
+  bool hasFragmentShadercompilationFailed() const { return mHasFragmentShaderCompilationFailed; }
+  const std::string &compilationLog() const { return mCompilationLog; }
 
-    void setup();
-    void bind() const;
-    void release() const;
+  void setup();
+  void bind() const;
+  void release() const;
 
-  private:
-    static bool readFile(const std::string &path, std::string &contents);
+private:
+  static bool readFile(const std::string &path, std::string &contents);
 
-    ShaderProgram();
-    ~ShaderProgram() override;
+  ShaderProgram();
+  ~ShaderProgram() override;
 
-    unsigned int compileShader(const std::string &path, unsigned int type);
-    bool linkProgram();
+  unsigned int compileShader(const std::string &path, unsigned int type);
+  bool linkProgram();
 
-    void prepareGl() override;
-    void cleanupGl() override;
+  void prepareGl() override;
+  void cleanupGl() override;
 
-    unsigned int mGlName;
+  unsigned int mGlName;
 
-    std::string mVertexShaderPath;
-    std::string mFragmentShaderPath;
+  std::string mVertexShaderPath;
+  std::string mFragmentShaderPath;
 
-    std::vector<WrGlslLayoutUniform> mUniforms;
-    std::vector<WrGlslLayoutUniformBuffer> mUniformBuffers;
-    std::vector<int> mUniformLocations;
-    int mReverseNormalsLocation;
-    mutable int mLastReverseNormals;
+  std::vector<WrGlslLayoutUniform> mUniforms;
+  std::vector<WrGlslLayoutUniformBuffer> mUniformBuffers;
+  std::vector<int> mUniformLocations;
+  int mReverseNormalsLocation;
+  mutable int mLastReverseNormals;
 
-    std::unordered_map<std::string, CustomUniformBase *> mCustomUniforms;
+  std::unordered_map<std::string, CustomUniformBase *> mCustomUniforms;
 
-    bool mHasVertexShaderCompilationFailed;
-    bool mHasFragmentShaderCompilationFailed;
-    std::string mCompilationLog;
-  };
+  bool mHasVertexShaderCompilationFailed;
+  bool mHasFragmentShaderCompilationFailed;
+  std::string mCompilationLog;
+};
 
 }  // namespace wren
 

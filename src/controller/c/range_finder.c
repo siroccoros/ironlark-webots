@@ -45,18 +45,16 @@ static RangeFinder *range_finder_get_struct(WbDeviceTag t) {
 
 static void wb_range_finder_cleanup(WbDevice *d) {
   AbstractCamera *ac = d->pdata;
-  if (ac == NULL)
-    return;
+  if (ac == NULL) return;
   RangeFinder *rf = ac->pdata;
-  if (rf == NULL)
-    return;
+  if (rf == NULL) return;
   free(rf);
   ac->pdata = NULL;
   wb_abstract_camera_cleanup(d);
 }
 
-static void wb_range_finder_new(WbDevice *d, unsigned int id, int w, int h, double fov, double camnear, double max_range,
-                                bool planar) {
+static void wb_range_finder_new(WbDevice *d, unsigned int id, int w, int h, double fov, double camnear,
+                                double max_range, bool planar) {
   RangeFinder *rf;
   wb_range_finder_cleanup(d);
   wb_abstract_camera_new(d, id, w, h, fov, camnear, planar);
@@ -74,8 +72,7 @@ static void wb_range_finder_write_request(WbDevice *d, WbRequest *r) {
 
 static void wb_range_finder_read_answer(WbDevice *d, WbRequest *r) {
   unsigned char command = request_read_uchar(r);
-  if (wb_abstract_camera_handle_command(d, r, command))
-    return;
+  if (wb_abstract_camera_handle_command(d, r, command)) return;
   unsigned int uid;
   int width, height;
   double fov, camnear, max_range;
@@ -141,8 +138,7 @@ void wbr_range_finder_set_image(WbDeviceTag t, const unsigned char *image) {
 
 unsigned char *wbr_range_finder_get_image_buffer(WbDeviceTag t) {
   const RangeFinder *rf = range_finder_get_struct(t);
-  if (rf)
-    return wbr_abstract_camera_get_image_buffer(range_finder_get_device(t));
+  if (rf) return wbr_abstract_camera_get_image_buffer(range_finder_get_device(t));
 
   fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return (unsigned char *)"";  // can't return NULL, swig needs the empty string to make python strings
@@ -175,40 +171,35 @@ void wb_range_finder_disable(WbDeviceTag tag) {
 
 int wb_range_finder_get_sampling_period(WbDeviceTag tag) {
   const RangeFinder *rf = range_finder_get_struct(tag);
-  if (!rf)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!rf) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
 
   return wb_abstract_camera_get_sampling_period(range_finder_get_device(tag));
 }
 
 int wb_range_finder_get_height(WbDeviceTag tag) {
   const RangeFinder *rf = range_finder_get_struct(tag);
-  if (!rf)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!rf) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
 
   return wb_abstract_camera_get_height(range_finder_get_device(tag));
 }
 
 int wb_range_finder_get_width(WbDeviceTag tag) {
   const RangeFinder *rf = range_finder_get_struct(tag);
-  if (!rf)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!rf) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
 
   return wb_abstract_camera_get_width(range_finder_get_device(tag));
 }
 
 double wb_range_finder_get_fov(WbDeviceTag tag) {
   const RangeFinder *rf = range_finder_get_struct(tag);
-  if (!rf)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!rf) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
 
   return wb_abstract_camera_get_fov(range_finder_get_device(tag));
 }
 
 double wb_range_finder_get_min_range(WbDeviceTag tag) {
   const RangeFinder *rf = range_finder_get_struct(tag);
-  if (!rf)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!rf) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
 
   return wb_abstract_camera_get_near(range_finder_get_device(tag));
 }

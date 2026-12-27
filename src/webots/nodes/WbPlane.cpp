@@ -106,7 +106,8 @@ void WbPlane::createWrenObjects() {
   updateSize();
 
   if (createOutlineMesh)
-    connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this, &WbPlane::updateLineScale);
+    connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this,
+            &WbPlane::updateLineScale);
 
   emit wrenObjectsCreated();
 }
@@ -119,8 +120,7 @@ void WbPlane::setResizeManipulatorDimensions() {
   WbVector3 scale(size().x(), size().y(), 0.1f * std::min(mSize->value().x(), mSize->value().y()));
 
   const WbTransform *const up = upperTransform();
-  if (up)
-    scale *= up->absoluteScale();
+  if (up) scale *= up->absoluteScale();
 
   if (isAValidBoundingObject()) {
     float offset = 1.0f + (wr_config_get_line_scale() / LINE_SCALE_FACTOR);
@@ -137,42 +137,35 @@ bool WbPlane::areSizeFieldsVisibleAndNotRegenerator() const {
 }
 
 bool WbPlane::sanitizeFields() {
-  if (WbFieldChecker::resetVector2IfNonPositive(this, mSize, WbVector2(1.0, 1.0)))
-    return false;
+  if (WbFieldChecker::resetVector2IfNonPositive(this, mSize, WbVector2(1.0, 1.0))) return false;
 
   return true;
 }
 
 void WbPlane::rescale(const WbVector3 &scale) {
   WbVector2 resizedSize = size();
-  if (scale.x() != 1.0)
-    resizedSize[0] *= scale.x();
-  if (scale.y() != 1.0)
-    resizedSize[1] *= scale.y();
+  if (scale.x() != 1.0) resizedSize[0] *= scale.x();
+  if (scale.y() != 1.0) resizedSize[1] *= scale.y();
   setSize(resizedSize);
 }
 
 void WbPlane::updateSize() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   if (isInBoundingObject())
     updateLineScale();
   else
     updateScale();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbPlane::updateLineScale() {
-  if (!isAValidBoundingObject())
-    return;
+  if (!isAValidBoundingObject()) return;
 
   float offset = wr_config_get_line_scale() / LINE_SCALE_FACTOR;
 

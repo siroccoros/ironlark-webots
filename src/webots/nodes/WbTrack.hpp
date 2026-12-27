@@ -97,20 +97,15 @@ private:
   // geometries animation
   struct PathSegment {
     PathSegment(const WbVector2 &pointA, const WbVector2 &pointB, double angle, double r, const WbVector2 &c,
-                const WbVector2 &direction) :
-      startPoint(pointA),
-      endPoint(pointB),
-      initialRotation(angle),
-      radius(r),
-      center(c),
-      increment(direction) {}
-    PathSegment(const WbVector2 &pointA, const WbVector2 &pointB, double angle, const WbVector2 &normalizedDirection) :
-      startPoint(pointA),
-      endPoint(pointB),
-      initialRotation(angle),
-      radius(-1),
-      center(WbVector2()),
-      increment(normalizedDirection) {}
+                const WbVector2 &direction)
+        : startPoint(pointA), endPoint(pointB), initialRotation(angle), radius(r), center(c), increment(direction) {}
+    PathSegment(const WbVector2 &pointA, const WbVector2 &pointB, double angle, const WbVector2 &normalizedDirection)
+        : startPoint(pointA),
+          endPoint(pointB),
+          initialRotation(angle),
+          radius(-1),
+          center(WbVector2()),
+          increment(normalizedDirection) {}
     PathSegment() : initialRotation(M_PI), radius(0.0) {}
 
     WbVector2 startPoint;

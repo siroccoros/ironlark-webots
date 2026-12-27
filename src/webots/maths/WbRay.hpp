@@ -37,7 +37,8 @@ public:
   const WbVector3 &origin() const { return mOrigin; }
   const WbVector3 &direction() const { return mDirection; }
   WbVector3 point(double t) const {
-    return WbVector3(t * mDirection.x() + mOrigin.x(), t * mDirection.y() + mOrigin.y(), t * mDirection.z() + mOrigin.z());
+    return WbVector3(t * mDirection.x() + mOrigin.x(), t * mDirection.y() + mOrigin.y(),
+                     t * mDirection.z() + mOrigin.z());
   }
 
   // setters
@@ -69,8 +70,8 @@ public:
 
   // intersection methods
   std::pair<bool, double> intersects(const WbAffinePlane &p, bool testCull = false) const;
-  std::pair<bool, double> intersects(const WbVector3 &vert0, const WbVector3 &vert1, const WbVector3 &vert2, bool testCull,
-                                     double &u, double &v) const;
+  std::pair<bool, double> intersects(const WbVector3 &vert0, const WbVector3 &vert1, const WbVector3 &vert2,
+                                     bool testCull, double &u, double &v) const;
   std::pair<bool, double> intersects(const WbVector3 &center, double radius,
                                      bool testCull = false) const;  // intersection with a sphere
   std::pair<bool, double> intersects(const WbVector3 &minBound, const WbVector3 &maxBound, double &tMin,

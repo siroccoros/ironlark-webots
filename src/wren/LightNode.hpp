@@ -24,64 +24,64 @@
 
 namespace wren {
 
-  class Camera;
-  class DirectionalLight;
-  class FrameBuffer;
-  class PointLight;
-  class ShaderProgram;
-  class SpotLight;
-  class TextureRtt;
+class Camera;
+class DirectionalLight;
+class FrameBuffer;
+class PointLight;
+class ShaderProgram;
+class SpotLight;
+class TextureRtt;
 
-  // Base class for all light types.
-  // Stores parameters common to all light sources and provides a static method for
-  // updating the Lights uniform buffer with information about all active lights.
-  class LightNode : public Node {
-  public:
-    enum Type { TYPE_DIRECTIONAL, TYPE_POINT, TYPE_SPOT, TYPE_COUNT };
+// Base class for all light types.
+// Stores parameters common to all light sources and provides a static method for
+// updating the Lights uniform buffer with information about all active lights.
+class LightNode : public Node {
+public:
+  enum Type { TYPE_DIRECTIONAL, TYPE_POINT, TYPE_SPOT, TYPE_COUNT };
 
-    static void setAmbientLight(const glm::vec3 &ambientLight) { cGlobalAmbientIntensity = ambientLight; }
-    static int activeLightsCastingShadows() {
-      return std::accumulate(cActiveLightsCastingShadows.begin(), cActiveLightsCastingShadows.end(), 0);
-    }
-    static int activeLightsCastingShadows(Type type) { return cActiveLightsCastingShadows[type]; }
+  static void setAmbientLight(const glm::vec3 &ambientLight) { cGlobalAmbientIntensity = ambientLight; }
+  static int activeLightsCastingShadows() {
+    return std::accumulate(cActiveLightsCastingShadows.begin(), cActiveLightsCastingShadows.end(), 0);
+  }
+  static int activeLightsCastingShadows(Type type) { return cActiveLightsCastingShadows[type]; }
 
-    // Updates the global uniform buffer with the params of all active lights in the scene
-    static void updateUniforms();
-    static const glm::vec3 &ambientLight() { return cGlobalAmbientIntensity; }
+  // Updates the global uniform buffer with the params of all active lights in the scene
+  static void updateUniforms();
+  static const glm::vec3 &ambientLight() { return cGlobalAmbientIntensity; }
 
-    void setOn(bool on);
-    void setCastShadows(bool castShadows);
-    void setColor(const glm::vec3 &color);
-    void setIntensity(float intensity) { mIntensity = intensity; }
-    void setAmbientIntensity(float ambientIntensity) { mAmbientIntensity = ambientIntensity; }
+  void setOn(bool on);
+  void setCastShadows(bool castShadows);
+  void setColor(const glm::vec3 &color);
+  void setIntensity(float intensity) { mIntensity = intensity; }
+  void setAmbientIntensity(float ambientIntensity) { mAmbientIntensity = ambientIntensity; }
 
-    const glm::vec3 &color() const { return mColor; }
-    float intensity() const { return mIntensity; }
-    float ambientIntensity() const { return mAmbientIntensity; }
-    bool on() const { return mOn; }
-    bool castShadows() const { return mCastShadows; }
+  const glm::vec3 &color() const { return mColor; }
+  float intensity() const { return mIntensity; }
+  float ambientIntensity() const { return mAmbientIntensity; }
+  bool on() const { return mOn; }
+  bool castShadows() const { return mCastShadows; }
 
-    virtual LightNode::Type type() = 0;
+  virtual LightNode::Type type() = 0;
 
-  protected:
-    LightNode();
-    virtual ~LightNode() override;
+protected:
+  LightNode();
+  virtual ~LightNode() override;
 
-    static std::vector<int> cActiveLightsCastingShadows;
+  static std::vector<int> cActiveLightsCastingShadows;
 
-  private:
-    void enableShadowCasting();
-    void disableShadowCasting();
+private:
+  void enableShadowCasting();
+  void disableShadowCasting();
 
-    static glm::vec3 cGlobalAmbientIntensity;
-    static GlslLayout::Lights cActiveLights;
+  static glm::vec3 cGlobalAmbientIntensity;
+  static GlslLayout::Lights cActiveLights;
 
-    bool mOn;
-    bool mCastShadows;
-    float mIntensity;
-    float mAmbientIntensity;
-    glm::vec3 mColor;
-  };
+  bool mOn;
+  bool mCastShadows;
+  float mIntensity;
+  float mAmbientIntensity;
+  glm::vec3 mColor;
+};
 
 }  // namespace wren
 

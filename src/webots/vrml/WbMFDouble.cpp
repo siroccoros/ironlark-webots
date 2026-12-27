@@ -29,15 +29,13 @@ void WbMFDouble::clear() {
 }
 
 void WbMFDouble::copyItemsTo(double values[], int max) const {
-  if (max == -1 || max > mVector.size())
-    max = mVector.size();
+  if (max == -1 || max > mVector.size()) max = mVector.size();
 
   memcpy(values, mVector.constData(), max * sizeof(double));
 }
 
 void WbMFDouble::findMinMax(double *min, double *max) const {
-  if (mVector.isEmpty())
-    return;
+  if (mVector.isEmpty()) return;
 
   *min = *max = mVector[0];
   foreach (double d, mVector) {
@@ -66,13 +64,11 @@ void WbMFDouble::setAllItems(const double *values) {
     }
   }
 
-  if (vectorHasChanged)
-    emit changed();
+  if (vectorHasChanged) emit changed();
 }
 
 void WbMFDouble::multiplyAllItems(double factor) {
-  if (factor == 1.0)
-    return;
+  if (factor == 1.0) return;
 
   const int vectorSize = mVector.size();
   for (int index = 0; index < vectorSize; index++) {
@@ -114,8 +110,7 @@ void WbMFDouble::removeItem(int index) {
 }
 
 WbMFDouble &WbMFDouble::operator=(const WbMFDouble &other) {
-  if (mVector == other.mVector)
-    return *this;
+  if (mVector == other.mVector) return *this;
 
   mVector = other.mVector;
   emit changed();

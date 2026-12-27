@@ -181,11 +181,9 @@ WbSolid::WbSolid(const QString &modelName, WbTokenizer *tokenizer) : WbMatter(mo
 }
 
 WbSolid::~WbSolid() {
-  if (mRadarCrossSection->value() > 0.0)
-    WbWorld::instance()->removeRadarTarget(this);
+  if (mRadarCrossSection->value() > 0.0) WbWorld::instance()->removeRadarTarget(this);
 
-  if (!mRecognitionColors->isEmpty())
-    WbWorld::instance()->removeCameraRecognitionObject(this);
+  if (!mRecognitionColors->isEmpty()) WbWorld::instance()->removeCameraRecognitionObject(this);
 
   qDeleteAll(mHiddenKinematicParametersMap);
   mHiddenKinematicParametersMap.clear();
@@ -215,11 +213,9 @@ WbSolid::~WbSolid() {
   delete mSupportPolygonRepresentation;
   mSupportPolygonRepresentation = NULL;
 
-  if (isSolidMerger())
-    delete mSolidMerger.data();
+  if (isSolidMerger()) delete mSolidMerger.data();
 
-  if (!mSolidMerger.isNull())
-    mSolidMerger->removeSolid(this);
+  if (!mSolidMerger.isNull()) mSolidMerger->removeSolid(this);
 
   // cleanup ODE
   delete mReferenceMass;
@@ -228,8 +224,7 @@ WbSolid::~WbSolid() {
   mOdeMass = NULL;
   delete mMassAroundCoM;
   mMassAroundCoM = NULL;
-  if (mJoint)
-    dJointDestroy(mJoint);
+  if (mJoint) dJointDestroy(mJoint);
   mJoint = NULL;
 
   // disconnecting descendants
@@ -247,30 +242,29 @@ void WbSolid::validateProtoNode() {
   if (isProtoInstance()) {
     bool checkTranslation = !isTranslationFieldVisible();
     bool checkRotation = !isRotationFieldVisible();
-    if (!(checkTranslation || checkRotation))
-      return;
+    if (!(checkTranslation || checkRotation)) return;
 
     foreach (const WbField *parameter, parameters()) {
       if (checkTranslation && parameter->name() == "translation" && parameter->isTemplateRegenerator()) {
-        parsingWarn(tr("template regenerator field named 'translation' found. "
-                       "It is recommended not to use template statements to update the top Solid 'translation' field"));
+        parsingWarn(
+            tr("template regenerator field named 'translation' found. "
+               "It is recommended not to use template statements to update the top Solid 'translation' field"));
         checkTranslation = false;
       } else if (checkRotation && parameter->name() == "rotation" && parameter->isTemplateRegenerator()) {
-        parsingWarn(tr("template regenerator field named 'rotation' found. "
-                       "It is recommended not to use template statements to update the top Solid 'rotation' field"));
+        parsingWarn(
+            tr("template regenerator field named 'rotation' found. "
+               "It is recommended not to use template statements to update the top Solid 'rotation' field"));
         checkTranslation = false;
       }
 
-      if (!(checkTranslation || checkRotation))
-        break;
+      if (!(checkTranslation || checkRotation)) break;
     }
   }
 }
 
 void WbSolid::downloadAssets() {
   WbGroup::downloadAssets();
-  if (boundingObject())
-    boundingObject()->downloadAssets();
+  if (boundingObject()) boundingObject()->downloadAssets();
 }
 
 void WbSolid::preFinalize() {
@@ -287,8 +281,7 @@ void WbSolid::preFinalize() {
   else
     mIsKinematic = true;
 
-  if (mBoundingObject->value())
-    boundingObject()->preFinalize();
+  if (mBoundingObject->value()) boundingObject()->preFinalize();
 
   assert(mImmersionProperties);
   WbMFNode::Iterator it(*mImmersionProperties);
@@ -307,12 +300,12 @@ void WbSolid::preFinalize() {
   dMassSetZero(mMassAroundCoM);
   mReferenceMass = new dMass;
   dMassSetZero(mReferenceMass);
-  mIsPermanentlyKinematic = WbSolidUtilities::isPermanentlyKinematic(this);  // cached because it can't be called in destructor
-  if (mIsPermanentlyKinematic)
-    mIsKinematic = true;
+  mIsPermanentlyKinematic =
+      WbSolidUtilities::isPermanentlyKinematic(this);  // cached because it can't be called in destructor
+  if (mIsPermanentlyKinematic) mIsKinematic = true;
 
-  // Overwrites loaded values with hidden field and hidden parameter values (translation, rotation, joint position), reads
-  // initial velocities
+  // Overwrites loaded values with hidden field and hidden parameter values (translation, rotation, joint position),
+  // reads initial velocities
   if (isProtoInstance() && !isNestedProtoNode()) {
     int counter = 0;
     if (!restoreHiddenKinematicParameters(mHiddenKinematicParametersMap, counter)) {
@@ -321,13 +314,13 @@ void WbSolid::preFinalize() {
         WbLog::instance()->warning(tr("PROTO '%1' changed after this world was saved:\n"
                                       "hidden parameters have been automatically reset.\n\n"
                                       "Please save the current world to get rid of this message.")
-                                     .arg(modelName()),
+                                       .arg(modelName()),
                                    true);
       else
         WbLog::instance()->warning(tr("PROTO '%1' changed after this world was saved:\n"
                                       "hidden parameters cannot be loaded correctly.\n\n"
                                       "Please save the current world to get rid of this message.")
-                                     .arg(modelName()),
+                                       .arg(modelName()),
                                    true);
       qDeleteAll(mHiddenKinematicParametersMap);
       mHiddenKinematicParametersMap.clear();
@@ -340,14 +333,12 @@ void WbSolid::preFinalize() {
 }
 
 bool WbSolid::restoreHiddenKinematicParameters(const HiddenKinematicParametersMap &map, int &counter) {
-  if (!applyHiddenKinematicParameters(map.value(counter, NULL), true))
-    return false;
+  if (!applyHiddenKinematicParameters(map.value(counter, NULL), true)) return false;
 
   ++counter;
 
   foreach (WbSolid *const solid, mSolidChildren) {
-    if (!solid->restoreHiddenKinematicParameters(map, counter))
-      return false;
+    if (!solid->restoreHiddenKinematicParameters(map, counter)) return false;
   }
 
   return true;
@@ -355,8 +346,7 @@ bool WbSolid::restoreHiddenKinematicParameters(const HiddenKinematicParametersMa
 
 bool WbSolid::resetHiddenKinematicParameters() {
   foreach (WbSolid *const solid, mSolidChildren) {
-    if (!solid->resetHiddenKinematicParameters())
-      return false;
+    if (!solid->resetHiddenKinematicParameters()) return false;
   }
 
   if (mOriginalHiddenKinematicParameters)
@@ -366,8 +356,7 @@ bool WbSolid::resetHiddenKinematicParameters() {
 }
 
 bool WbSolid::applyHiddenKinematicParameters(const HiddenKinematicParameters *hkp, bool backupPrevious) {
-  if (!hkp)
-    return true;
+  if (!hkp) return true;
 
   WbVector3 *previousT = NULL;
   WbRotation *previousR = NULL;
@@ -377,73 +366,63 @@ bool WbSolid::applyHiddenKinematicParameters(const HiddenKinematicParameters *hk
 
   const WbVector3 *const t = hkp->translation();
   if (t) {
-    if (backupPrevious)
-      previousT = new WbVector3(translation());
+    if (backupPrevious) previousT = new WbVector3(translation());
     WbPose::setTranslation(*t);
   }
 
   const WbRotation *const r = hkp->rotation();
   if (r) {
-    if (backupPrevious)
-      previousR = new WbRotation(rotation());
+    if (backupPrevious) previousR = new WbRotation(rotation());
     WbPose::setRotation(*r);
   }
 
   const PositionMap *const m = hkp->positions();
   if (m) {
-    if (backupPrevious)
-      previousP = new PositionMap();
+    if (backupPrevious) previousP = new PositionMap();
 
     const PositionMap::const_iterator end = m->constEnd();
     for (PositionMap::const_iterator i = m->constBegin(); i != end; ++i) {
       const WbVector3 *const p = i.value();
-      if (!p)
-        return false;
+      if (!p) return false;
       const int jointIndex = i.key();
       assert(jointIndex < mJointChildren.length());
       WbJoint *const j = dynamic_cast<WbJoint *>(mJointChildren.at(jointIndex));
-      if (!j)
-        return false;
+      if (!j) return false;
 
       if (backupPrevious) {
         WbVector3 v(NAN, NAN, NAN);
         const WbJointParameters *const param1 = j->parameters();
-        if (param1)
-          v[0] = j->position();
+        if (param1) v[0] = j->position();
         const WbJointParameters *const param2 = j->parameters2();
-        if (param2)
-          v[1] = j->position(2);
+        if (param2) v[1] = j->position(2);
         const WbJointParameters *const param3 = j->parameters3();
-        if (param3)
-          v[2] = j->position(3);
+        if (param3) v[2] = j->position(3);
         previousP->insert(jointIndex, new WbVector3(v));
       }
 
       for (int k = 0; k < 3; ++k) {
         const double posk = (*p)[k];
-        if (!std::isnan(posk))
-          j->setPosition(posk, k + 1);
+        if (!std::isnan(posk)) j->setPosition(posk, k + 1);
       }
     }
   }
 
   const WbVector3 *const l = hkp->linearVelocity();
   if (l) {
-    if (backupPrevious)
-      previousL = new WbVector3(mLinearVelocity->value());
+    if (backupPrevious) previousL = new WbVector3(mLinearVelocity->value());
     mLinearVelocity->setValue(*l);
   }
 
   const WbVector3 *const a = hkp->angularVelocity();
   if (a) {
-    if (backupPrevious)
-      previousA = new WbVector3(mAngularVelocity->value());
+    if (backupPrevious) previousA = new WbVector3(mAngularVelocity->value());
     mAngularVelocity->setValue(*a);
   }
 
   if (backupPrevious && (previousT || previousR || previousP || previousL || previousA)) {
     delete mOriginalHiddenKinematicParameters;
-    mOriginalHiddenKinematicParameters = new HiddenKinematicParameters(previousT, previousR, previousP, previousL, previousA);
+    mOriginalHiddenKinematicParameters =
+        new HiddenKinematicParameters(previousT, previousR, previousP, previousL, previousA);
   }
 
   return true;
@@ -454,8 +433,7 @@ void WbSolid::postFinalize() {
   mOriginalHiddenKinematicParameters = NULL;
 
   WbMatter::postFinalize();
-  if (physics())
-    physics()->postFinalize();
+  if (physics()) physics()->postFinalize();
 
   WbMFNode::Iterator it(*mImmersionProperties);
   while (it.hasNext()) {
@@ -471,7 +449,8 @@ void WbSolid::postFinalize() {
   disconnectFieldNotification(rotationFieldValue());
   disconnectFieldNotification(translationFieldValue());
   connect(WbSimulationState::instance(), &WbSimulationState::modeChanged, this, &WbSolid::onSimulationModeChanged);
-  connect(WbSimulationState::instance(), &WbSimulationState::renderingStateChanged, this, &WbSolid::onSimulationModeChanged);
+  connect(WbSimulationState::instance(), &WbSimulationState::renderingStateChanged, this,
+          &WbSolid::onSimulationModeChanged);
   connect(this, &WbSolid::massPropertiesChanged, this, &WbSolid::displayWarning);
   connect(mPhysics, &WbSFNode::changed, this, &WbSolid::updatePhysics);
   connect(mRadarCrossSection, &WbSFDouble::changed, this, &WbSolid::updateRadarCrossSection);
@@ -486,27 +465,25 @@ void WbSolid::postFinalize() {
 
   displayWarning();
 
-  if (mRadarCrossSection->value() > 0.0)
-    WbWorld::instance()->addRadarTarget(this);
+  if (mRadarCrossSection->value() > 0.0) WbWorld::instance()->addRadarTarget(this);
 
-  if (!mRecognitionColors->isEmpty())
-    WbWorld::instance()->addCameraRecognitionObject(this);
+  if (!mRecognitionColors->isEmpty()) WbWorld::instance()->addCameraRecognitionObject(this);
 
   if (protoParameterNode()) {
     const QVector<WbNode *> nodes = protoParameterNode()->protoParameterNodeInstances();
     if (nodes.size() > 1 && nodes.at(0) == this)
-      parsingWarn(tr("Solid node defined in PROTO field is used multiple times. "
-                     "Webots doesn't fully support this because the multiple node instances cannot be identical."));
+      parsingWarn(
+          tr("Solid node defined in PROTO field is used multiple times. "
+             "Webots doesn't fully support this because the multiple node instances cannot be identical."));
   }
 }
 
 void WbSolid::resolveNameClashIfNeeded(bool automaticallyChange, bool recursive, const QList<WbSolid *> &siblings,
                                        QSet<const QString> *topSolidNameSet) {
   const QString &warningText =
-    tr("'name' field value should be unique: '%1' already used by a sibling Solid node.").arg(name());
+      tr("'name' field value should be unique: '%1' already used by a sibling Solid node.").arg(name());
 
-  if (isProtoParameterNode() || siblings.isEmpty())
-    return;
+  if (isProtoParameterNode() || siblings.isEmpty()) return;
 
   if (topSolidNameSet && !automaticallyChange) {
     if (topSolidNameSet->contains(name()))
@@ -519,8 +496,7 @@ void WbSolid::resolveNameClashIfNeeded(bool automaticallyChange, bool recursive,
     QRegularExpression re("(.+)\\(\\d+\\)$");
     QRegularExpressionMatch match = re.match(name());
     QString nameWithoutIndex(name());
-    if (match.hasMatch())
-      nameWithoutIndex = match.captured(1);
+    if (match.hasMatch()) nameWithoutIndex = match.captured(1);
 
     // loop through sibling nodes
     const WbNode *parameterNode = protoParameterNode();
@@ -531,8 +507,7 @@ void WbSolid::resolveNameClashIfNeeded(bool automaticallyChange, bool recursive,
     bool found = false;
     re.setPattern(QString("%1\\((\\d+)\\)").arg(QRegularExpression::escape(nameWithoutIndex)));
     foreach (const WbSolid *s, siblings) {
-      if (!s || s == this)
-        continue;
+      if (!s || s == this) continue;
 
       const bool matchingName = s->name() == name();
       found |= matchingName;
@@ -544,9 +519,8 @@ void WbSolid::resolveNameClashIfNeeded(bool automaticallyChange, bool recursive,
           while (otherParameterNode && otherParameterNode->protoParameterNode())
             otherParameterNode = otherParameterNode->protoParameterNode();
           if (otherParameterNode == parameterNode) {
-            visibleNode->parsingWarn(
-              warningText +
-              tr(" A unique name cannot be automatically generated because the same PROTO parameter is used multiple times."));
+            visibleNode->parsingWarn(warningText + tr(" A unique name cannot be automatically generated because the "
+                                                      "same PROTO parameter is used multiple times."));
             goto recursion;
           }
         }
@@ -567,8 +541,8 @@ void WbSolid::resolveNameClashIfNeeded(bool automaticallyChange, bool recursive,
         }
         if (isTemplateRegenerator)
           visibleNode->parsingWarn(
-            warningText +
-            tr(" A unique name cannot be automatically generated because 'name' is a template regenerator field."));
+              warningText +
+              tr(" A unique name cannot be automatically generated because 'name' is a template regenerator field."));
         else if (!WbVrmlNodeUtilities::isVisible(findField("name")))
           visibleNode->parsingWarn(warningText);
         else {
@@ -576,8 +550,7 @@ void WbSolid::resolveNameClashIfNeeded(bool automaticallyChange, bool recursive,
           std::sort(indices.begin(), indices.end());
           int newIndex = 1;
           foreach (int i, indices) {
-            if (i != newIndex)
-              break;
+            if (i != newIndex) break;
             newIndex++;
           }
           const QString newName = QString("%1(%2)").arg(nameWithoutIndex).arg(newIndex);
@@ -633,8 +606,7 @@ WbSolid *WbSolid::findDescendantSolidFromUniqueName(QStringList &names) const {
     WbSolid *nextSolid = NULL;
     foreach (WbSolid *s, solid->mSolidChildren) {
       if (s->name() == name) {
-        if (names.isEmpty())
-          return s;
+        if (names.isEmpty()) return s;
         nextSolid = s;
       }
     }
@@ -650,8 +622,7 @@ WbSolid *WbSolid::findSolidFromUniqueName(const QString &name) {
   topName.replace("\\:", ":");    // revert escape of ':'
   topName.replace("\\\\", "\\");  // revert escape of '\'
   foreach (WbSolid *solid, WbWorld::instance()->topSolids()) {
-    if (solid->name() == topName)
-      return names.isEmpty() ? solid : solid->findDescendantSolidFromUniqueName(names);
+    if (solid->name() == topName) return names.isEmpty() ? solid : solid->findDescendantSolidFromUniqueName(names);
   }
   return NULL;
 }
@@ -705,7 +676,7 @@ void WbSolid::createWrenObjects() {
 
   // Global center of mass representation
   const float globalCenterOfMassVertices[18] = {
-    -1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f,
+      -1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f,
   };
 
   mGlobalCenterOfMassMesh = wr_static_mesh_line_set_new(6, globalCenterOfMassVertices, NULL);
@@ -733,7 +704,8 @@ void WbSolid::createWrenObjects() {
 
   wr_transform_attach_child(wrenNode(), WR_NODE(mCenterOfMassTransform));
 
-  // Global center of mass is attached to root node as it is already in absolute coordinates and also it is easier to handle.
+  // Global center of mass is attached to root node as it is already in absolute coordinates and also it is easier to
+  // handle.
   wr_transform_attach_child(wr_scene_get_root(wr_scene_get_instance()), WR_NODE(mGlobalCenterOfMassTransform));
 
   // Center of buoyancy
@@ -756,7 +728,8 @@ void WbSolid::createWrenObjects() {
   wr_transform_attach_child(wr_scene_get_root(wr_scene_get_instance()), WR_NODE(mCenterOfBuoyancyTransform));
 
   // Connects signals for further updates
-  connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this, &WbSolid::updateLineScale);
+  connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this,
+          &WbSolid::updateLineScale);
 
   updateLineScale();
   applyChangesToWren();
@@ -796,8 +769,7 @@ void WbSolid::setupSolidMerger() {
     return;
   }
 
-  if (mSolidMerger)
-    mSolidMerger->removeSolid(this);
+  if (mSolidMerger) mSolidMerger->removeSolid(this);
 
   // Sets the new solid merger
   setSolidMerger();
@@ -810,15 +782,12 @@ void WbSolid::setupSolidMerger() {
 
   if (mSolidMerger) {
     assert(isDynamic());  // At this point mSolidMerger == NULL if mIsKinematic == false
-    if (mOdeMass->mass == 0.0)
-      createOdeMass();
+    if (mOdeMass->mass == 0.0) createOdeMass();
     mSolidMerger->appendSolid(this);
     // Recursively assigns the WbSolid body to every non-space ODE dGeom
     g = odeGeom();
-    if (g)
-      mSolidMerger->attachGeomsToBody(g);
-    if (mSolidMerger->isSet())
-      mSolidMerger->mergeMass(this, false);
+    if (g) mSolidMerger->attachGeomsToBody(g);
+    if (mSolidMerger->isSet()) mSolidMerger->mergeMass(this, false);
   }
 }
 
@@ -845,8 +814,7 @@ void WbSolid::setJointChildrenWithReferencedEndpoint() {
 }
 
 void WbSolid::createOdeObjects() {
-  if (boundingObject())
-    boundingObject()->createOdeObjects();
+  if (boundingObject()) boundingObject()->createOdeObjects();
 
   if (isTopLevel() || !mMergerIsSet) {  // the second condition is for newly inserted solids only
     setupSolidMergers();                // this recursion sets solid mergers but also creates dGeoms, dMasses
@@ -862,11 +830,11 @@ void WbSolid::createOdeObjects() {
 void WbSolid::setBodiesAndJointsToParents() {
   assert(mMergerIsSet);
   if (isDynamic()) {
-    if (isSolidMerger())
-      mSolidMerger->setupOdeBody();
+    if (isSolidMerger()) mSolidMerger->setupOdeBody();
     const WbPhysics *const p = physics();
     connect(p, &WbPhysics::massOrDensityChanged, this, &WbSolid::updateOdeMass, Qt::UniqueConnection);
-    connect(p, &WbPhysics::massOrDensityChanged, WbMassChecker::instance(), &WbMassChecker::checkMasses, Qt::UniqueConnection);
+    connect(p, &WbPhysics::massOrDensityChanged, WbMassChecker::instance(), &WbMassChecker::checkMasses,
+            Qt::UniqueConnection);
     connect(p, &WbPhysics::centerOfMassChanged, this, &WbSolid::updateOdeCenterOfMass, Qt::UniqueConnection);
     connect(p, &WbPhysics::inertialPropertiesChanged, this, &WbSolid::updateOdeInertiaMatrix, Qt::UniqueConnection);
     connect(p, &WbPhysics::dampingChanged, this, &WbSolid::updateOdeDamping, Qt::UniqueConnection);
@@ -878,16 +846,14 @@ void WbSolid::setBodiesAndJointsToParents() {
     solid->setBodiesAndJointsToParents();
 
   WbBasicJoint *const pj = jointParent();
-  if (pj)
-    pj->updateAfterParentPhysicsChanged();  // needed also in kinematic mode
+  if (pj) pj->updateAfterParentPhysicsChanged();  // needed also in kinematic mode
 
   if (isSolidMerger()) {
     // Sets joints
     setOdeJointToUpperSolid();
 
     // Sets 'new' joints
-    if (pj)
-      pj->setJoint();
+    if (pj) pj->setJoint();
   }
 }
 
@@ -900,14 +866,12 @@ void WbSolid::resetJointsToLinkedSolids() {
     solid->resetJointPositions(true);
 
   foreach (WbBasicJoint *const j, mJointChildren)
-    if (j->solidReference())
-      j->resetJointPositions();
+    if (j->solidReference()) j->resetJointPositions();
 }
 
 // Reset ODE joints (with no position offset) for every solid linked to this one or to one of its descendants
 void WbSolid::resetJoints() {
-  if (isSolidMerger())
-    resetJointPositions(true);
+  if (isSolidMerger()) resetJointPositions(true);
 
   foreach (WbSolid *const solid, mSolidChildren)
     solid->resetJoints();
@@ -948,8 +912,8 @@ void WbSolid::updateTopSolidGlobalMass() const {
   }
 }
 
-// Method correcting the ODE dMass of the WbSolid after insertion or deletion of a bounding WbGeometry; it is also called when
-// the density and the mass field change
+// Method correcting the ODE dMass of the WbSolid after insertion or deletion of a bounding WbGeometry; it is also
+// called when the density and the mass field change
 void WbSolid::adjustOdeMass(bool mergeMass) {
   if (mSolidMerger == NULL) {
     updateTopSolidGlobalMass();
@@ -991,8 +955,7 @@ void WbSolid::adjustOdeMass(bool mergeMass) {
       dMassAdjust(mOdeMass, fieldMass);
     else {
       const double fieldDensity = p->density();
-      if (fieldDensity >= 0.0)
-        dMassAdjust(mOdeMass, (currentMass * fieldDensity) / REFERENCE_DENSITY);
+      if (fieldDensity >= 0.0) dMassAdjust(mOdeMass, (currentMass * fieldDensity) / REFERENCE_DENSITY);
     }
 
     memcpy(mMassAroundCoM, mOdeMass, sizeof(dMass));
@@ -1006,8 +969,7 @@ void WbSolid::adjustOdeMass(bool mergeMass) {
   }
 
   // merge mass and reset body, geoms and joints starting from and pointing to this solid
-  if (mergeMass)
-    mSolidMerger->mergeMass(this);
+  if (mergeMass) mSolidMerger->mergeMass(this);
 
   // Adjust the global center of mass
   updateTopSolidGlobalMass();
@@ -1022,8 +984,7 @@ void WbSolid::addMassFromInsertedNode(WbBaseNode *node) {  // node is a WbGeomet
 }
 
 void WbSolid::subtractOdeMass(const dMass *mass, bool adjustSolidMass) {
-  if (mIsKinematic)
-    return;
+  if (mIsKinematic) return;
 
   // Modifies the Solid reference mass (based on boundingObject)
   double m1000 = mReferenceMass->mass;
@@ -1048,8 +1009,7 @@ void WbSolid::subtractOdeMass(const dMass *mass, bool adjustSolidMass) {
 }
 
 void WbSolid::correctOdeMass(const dMass *mass, WbBaseNode *node, bool adjustSolidMass) {
-  if (mIsKinematic)
-    return;
+  if (mIsKinematic) return;
 
   subtractOdeMass(mass, false);
   addMass(node);
@@ -1061,8 +1021,7 @@ void WbSolid::correctOdeMass(const dMass *mass, WbBaseNode *node, bool adjustSol
 }
 
 void WbSolid::removeBoundingGeometry() {
-  if (isBeingDeleted())
-    return;
+  if (isBeingDeleted()) return;
 
   const WbGeometry *const geometry = dynamic_cast<WbGeometry *>(sender());
   const dMass *const dmass = geometry->odeMass();
@@ -1089,12 +1048,12 @@ void WbSolid::setJoint(dJointID joint, dBodyID body, dBodyID parentBody) const {
 }
 
 void WbSolid::printKinematicWarningIfNeeded() {
-  if (mKinematicWarningPrinted || !mHasDynamicSolidDescendant || !belongsToStaticBasis())
-    return;
+  if (mKinematicWarningPrinted || !mHasDynamicSolidDescendant || !belongsToStaticBasis()) return;
 
   mKinematicWarningPrinted = true;
-  parsingWarn(tr("This node is controlled in kinematics mode "
-                 "but some Solid descendant nodes have physics and won't move along with this node."));
+  parsingWarn(
+      tr("This node is controlled in kinematics mode "
+         "but some Solid descendant nodes have physics and won't move along with this node."));
 }
 
 WbVector3 WbSolid::relativeLinearVelocity(const WbSolid *parentSolid) const {
@@ -1107,8 +1066,7 @@ WbVector3 WbSolid::relativeLinearVelocity(const WbSolid *parentSolid) const {
       solid = solid->upperSolid();
       l = solid->rotationMatrix() * l;
       l += solid->linearVelocity();
-      if (!solid->isKinematic())
-        break;
+      if (!solid->isKinematic()) break;
     }
   } else if (parentSolid != NULL) {  // in case of dynamic solid, the velocity is already absolute
     while (!solid->isTopSolid() && solid != parentSolid)
@@ -1130,8 +1088,7 @@ WbVector3 WbSolid::relativeAngularVelocity(const WbSolid *parentSolid) const {
       solid = solid->upperSolid();
       a = solid->rotationMatrix() * a;
       a += solid->angularVelocity();
-      if (!solid->isKinematic())
-        break;
+      if (!solid->isKinematic()) break;
     }
   } else if (parentSolid != NULL) {  // in case of dynamic solid, the velocity is already absolute
     while (!solid->isTopSolid() && solid != parentSolid)
@@ -1200,8 +1157,7 @@ void WbSolid::setOdeJointToUpperSolid() {
     return;
   }
 
-  if (mJoint == NULL)
-    return;
+  if (mJoint == NULL) return;
 
   if (b)
     // if the upper solid has no body, the solid is fixed to the static environment
@@ -1240,8 +1196,7 @@ void WbSolid::updateTranslation() {
     wr_transform_set_position(mGlobalCenterOfMassTransform, position);
   }
 
-  if (!mJointParents.isEmpty() && WbSimulationState::instance()->isPaused())
-    emit positionChangedArtificially();
+  if (!mJointParents.isEmpty() && WbSimulationState::instance()->isPaused()) emit positionChangedArtificially();
 }
 
 void WbSolid::updateRotation() {
@@ -1254,22 +1209,19 @@ void WbSolid::updateRotation() {
     wr_transform_set_position(mGlobalCenterOfMassTransform, position);
   }
 
-  if (!mJointParents.isEmpty() && WbSimulationState::instance()->isPaused())
-    emit positionChangedArtificially();
+  if (!mJointParents.isEmpty() && WbSimulationState::instance()->isPaused()) emit positionChangedArtificially();
 }
 
 // Creates and updates, or destroys, the ODE dBody according to the existence of a WbPhysics node
 void WbSolid::updatePhysics() {
   assert(areOdeObjectsCreated());
 
-  if (isBeingDeleted())
-    return;
+  if (isBeingDeleted()) return;
 
   // this handles the deleted physics cases, we disable the optional renderings
   // that depend on the solid having a physics node.
   if (!mPhysics->value()) {
-    if (isTopSolid())
-      showSupportPolygonRepresentation(false);
+    if (isTopSolid()) showSupportPolygonRepresentation(false);
 
     showGlobalCenterOfMassRepresentation(false);
     showCenterOfBuoyancyRepresentation(false);
@@ -1277,16 +1229,14 @@ void WbSolid::updatePhysics() {
 
   bool previousKinematic = mIsKinematic;
   mIsKinematic = mPhysics->value() == NULL || mIsPermanentlyKinematic;
-  if (mUseInertiaMatrix && mPhysics->value() != NULL)
-    mUseInertiaMatrix = false;
+  if (mUseInertiaMatrix && mPhysics->value() != NULL) mUseInertiaMatrix = false;
 
   if (mSolidMerger == NULL || mSolidMerger->solid() == this) {
     mMergerIsSet = false;
     delete mSolidMerger.data();
   }
 
-  if (mOdeMass && mPhysics->value())
-    dMassSetZero(mOdeMass);  // force recomputing the ODE mass
+  if (mOdeMass && mPhysics->value()) dMassSetZero(mOdeMass);  // force recomputing the ODE mass
   setupSolidMergers();
   setBodiesAndJointsToParents();
   setJointChildrenWithReferencedEndpoint();
@@ -1295,14 +1245,12 @@ void WbSolid::updatePhysics() {
   applyMassCenterToWren();
   refreshPhysicsRepresentation();
 
-  if (previousKinematic != mIsKinematic)
-    updateDynamicSolidDescendantFlag();
+  if (previousKinematic != mIsKinematic) updateDynamicSolidDescendantFlag();
 }
 
 void WbSolid::updateRadarCrossSection() {
   if (mRadarCrossSection->value() > 0.0) {
-    if (!WbWorld::instance()->radarTargetSolids().contains(this))
-      WbWorld::instance()->addRadarTarget(this);
+    if (!WbWorld::instance()->radarTargetSolids().contains(this)) WbWorld::instance()->addRadarTarget(this);
   } else if (WbWorld::instance()->radarTargetSolids().contains(this))
     WbWorld::instance()->removeRadarTarget(this);
 }
@@ -1333,8 +1281,7 @@ void WbSolid::updateOdeMass() {
   assert(isDynamic());
 
   const WbPhysics *const p = physics();
-  if (!p->hasApositiveMassOrDensity())
-    return;
+  if (!p->hasApositiveMassOrDensity()) return;
 
   p->checkMassAndDensity();
 
@@ -1391,7 +1338,8 @@ void WbSolid::setInertiaMatrixFromBoundingObject() {
   dMassTranslate(&dmass, -com[0], -com[1], -com[2]);
 
   const WbField *const parameter = findField("physics", true)->parameter();
-  WbPhysics *const p = parameter ? static_cast<WbPhysics *>(static_cast<WbSFNode *>(parameter->value())->value()) : physics();
+  WbPhysics *const p =
+      parameter ? static_cast<WbPhysics *>(static_cast<WbSFNode *>(parameter->value())->value()) : physics();
 
   // Sets the actual total mass to mReferenceMass
   double boundingObjectMass = mReferenceMass->mass;
@@ -1417,8 +1365,7 @@ void WbSolid::setInertiaMatrixFromBoundingObject() {
   p->parsingInfo(tr("Bounding object's center of mass inserted."));
 
   p->updateMode();
-  if (parameter)
-    physics()->updateMode();
+  if (parameter) physics()->updateMode();
 
   updateOdeInertiaMatrix();
 }
@@ -1542,8 +1489,7 @@ void WbSolid::collectSolidChildren(const WbGroup *group, bool connectSignals, QV
     }
   }
 
-  if (isPostFinalizedCalled())
-    updateDynamicSolidDescendantFlag();
+  if (isPostFinalizedCalled()) updateDynamicSolidDescendantFlag();
 }
 
 void WbSolid::updateDynamicSolidDescendantFlag() {
@@ -1560,13 +1506,11 @@ void WbSolid::updateDynamicSolidDescendantFlag() {
   }
 
   WbSolid *us = upperSolid();
-  if (us && us->isPostFinalizedCalled())
-    us->updateDynamicSolidDescendantFlag();
+  if (us && us->isPostFinalizedCalled()) us->updateDynamicSolidDescendantFlag();
 }
 
 void WbSolid::updateChildrenAfterJointEndPointChange(WbBaseNode *node) {
-  if (node)
-    updateChildren();
+  if (node) updateChildren();
 }
 
 void WbSolid::updateChildren() {
@@ -1578,7 +1522,8 @@ void WbSolid::updateChildren() {
   foreach (WbSolid *const solid, mSolidChildren) {
     connect(solid, &WbSolid::destroyed, this, &WbSolid::updateChildren, Qt::UniqueConnection);
     connect(solid, &WbSolid::destroyed, this, &WbSolid::refreshPhysicsRepresentation, Qt::UniqueConnection);
-    connect(solid, &WbSolid::physicsPropertiesChanged, this, &WbSolid::refreshPhysicsRepresentation, Qt::UniqueConnection);
+    connect(solid, &WbSolid::physicsPropertiesChanged, this, &WbSolid::refreshPhysicsRepresentation,
+            Qt::UniqueConnection);
   }
   foreach (WbBasicJoint *const jointChild, mJointChildren)
     connect(jointChild, &WbBasicJoint::endPointChanged, this, &WbSolid::updateChildrenAfterJointEndPointChange,
@@ -1591,8 +1536,7 @@ bool WbSolid::resetJointPositions(bool allParents) {
   setOdeJointToUpperSolid();
 
   foreach (WbBasicJoint *const j, mJointParents) {
-    if (allParents || j->upperSolid()->belongsToStaticBasis())
-      b |= j->resetJointPositions();
+    if (allParents || j->upperSolid()->belongsToStaticBasis()) b |= j->resetJointPositions();
   }
 
   return b;
@@ -1640,8 +1584,7 @@ void WbSolid::updateCenterOfBuoyancy() {
     immersedMass += fluidMass;
   }
 
-  if (immersedMass > 0.0)
-    mCenterOfBuoyancy /= immersedMass;
+  if (immersedMass > 0.0) mCenterOfBuoyancy /= immersedMass;
 }
 
 double WbSolid::averageDensity() const {
@@ -1697,8 +1640,7 @@ void WbSolid::updateCenterOfMass() {
 // Apply to WREN
 
 void WbSolid::applyMassCenterToWren() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   if (mIsKinematic) {
     wr_node_set_visible(WR_NODE(mCenterOfMassTransform), false);
@@ -1727,8 +1669,7 @@ void WbSolid::updateLineScale() {
   wr_transform_set_scale(mGlobalCenterOfMassTransform, scale);
   wr_transform_set_scale(mCenterOfMassTransform, scale);
 
-  if (mSupportPolygonRepresentation)
-    mSupportPolygonRepresentation->setScale(scale);
+  if (mSupportPolygonRepresentation) mSupportPolygonRepresentation->setScale(scale);
 }
 
 void WbSolid::applyChangesToWren() {
@@ -1740,8 +1681,7 @@ void WbSolid::applyChangesToWren() {
 void WbSolid::applyVisibilityFlagsToWren(bool selected) {
   WbMatter::applyVisibilityFlagsToWren(selected);
 
-  if (isDynamic() && !centerOfMass().isNull())
-    wr_node_set_visible(WR_NODE(mCenterOfMassTransform), selected);
+  if (isDynamic() && !centerOfMass().isNull()) wr_node_set_visible(WR_NODE(mCenterOfMassTransform), selected);
 }
 
 void WbSolid::setDefaultMassSettings(bool applyCenterOfMassTranslation, bool warning) {
@@ -1750,22 +1690,22 @@ void WbSolid::setDefaultMassSettings(bool applyCenterOfMassTranslation, bool war
     dMassSetParameters(mOdeMass, fieldMass, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
     if (warning)
       parsingWarn(
-        tr("Undefined inertia matrix: using the identity matrix. Please specify 'boundingObject' or 'inertiaMatrix' values."));
+          tr("Undefined inertia matrix: using the identity matrix. Please specify 'boundingObject' or 'inertiaMatrix' "
+             "values."));
   } else {
     dMassSetParameters(mOdeMass, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
     if (warning) {
       if (physics()->density() > 0.0)
-        parsingWarn(
-          tr("Mass is invalid because 'boundingObject' is not defined. Using default mass properties: mass = 1, inertia "
-             "matrix = identity"));
+        parsingWarn(tr(
+            "Mass is invalid because 'boundingObject' is not defined. Using default mass properties: mass = 1, inertia "
+            "matrix = identity"));
       else
-        parsingWarn(
-          tr("Mass is invalid: %1. Using default mass properties: mass = 1, inertia matrix = identity").arg(fieldMass));
+        parsingWarn(tr("Mass is invalid: %1. Using default mass properties: mass = 1, inertia matrix = identity")
+                        .arg(fieldMass));
     }
   }
 
-  if (applyCenterOfMassTranslation)
-    dMassTranslate(mOdeMass, mCenterOfMass.x(), mCenterOfMass.y(), mCenterOfMass.z());
+  if (applyCenterOfMassTranslation) dMassTranslate(mOdeMass, mCenterOfMass.x(), mCenterOfMass.y(), mCenterOfMass.z());
 }
 
 // Compute the mass and the inertia around solid frame's origin
@@ -1851,16 +1791,14 @@ const double *WbSolid::inertiaMatrix() const {
 void WbSolid::applyToOdeMass() {
   assert(isDynamic() && mSolidMerger);
   const WbPhysics *const p = physics();
-  if (!p->hasApositiveMassOrDensity())
-    return;
+  if (!p->hasApositiveMassOrDensity()) return;
 
   createOdeMass();
   mSolidMerger->mergeMass(this);
 }
 
 void WbSolid::updateTransformForPhysicsStep() {
-  if (mUpdatedInStep)
-    return;
+  if (mUpdatedInStep) return;
 
   applyPhysicsTransform();
 
@@ -1871,8 +1809,7 @@ void WbSolid::updateTransformForPhysicsStep() {
   while (p != NULL && !p->isWorldRoot()) {
     s = dynamic_cast<WbSolid *>(p);
     if (s != NULL) {
-      if (s->mUpdatedInStep)
-        break;  // ancestor nodes already updated
+      if (s->mUpdatedInStep) break;  // ancestor nodes already updated
       reversedList.prepend(s);
     }
     p = p->parentNode();
@@ -1893,8 +1830,7 @@ void WbSolid::applyPhysicsTransform() {
 
   // get current body rotation
   dBodyID b = body();
-  if (!b)
-    return;
+  if (!b) return;
   dBodyCopyQuaternion(b, qr);
 
   // update linear and angular velocity
@@ -1958,21 +1894,18 @@ void WbSolid::postPhysicsStep() {
   dBodyID odeBody = this->body();
 
   if (mResetPhysicsInStep) {
-    // physics reset from Supervisor: if the solid is also moved from Supervisor in the same step, ODE may overwrite velocities
-    // and forces based on the jerk
+    // physics reset from Supervisor: if the solid is also moved from Supervisor in the same step, ODE may overwrite
+    // velocities and forces based on the jerk
     resetSingleSolidPhysics();
-    if (mSolidMerger)
-      mSolidMerger->setBodyArtificiallyDisabled(false);
+    if (mSolidMerger) mSolidMerger->setBodyArtificiallyDisabled(false);
     mResetPhysicsInStep = false;
   }
 
-  if (odeBody && dBodyIsEnabled(odeBody))
-    applyPhysicsTransform();
+  if (odeBody && dBodyIsEnabled(odeBody)) applyPhysicsTransform();
 
   // Warning: do not use foreach here => Qt foreach loop are very inefficient here
   for (i = 0; i < mJointChildren.size(); ++i)
-    if (mJointChildren.at(i)->isEnabled())
-      mJointChildren.at(i)->postPhysicsStep();
+    if (mJointChildren.at(i)->isEnabled()) mJointChildren.at(i)->postPhysicsStep();
 
   for (i = 0; i < mSolidChildren.size(); ++i)
     mSolidChildren.at(i)->postPhysicsStep();
@@ -1986,20 +1919,16 @@ void WbSolid::prePhysicsStep(double ms) {
   else if (!mMovedChildren.isEmpty())
     childrenJerk();
 
-  if (mIsKinematic && robot())
-    updateOdeGeomPosition();
+  if (mIsKinematic && robot()) updateOdeGeomPosition();
 
   // Update position in kinematic mode
-  if (mIsKinematic && mLinearVelocity && !mIsLinearVelocityNull)
-    translate(mLinearVelocity->value() * (ms / 1000));
+  if (mIsKinematic && mLinearVelocity && !mIsLinearVelocityNull) translate(mLinearVelocity->value() * (ms / 1000));
   // Update orientation in kinematic mode
-  if (mIsKinematic && mAngularVelocity && !mIsAngularVelocityNull)
-    rotate(mAngularVelocity->value() * (ms / 1000));
+  if (mIsKinematic && mAngularVelocity && !mIsAngularVelocityNull) rotate(mAngularVelocity->value() * (ms / 1000));
 
   // Warning: do not use foreach here => Qt foreach loop are very inefficient here
   for (i = 0; i < mJointChildren.size(); ++i)
-    if (mJointChildren.at(i)->solidEndPoint())
-      mJointChildren.at(i)->prePhysicsStep(ms);
+    if (mJointChildren.at(i)->solidEndPoint()) mJointChildren.at(i)->prePhysicsStep(ms);
 
   for (i = 0; i < mSolidChildren.size(); ++i)
     mSolidChildren.at(i)->prePhysicsStep(ms);
@@ -2020,8 +1949,7 @@ WbBasicJoint *WbSolid::jointParent() const {
   const WbSlot *parentSlot = dynamic_cast<WbSlot *>(parentNode());
   if (parentSlot) {
     const WbSlot *granParentSlot = dynamic_cast<WbSlot *>(parentSlot->parentNode());
-    if (granParentSlot)
-      return dynamic_cast<WbBasicJoint *>(granParentSlot->parentNode());
+    if (granParentSlot) return dynamic_cast<WbBasicJoint *>(granParentSlot->parentNode());
   }
   return dynamic_cast<WbBasicJoint *>(parentNode());
 }
@@ -2031,13 +1959,11 @@ dBodyID WbSolid::upperSolidBody() const {
 }
 
 WbSolid *WbSolid::findSolid(const QString &name, const WbSolid *const exception) {
-  if (this->name() == name && this != exception)
-    return this;
+  if (this->name() == name && this != exception) return this;
 
   foreach (WbSolid *const solid, mSolidChildren) {
     WbSolid *const s = solid->findSolid(name, exception);
-    if (s && s != exception)
-      return s;
+    if (s && s != exception) return s;
   }
 
   return NULL;
@@ -2057,8 +1983,7 @@ bool WbSolid::belongsToStaticBasis() const {
   const WbSolid *s = this;
 
   while (s) {
-    if (s->isDynamic())
-      return false;
+    if (s->isDynamic()) return false;
     s = s->upperSolid();
   }
 
@@ -2071,8 +1996,7 @@ WbPhysics *WbSolid::physics() const {
 
 bool WbSolid::isSleeping() const {
   dBodyID b = bodyMerger();
-  if (b)
-    return !dBodyIsEnabled(b);
+  if (b) return !dBodyIsEnabled(b);
   return false;
 }
 
@@ -2099,23 +2023,19 @@ void WbSolid::propagateSelection(bool selected) {
   WbMatter::propagateSelection(selected);
 
   foreach (WbBasicJoint *const j, mJointChildren) {
-    if (j->solidReference())
-      continue;
+    if (j->solidReference()) continue;
     WbSolid *const solid = j->solidEndPoint();
-    if (solid)
-      solid->propagateSelection(selected);
+    if (solid) solid->propagateSelection(selected);
   }
 
   WbBaseNode *const bo = boundingObject();
-  if (bo)
-    bo->propagateSelection(selected);
+  if (bo) bo->propagateSelection(selected);
 }
 
 void WbSolid::setMatrixNeedUpdate() {
   WbNode *bo = boundingObject();
   WbGroup *g = dynamic_cast<WbGroup *>(bo);
-  if (g)
-    g->setMatrixNeedUpdate();
+  if (g) g->setMatrixNeedUpdate();
 
   WbPose::setMatrixNeedUpdate();
 }
@@ -2126,8 +2046,7 @@ void WbSolid::reset(const QString &id) {
   for (int i = 0; i < mImmersionProperties->size(); ++i)
     mImmersionProperties->item(i)->reset(id);
   WbNode *const p = mPhysics->value();
-  if (p)
-    p->reset(id);
+  if (p) p->reset(id);
 
   if (mJointParents.size() == 0) {
     setTranslation(translationFromFile(id));
@@ -2166,14 +2085,12 @@ void WbSolid::reset(const QString &id) {
 
 void WbSolid::save(const QString &id) {
   WbMatter::save(id);
-  if (isTopSolid())
-    saveHiddenFieldValues();
+  if (isTopSolid()) saveHiddenFieldValues();
 
   for (int i = 0; i < mImmersionProperties->size(); ++i)
     mImmersionProperties->item(i)->save(id);
   WbNode *const p = mPhysics->value();
-  if (p)
-    p->save(id);
+  if (p) p->save(id);
 }
 
 // Recursive reset methods
@@ -2191,31 +2108,27 @@ void WbSolid::jerk(bool resetVelocities, bool rootJerk) {
   foreach (WbBasicJoint *const j, mJointChildren)
     j->updateOdeWorldCoordinates();
 
-  if (isDynamic() && mJointParents.size() > 0 && rootJerk)
-    emit positionChangedArtificially();
+  if (isDynamic() && mJointParents.size() > 0 && rootJerk) emit positionChangedArtificially();
 }
 
 void WbSolid::notifyChildJerk(WbPose *childNode) {
   const WbNode *node = childNode->parentNode();
   while (node != this && node != NULL) {
-    if (mMovedChildren.contains(dynamic_cast<const WbPose *>(node)))
-      return;
+    if (mMovedChildren.contains(dynamic_cast<const WbPose *>(node))) return;
     node = node->parentNode();
   }
 
   mMovedChildren.append(childNode);
-  if (WbWorld::instance())
-    WbWorld::instance()->markTopSolidActive(this);
+  if (WbWorld::instance()) WbWorld::instance()->markTopSolidActive(this);
 }
 
 bool WbSolid::needsPhysicsStep() const {
-  if (!mIsKinematic || body() != NULL || robot() != NULL || mResetPhysicsInStep ||
-      !mMovedChildren.isEmpty() || !mJointChildren.isEmpty() || !mPropellerChildren.isEmpty() ||
-      (mLinearVelocity && !mIsLinearVelocityNull) || (mAngularVelocity && !mIsAngularVelocityNull))
+  if (!mIsKinematic || body() != NULL || robot() != NULL || mResetPhysicsInStep || !mMovedChildren.isEmpty() ||
+      !mJointChildren.isEmpty() || !mPropellerChildren.isEmpty() || (mLinearVelocity && !mIsLinearVelocityNull) ||
+      (mAngularVelocity && !mIsAngularVelocityNull))
     return true;
   for (int i = 0; i < mSolidChildren.size(); ++i) {
-    if (mSolidChildren.at(i)->needsPhysicsStep())
-      return true;
+    if (mSolidChildren.at(i)->needsPhysicsStep()) return true;
   }
   return false;
 }
@@ -2254,8 +2167,7 @@ void WbSolid::awakeSolids(WbGroup *group) {
     if (b && dBodyIsEnabled(b))  // this body is enabled => all its children are enabled too
       return;
 
-    if (b && solid->solidMerger() && !solid->solidMerger()->isBodyArtificiallyDisabled())
-      dBodyEnable(b);
+    if (b && solid->solidMerger() && !solid->solidMerger()->isBodyArtificiallyDisabled()) dBodyEnable(b);
     if (solid->mHasDynamicSolidDescendant) {
       const QVector<WbSolid *> &sl = solid->solidChildren();
       for (int i = 0; i < sl.size(); ++i)
@@ -2265,8 +2177,7 @@ void WbSolid::awakeSolids(WbGroup *group) {
     WbMFNode::Iterator it(group->children());
     while (it.hasNext()) {
       WbGroup *const g = dynamic_cast<WbGroup *>(it.next());
-      if (g)
-        awakeSolids(g);
+      if (g) awakeSolids(g);
     }
   }
 }
@@ -2286,8 +2197,7 @@ void WbSolid::resetSingleSolidPhysics() {
   const int size = mJointChildren.size();
   for (int i = 0; i < size; ++i) {
     WbJoint *const j = dynamic_cast<WbJoint *>(mJointChildren[i]);
-    if (j)
-      j->resetPhysics();
+    if (j) j->resetPhysics();
   }
 
   mLinearVelocity->setValue(0.0, 0.0, 0.0);
@@ -2299,8 +2209,7 @@ void WbSolid::resetSingleSolidPhysics() {
     dBodySetAngularVel(b, 0.0, 0.0, 0.0);
     dBodySetForce(b, 0.0, 0.0, 0.0);
     dBodySetTorque(b, 0.0, 0.0, 0.0);
-    if (!mSolidMerger->isBodyArtificiallyDisabled())
-      dBodyEnable(b);
+    if (!mSolidMerger->isBodyArtificiallyDisabled()) dBodyEnable(b);
   }
 
   if (mJoint) {
@@ -2334,11 +2243,9 @@ void WbSolid::resetSingleSolidPhysics() {
 }
 
 void WbSolid::pausePhysics(bool resumeAutomatically) {
-  if (resumeAutomatically)
-    mResetPhysicsInStep = true;
+  if (resumeAutomatically) mResetPhysicsInStep = true;
 
-  if (mSolidMerger)
-    mSolidMerger->setBodyArtificiallyDisabled(true);
+  if (mSolidMerger) mSolidMerger->setBodyArtificiallyDisabled(true);
 
   foreach (WbSolid *const solid, mSolidChildren)
     solid->pausePhysics();
@@ -2346,8 +2253,7 @@ void WbSolid::pausePhysics(bool resumeAutomatically) {
 
 void WbSolid::resumePhysics() {
   resetSingleSolidPhysics();
-  if (mSolidMerger)
-    mSolidMerger->setBodyArtificiallyDisabled(false);
+  if (mSolidMerger) mSolidMerger->setBodyArtificiallyDisabled(false);
 
   foreach (WbSolid *const solid, mSolidChildren)
     solid->resumePhysics();
@@ -2372,8 +2278,7 @@ const QVector<const WbSolid *> &WbSolid::computedSolidPerContactPoints() {
 }
 
 void WbSolid::extractContactPoints() {
-  if (mHasExtractedContactPoints)
-    return;
+  if (mHasExtractedContactPoints) return;
 
   const WbWorld *const world = WbWorld::instance();
   const QList<WbOdeContact> &fullList = world->odeContacts();
@@ -2402,8 +2307,7 @@ void WbSolid::extractContactPoints() {
         mSolidPerContactPoints.append(s2);
       // stores the smallest y-coordinate of all contact points
       const double downProjection = v.dot(world->worldInfo()->upVector());
-      if (downProjection < mY)
-        mY = downProjection;
+      if (downProjection < mY) mY = downProjection;
     }
   }
 
@@ -2412,8 +2316,7 @@ void WbSolid::extractContactPoints() {
 
 void WbSolid::extractImmersions() {
   assert(isDynamic());
-  if (mHasExtractedImmersions)
-    return;
+  if (mHasExtractedImmersions) return;
 
   const WbWorld *const world = WbWorld::instance();
   const QList<dImmersionGeom> &fullList = world->immersionGeoms();
@@ -2424,8 +2327,7 @@ void WbSolid::extractImmersions() {
     const WbOdeGeomData *const odeGeomData = static_cast<WbOdeGeomData *>(dGeomGetData(ig.g1));
     const WbSolid *const s = odeGeomData->solid();
 
-    if (s == this)
-      mListOfImmersions.append(ig);
+    if (s == this) mListOfImmersions.append(ig);
   }
 
   mHasExtractedImmersions = true;
@@ -2434,8 +2336,7 @@ void WbSolid::extractImmersions() {
 // Computes the support polygon of the robot if needed
 const WbPolygon &WbSolid::supportPolygon() {
   const WbWorldInfo *const worldInfo = WbWorld::instance()->worldInfo();
-  if (!mSupportPolygonNeedsUpdate)
-    return mSupportPolygon;
+  if (!mSupportPolygonNeedsUpdate) return mSupportPolygon;
 
   extractContactPoints();
   const int numberOfContactPoints = mGlobalListOfContactPoints.size();
@@ -2465,8 +2366,7 @@ const WbPolygon &WbSolid::supportPolygon() {
   const int supportPolygonSize = WbMathsUtilities::twoStepsConvexHull(listOfProjectedContactPoints, listOfIndices);
 
   // Resizes the support polygon only if the number of vertices has increased
-  if (supportPolygonSize > mSupportPolygon.size())
-    mSupportPolygon.resize(supportPolygonSize);
+  if (supportPolygonSize > mSupportPolygon.size()) mSupportPolygon.resize(supportPolygonSize);
   mSupportPolygon.setActualSize(supportPolygonSize);
 
   // Extracts the support polygon from the projected contact points
@@ -2484,11 +2384,11 @@ void WbSolid::deleteSupportPolygonRepresentation() {
   mSupportPolygonRepresentation = NULL;
 }
 
-// Creates or destroys the graphical support polygon of the solid according to menu actions: the solid must be a top solid
+// Creates or destroys the graphical support polygon of the solid according to menu actions: the solid must be a top
+// solid
 bool WbSolid::showSupportPolygonRepresentation(bool enabled) {
   if (mIsKinematic || !isTopLevel()) {
-    if (enabled)
-      info(tr("A top Solid with a non-NULL Physics node has to be chosen rather."));
+    if (enabled) info(tr("A top Solid with a non-NULL Physics node has to be chosen rather."));
     return false;
   }
   mSupportPolygonRepresentationIsEnabled = enabled;
@@ -2530,8 +2430,7 @@ bool WbSolid::showSupportPolygonRepresentation(bool enabled) {
 // Shows or hides the graphical 'global' center of mass of the solid according to menu actions
 bool WbSolid::showGlobalCenterOfMassRepresentation(bool enabled) {
   if (mIsKinematic) {
-    if (enabled)
-      info(tr("A Solid with a non-NULL Physics node must be chosen."));
+    if (enabled) info(tr("A Solid with a non-NULL Physics node must be chosen."));
     return false;
   }
   mGlobalCenterOfMassRepresentationIsEnabled = enabled;
@@ -2553,8 +2452,7 @@ bool WbSolid::showGlobalCenterOfMassRepresentation(bool enabled) {
 // Shows or hides the graphical center of buoyancy of the solid according to menu actions
 bool WbSolid::showCenterOfBuoyancyRepresentation(bool enabled) {
   if (mIsKinematic) {
-    if (enabled)
-      info(tr("A Solid with a non-NULL Physics node must be chosen."));
+    if (enabled) info(tr("A Solid with a non-NULL Physics node must be chosen."));
     return false;
   }
   mCenterOfBuoyancyRepresentationIsEnabled = enabled;
@@ -2578,8 +2476,7 @@ void WbSolid::refreshPhysicsRepresentation() {
   else if (mGlobalCenterOfMassRepresentationIsEnabled)
     refreshGlobalCenterOfMassRepresentation();
 
-  if (mCenterOfBuoyancyRepresentationIsEnabled)
-    refreshCenterOfBuoyancyRepresentation();
+  if (mCenterOfBuoyancyRepresentationIsEnabled) refreshCenterOfBuoyancyRepresentation();
 
   // propagate change to ancestors
   emit physicsPropertiesChanged();
@@ -2599,8 +2496,7 @@ void WbSolid::refreshSupportPolygonRepresentation() {
 
 // Redraws the global center of mass of the solid after each physics step when required by the menu options
 void WbSolid::refreshGlobalCenterOfMassRepresentation() {
-  if (mSupportPolygonRepresentationIsEnabled)
-    return;
+  if (mSupportPolygonRepresentationIsEnabled) return;
 
   float position[3];
   computedGlobalCenterOfMass().toFloatArray(position);
@@ -2665,8 +2561,7 @@ void WbSolid::onSimulationModeChanged() {
 }
 
 void WbSolid::updateGraphicalGlobalCenterOfMass() {
-  if (mIsKinematic)
-    return;
+  if (mIsKinematic) return;
 
   if (mSupportPolygonRepresentationIsEnabled || mGlobalCenterOfMassRepresentationIsEnabled) {
     float globalCenterOfMassRelativePosition[3];
@@ -2683,8 +2578,7 @@ void WbSolid::resetPhysicsIfRequired(bool changedFromSupervisor) {
   }
 
   WbViewpoint *viewpoint = WbWorld::instance()->viewpoint();
-  if (viewpoint->followedSolid() == this)
-    viewpoint->updateFollowSolidState();
+  if (viewpoint->followedSolid() == this) viewpoint->updateFollowSolidState();
 }
 
 // Collision and sleep flags management
@@ -2695,8 +2589,7 @@ void WbSolid::propagateBoundingObjectMaterialUpdate(bool onSelection) {
     solid->propagateBoundingObjectMaterialUpdate(onSelection);
 
   WbBaseNode *const bo = boundingObject();
-  if (!bo)
-    return;
+  if (!bo) return;
 
   const bool isAsleep = isSleeping();
   const bool triggerChange = mBoundingObjectHasChanged || onSelection;
@@ -2717,8 +2610,7 @@ void WbSolid::propagateBoundingObjectMaterialUpdate(bool onSelection) {
 
   // Optimized update with previous and current flags
   if (isAsleep) {
-    if (sleepHasChanged)
-      bo->setSleepMaterial();
+    if (sleepHasChanged) bo->setSleepMaterial();
     updateSleepFlag();
     return;
   } else
@@ -2748,9 +2640,10 @@ void WbSolid::displayWarning() {
         inertialMatrixDiagonalMin < 1.0e-5 &&                         // light object : this threshold is empirical
         inertialMatrixDiagonalMax / inertialMatrixDiagonalMin > 15.0  // oblong object : this threshold is empirical
     )
-      parsingWarn(tr("Webots has detected that this solid is light and oblong according to its inertia matrix. "
-                     "This belongs in the physics edge cases, and can imply weird physical results. "
-                     "Increasing the weight of the object or reducing its eccentricity are recommended."));
+      parsingWarn(
+          tr("Webots has detected that this solid is light and oblong according to its inertia matrix. "
+             "This belongs in the physics edge cases, and can imply weird physical results. "
+             "Increasing the weight of the object or reducing its eccentricity are recommended."));
   }
 }
 
@@ -2759,8 +2652,7 @@ void WbSolid::displayWarning() {
 /////////////////////////////////////////////
 
 void WbSolid::collectSolidDescendantNames(QStringList &items, const WbSolid *const solidException) const {
-  if (this != solidException)
-    items << name();
+  if (this != solidException) items << name();
 
   // Recurses through all first level solid descendants
   foreach (const WbSolid *const solid, mSolidChildren)
@@ -2796,24 +2688,21 @@ void WbSolid::collectHiddenKinematicParameters(HiddenKinematicParametersMap &map
                                               100000.0 * std::numeric_limits<double>::epsilon()) &&
           !isTranslationFieldVisible())
         copyTranslation = true;
-      if (!rotationToBeCopied.almostEquals(rotationFromFile(stateId()), 100000.0 * std::numeric_limits<double>::epsilon()) &&
+      if (!rotationToBeCopied.almostEquals(rotationFromFile(stateId()),
+                                           100000.0 * std::numeric_limits<double>::epsilon()) &&
           !isRotationFieldVisible())
         copyRotation = true;
     } else {
-      if (translation() != translationFromFile(stateId()) && !isTranslationFieldVisible())
-        t = &translation();
-      if (rotation() != rotationFromFile(stateId()) && !isRotationFieldVisible())
-        r = &rotation();
+      if (translation() != translationFromFile(stateId()) && !isTranslationFieldVisible()) t = &translation();
+      if (rotation() != rotationFromFile(stateId()) && !isRotationFieldVisible()) r = &rotation();
     }
 
     if (merger) {
       const dBodyID b = mSolidMerger->body();
       const dReal *lArray = dBodyGetLinearVel(b);
-      if (!WbMathsUtilities::isZeroVector3(lArray))
-        l = new WbVector3(lArray);
+      if (!WbMathsUtilities::isZeroVector3(lArray)) l = new WbVector3(lArray);
       const dReal *aArray = dBodyGetAngularVel(b);
-      if (!WbMathsUtilities::isZeroVector3(aArray))
-        a = new WbVector3(aArray);
+      if (!WbMathsUtilities::isZeroVector3(aArray)) a = new WbVector3(aArray);
     }
   }
 
@@ -2826,7 +2715,8 @@ void WbSolid::collectHiddenKinematicParameters(HiddenKinematicParametersMap &map
 
       // TODO: implement an mIsVisible flag in WbNode for sake of efficiency
       const WbJointParameters *const p = j->parameters();
-      if ((p == NULL || !WbVrmlNodeUtilities::isVisible(p->findField("position"))) && j->position() != j->initialPosition())
+      if ((p == NULL || !WbVrmlNodeUtilities::isVisible(p->findField("position"))) &&
+          j->position() != j->initialPosition())
         v[0] = j->position();
 
       if (j->nodeType() == WB_NODE_HINGE_2_JOINT || j->nodeType() == WB_NODE_BALL_JOINT) {
@@ -2843,8 +2733,7 @@ void WbSolid::collectHiddenKinematicParameters(HiddenKinematicParametersMap &map
           v[2] = j->position(3);
       }
 
-      if (!std::isnan(v[0]) || !std::isnan(v[1]) || !std::isnan(v[2]))
-        positions.insert(i, new WbVector3(v));
+      if (!std::isnan(v[0]) || !std::isnan(v[1]) || !std::isnan(v[2])) positions.insert(i, new WbVector3(v));
     }
   }
 
@@ -2895,15 +2784,15 @@ void WbSolid::enable(bool enabled, bool ode) {
       dSpaceID space = WbOdeContext::instance()->space();
       const bool hasSpace = dGeomGetSpace(g) != NULL;
       if (enabled) {
-        if (!hasSpace)
-          dSpaceAdd(space, g);
+        if (!hasSpace) dSpaceAdd(space, g);
       } else if (hasSpace)
         dSpaceRemove(space, g);
     }
   }
 }
 
-void WbSolid::exportUrdfShape(WbWriter &writer, const QString &geometry, const WbPose *pose, const WbVector3 &offset) const {
+void WbSolid::exportUrdfShape(WbWriter &writer, const QString &geometry, const WbPose *pose,
+                              const WbVector3 &offset) const {
   const QStringList element = QStringList() << "visual"
                                             << "collision";
   for (int j = 0; j < element.size(); ++j) {
@@ -2920,8 +2809,8 @@ void WbSolid::exportUrdfShape(WbWriter &writer, const QString &geometry, const W
         translation = offset;
       }
       writer << QString("<origin xyz=\"%1\" rpy=\"%2\"/>\n")
-                  .arg(translation.toString(WbPrecision::FLOAT_ROUND_6))
-                  .arg(rotation.toMatrix3().toEulerAnglesZYX().toString(WbPrecision::FLOAT_ROUND_6));
+                    .arg(translation.toString(WbPrecision::FLOAT_ROUND_6))
+                    .arg(rotation.toMatrix3().toEulerAnglesZYX().toString(WbPrecision::FLOAT_ROUND_6));
     }
     writer.indent();
     writer << "<geometry>\n";
@@ -2956,25 +2845,26 @@ bool WbSolid::exportNodeHeader(WbWriter &writer) const {
 
             if (box) {
               std::pair<QString, WbVector3> pair;
-              pair.first = QString("<box size=\"%1 %2 %3\"/>\n").arg(box->size().x()).arg(box->size().y()).arg(box->size().z());
+              pair.first =
+                  QString("<box size=\"%1 %2 %3\"/>\n").arg(box->size().x()).arg(box->size().y()).arg(box->size().z());
               geometries << pair;
             } else if (cylinder) {
               std::pair<QString, WbVector3> pair;
-              pair.first = QString("<cylinder radius=\"%1\" length=\"%2\"/>\n").arg(cylinder->radius()).arg(cylinder->height());
+              pair.first =
+                  QString("<cylinder radius=\"%1\" length=\"%2\"/>\n").arg(cylinder->radius()).arg(cylinder->height());
               geometries << pair;
             } else if (capsule) {
               std::pair<QString, WbVector3> pair;
-              pair.first = QString("<cylinder radius=\"%1\" length=\"%2\"/>\n").arg(capsule->radius()).arg(capsule->height());
+              pair.first =
+                  QString("<cylinder radius=\"%1\" length=\"%2\"/>\n").arg(capsule->radius()).arg(capsule->height());
               geometries << pair;
               pair.first = QString("<sphere radius=\"%1\"/>\n").arg(capsule->radius());
               pair.second = WbVector3(0.0, 0.5 * capsule->height(), 0.0);
-              if (pose)
-                pair.second = pose->rotation().toMatrix3() * pair.second;
+              if (pose) pair.second = pose->rotation().toMatrix3() * pair.second;
               geometries << pair;
               pair.first = QString("<sphere radius=\"%1\"/>\n").arg(capsule->radius());
               pair.second = WbVector3(0.0, -0.5 * capsule->height(), 0.0);
-              if (pose)
-                pair.second = pose->rotation().toMatrix3() * pair.second;
+              if (pose) pair.second = pose->rotation().toMatrix3() * pair.second;
               geometries << pair;
             } else if (sphere) {
               std::pair<QString, WbVector3> pair;
@@ -2995,8 +2885,7 @@ bool WbSolid::exportNodeHeader(WbWriter &writer) const {
 }
 
 void WbSolid::exportNodeFooter(WbWriter &writer) const {
-  if (writer.isW3d() && boundingObject())
-    boundingObject()->exportBoundingObjectToW3d(writer);
+  if (writer.isW3d() && boundingObject()) boundingObject()->exportBoundingObjectToW3d(writer);
 
   WbMatter::exportNodeFooter(writer);
 }

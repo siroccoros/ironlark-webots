@@ -55,20 +55,16 @@ WbJoint::WbJoint(const WbNode &other) : WbBasicJoint(other) {
   init();
 }
 
-WbJoint::~WbJoint() {
-}
+WbJoint::~WbJoint() {}
 
 void WbJoint::downloadAssets() {
   WbBasicJoint::downloadAssets();
   WbMotor *m = motor();
-  if (m)
-    m->downloadAssets();
+  if (m) m->downloadAssets();
   m = motor2();
-  if (m)
-    m->downloadAssets();
+  if (m) m->downloadAssets();
   m = motor3();
-  if (m)
-    m->downloadAssets();
+  if (m) m->downloadAssets();
 }
 
 void WbJoint::preFinalize() {
@@ -77,8 +73,7 @@ void WbJoint::preFinalize() {
   mSavedPositions[stateId()] = mPosition;
 
   for (int i = 0; i < devicesNumber(); ++i) {
-    if (device(i) && !device(i)->isPreFinalizedCalled())
-      device(i)->preFinalize();
+    if (device(i) && !device(i)->isPreFinalizedCalled()) device(i)->preFinalize();
   }
 }
 
@@ -86,8 +81,7 @@ void WbJoint::postFinalize() {
   WbBasicJoint::postFinalize();
 
   for (int i = 0; i < devicesNumber(); ++i) {
-    if (device(i) && !device(i)->isPostFinalizedCalled())
-      device(i)->postFinalize();
+    if (device(i) && !device(i)->isPostFinalizedCalled()) device(i)->postFinalize();
   }
 
   connect(mDevice, &WbMFNode::itemChanged, this, &WbJoint::addDevice);
@@ -109,8 +103,7 @@ void WbJoint::resetPhysics() {
   updatePosition();
 
   WbMotor *const m = motor();
-  if (m)
-    m->resetPhysics();
+  if (m) m->resetPhysics();
 }
 
 void WbJoint::save(const QString &id) {
@@ -123,18 +116,15 @@ void WbJoint::save(const QString &id) {
 }
 
 void WbJoint::setPosition(double position, int index) {
-  if (index != 1)
-    return;
+  if (index != 1) return;
 
   mPosition = position;
   mOdePositionOffset = position;
   WbJointParameters *const p = parameters();
-  if (p)
-    p->setPosition(mPosition);
+  if (p) p->setPosition(mPosition);
 
   WbMotor *const m = motor();
-  if (m)
-    m->setTargetPosition(position);
+  if (m) m->setTargetPosition(position);
 }
 
 bool WbJoint::resetJointPositions() {
@@ -153,8 +143,7 @@ void WbJoint::addDevice(int index) {
     r->descendantNodeInserted(decendant);
   }
   WbBrake *b = dynamic_cast<WbBrake *>(mDevice->item(index));
-  if (b)
-    connect(b, &WbBrake::brakingChanged, this, &WbJoint::updateSpringAndDampingConstants, Qt::UniqueConnection);
+  if (b) connect(b, &WbBrake::brakingChanged, this, &WbJoint::updateSpringAndDampingConstants, Qt::UniqueConnection);
 }
 
 void WbJoint::updateParameters() {
@@ -199,8 +188,7 @@ WbMotor *WbJoint::motor() const {
   WbMotor *motor = NULL;
   for (int i = 0; i < mDevice->size(); ++i) {
     motor = dynamic_cast<WbMotor *>(mDevice->item(i));
-    if (motor)
-      return motor;
+    if (motor) return motor;
   }
 
   return NULL;
@@ -210,8 +198,7 @@ WbPositionSensor *WbJoint::positionSensor() const {
   WbPositionSensor *sensor = NULL;
   for (int i = 0; i < mDevice->size(); ++i) {
     sensor = dynamic_cast<WbPositionSensor *>(mDevice->item(i));
-    if (sensor)
-      return sensor;
+    if (sensor) return sensor;
   }
 
   return NULL;
@@ -221,8 +208,7 @@ WbBrake *WbJoint::brake() const {
   WbBrake *brake = NULL;
   for (int i = 0; i < mDevice->size(); ++i) {
     brake = dynamic_cast<WbBrake *>(mDevice->item(i));
-    if (brake)
-      return brake;
+    if (brake) return brake;
   }
 
   return NULL;
@@ -233,16 +219,14 @@ void WbJoint::updateAxis() {
   // but do not modify the initial endPoint pose
   updatePosition();
 
-  if (mJoint)
-    applyToOdeAxis();
+  if (mJoint) applyToOdeAxis();
 
   if (WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_JOINT_AXES))
     updateJointAxisRepresentation();
 }
 
 void WbJoint::updateMinAndMaxStop(double min, double max) {
-  if (mJoint)
-    applyToOdeMinAndMaxStop();
+  if (mJoint) applyToOdeMinAndMaxStop();
 }
 
 WbVector3 WbJoint::axis() const {
@@ -263,8 +247,7 @@ void WbJoint::setOdeJoint(dBodyID body, dBodyID parentBody) {
 
 void WbJoint::updateOdePositionOffset() {
   double newValue = position();
-  if (mOdePositionOffset == newValue)
-    return;
+  if (mOdePositionOffset == newValue) return;
 
   mOdePositionOffset = newValue;
   applyToOdeMinAndMaxStop();
@@ -286,14 +269,12 @@ void WbJoint::createWrenObjects() {
 
   // create Wren objects for Muscle devices
   for (int i = 0; i < devicesNumber(); ++i) {
-    if (device(i))
-      device(i)->createWrenObjects();
+    if (device(i)) device(i)->createWrenObjects();
   }
 }
 
 void WbJoint::updateJointAxisRepresentation() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   wr_static_mesh_delete(mMesh);
 
@@ -355,17 +336,17 @@ void WbJoint::writeExport(WbWriter &writer) const {
     if (m) {
       if (m->minPosition() != 0.0 || m->maxPosition() != 0.0)
         writer << QString("<limit effort=\"%1\" lower=\"%2\" upper=\"%3\" velocity=\"%4\"/>\n")
-                    .arg(m->maxForceOrTorque())
-                    .arg(m->minPosition())
-                    .arg(m->maxPosition())
-                    .arg(m->maxVelocity());
+                      .arg(m->maxForceOrTorque())
+                      .arg(m->minPosition())
+                      .arg(m->maxPosition())
+                      .arg(m->maxVelocity());
       else
         writer << QString("<limit effort=\"%1\" velocity=\"%2\"/>\n").arg(m->maxForceOrTorque()).arg(m->maxVelocity());
       writer.indent();
     }
     writer << QString("<origin xyz=\"%1\" rpy=\"%2\"/>\n")
-                .arg(translation.toString(WbPrecision::FLOAT_ROUND_6))
-                .arg(eulerRotation.toString(WbPrecision::FLOAT_ROUND_6));
+                  .arg(translation.toString(WbPrecision::FLOAT_ROUND_6))
+                  .arg(eulerRotation.toString(WbPrecision::FLOAT_ROUND_6));
     writer.decreaseIndent();
 
     writer.indent();

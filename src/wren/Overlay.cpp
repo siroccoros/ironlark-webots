@@ -37,143 +37,139 @@
 
 namespace wren {
 
-  static const int BACKGROUND_TEXTURE_INDEX = 0;
-  static const int MAIN_TEXTURE_INDEX = 1;
-  static const int MASK_TEXTURE_INDEX = 2;
-  static const int FOREGROUND_TEXTURE_INDEX = 3;
-  static const int ADDITIONAL_TEXTURE_STARTING_INDEX = 4;
+static const int BACKGROUND_TEXTURE_INDEX = 0;
+static const int MAIN_TEXTURE_INDEX = 1;
+static const int MASK_TEXTURE_INDEX = 2;
+static const int FOREGROUND_TEXTURE_INDEX = 3;
+static const int ADDITIONAL_TEXTURE_STARTING_INDEX = 4;
 
-  ShaderProgram *Overlay::cDefaultSizeProgram = NULL;
-  size_t Overlay::cMaxOrder = 0;
-  std::vector<Overlay *> Overlay::cOverlays;
+ShaderProgram *Overlay::cDefaultSizeProgram = NULL;
+size_t Overlay::cMaxOrder = 0;
+std::vector<Overlay *> Overlay::cOverlays;
 
-  void Overlay::putOnTop() {
-    for (auto &o : cOverlays) {
-      if (o->order() > mOrder)
-        o->setOrder(o->order() - 1);
-    }
-
-    mOrder = cMaxOrder - 1;
+void Overlay::putOnTop() {
+  for (auto &o : cOverlays) {
+    if (o->order() > mOrder) o->setOrder(o->order() - 1);
   }
 
-  void Overlay::setBackgroundColor(const glm::vec4 color) {
-    if (mPremultipliedAlpha) {
-      glm::vec4 backgroundColor = color * color[3];
-      backgroundColor[3] = color[3];
-      mParams.mBackgroundColor = backgroundColor;
-    } else
-      mParams.mBackgroundColor = color;
-  }
+  mOrder = cMaxOrder - 1;
+}
 
-  void Overlay::setTexture(Texture *texture, int role) {
-    mTextures[role] = texture;
-    if (texture)
-      mParams.mActiveFlags.x = mParams.mActiveFlags.x | (1u << role);
-    else
-      mParams.mActiveFlags.x = mParams.mActiveFlags.x & ~(1u << role);
-  }
+void Overlay::setBackgroundColor(const glm::vec4 color) {
+  if (mPremultipliedAlpha) {
+    glm::vec4 backgroundColor = color * color[3];
+    backgroundColor[3] = color[3];
+    mParams.mBackgroundColor = backgroundColor;
+  } else
+    mParams.mBackgroundColor = color;
+}
 
-  void Overlay::addAdditionalTexture(Texture *texture) {
-    mAdditionalTextures.push_back(texture);
-    mParams.mTextureFlags.y = mAdditionalTextures.size();
-  }
+void Overlay::setTexture(Texture *texture, int role) {
+  mTextures[role] = texture;
+  if (texture)
+    mParams.mActiveFlags.x = mParams.mActiveFlags.x | (1u << role);
+  else
+    mParams.mActiveFlags.x = mParams.mActiveFlags.x & ~(1u << role);
+}
 
-  void Overlay::setCachePersistency(bool isPersistent) {
-    mMesh->setCachePersistency(isPersistent);
-  }
+void Overlay::addAdditionalTexture(Texture *texture) {
+  mAdditionalTextures.push_back(texture);
+  mParams.mTextureFlags.y = mAdditionalTextures.size();
+}
 
-  void Overlay::render() {
-    assert(mMesh);
-    assert(mProgram);
+void Overlay::setCachePersistency(bool isPersistent) {
+  mMesh->setCachePersistency(isPersistent);
+}
 
-    DEBUG("Overlay::render, this=" << this << ", order=" << mOrder);
-    DEBUGONE(mTextures[MAIN_TEXTURE_INDEX]);
-    debug::printVec4(mParams.mPositionAndSize, "mPositionAndSize");
+void Overlay::render() {
+  assert(mMesh);
+  assert(mProgram);
 
-    if (!mIsVisible || mParams.mPositionAndSize.z == 0.0f || mParams.mPositionAndSize.w == 0.0f)
-      return;
+  DEBUG("Overlay::render, this=" << this << ", order=" << mOrder);
+  DEBUGONE(mTextures[MAIN_TEXTURE_INDEX]);
+  debug::printVec4(mParams.mPositionAndSize, "mPositionAndSize");
 
-    mProgram->bind();
+  if (!mIsVisible || mParams.mPositionAndSize.z == 0.0f || mParams.mPositionAndSize.w == 0.0f) return;
 
-    // Use special blend function if required
-    const unsigned int blendSrcFactor = glstate::blendSrcFactor();
-    const unsigned int blendDestFactor = glstate::blendDestFactor();
-    if (mPremultipliedAlpha)
-      glstate::setBlendFunc(GL_ONE, blendDestFactor);
+  mProgram->bind();
 
-    mParams.mSizeInPixels = glm::vec2(mParams.mPositionAndSize.z * Scene::instance()->currentViewport()->width(),
-                                      mParams.mPositionAndSize.w * Scene::instance()->currentViewport()->height());
+  // Use special blend function if required
+  const unsigned int blendSrcFactor = glstate::blendSrcFactor();
+  const unsigned int blendDestFactor = glstate::blendDestFactor();
+  if (mPremultipliedAlpha) glstate::setBlendFunc(GL_ONE, blendDestFactor);
+
+  mParams.mSizeInPixels = glm::vec2(mParams.mPositionAndSize.z * Scene::instance()->currentViewport()->width(),
+                                    mParams.mPositionAndSize.w * Scene::instance()->currentViewport()->height());
+  glstate::uniformBuffer(WR_GLSL_LAYOUT_UNIFORM_BUFFER_OVERLAY)->writeValue(&mParams);
+
+  for (size_t i = 0; i < ADDITIONAL_TEXTURE_STARTING_INDEX; ++i)
+    prepareTexture(mTextures[i], i);
+
+  for (size_t i = 0; i < mAdditionalTextures.size(); ++i)
+    prepareTexture(mAdditionalTextures[i], ADDITIONAL_TEXTURE_STARTING_INDEX + i);
+
+  int channelCountLocation = mProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_CHANNEL_COUNT);
+  if (channelCountLocation >= 0 && mTextures[MAIN_TEXTURE_INDEX])
+    glUniform1i(channelCountLocation, mTextures[MAIN_TEXTURE_INDEX]->glFormatParams().mChannelCount);
+
+  mMesh->render(GL_TRIANGLES);
+
+  // Restore state
+  if (mPremultipliedAlpha) glstate::setBlendFunc(blendSrcFactor, blendDestFactor);
+
+  if (mShowDefaultSize) {
+    DEBUG("Rendering default size indicator, width=" << mParams.mDefaultSize.x
+                                                     << ", height=" << mParams.mDefaultSize.y);
+    mParams.mDefaultSize.z = 1.0f;
     glstate::uniformBuffer(WR_GLSL_LAYOUT_UNIFORM_BUFFER_OVERLAY)->writeValue(&mParams);
-
-    for (size_t i = 0; i < ADDITIONAL_TEXTURE_STARTING_INDEX; ++i)
-      prepareTexture(mTextures[i], i);
-
-    for (size_t i = 0; i < mAdditionalTextures.size(); ++i)
-      prepareTexture(mAdditionalTextures[i], ADDITIONAL_TEXTURE_STARTING_INDEX + i);
-
-    int channelCountLocation = mProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_CHANNEL_COUNT);
-    if (channelCountLocation >= 0 && mTextures[MAIN_TEXTURE_INDEX])
-      glUniform1i(channelCountLocation, mTextures[MAIN_TEXTURE_INDEX]->glFormatParams().mChannelCount);
-
     mMesh->render(GL_TRIANGLES);
-
-    // Restore state
-    if (mPremultipliedAlpha)
-      glstate::setBlendFunc(blendSrcFactor, blendDestFactor);
-
-    if (mShowDefaultSize) {
-      DEBUG("Rendering default size indicator, width=" << mParams.mDefaultSize.x << ", height=" << mParams.mDefaultSize.y);
-      mParams.mDefaultSize.z = 1.0f;
-      glstate::uniformBuffer(WR_GLSL_LAYOUT_UNIFORM_BUFFER_OVERLAY)->writeValue(&mParams);
-      mMesh->render(GL_TRIANGLES);
-      mParams.mDefaultSize.z = 0.0f;
-    }
+    mParams.mDefaultSize.z = 0.0f;
   }
+}
 
-  Overlay::Overlay() :
-    mOrder(cMaxOrder++),
-    mIsVisible(true),
-    mShowDefaultSize(false),
-    mPremultipliedAlpha(false),
-    mTextureParams(Texture::DEFAULT_USAGE_PARAMS),
-    mMesh(StaticMesh::createQuad()),
-    mProgram(NULL) {
-    mTextures.resize(FOREGROUND_TEXTURE_INDEX + 1, NULL);
-    mTextureParams.mIsInterpolationEnabled = false;
+Overlay::Overlay()
+    : mOrder(cMaxOrder++),
+      mIsVisible(true),
+      mShowDefaultSize(false),
+      mPremultipliedAlpha(false),
+      mTextureParams(Texture::DEFAULT_USAGE_PARAMS),
+      mMesh(StaticMesh::createQuad()),
+      mProgram(NULL) {
+  mTextures.resize(FOREGROUND_TEXTURE_INDEX + 1, NULL);
+  mTextureParams.mIsInterpolationEnabled = false;
 
-    mParams.mPositionAndSize = glm::vec4(0.0f);
-    mParams.mDefaultSize = glm::vec4(0.0f);
-    mParams.mBorderColor = glm::vec4(0.0f);
-    mParams.mBackgroundColor = glm::vec4(0.0f);
-    mParams.mTextureFlags = glm::vec4(0.0f);
-    mParams.mActiveFlags = glm::uvec2(0u);
-    mParams.mSizeInPixels = glm::vec2(0.0f, 0.0f);
-    mParams.mBorderSize = glm::vec2(0.0f);
+  mParams.mPositionAndSize = glm::vec4(0.0f);
+  mParams.mDefaultSize = glm::vec4(0.0f);
+  mParams.mBorderColor = glm::vec4(0.0f);
+  mParams.mBackgroundColor = glm::vec4(0.0f);
+  mParams.mTextureFlags = glm::vec4(0.0f);
+  mParams.mActiveFlags = glm::uvec2(0u);
+  mParams.mSizeInPixels = glm::vec2(0.0f, 0.0f);
+  mParams.mBorderSize = glm::vec2(0.0f);
 
-    cOverlays.push_back(this);
-  }
+  cOverlays.push_back(this);
+}
 
-  Overlay::~Overlay() {
-    StaticMesh::deleteMesh(mMesh);
+Overlay::~Overlay() {
+  StaticMesh::deleteMesh(mMesh);
 
-    cOverlays.erase(std::remove(cOverlays.begin(), cOverlays.end(), this), cOverlays.end());
-  }
+  cOverlays.erase(std::remove(cOverlays.begin(), cOverlays.end(), this), cOverlays.end());
+}
 
-  void Overlay::prepareTexture(Texture *texture, int textureUnitIndex) const {
-    if (!texture)
-      return;
+void Overlay::prepareTexture(Texture *texture, int textureUnitIndex) const {
+  if (!texture) return;
 
-    assert(WR_GLSL_LAYOUT_UNIFORM_TEXTURE0 + textureUnitIndex < WR_GLSL_LAYOUT_UNIFORM_TEXTURE_CUBE0);
+  assert(WR_GLSL_LAYOUT_UNIFORM_TEXTURE0 + textureUnitIndex < WR_GLSL_LAYOUT_UNIFORM_TEXTURE_CUBE0);
 
-    int location =
+  int location =
       mProgram->uniformLocation(static_cast<WrGlslLayoutUniform>(WR_GLSL_LAYOUT_UNIFORM_TEXTURE0 + textureUnitIndex));
-    assert(location >= 0);
+  assert(location >= 0);
 
-    texture->setTextureUnit(textureUnitIndex);
-    texture->bind(mTextureParams);
+  texture->setTextureUnit(textureUnitIndex);
+  texture->bind(mTextureParams);
 
-    glUniform1i(location, texture->textureUnit());
-  }
+  glUniform1i(location, texture->textureUnit());
+}
 
 }  // namespace wren
 
@@ -251,7 +247,8 @@ void wr_overlay_set_border_size(WrOverlay *overlay, float size_horizontal, float
 }
 
 void wr_overlay_set_texture(WrOverlay *overlay, WrTexture *texture) {
-  reinterpret_cast<wren::Overlay *>(overlay)->setTexture(reinterpret_cast<wren::Texture *>(texture), wren::MAIN_TEXTURE_INDEX);
+  reinterpret_cast<wren::Overlay *>(overlay)->setTexture(reinterpret_cast<wren::Texture *>(texture),
+                                                         wren::MAIN_TEXTURE_INDEX);
 }
 
 void wr_overlay_set_texture_flip_vertical(WrOverlay *overlay, bool flip) {
@@ -264,7 +261,8 @@ void wr_overlay_set_background_texture(WrOverlay *overlay, WrTexture *texture) {
 }
 
 void wr_overlay_set_mask_texture(WrOverlay *overlay, WrTexture *texture) {
-  reinterpret_cast<wren::Overlay *>(overlay)->setTexture(reinterpret_cast<wren::Texture *>(texture), wren::MASK_TEXTURE_INDEX);
+  reinterpret_cast<wren::Overlay *>(overlay)->setTexture(reinterpret_cast<wren::Texture *>(texture),
+                                                         wren::MASK_TEXTURE_INDEX);
 }
 
 void wr_overlay_set_foreground_texture(WrOverlay *overlay, WrTexture *texture) {

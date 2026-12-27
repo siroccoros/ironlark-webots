@@ -28,7 +28,8 @@ class WbPreferences : public QSettings {
   Q_OBJECT
 
 public:
-  static WbPreferences *createInstance(const QString &companyName, const QString &applicationName, const WbVersion &version);
+  static WbPreferences *createInstance(const QString &companyName, const QString &applicationName,
+                                       const WbVersion &version);
   static WbPreferences *instance();
   static void cleanup();
   static bool booleanEnvironmentVariable(const QByteArray &variable);

@@ -17,15 +17,12 @@
 #include "WbRenderingDevice.hpp"
 #include "WbWrenTextureOverlay.hpp"
 
-WbDragOverlayEvent::WbDragOverlayEvent(const QPoint &initialMousePosition, WbRenderingDevice *renderingDevice) :
-  mInitialMousePosition(initialMousePosition),
-  mRenderingDevice(renderingDevice) {
-}
+WbDragOverlayEvent::WbDragOverlayEvent(const QPoint &initialMousePosition, WbRenderingDevice *renderingDevice)
+    : mInitialMousePosition(initialMousePosition), mRenderingDevice(renderingDevice) {}
 
 WbDragTranslateOverlayEvent::WbDragTranslateOverlayEvent(const QPoint &initialMousePosition, const QPoint &windowSize,
-                                                         WbRenderingDevice *renderingDevice) :
-  WbDragOverlayEvent(initialMousePosition, renderingDevice),
-  mWindowSize(windowSize) {
+                                                         WbRenderingDevice *renderingDevice)
+    : WbDragOverlayEvent(initialMousePosition, renderingDevice), mWindowSize(windowSize) {
   mHalfWidth = (double)mRenderingDevice->width() * mRenderingDevice->pixelSize() * 0.5f / (double)mWindowSize.x();
   mHalfHeight = (double)mRenderingDevice->height() * mRenderingDevice->pixelSize() * 0.5f / (double)mWindowSize.y();
 }
@@ -36,8 +33,9 @@ void WbDragTranslateOverlayEvent::apply(const QPoint &currentMousePosition) {
   mRenderingDevice->moveWindow(difference.x(), difference.y());
 }
 
-WbDragResizeOverlayEvent::WbDragResizeOverlayEvent(const QPoint &initialMousePosition, WbRenderingDevice *renderingDevice) :
-  WbDragOverlayEvent(initialMousePosition, renderingDevice) {
+WbDragResizeOverlayEvent::WbDragResizeOverlayEvent(const QPoint &initialMousePosition,
+                                                   WbRenderingDevice *renderingDevice)
+    : WbDragOverlayEvent(initialMousePosition, renderingDevice) {
   mTextureWidthInv = 1.0 / renderingDevice->width();
   mTextureHeightInv = 1.0 / renderingDevice->height();
   int overlayWidth, overlayHeight;

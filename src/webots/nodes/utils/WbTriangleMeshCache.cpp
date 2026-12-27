@@ -30,75 +30,69 @@
 #include <functional>
 
 namespace WbTriangleMeshCache {
-  const highwayhash::HH_U64 SIPHASH_KEY[2] = {
+const highwayhash::HH_U64 SIPHASH_KEY[2] = {
     0x4242424242424242ull,
     0x4242424242424242ull,
-  };
+};
 
-  uint64_t sipHash13c(const char *bytes, const int size) {
-    return highwayhash::SipHash13(SIPHASH_KEY, bytes, size);
-  }
-  TriangleMeshInfo::TriangleMeshInfo() : mTriangleMesh(NULL), mWrenMesh(NULL), mWrenOutlineMesh(NULL), mNumUsers(0) {
-  }
-  TriangleMeshInfo::TriangleMeshInfo(WbTriangleMesh *triangleMesh) :
-    mTriangleMesh(triangleMesh),
-    mWrenMesh(NULL),
-    mWrenOutlineMesh(NULL),
-    mNumUsers(1) {
-  }
+uint64_t sipHash13c(const char *bytes, const int size) {
+  return highwayhash::SipHash13(SIPHASH_KEY, bytes, size);
+}
+TriangleMeshInfo::TriangleMeshInfo() : mTriangleMesh(NULL), mWrenMesh(NULL), mWrenOutlineMesh(NULL), mNumUsers(0) {}
+TriangleMeshInfo::TriangleMeshInfo(WbTriangleMesh *triangleMesh)
+    : mTriangleMesh(triangleMesh), mWrenMesh(NULL), mWrenOutlineMesh(NULL), mNumUsers(1) {}
 
-  TriangleMeshGeometryKey::TriangleMeshGeometryKey() {
-    mHash = 0;
-  }
-  TriangleMeshGeometryKey::TriangleMeshGeometryKey(const WbTriangleMeshGeometry *triangleMeshGeometry) {
-    set(triangleMeshGeometry);
-  }
+TriangleMeshGeometryKey::TriangleMeshGeometryKey() {
+  mHash = 0;
+}
+TriangleMeshGeometryKey::TriangleMeshGeometryKey(const WbTriangleMeshGeometry *triangleMeshGeometry) {
+  set(triangleMeshGeometry);
+}
 
-  void TriangleMeshGeometryKey::set(const WbTriangleMeshGeometry *triangleMeshGeometry) {
-    mHash = triangleMeshGeometry->computeHash();
-  }
+void TriangleMeshGeometryKey::set(const WbTriangleMeshGeometry *triangleMeshGeometry) {
+  mHash = triangleMeshGeometry->computeHash();
+}
 
-  bool TriangleMeshGeometryKey::operator==(const TriangleMeshGeometryKey &rhs) const {
-    return mHash == rhs.mHash;
-  }
+bool TriangleMeshGeometryKey::operator==(const TriangleMeshGeometryKey &rhs) const {
+  return mHash == rhs.mHash;
+}
 
-  std::size_t TriangleMeshGeometryKeyHasher::operator()(const TriangleMeshGeometryKey &k) const {
-    assert(sizeof(size_t) == sizeof(uint64_t));
-    return static_cast<size_t>(k.mHash);
-  }
+std::size_t TriangleMeshGeometryKeyHasher::operator()(const TriangleMeshGeometryKey &k) const {
+  assert(sizeof(size_t) == sizeof(uint64_t));
+  return static_cast<size_t>(k.mHash);
+}
 
-  void useTriangleMesh(WbTriangleMeshGeometry *user) {
-    auto &meshMap = user->getTriangleMeshMap();
-    auto it = meshMap.find(user->getMeshKey());
-    if (it == meshMap.end() || !it->second.mTriangleMesh->isValid()) {
-      if (it != meshMap.end()) {
-        wr_static_mesh_delete(it->second.mWrenMesh);
-        wr_static_mesh_delete(it->second.mWrenOutlineMesh);
-        delete it->second.mTriangleMesh;
-      }
-      meshMap[user->getMeshKey()] = user->createTriangleMesh();
-      it = meshMap.find(user->getMeshKey());
-    } else
-      ++it->second.mNumUsers;
+void useTriangleMesh(WbTriangleMeshGeometry *user) {
+  auto &meshMap = user->getTriangleMeshMap();
+  auto it = meshMap.find(user->getMeshKey());
+  if (it == meshMap.end() || !it->second.mTriangleMesh->isValid()) {
+    if (it != meshMap.end()) {
+      wr_static_mesh_delete(it->second.mWrenMesh);
+      wr_static_mesh_delete(it->second.mWrenOutlineMesh);
+      delete it->second.mTriangleMesh;
+    }
+    meshMap[user->getMeshKey()] = user->createTriangleMesh();
+    it = meshMap.find(user->getMeshKey());
+  } else
+    ++it->second.mNumUsers;
 
-    user->setTriangleMesh(it->second.mTriangleMesh);
-    user->updateOdeData();
-  }
+  user->setTriangleMesh(it->second.mTriangleMesh);
+  user->updateOdeData();
+}
 
-  void releaseTriangleMesh(WbTriangleMeshGeometry *user) {
-    auto &meshMap = user->getTriangleMeshMap();
-    auto it = meshMap.find(user->getMeshKey());
-    if (it == meshMap.end())
-      return;
-    TriangleMeshInfo &triangleMeshInfo = it->second;
-    if (--triangleMeshInfo.mNumUsers == 0) {
-      wr_static_mesh_delete(triangleMeshInfo.mWrenMesh);
-      wr_static_mesh_delete(triangleMeshInfo.mWrenOutlineMesh);
-      delete triangleMeshInfo.mTriangleMesh;
-      meshMap.erase(it);
-    } else
-      assert(triangleMeshInfo.mNumUsers > 0);
+void releaseTriangleMesh(WbTriangleMeshGeometry *user) {
+  auto &meshMap = user->getTriangleMeshMap();
+  auto it = meshMap.find(user->getMeshKey());
+  if (it == meshMap.end()) return;
+  TriangleMeshInfo &triangleMeshInfo = it->second;
+  if (--triangleMeshInfo.mNumUsers == 0) {
+    wr_static_mesh_delete(triangleMeshInfo.mWrenMesh);
+    wr_static_mesh_delete(triangleMeshInfo.mWrenOutlineMesh);
+    delete triangleMeshInfo.mTriangleMesh;
+    meshMap.erase(it);
+  } else
+    assert(triangleMeshInfo.mNumUsers > 0);
 
-    user->setTriangleMesh(NULL);
-  }
+  user->setTriangleMesh(NULL);
+}
 }  // namespace WbTriangleMeshCache

@@ -22,20 +22,18 @@
 #include <wren/texture.h>
 #include <wren/viewport.h>
 
-WbWrenDepthOfField::WbWrenDepthOfField() :
-  WbWrenAbstractPostProcessingEffect(),
-  mTextureSize{0.0f, 0.0f},
-  mCameraParams{0.0f, 0.0f},
-  mDepthOfFieldParams{0.0f, 0.0f, 0.0f, 0.0f},
-  mColorTexture(NULL),
-  mDepthTexture(NULL) {
-}
+WbWrenDepthOfField::WbWrenDepthOfField()
+    : WbWrenAbstractPostProcessingEffect(),
+      mTextureSize{0.0f, 0.0f},
+      mCameraParams{0.0f, 0.0f},
+      mDepthOfFieldParams{0.0f, 0.0f, 0.0f, 0.0f},
+      mColorTexture(NULL),
+      mDepthTexture(NULL) {}
 
 void WbWrenDepthOfField::setup(WrViewport *viewport) {
   if (mWrenPostProcessingEffect) {
     // In case we want to update the viewport, the old postProcessingEffect has to be removed first
-    if (mWrenViewport == viewport)
-      wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
+    if (mWrenViewport == viewport) wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
 
     wr_post_processing_effect_delete(mWrenPostProcessingEffect);
   }
@@ -90,16 +88,15 @@ void WbWrenDepthOfField::setDepthOfFieldParams(float minLength, float focalLengt
 }
 
 void WbWrenDepthOfField::applyParametersToWren() {
-  if (!mWrenPostProcessingEffect)
-    return;
+  if (!mWrenPostProcessingEffect) return;
 
   wr_post_processing_effect_pass_set_program_parameter(
-    wr_post_processing_effect_get_pass(mWrenPostProcessingEffect, "LensFocus_Dof"), "cameraParams",
-    reinterpret_cast<const char *>(&mCameraParams));
+      wr_post_processing_effect_get_pass(mWrenPostProcessingEffect, "LensFocus_Dof"), "cameraParams",
+      reinterpret_cast<const char *>(&mCameraParams));
   wr_post_processing_effect_pass_set_program_parameter(
-    wr_post_processing_effect_get_pass(mWrenPostProcessingEffect, "LensFocus_Dof"), "dofParams",
-    reinterpret_cast<const char *>(&mDepthOfFieldParams));
+      wr_post_processing_effect_get_pass(mWrenPostProcessingEffect, "LensFocus_Dof"), "dofParams",
+      reinterpret_cast<const char *>(&mDepthOfFieldParams));
   wr_post_processing_effect_pass_set_program_parameter(
-    wr_post_processing_effect_get_pass(mWrenPostProcessingEffect, "LensFocus_Dof"), "blurTextureSize",
-    reinterpret_cast<const char *>(&mTextureSize));
+      wr_post_processing_effect_get_pass(mWrenPostProcessingEffect, "LensFocus_Dof"), "blurTextureSize",
+      reinterpret_cast<const char *>(&mTextureSize));
 }

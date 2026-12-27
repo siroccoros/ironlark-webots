@@ -16,7 +16,7 @@
 #define WB_ODE_UTILITIES_HPP
 
 namespace WbOdeUtilities {
-  void convertSpringAndDampingConstants(double spring, double damping, double timeStep, double &cfm, double &erp);
+void convertSpringAndDampingConstants(double spring, double damping, double timeStep, double &cfm, double &erp);
 };
 
 #endif

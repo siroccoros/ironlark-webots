@@ -20,18 +20,14 @@
 #include <wren/node.h>
 #include <wren/transform.h>
 
-WbBillboard::WbBillboard(WbTokenizer *tokenizer) : WbGroup("Billboard", tokenizer) {
-}
+WbBillboard::WbBillboard(WbTokenizer *tokenizer) : WbGroup("Billboard", tokenizer) {}
 
-WbBillboard::WbBillboard(const WbBillboard &other) : WbGroup(other) {
-}
+WbBillboard::WbBillboard(const WbBillboard &other) : WbGroup(other) {}
 
-WbBillboard::WbBillboard(const WbNode &other) : WbGroup(other) {
-}
+WbBillboard::WbBillboard(const WbNode &other) : WbGroup(other) {}
 
 WbBillboard::~WbBillboard() {
-  if (areWrenObjectsInitialized())
-    wr_node_delete(WR_NODE(wrenNode()));
+  if (areWrenObjectsInitialized()) wr_node_delete(WR_NODE(wrenNode()));
 }
 
 void WbBillboard::postFinalize() {

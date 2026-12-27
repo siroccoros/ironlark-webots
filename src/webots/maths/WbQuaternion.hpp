@@ -67,7 +67,9 @@ public:
   // normalize
   void normalize();
 
-  double dot(const WbQuaternion &other) const { return mW * other.w() + mX * other.x() + mY * other.y() + mZ * other.z(); }
+  double dot(const WbQuaternion &other) const {
+    return mW * other.w() + mX * other.x() + mY * other.y() + mZ * other.z();
+  }
 
   // identity
   void setIdentity() {
@@ -121,10 +123,10 @@ public:
   // text conversion
   QString toString(WbPrecision::Level level) const {
     return QString("%1 %2 %3 %4")
-      .arg(WbPrecision::doubleToString(mW, level))
-      .arg(WbPrecision::doubleToString(mX, level))
-      .arg(WbPrecision::doubleToString(mY, level))
-      .arg(WbPrecision::doubleToString(mZ, level));
+        .arg(WbPrecision::doubleToString(mW, level))
+        .arg(WbPrecision::doubleToString(mX, level))
+        .arg(WbPrecision::doubleToString(mY, level))
+        .arg(WbPrecision::doubleToString(mZ, level));
   }
   friend QTextStream &operator<<(QTextStream &stream, const WbQuaternion &q);
 

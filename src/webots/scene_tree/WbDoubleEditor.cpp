@@ -29,8 +29,7 @@ WbDoubleEditor::WbDoubleEditor(QWidget *parent) : WbValueEditor(parent), mSpinBo
   mLayout->addWidget(mSpinBox, 1, 1);
 }
 
-WbDoubleEditor::~WbDoubleEditor() {
-}
+WbDoubleEditor::~WbDoubleEditor() {}
 
 void WbDoubleEditor::recursiveBlockSignals(bool block) {
   blockSignals(block);
@@ -60,8 +59,7 @@ void WbDoubleEditor::edit(bool copyOriginalValue) {
     mLayout->setColumnStretch(2, 1);
   }
 
-  if (!hasRetrictedValues)
-    mSpinBox->setValueNoSignals(mDouble);
+  if (!hasRetrictedValues) mSpinBox->setValueNoSignals(mDouble);
 }
 
 void WbDoubleEditor::resetFocus() {
@@ -80,19 +78,17 @@ void WbDoubleEditor::takeKeyboardFocus() {
 }
 
 void WbDoubleEditor::apply() {
-  mDouble = field()->hasRestrictedValues() ? mComboBox->currentText().toDouble() :
-                                             WbPrecision::roundValue(mSpinBox->value(), WbPrecision::GUI_MEDIUM);
+  mDouble = field()->hasRestrictedValues() ? mComboBox->currentText().toDouble()
+                                           : WbPrecision::roundValue(mSpinBox->value(), WbPrecision::GUI_MEDIUM);
   if (singleValue()) {
     const WbSFDouble *const sfDouble = static_cast<WbSFDouble *>(singleValue());
-    if (sfDouble->value() == mDouble)
-      return;
+    if (sfDouble->value() == mDouble) return;
 
     mPreviousValue->setDouble(sfDouble->value());
 
   } else if (multipleValue()) {
     const WbMFDouble *const mfDouble = static_cast<WbMFDouble *>(multipleValue());
-    if (mfDouble->item(index()) == mDouble)
-      return;
+    if (mfDouble->item(index()) == mDouble) return;
 
     mPreviousValue->setDouble(mfDouble->item(index()));
   }

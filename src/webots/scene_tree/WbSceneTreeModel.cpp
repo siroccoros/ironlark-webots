@@ -27,8 +27,8 @@
 
 #include <cassert>
 
-WbSceneTreeModel::WbSceneTreeModel(WbGroup *worldRoot) : mRootItem(createItemForField(worldRoot->findField("children"))) {
-}
+WbSceneTreeModel::WbSceneTreeModel(WbGroup *worldRoot)
+    : mRootItem(createItemForField(worldRoot->findField("children"))) {}
 
 WbSceneTreeModel::~WbSceneTreeModel() {
   delete mRootItem;
@@ -37,18 +37,16 @@ WbSceneTreeModel::~WbSceneTreeModel() {
 WbTreeItem *WbSceneTreeModel::createItemForNode(WbNode *node) {
   WbTreeItem *const item = new WbTreeItem(node);
 
-  if (node)
-    connect(node, &WbNode::defUseNameChanged, this, &WbSceneTreeModel::updateItemAndChildren);
+  if (node) connect(node, &WbNode::defUseNameChanged, this, &WbSceneTreeModel::updateItemAndChildren);
 
-  // Solid, Device, Joint and JointParameters USE nodes are made expandable and turned into non-USE nodes during dictionary
-  // update
+  // Solid, Device, Joint and JointParameters USE nodes are made expandable and turned into non-USE nodes during
+  // dictionary update
   if (node && (!node->isUseNode() || !WbNodeUtilities::isAValidUseableNode(node))) {
     const int n = node->numFields();
     const QVector<WbField *> &fields = node->fieldsOrParameters();
     for (int i = 0; i < n; ++i) {
       WbTreeItem *const child = createItemForField(fields[i]);
-      if (child)
-        item->appendChild(child);
+      if (child) item->appendChild(child);
     }
   }
 
@@ -63,14 +61,12 @@ void WbSceneTreeModel::createChildrenItemForNode(WbNode *node) {
   const QVector<WbField *> &fields = node->fieldsOrParameters();
   for (int i = 0; i < n; ++i) {
     WbTreeItem *const child = createItemForField(fields[i]);
-    if (child)
-      item->appendChild(child);
+    if (child) item->appendChild(child);
   }
 }
 
 WbTreeItem *WbSceneTreeModel::createItemForField(WbField *field) {
-  if (!field || field->isHidden())
-    return NULL;
+  if (!field || field->isHidden()) return NULL;
 
   WbTreeItem *const item = new WbTreeItem(field);
 
@@ -86,8 +82,7 @@ WbTreeItem *WbSceneTreeModel::createItemForField(WbField *field) {
         const QVector<WbField *> &fields = node->fieldsOrParameters();
         for (int i = 0; i < n; ++i) {
           WbTreeItem *const child = createItemForField(fields[i]);
-          if (child)
-            item->appendChild(child);
+          if (child) item->appendChild(child);
         }
       }
     }
@@ -117,8 +112,7 @@ WbTreeItem *WbSceneTreeModel::createItemForField(WbField *field) {
 }
 
 QVariant WbSceneTreeModel::data(const QModelIndex &index, int role) const {
-  if (!index.isValid())
-    return QVariant();
+  if (!index.isValid()) return QVariant();
 
   const WbTreeItem *const item = indexToItem(index);
 
@@ -135,15 +129,13 @@ QVariant WbSceneTreeModel::data(const QModelIndex &index, int role) const {
 }
 
 Qt::ItemFlags WbSceneTreeModel::flags(const QModelIndex &index) const {
-  if (!index.isValid())
-    return Qt::ItemFlags();
+  if (!index.isValid()) return Qt::ItemFlags();
 
   return Qt::ItemIsEnabled | Qt::ItemIsSelectable;
 }
 
 QModelIndex WbSceneTreeModel::index(int row, int column, const QModelIndex &parent) const {
-  if (!hasIndex(row, column, parent))
-    return QModelIndex();
+  if (!hasIndex(row, column, parent)) return QModelIndex();
 
   const WbTreeItem *const parentItem = parent.isValid() ? indexToItem(parent) : mRootItem;
   WbTreeItem *const childItem = parentItem->child(row);
@@ -152,20 +144,17 @@ QModelIndex WbSceneTreeModel::index(int row, int column, const QModelIndex &pare
 }
 
 QModelIndex WbSceneTreeModel::parent(const QModelIndex &index) const {
-  if (!index.isValid())
-    return QModelIndex();
+  if (!index.isValid()) return QModelIndex();
 
   WbTreeItem *const childItem = indexToItem(index);
   WbTreeItem *const parentItem = childItem->parent();
-  if (parentItem == mRootItem)
-    return QModelIndex();
+  if (parentItem == mRootItem) return QModelIndex();
 
   return createIndex(parentItem->row(), 0, parentItem);
 }
 
 int WbSceneTreeModel::rowCount(const QModelIndex &parent) const {
-  if (parent.column() > 0)
-    return 0;
+  if (parent.column() > 0) return 0;
 
   const WbTreeItem *const parentItem = parent.isValid() ? indexToItem(parent) : mRootItem;
 
@@ -175,8 +164,7 @@ int WbSceneTreeModel::rowCount(const QModelIndex &parent) const {
 void WbSceneTreeModel::startWatching(const QModelIndex &index) {
   const WbTreeItem *const item = indexToItem(index);
 
-  if (!item)
-    return;
+  if (!item) return;
 
   const int count = item->childCount();
 
@@ -201,8 +189,7 @@ WbTreeItem *WbSceneTreeModel::indexToItem(const QModelIndex &index) const {
 }
 
 QModelIndex WbSceneTreeModel::itemToIndex(const WbTreeItem *item) const {
-  if (item == mRootItem)
-    return QModelIndex();
+  if (item == mRootItem) return QModelIndex();
 
   // create a path from the root item to the specified item
   QList<const WbTreeItem *> ancestors;
@@ -264,8 +251,7 @@ void WbSceneTreeModel::updateItem(WbTreeItem *item) {
 }
 
 void WbSceneTreeModel::updateItemAndChildren(WbNode *node, bool createChildren) {
-  if (createChildren)
-    createChildrenItemForNode(node);
+  if (createChildren) createChildrenItemForNode(node);
   QModelIndex itemModelIndex = findModelIndexFromNode(node);
   emit dataChanged(itemModelIndex, itemModelIndex);
 }
@@ -326,7 +312,8 @@ bool WbSceneTreeModel::insertRows(int row, int count, const QModelIndex &parent)
     const WbMFNode *const mfnode = dynamic_cast<WbMFNode *>(parentItem->field()->value());
 
     for (int pos = row; pos < count + row; ++pos) {
-      WbTreeItem *const childItem = mfnode ? createItemForNode(mfnode->item(pos)) : new WbTreeItem(parentItem->field(), 0);
+      WbTreeItem *const childItem =
+          mfnode ? createItemForNode(mfnode->item(pos)) : new WbTreeItem(parentItem->field(), 0);
 
       parentItem->insertChild(pos, childItem);
       connect(childItem, &WbTreeItem::dataChanged, this, &WbSceneTreeModel::updateData);
@@ -344,40 +331,34 @@ bool WbSceneTreeModel::insertRows(int row, int count, const QModelIndex &parent)
 }
 
 QModelIndex WbSceneTreeModel::findModelIndexFromNode(WbNode *node, WbTreeItem *current) const {
-  if (current->isNode() && current->node() == node)
-    return itemToIndex(current);
+  if (current->isNode() && current->node() == node) return itemToIndex(current);
 
   if (current->isField() && current->field()->type() == WB_SF_NODE) {
     const WbSFNode *const n = static_cast<WbSFNode *>(current->field()->value());
-    if (n->value() == node)
-      return itemToIndex(current);
+    if (n->value() == node) return itemToIndex(current);
   }
 
   const int nChild = current->childCount();
   for (int i = 0; i < nChild; ++i) {
     QModelIndex modelIndex = findModelIndexFromNode(node, current->child(i));
-    if (modelIndex.isValid())
-      return modelIndex;
+    if (modelIndex.isValid()) return modelIndex;
   }
 
   return QModelIndex();
 }
 
 WbTreeItem *WbSceneTreeModel::findTreeItemFromNode(WbNode *node, WbTreeItem *current) {
-  if (current->isNode() && current->node() == node)
-    return current;
+  if (current->isNode() && current->node() == node) return current;
 
   if (current->isSFNode()) {
     const WbNode *const candidate = static_cast<WbSFNode *>(current->field()->value())->value();
-    if (node == candidate)
-      return current;
+    if (node == candidate) return current;
   }
 
   const int n = current->childCount();
   for (int i = 0; i < n; ++i) {
     WbTreeItem *const item = findTreeItemFromNode(node, current->child(i));
-    if (item)
-      return item;
+    if (item) return item;
   }
 
   return NULL;
@@ -387,21 +368,18 @@ WbTreeItem *WbSceneTreeModel::findUpperNodeItem(const WbTreeItem *item) const {
   const WbTreeItem *i = item;
   while (!i->isNode() && !i->isSFNode()) {
     i = i->parent();
-    if (!i)
-      return NULL;
+    if (!i) return NULL;
   }
   return const_cast<WbTreeItem *>(i);
 }
 
 QModelIndex WbSceneTreeModel::findModelIndexFromField(WbField *field, WbTreeItem *current) const {
-  if (current->isField() && current->field() == field)
-    return itemToIndex(current);
+  if (current->isField() && current->field() == field) return itemToIndex(current);
 
   const int nChild = current->childCount();
   for (int i = 0; i < nChild; ++i) {
     QModelIndex modelIndex = findModelIndexFromField(field, current->child(i));
-    if (modelIndex.isValid())
-      return modelIndex;
+    if (modelIndex.isValid()) return modelIndex;
   }
 
   return QModelIndex();
@@ -423,8 +401,8 @@ int WbSceneTreeModel::itemToTreeIndex(WbTreeItem *item) const {
   return itemIndex;
 }
 
-void WbSceneTreeModel::treeIndex(const WbTreeItem *const currentItem, const WbTreeItem *const targetItem, bool &itemFound,
-                                 int &index) {
+void WbSceneTreeModel::treeIndex(const WbTreeItem *const currentItem, const WbTreeItem *const targetItem,
+                                 bool &itemFound, int &index) {
   ++index;
 
   if (currentItem == targetItem) {
@@ -443,8 +421,7 @@ WbTreeItem *WbSceneTreeModel::treeIndexToItem(int targetIndex) const {
 
   for (int i = 0; (itemIndex > 0) && i < n; ++i) {
     WbTreeItem *currentItem = treeIndexToItem(mRootItem->child(i), itemIndex);
-    if (itemIndex == 0)
-      return currentItem;
+    if (itemIndex == 0) return currentItem;
   }
 
   return NULL;
@@ -453,14 +430,12 @@ WbTreeItem *WbSceneTreeModel::treeIndexToItem(int targetIndex) const {
 WbTreeItem *WbSceneTreeModel::treeIndexToItem(WbTreeItem *currentItem, int &index) {
   --index;
 
-  if (index == 0)
-    return currentItem;
+  if (index == 0) return currentItem;
 
   const int n = currentItem->childCount();
   for (int i = 0; (index > 0) && i < n; ++i) {
     WbTreeItem *item = treeIndexToItem(currentItem->child(i), index);
-    if (index == 0)
-      return item;
+    if (index == 0) return item;
   }
 
   return NULL;

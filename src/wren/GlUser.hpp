@@ -21,26 +21,26 @@
 
 namespace wren {
 
-  // Classes which would otherwise apply OpenGL state changes outside of the render loop
-  // need to inherit from this class and override its virtual methods.
-  class GlUser {
-  public:
-    enum GlAction { GL_ACTION_PREPARE, GL_ACTION_CLEANUP, GL_ACTION_DELETE };
+// Classes which would otherwise apply OpenGL state changes outside of the render loop
+// need to inherit from this class and override its virtual methods.
+class GlUser {
+public:
+  enum GlAction { GL_ACTION_PREPARE, GL_ACTION_CLEANUP, GL_ACTION_DELETE };
 
-    static void applyGl();
+  static void applyGl();
 
-    void setRequireAction(GlAction action);
+  void setRequireAction(GlAction action);
 
-  protected:
-    GlUser() {}
-    virtual ~GlUser() {}
+protected:
+  GlUser() {}
+  virtual ~GlUser() {}
 
-    virtual void cleanupGl() = 0;
-    virtual void prepareGl() = 0;
+  virtual void cleanupGl() = 0;
+  virtual void prepareGl() = 0;
 
-  private:
-    static std::vector<std::pair<GlUser *, GlUser::GlAction>> cUsersRequiringAction;
-  };
+private:
+  static std::vector<std::pair<GlUser *, GlUser::GlAction>> cUsersRequiringAction;
+};
 
 }  // namespace wren
 

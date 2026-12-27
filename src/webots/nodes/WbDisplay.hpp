@@ -48,7 +48,8 @@ public:
   WbCamera *const attachedCamera() const { return mAttachedCamera; }
 
 signals:
-  void attachedCameraChanged(const WbRenderingDevice *previousAttachedDevice, const WbRenderingDevice *newAttachedDevice);
+  void attachedCameraChanged(const WbRenderingDevice *previousAttachedDevice,
+                             const WbRenderingDevice *newAttachedDevice);
 
 protected:
   void setup() override;

@@ -28,10 +28,10 @@
 
 namespace wren {
 
-  const Texture::UsageParams Texture::DEFAULT_USAGE_PARAMS(WR_TEXTURE_WRAP_MODE_REPEAT, WR_TEXTURE_WRAP_MODE_REPEAT,
-                                                           WR_TEXTURE_WRAP_MODE_REPEAT, gVec4Zeros, 1.0f, true, false);
+const Texture::UsageParams Texture::DEFAULT_USAGE_PARAMS(WR_TEXTURE_WRAP_MODE_REPEAT, WR_TEXTURE_WRAP_MODE_REPEAT,
+                                                         WR_TEXTURE_WRAP_MODE_REPEAT, gVec4Zeros, 1.0f, true, false);
 
-  const Texture::GlFormatParams Texture::GL_FORMAT_PARAMS[WR_TEXTURE_INTERNAL_FORMAT_COUNT] = {
+const Texture::GlFormatParams Texture::GL_FORMAT_PARAMS[WR_TEXTURE_INTERNAL_FORMAT_COUNT] = {
     GlFormatParams(GL_R8, GL_RED, GL_UNSIGNED_BYTE, 1, 1),
     GlFormatParams(GL_RG8, GL_RG, GL_UNSIGNED_BYTE, 2, 2),
 #ifdef __EMSCRIPTEN__
@@ -54,159 +54,152 @@ namespace wren {
     GlFormatParams(0x83F3 /* GL_COMPRESSED_RGBA_S3TC_DXT5_EXT */, GL_RGBA, GL_UNSIGNED_BYTE, 1, 4),
     GlFormatParams(0x8DBD /* GL_COMPRESSED_RG_RGTC2 */, GL_RG, GL_UNSIGNED_BYTE, 1, 2)};
 
-  char *Texture::generateBlackData(const GlFormatParams &glFormatParams, int width, int height) {
-    const int sizeInBytes = width * height * glFormatParams.mPixelSize;
-    char *data = new char[sizeInBytes];
+char *Texture::generateBlackData(const GlFormatParams &glFormatParams, int width, int height) {
+  const int sizeInBytes = width * height * glFormatParams.mPixelSize;
+  char *data = new char[sizeInBytes];
 
-    char color[16];
-    memset(&color[0], 0, 16);
+  char color[16];
+  memset(&color[0], 0, 16);
 
-    char *current = data;
-    const char *end = data + sizeInBytes;
-    while (current < end) {
-      memcpy(current, &color[0], glFormatParams.mPixelSize);
-      current += glFormatParams.mPixelSize;
-    }
-
-    return data;
+  char *current = data;
+  const char *end = data + sizeInBytes;
+  while (current < end) {
+    memcpy(current, &color[0], glFormatParams.mPixelSize);
+    current += glFormatParams.mPixelSize;
   }
 
-  unsigned int Texture::generateNewTexture() {
-    unsigned int glTextureName;
-    glGenTextures(1, &glTextureName);
-    glstate::checkError();
-    glstate::initializeTextureParams(glTextureName);
-    return glTextureName;
-  }
+  return data;
+}
 
-  void Texture::deleteTexture(Texture *texture) {
-    if (!texture)
-      return;
+unsigned int Texture::generateNewTexture() {
+  unsigned int glTextureName;
+  glGenTextures(1, &glTextureName);
+  glstate::checkError();
+  glstate::initializeTextureParams(glTextureName);
+  return glTextureName;
+}
 
-    if (glstate::isContextActive()) {
-      texture->cleanupGl();
-      delete texture;
-    } else
-      texture->setRequireAction(GlUser::GL_ACTION_DELETE);
-  }
+void Texture::deleteTexture(Texture *texture) {
+  if (!texture) return;
 
-  void Texture::setInternalFormat(WrTextureInternalFormat format) {
-    assert(format < WR_TEXTURE_INTERNAL_FORMAT_COUNT);
-    mGlFormatParams = GL_FORMAT_PARAMS[format];
-  }
+  if (glstate::isContextActive()) {
+    texture->cleanupGl();
+    delete texture;
+  } else
+    texture->setRequireAction(GlUser::GL_ACTION_DELETE);
+}
 
-  void Texture::setTextureUnit(int textureUnit) {
-    if (textureUnit == mTextureUnit)
-      return;
+void Texture::setInternalFormat(WrTextureInternalFormat format) {
+  assert(format < WR_TEXTURE_INTERNAL_FORMAT_COUNT);
+  mGlFormatParams = GL_FORMAT_PARAMS[format];
+}
 
-    if (mTextureUnit >= 0 && glName())
-      release();
+void Texture::setTextureUnit(int textureUnit) {
+  if (textureUnit == mTextureUnit) return;
 
-    mTextureUnit = textureUnit;
-  }
+  if (mTextureUnit >= 0 && glName()) release();
 
-  void Texture::changeData(void *data, int x, int y, int width, int height) {
-    assert(glstate::isContextActive());
-    assert(glName());
+  mTextureUnit = textureUnit;
+}
 
-    bind(DEFAULT_USAGE_PARAMS);
+void Texture::changeData(void *data, int x, int y, int width, int height) {
+  assert(glstate::isContextActive());
+  assert(glName());
 
-    glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, mGlFormatParams.mFormat, mGlFormatParams.mDataType, data);
-    mHaveMipMapsBeenGenerated = false;
-  }
+  bind(DEFAULT_USAGE_PARAMS);
 
-  void Texture::generateMipMaps(bool regenerate) {
-    if (!glName() || (mHaveMipMapsBeenGenerated && !regenerate))
-      return;
+  glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, mGlFormatParams.mFormat, mGlFormatParams.mDataType, data);
+  mHaveMipMapsBeenGenerated = false;
+}
 
-    // Never invoke glGenerateMipmap on pre-compressed BC1/BC3/BC5 textures (all mip levels already uploaded!)
-    if (mGlFormatParams.mInternalFormat == 0x83F0 || mGlFormatParams.mInternalFormat == 0x83F3 ||
-        mGlFormatParams.mInternalFormat == 0x8DBD) {
-      mHaveMipMapsBeenGenerated = true;
-      return;
-    }
+void Texture::generateMipMaps(bool regenerate) {
+  if (!glName() || (mHaveMipMapsBeenGenerated && !regenerate)) return;
 
-    glGenerateMipmap(GL_TEXTURE_2D);
+  // Never invoke glGenerateMipmap on pre-compressed BC1/BC3/BC5 textures (all mip levels already uploaded!)
+  if (mGlFormatParams.mInternalFormat == 0x83F0 || mGlFormatParams.mInternalFormat == 0x83F3 ||
+      mGlFormatParams.mInternalFormat == 0x8DBD) {
     mHaveMipMapsBeenGenerated = true;
+    return;
   }
 
-  void Texture::setSize(int width, int height) {
-    mWidth = width;
-    mHeight = height;
+  glGenerateMipmap(GL_TEXTURE_2D);
+  mHaveMipMapsBeenGenerated = true;
+}
+
+void Texture::setSize(int width, int height) {
+  mWidth = width;
+  mHeight = height;
+}
+
+void Texture::setup() {
+  if (glstate::isContextActive())
+    prepareGl();
+  else
+    setRequireAction(GlUser::GL_ACTION_PREPARE);
+}
+
+void Texture::bind(const Texture::UsageParams &params) {
+  glstate::activateTextureUnit(mTextureUnit);
+  glstate::bindTexture(glName(), mTextureUnit);
+
+  if (params.mAreMipMapsEnabled) generateMipMaps();
+
+  glstate::setTextureWrapS(glName(), mTextureUnit, params.mWrapS);
+  glstate::setTextureWrapT(glName(), mTextureUnit, params.mWrapT);
+  glstate::setTextureBorderColor(glName(), mTextureUnit, params.mBorderColor);
+  glstate::setTextureAnisotropy(glName(), mTextureUnit, params.mAnisotropy);
+  glstate::setTextureInterpolation(glName(), mTextureUnit, params.mIsInterpolationEnabled, params.mAreMipMapsEnabled);
+}
+
+void Texture::release() {
+  glstate::releaseTexture(glName(), mTextureUnit);
+}
+
+void Texture::cleanupGl() {
+  unsigned int name = glName();
+  if (name) {
+    // Reset parameters to default state before freeing OpenGL name
+    glstate::clearTextureParams(name);
+
+    release();
+
+    glDeleteTextures(1, &name);
+
+    setTextureUnit(-1);
+    setGlName(0);
+  }
+}
+
+Texture::Texture()
+    : mGlFormatParams(GL_FORMAT_PARAMS[WR_TEXTURE_INTERNAL_FORMAT_RGBA8]),
+      mTextureUnit(-1),
+      mWidth(0),
+      mHeight(0),
+      mHaveMipMapsBeenGenerated(false),
+      mIsTranslucent(false),
+      mMaterialsUsingThisTexture() {}
+
+Texture::~Texture() {
+  for (auto &material : mMaterialsUsingThisTexture)
+    material->removeDeletedTexture(this);
+}
+
+void Texture::addMaterialUser(Material *material) {
+  assert(material);
+  for (const Material *user : mMaterialsUsingThisTexture) {
+    if (user == material) return;
   }
 
-  void Texture::setup() {
-    if (glstate::isContextActive())
-      prepareGl();
-    else
-      setRequireAction(GlUser::GL_ACTION_PREPARE);
+  mMaterialsUsingThisTexture.push_back(material);
+}
+
+void Texture::removeMaterialUser(Material *material) {
+  assert(material);
+  for (size_t i = 0; i < mMaterialsUsingThisTexture.size(); ++i) {
+    if (mMaterialsUsingThisTexture[i] == material)
+      mMaterialsUsingThisTexture.erase(mMaterialsUsingThisTexture.begin() + i);
   }
-
-  void Texture::bind(const Texture::UsageParams &params) {
-    glstate::activateTextureUnit(mTextureUnit);
-    glstate::bindTexture(glName(), mTextureUnit);
-
-    if (params.mAreMipMapsEnabled)
-      generateMipMaps();
-
-    glstate::setTextureWrapS(glName(), mTextureUnit, params.mWrapS);
-    glstate::setTextureWrapT(glName(), mTextureUnit, params.mWrapT);
-    glstate::setTextureBorderColor(glName(), mTextureUnit, params.mBorderColor);
-    glstate::setTextureAnisotropy(glName(), mTextureUnit, params.mAnisotropy);
-    glstate::setTextureInterpolation(glName(), mTextureUnit, params.mIsInterpolationEnabled, params.mAreMipMapsEnabled);
-  }
-
-  void Texture::release() {
-    glstate::releaseTexture(glName(), mTextureUnit);
-  }
-
-  void Texture::cleanupGl() {
-    unsigned int name = glName();
-    if (name) {
-      // Reset parameters to default state before freeing OpenGL name
-      glstate::clearTextureParams(name);
-
-      release();
-
-      glDeleteTextures(1, &name);
-
-      setTextureUnit(-1);
-      setGlName(0);
-    }
-  }
-
-  Texture::Texture() :
-    mGlFormatParams(GL_FORMAT_PARAMS[WR_TEXTURE_INTERNAL_FORMAT_RGBA8]),
-    mTextureUnit(-1),
-    mWidth(0),
-    mHeight(0),
-    mHaveMipMapsBeenGenerated(false),
-    mIsTranslucent(false),
-    mMaterialsUsingThisTexture() {
-  }
-
-  Texture::~Texture() {
-    for (auto &material : mMaterialsUsingThisTexture)
-      material->removeDeletedTexture(this);
-  }
-
-  void Texture::addMaterialUser(Material *material) {
-    assert(material);
-    for (const Material *user : mMaterialsUsingThisTexture) {
-      if (user == material)
-        return;
-    }
-
-    mMaterialsUsingThisTexture.push_back(material);
-  }
-
-  void Texture::removeMaterialUser(Material *material) {
-    assert(material);
-    for (size_t i = 0; i < mMaterialsUsingThisTexture.size(); ++i) {
-      if (mMaterialsUsingThisTexture[i] == material)
-        mMaterialsUsingThisTexture.erase(mMaterialsUsingThisTexture.begin() + i);
-    }
-  }
+}
 
 }  // namespace wren
 

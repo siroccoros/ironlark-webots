@@ -50,8 +50,7 @@ bool WbWrenOpenGlContext::makeWrenCurrent() {
 // Marks WREN's OpenGL context as inactive, preventing WREN from making OpenGL calls until it is marked as active again.
 // Any call to makeWrenCurrent should be followed by a call to doneWren before any possible OpenGL context changes.
 void WbWrenOpenGlContext::doneWren() {
-  if (!mPreviousState.empty() && mPreviousState.pop())
-    return;
+  if (!mPreviousState.empty() && mPreviousState.pop()) return;
 
   wr_gl_state_set_context_active(false);
   mIsCurrent = false;

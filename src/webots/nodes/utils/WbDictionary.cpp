@@ -36,8 +36,7 @@ typedef QMultiMap<QString, WbNode *> Dictionary;
 WbDictionary *WbDictionary::cInstance = NULL;
 
 WbDictionary *WbDictionary::instance() {
-  if (!cInstance)
-    cInstance = new WbDictionary();
+  if (!cInstance) cInstance = new WbDictionary();
   return cInstance;
 }
 
@@ -46,18 +45,16 @@ void WbDictionary::cleanup() {
   cInstance = NULL;
 }
 
-WbDictionary::WbDictionary() :
-  mTargetNode(NULL),
-  mTargetField(NULL),
-  mTargetIndex(-1),
-  mStopUpdate(false),
-  mLoad(false),
-  mCurrentProtoRegeneration(false),
-  mCurrentProtoRegenerationNode(NULL) {
-}
+WbDictionary::WbDictionary()
+    : mTargetNode(NULL),
+      mTargetField(NULL),
+      mTargetIndex(-1),
+      mStopUpdate(false),
+      mLoad(false),
+      mCurrentProtoRegeneration(false),
+      mCurrentProtoRegenerationNode(NULL) {}
 
-WbDictionary::~WbDictionary() {
-}
+WbDictionary::~WbDictionary() {}
 
 /////////////////////////////////////////
 // Updates of the DEF names dictionary //
@@ -83,8 +80,8 @@ bool WbDictionary::update(bool load) {
   return regenerationRequired;
 }
 
-bool WbDictionary::updateDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode *mfNode, int index, bool isTemplateRegenerator,
-                             bool &regenerationRequired) {
+bool WbDictionary::updateDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode *mfNode, int index,
+                             bool isTemplateRegenerator, bool &regenerationRequired) {
   const QString &defName = node->defName();
   const QString &useName = node->useName();
   const bool useCase = !useName.isEmpty();
@@ -99,8 +96,8 @@ bool WbDictionary::updateDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode *mfNo
     mSceneDictionary.append(std::pair<WbNode *, QString>(node, defName));
 
   QString warning;
-  const bool isAValidUseableNode =
-    (!defName.isEmpty() || useCase) && WbNodeUtilities::isAValidUseableNode(node, &warning);  // if false, generates warning
+  const bool isAValidUseableNode = (!defName.isEmpty() || useCase) &&
+                                   WbNodeUtilities::isAValidUseableNode(node, &warning);  // if false, generates warning
 
   if (!useCase && isAValidUseableNode) {
     assert(!mNestedDictionaries.isEmpty());
@@ -120,8 +117,8 @@ bool WbDictionary::updateDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode *mfNo
         definitionNode = static_cast<WbBaseNode *>(defNodes[defIndex]);
         QString error;
         assert(node->parentField() && node->parentNode());
-        typeMatch = WbNodeUtilities::isAllowedToInsert(node->parentField(), node->parentNode(), error, nodeUse, QString(),
-                                                       definitionNode);
+        typeMatch = WbNodeUtilities::isAllowedToInsert(node->parentField(), node->parentNode(), error, nodeUse,
+                                                       QString(), definitionNode);
         match = typeMatch && !definitionNode->isAnAncestorOf(node);
       }
 
@@ -137,8 +134,8 @@ bool WbDictionary::updateDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode *mfNo
           definitionNode = static_cast<WbBaseNode *>(matchingNode->defNode());
           QString error;
           assert(node->parentField() && node->parentNode());
-          typeMatch = WbNodeUtilities::isAllowedToInsert(node->parentField(), node->parentNode(), error, nodeUse, QString(),
-                                                         definitionNode);
+          typeMatch = WbNodeUtilities::isAllowedToInsert(node->parentField(), node->parentNode(), error, nodeUse,
+                                                         QString(), definitionNode);
         }
       }
 
@@ -148,16 +145,16 @@ bool WbDictionary::updateDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode *mfNo
             !checkBoundingObjectConstraints(definitionNode, warning)) {
           node->parentNode()->parsingWarn(QObject::tr("Deleted invalid USE %1 node: %3").arg(useName).arg(warning));
           WbNodeOperations::instance()->deleteNode(node);
-          if (node == mCurrentProtoRegenerationNode)
-            mCurrentProtoRegeneration = false;
+          if (node == mCurrentProtoRegenerationNode) mCurrentProtoRegeneration = false;
           return false;
         } else if (!checkChargerAndLedConstraints(node->parentNode(), definitionNode, deviceModelName, index == 0)) {
           node->parsingWarn(
-            QObject::tr("Non-admissible USE %1 node inside first child of %2 node.\n"
-                        "Invalid USE nodes that refer to DEF nodes defined outside the %2 node are turned into DEF nodes "
-                        "otherwise the emissive color cannot be updated correctly.")
-              .arg(useName)
-              .arg(deviceModelName));
+              QObject::tr(
+                  "Non-admissible USE %1 node inside first child of %2 node.\n"
+                  "Invalid USE nodes that refer to DEF nodes defined outside the %2 node are turned into DEF nodes "
+                  "otherwise the emissive color cannot be updated correctly.")
+                  .arg(useName)
+                  .arg(deviceModelName));
           makeDefNodeAndUpdateDictionary(node, true);
         } else {
           if (!mLoad && !mCurrentProtoRegeneration) {
@@ -179,8 +176,8 @@ bool WbDictionary::updateDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode *mfNo
             newUseNode->finalize();
             node = newUseNode;
           }
-          node->makeUseNode(definitionNode);  // Sets USE name, DEF reference, unregisters from previous DEF reference and
-                                              // registers to the new one
+          node->makeUseNode(definitionNode);  // Sets USE name, DEF reference, unregisters from previous DEF reference
+                                              // and registers to the new one
           mNestedUseNodes.append(node);
         }
       }
@@ -206,8 +203,8 @@ bool WbDictionary::updateDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode *mfNo
       if (!definitionNode || !typeMatch) {
         if (useNestingDegree == 1) {
           if (!typeMatch)
-            node->parsingWarn(
-              QObject::tr("Previous DEF node cannot be used to replace the current USE node; USE node turned into DEF node."));
+            node->parsingWarn(QObject::tr(
+                "Previous DEF node cannot be used to replace the current USE node; USE node turned into DEF node."));
           else
             node->parsingWarn(QObject::tr("No previous DEF nodes match; USE node turned into DEF node."));
         }
@@ -219,8 +216,7 @@ bool WbDictionary::updateDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode *mfNo
       makeDefNodeAndUpdateDictionary(node, true);
     }
 
-    if (node == mCurrentProtoRegenerationNode)
-      mCurrentProtoRegeneration = false;
+    if (node == mCurrentProtoRegenerationNode) mCurrentProtoRegeneration = false;
     return true;
   }
 
@@ -244,8 +240,7 @@ bool WbDictionary::updateDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode *mfNo
         // dictionary already removed if USE node has been turned into DEF node
         if (createDictionary && (!success || n->isUseNode())) {
           mNestedDictionaries.removeLast();
-          if (!mNestedUseNodes.isEmpty())
-            mNestedUseNodes.removeLast();
+          if (!mNestedUseNodes.isEmpty()) mNestedUseNodes.removeLast();
         }
         assert(nestedDictionariesSize == mNestedDictionaries.size());
       }
@@ -269,8 +264,7 @@ bool WbDictionary::updateDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode *mfNo
             // dictionary already removed if USE node has been turned into DEF node
             if (createDictionary && (!success || n->isUseNode())) {
               mNestedDictionaries.removeLast();
-              if (!mNestedUseNodes.isEmpty())
-                mNestedUseNodes.removeLast();
+              if (!mNestedUseNodes.isEmpty()) mNestedUseNodes.removeLast();
             }
             assert(nestedDictionariesSize == mNestedDictionaries.size());
           }
@@ -278,8 +272,7 @@ bool WbDictionary::updateDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode *mfNo
       }
     }
   }
-  if (node == mCurrentProtoRegenerationNode)
-    mCurrentProtoRegeneration = false;
+  if (node == mCurrentProtoRegenerationNode) mCurrentProtoRegeneration = false;
   return true;
 }
 
@@ -306,8 +299,7 @@ void WbDictionary::updateProtosDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode
     const int nestingDegree = mNestedDictionaries.size() - 1;
     int lookupDegree = nestingDegree;
     if (!defName.isEmpty() && isAValidUseableNode) {
-      if (node->isProtoInstance())
-        lookupDegree--;
+      if (node->isProtoInstance()) lookupDegree--;
       mNestedDictionaries[lookupDegree].insert(defName, node);
     } else {
       const QString &useName = node->useName();
@@ -334,20 +326,19 @@ void WbDictionary::updateProtosDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode
         }
 
         if (definitionNode) {
-          if (node->defNode() != definitionNode)
-            node->makeUseNode(definitionNode);
+          if (node->defNode() != definitionNode) node->makeUseNode(definitionNode);
           mNestedUseNodes.append(node);
         } else {
-          node->parsingWarn(
-            QObject::tr("No previous DEF nodes match; USE node turned into DEF node. Please check that the fields are "
-                        "listed in the same order as in the base node definition."));
+          node->parsingWarn(QObject::tr(
+              "No previous DEF nodes match; USE node turned into DEF node. Please check that the fields are "
+              "listed in the same order as in the base node definition."));
           makeDefNodeAndUpdateDictionary(node, false);
         }
       } else if (useCase && lookupDegree >= 0) {
         if (!isAValidUseableNode)
           node->parsingWarn(
-            warning + " " +
-            QObject::tr("Please replace this non-admissible USE node by an expanded DEF node in your proto file."));
+              warning + " " +
+              QObject::tr("Please replace this non-admissible USE node by an expanded DEF node in your proto file."));
         makeDefNodeAndUpdateDictionary(node, false);
       }
     }
@@ -361,8 +352,7 @@ void WbDictionary::updateProtosDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode
   // Handles non-parameter fields only
   const QVector<WbField *> &fields = node->fields();
   foreach (const WbField *const field, fields) {
-    if (field->parameter())
-      continue;
+    if (field->parameter()) continue;
 
     WbValue *const value = field->value();
     WbSFNode *const sf = dynamic_cast<WbSFNode *>(value);
@@ -373,10 +363,10 @@ void WbDictionary::updateProtosDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode
         const bool isProtoInstance = n->isProtoInstance();
         const bool localDictionary = isUseNode || isProtoInstance;
 
-        if (isProtoInstance)
-          mNestedProtos.append(n);
+        if (isProtoInstance) mNestedProtos.append(n);
 
-        if (localDictionary)  // Appends a local dictionary which is limited to the scope of this USE node / proto instance
+        if (localDictionary)  // Appends a local dictionary which is limited to the scope of this USE node / proto
+                              // instance
           mNestedDictionaries.append(Dictionary());
 
         updateProtosDef(n, sf);
@@ -389,11 +379,9 @@ void WbDictionary::updateProtosDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode
           mNestedDictionaries.removeLast();
         }
 
-        if (isProtoInstance)
-          mNestedProtos.removeLast();
+        if (isProtoInstance) mNestedProtos.removeLast();
 
-        if (isUseNode && !mNestedUseNodes.isEmpty())
-          mNestedUseNodes.removeLast();
+        if (isUseNode && !mNestedUseNodes.isEmpty()) mNestedUseNodes.removeLast();
       }
     } else {
       WbMFNode *const mf = dynamic_cast<WbMFNode *>(value);
@@ -406,10 +394,10 @@ void WbDictionary::updateProtosDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode
             const bool isProtoInstance = n->isProtoInstance();
             const bool localDictionary = isUseNode || isProtoInstance;
 
-            if (isProtoInstance)
-              mNestedProtos.append(n);
+            if (isProtoInstance) mNestedProtos.append(n);
 
-            if (localDictionary)  // Appends a local dictionary which is limited to the scope of this USE node / proto instance
+            if (localDictionary)  // Appends a local dictionary which is limited to the scope of this USE node / proto
+                                  // instance
               mNestedDictionaries.append(Dictionary());
 
             updateProtosDef(n, NULL, mf, i);
@@ -422,11 +410,9 @@ void WbDictionary::updateProtosDef(WbBaseNode *&node, WbSFNode *sfNode, WbMFNode
               mNestedDictionaries.removeLast();
             }
 
-            if (isProtoInstance)
-              mNestedProtos.removeLast();
+            if (isProtoInstance) mNestedProtos.removeLast();
 
-            if (isUseNode && !mNestedUseNodes.isEmpty())
-              mNestedUseNodes.removeLast();
+            if (isUseNode && !mNestedUseNodes.isEmpty()) mNestedUseNodes.removeLast();
           }
         }
       }
@@ -446,8 +432,7 @@ void WbDictionary::makeDefNodeAndUpdateDictionary(WbBaseNode *node, bool updateS
 
 bool WbDictionary::checkBoundingObjectConstraints(const WbBaseNode *defNode, QString &errorMessage) {
   WbNode::NodeUse nodeUse = WbNodeUtilities::checkNodeUse(defNode);
-  if (nodeUse == WbNode::BOTH_USE)
-    return true;
+  if (nodeUse == WbNode::BOTH_USE) return true;
   // assuming that DEF node is valid check other case
   if (nodeUse & WbNode::BOUNDING_OBJECT_USE)
     nodeUse = WbNode::STRUCTURE_USE;
@@ -474,7 +459,8 @@ bool WbDictionary::checkBoundingObjectConstraints(const WbBaseNode *defNode, QSt
           for (int j = 0; j < size; ++j) {
             const WbNode *const n = mfnode->item(j);
             if (n) {
-              if (!WbNodeUtilities::isAllowedToInsert(fields[i], parentNode, errorMessage, nodeUse, QString(), n, false))
+              if (!WbNodeUtilities::isAllowedToInsert(fields[i], parentNode, errorMessage, nodeUse, QString(), n,
+                                                      false))
                 return false;
 
               subNodes << n;
@@ -488,8 +474,8 @@ bool WbDictionary::checkBoundingObjectConstraints(const WbBaseNode *defNode, QSt
   return true;
 }
 
-bool WbDictionary::checkChargerAndLedConstraints(WbNode *useNodeParent, const WbBaseNode *defNode, QString &deviceModelName,
-                                                 bool isFirstChild) {
+bool WbDictionary::checkChargerAndLedConstraints(WbNode *useNodeParent, const WbBaseNode *defNode,
+                                                 QString &deviceModelName, bool isFirstChild) {
   // In case of Material or Light USE node inserted in first child of Charger or LED nodes:
   // the corresponding DEF node has also to be a descendant of first child
   WbNode *upperLedOrCharger;
@@ -513,16 +499,15 @@ bool WbDictionary::checkChargerAndLedConstraints(WbNode *useNodeParent, const Wb
 
   QList<int> types;
   types << WB_NODE_MATERIAL << WB_NODE_POINT_LIGHT << WB_NODE_SPOT_LIGHT << WB_NODE_DIRECTIONAL_LIGHT;
-  if (!types.contains(defNode->nodeType()) && !WbNodeUtilities::hasDescendantNodesOfType(defNode, types))
-    return true;
+  if (!types.contains(defNode->nodeType()) && !WbNodeUtilities::hasDescendantNodesOfType(defNode, types)) return true;
 
   // cppcheck-suppress constVariablePointer
   WbNode *firstChild = dynamic_cast<WbGroup *>(upperLedOrCharger)->child(0);
   QList<WbNode *> firstChildDescendants = firstChild->subNodes(true);
   firstChildDescendants.prepend(firstChild);
-  if (isFirstChild)
-    firstChildDescendants.prepend(upperLedOrCharger);
-  return !firstChildDescendants.contains(useNodeParent) || firstChildDescendants.contains(const_cast<WbBaseNode *>(defNode));
+  if (isFirstChild) firstChildDescendants.prepend(upperLedOrCharger);
+  return !firstChildDescendants.contains(useNodeParent) ||
+         firstChildDescendants.contains(const_cast<WbBaseNode *>(defNode));
 }
 
 /////////////////////////////////
@@ -549,8 +534,8 @@ bool WbDictionary::isSuitable(const WbNode *defNode, const QString &type) const 
   return checkChargerAndLedConstraints(mTargetNode, defBaseNode, deviceModelName, mTargetIndex == 0);
 }
 
-QList<WbNode *> WbDictionary::computeDefForInsertion(WbNode *const targetNode, WbField *const targetField, int targetIndex,
-                                                     bool suitableOnly) {
+QList<WbNode *> WbDictionary::computeDefForInsertion(WbNode *const targetNode, WbField *const targetField,
+                                                     int targetIndex, bool suitableOnly) {
   clearNestedDictionaries();
   mTargetNode = targetNode;
   mTargetField = targetField;
@@ -595,8 +580,7 @@ void WbDictionary::updateForInsertion(const WbNode *const node, bool suitableOnl
     const WbSFNode *const sfnode = dynamic_cast<WbSFNode *>(fields[i]->value());
     if (sfnode) {
       const WbNode *const n = sfnode->value();
-      if (n && !n->isUseNode())
-        updateForInsertion(n, suitableOnly, defNodes);
+      if (n && !n->isUseNode()) updateForInsertion(n, suitableOnly, defNodes);
     } else {
       const WbMFNode *const mfnode = dynamic_cast<WbMFNode *>(fields[i]->value());
       if (mfnode) {
@@ -608,8 +592,7 @@ void WbDictionary::updateForInsertion(const WbNode *const node, bool suitableOnl
           }
 
           const WbNode *const n = mfnode->item(j);
-          if (n && !n->isUseNode())
-            updateForInsertion(n, suitableOnly, defNodes);
+          if (n && !n->isUseNode()) updateForInsertion(n, suitableOnly, defNodes);
         }
       }  // else no node to check
     }
@@ -622,8 +605,7 @@ WbNode *WbDictionary::getNodeFromDEF(const QString &defName) const {
   const int size = mSceneDictionary.size();
   for (int i = 0; i < size; ++i) {
     const std::pair<WbNode *, QString> entry = mSceneDictionary.at(i);
-    if (entry.second == defName)
-      return entry.first;
+    if (entry.second == defName) return entry.first;
   }
   return NULL;
 }

@@ -34,210 +34,200 @@
 #endif
 
 namespace wren {
-  namespace config {
+namespace config {
 
-    static bool cAreShadowsEnabled = true;
-    static bool cIsPointSizeEnabled = false;
-    static float cLineScale = 1.0f;
-    static bool cShowBoundingSpheres = false;
-    static bool cShowAabbs = false;
-    static bool cShowShadowAabbs = false;
-    static StaticMesh *cSphereMesh = NULL;
-    static StaticMesh *cBoxMesh = NULL;
-    static ShaderProgram *cBoundingVolumeProgram = NULL;
-    static bool cRequiresFlushAfterDraw = false;
-    static bool cRequiresDepthBufferDistortion = false;
+static bool cAreShadowsEnabled = true;
+static bool cIsPointSizeEnabled = false;
+static float cLineScale = 1.0f;
+static bool cShowBoundingSpheres = false;
+static bool cShowAabbs = false;
+static bool cShowShadowAabbs = false;
+static StaticMesh *cSphereMesh = NULL;
+static StaticMesh *cBoxMesh = NULL;
+static ShaderProgram *cBoundingVolumeProgram = NULL;
+static bool cRequiresFlushAfterDraw = false;
+static bool cRequiresDepthBufferDistortion = false;
 
-    void enableShadows(bool enable) {
-      cAreShadowsEnabled = enable;
+void enableShadows(bool enable) {
+  cAreShadowsEnabled = enable;
+}
+
+void enabledPointSize(bool enable) {
+  cIsPointSizeEnabled = enable;
+  glstate::enablePointSize(enable);
+}
+
+void setLineScale(float lineScale) {
+  cLineScale = lineScale;
+}
+
+void setShowBoundingSpheres(bool show) {
+  if (show == cShowBoundingSpheres) return;
+
+  cShowBoundingSpheres = show;
+  if (show) {
+    if (!cSphereMesh) cSphereMesh = StaticMesh::createUnitIcosphere(2, false);
+  } else if (cSphereMesh) {
+    Mesh::deleteMesh(cSphereMesh);
+    cSphereMesh = NULL;
+  }
+}
+
+void setShowAabbs(bool show) {
+  if (show == cShowAabbs) return;
+
+  cShowAabbs = show;
+
+  if (show) {
+    if (!cBoxMesh) cBoxMesh = StaticMesh::createUnitBox(false);
+  } else if (cBoxMesh) {
+    Mesh::deleteMesh(cBoxMesh);
+    cBoxMesh = NULL;
+  }
+}
+
+void setShowShadowAabbs(bool show) {
+  if (show == cShowShadowAabbs) return;
+
+  cShowShadowAabbs = show;
+
+  if (show) {
+    if (!cBoxMesh) cBoxMesh = StaticMesh::createUnitBox(false);
+  } else if (cBoxMesh) {
+    Mesh::deleteMesh(cBoxMesh);
+    cBoxMesh = NULL;
+  }
+}
+
+void setBoundingVolumeProgram(ShaderProgram *program) {
+  cBoundingVolumeProgram = program;
+}
+
+void setRequiresFlushAfterDraw(bool require) {
+  cRequiresFlushAfterDraw = require;
+}
+
+void setRequiresDepthBufferDistortion(bool require) {
+  cRequiresDepthBufferDistortion = require;
+}
+
+void drawAabb(const primitive::Aabb &aabb) {
+  if (!cShowAabbs && !cShowShadowAabbs) return;
+
+  assert(cBoundingVolumeProgram);
+  assert(cBoxMesh);
+
+  cBoundingVolumeProgram->bind();
+
+  // In case of infinite AABB
+  primitive::Aabb copy = aabb;
+  for (int j = 0; j < 2; ++j) {
+    for (int i = 0; i < 3; ++i) {
+      if (copy.mBounds[j][i] == std::numeric_limits<float>::max()) copy.mBounds[j][i] = 1e4;
+      if (copy.mBounds[j][i] == -std::numeric_limits<float>::max()) copy.mBounds[j][i] = -1e4;
     }
+  }
 
-    void enabledPointSize(bool enable) {
-      cIsPointSizeEnabled = enable;
-      glstate::enablePointSize(enable);
-    }
+  const glm::vec3 scale = copy.mBounds[1] - copy.mBounds[0];
+  const glm::vec3 position = 0.5f * (copy.mBounds[1] + copy.mBounds[0]);
+  glm::mat4 matrix = glm::mat4(scale.x, 0.0f, 0.0f, 0.0f, 0.0f, scale.y, 0.0f, 0.0f, 0.0f, 0.0f, scale.z, 0.0f,
+                               position.x, position.y, position.z, 1.0f);
 
-    void setLineScale(float lineScale) {
-      cLineScale = lineScale;
-    }
+  glUniformMatrix4fv(cBoundingVolumeProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM), 1, false,
+                     glm::value_ptr(matrix));
 
-    void setShowBoundingSpheres(bool show) {
-      if (show == cShowBoundingSpheres)
-        return;
+  glstate::setBlend(true);
+  glstate::setBlendEquation(GL_FUNC_ADD);
+  glstate::setBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  glstate::setDepthTest(false);
+  glstate::setStencilTest(false);
+  glstate::setCullFace(false);
+  glstate::setColorMask(true, true, true, true);
+  glstate::setPolygonMode(GL_LINE);
+  cBoxMesh->render(GL_TRIANGLES);
+  glstate::setPolygonMode(Scene::instance()->currentViewport()->polygonMode());
+}
 
-      cShowBoundingSpheres = show;
-      if (show) {
-        if (!cSphereMesh)
-          cSphereMesh = StaticMesh::createUnitIcosphere(2, false);
-      } else if (cSphereMesh) {
-        Mesh::deleteMesh(cSphereMesh);
-        cSphereMesh = NULL;
-      }
-    }
+void drawBoundingSphere(const primitive::Sphere &sphere) {
+  if (!cShowBoundingSpheres) return;
 
-    void setShowAabbs(bool show) {
-      if (show == cShowAabbs)
-        return;
+  assert(cBoundingVolumeProgram);
+  assert(cSphereMesh);
 
-      cShowAabbs = show;
+  cBoundingVolumeProgram->bind();
 
-      if (show) {
-        if (!cBoxMesh)
-          cBoxMesh = StaticMesh::createUnitBox(false);
-      } else if (cBoxMesh) {
-        Mesh::deleteMesh(cBoxMesh);
-        cBoxMesh = NULL;
-      }
-    }
+  const float scale = sphere.mRadius;
+  const glm::vec3 position = sphere.mCenter;
+  glm::mat4 matrix = glm::mat4(scale, 0.0f, 0.0f, 0.0f, 0.0f, scale, 0.0f, 0.0f, 0.0f, 0.0f, scale, 0.0f, position.x,
+                               position.y, position.z, 1.0f);
 
-    void setShowShadowAabbs(bool show) {
-      if (show == cShowShadowAabbs)
-        return;
+  glUniformMatrix4fv(cBoundingVolumeProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM), 1, false,
+                     glm::value_ptr(matrix));
 
-      cShowShadowAabbs = show;
+  glstate::setBlend(true);
+  glstate::setBlendEquation(GL_FUNC_ADD);
+  glstate::setBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  glstate::setDepthTest(false);
+  glstate::setStencilTest(false);
+  glstate::setCullFace(false);
+  glstate::setColorMask(true, true, true, true);
+  glstate::setPolygonMode(GL_LINE);
+  cSphereMesh->render(GL_TRIANGLES);
+  glstate::setPolygonMode(Scene::instance()->currentViewport()->polygonMode());
+}
 
-      if (show) {
-        if (!cBoxMesh)
-          cBoxMesh = StaticMesh::createUnitBox(false);
-      } else if (cBoxMesh) {
-        Mesh::deleteMesh(cBoxMesh);
-        cBoxMesh = NULL;
-      }
-    }
+bool showAabbs() {
+  return cShowAabbs;
+}
 
-    void setBoundingVolumeProgram(ShaderProgram *program) {
-      cBoundingVolumeProgram = program;
-    }
+bool showShadowAabbs() {
+  return cShowShadowAabbs;
+}
 
-    void setRequiresFlushAfterDraw(bool require) {
-      cRequiresFlushAfterDraw = require;
-    }
+bool showBoundingSpheres() {
+  return cShowBoundingSpheres;
+}
 
-    void setRequiresDepthBufferDistortion(bool require) {
-      cRequiresDepthBufferDistortion = require;
-    }
+bool requiresFlushAfterDraw() {
+  return cRequiresFlushAfterDraw;
+}
 
-    void drawAabb(const primitive::Aabb &aabb) {
-      if (!cShowAabbs && !cShowShadowAabbs)
-        return;
+bool requiresDepthBufferDistortion() {
+  return cRequiresDepthBufferDistortion;
+}
 
-      assert(cBoundingVolumeProgram);
-      assert(cBoxMesh);
+bool areShadowsEnabled() {
+  return cAreShadowsEnabled;
+}
 
-      cBoundingVolumeProgram->bind();
+bool isPointSizeEnabled() {
+  return cIsPointSizeEnabled;
+}
 
-      // In case of infinite AABB
-      primitive::Aabb copy = aabb;
-      for (int j = 0; j < 2; ++j) {
-        for (int i = 0; i < 3; ++i) {
-          if (copy.mBounds[j][i] == std::numeric_limits<float>::max())
-            copy.mBounds[j][i] = 1e4;
-          if (copy.mBounds[j][i] == -std::numeric_limits<float>::max())
-            copy.mBounds[j][i] = -1e4;
-        }
-      }
+float lineScale() {
+  return cLineScale;
+}
 
-      const glm::vec3 scale = copy.mBounds[1] - copy.mBounds[0];
-      const glm::vec3 position = 0.5f * (copy.mBounds[1] + copy.mBounds[0]);
-      glm::mat4 matrix = glm::mat4(scale.x, 0.0f, 0.0f, 0.0f, 0.0f, scale.y, 0.0f, 0.0f, 0.0f, 0.0f, scale.z, 0.0f, position.x,
-                                   position.y, position.z, 1.0f);
+int maxActiveSpotLightCount() {
+  return gMaxActiveSpotLights;
+}
 
-      glUniformMatrix4fv(cBoundingVolumeProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM), 1, false,
-                         glm::value_ptr(matrix));
+int maxActivePointLightCount() {
+  return gMaxActivePointLights;
+}
 
-      glstate::setBlend(true);
-      glstate::setBlendEquation(GL_FUNC_ADD);
-      glstate::setBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-      glstate::setDepthTest(false);
-      glstate::setStencilTest(false);
-      glstate::setCullFace(false);
-      glstate::setColorMask(true, true, true, true);
-      glstate::setPolygonMode(GL_LINE);
-      cBoxMesh->render(GL_TRIANGLES);
-      glstate::setPolygonMode(Scene::instance()->currentViewport()->polygonMode());
-    }
+int maxActiveDirectionalLightCount() {
+  return gMaxActiveDirectionalLights;
+}
 
-    void drawBoundingSphere(const primitive::Sphere &sphere) {
-      if (!cShowBoundingSpheres)
-        return;
+void cleanup() {
+  Mesh::deleteMesh(cSphereMesh);
+  Mesh::deleteMesh(cBoxMesh);
+  cSphereMesh = NULL;
+  cBoxMesh = NULL;
+}
 
-      assert(cBoundingVolumeProgram);
-      assert(cSphereMesh);
-
-      cBoundingVolumeProgram->bind();
-
-      const float scale = sphere.mRadius;
-      const glm::vec3 position = sphere.mCenter;
-      glm::mat4 matrix = glm::mat4(scale, 0.0f, 0.0f, 0.0f, 0.0f, scale, 0.0f, 0.0f, 0.0f, 0.0f, scale, 0.0f, position.x,
-                                   position.y, position.z, 1.0f);
-
-      glUniformMatrix4fv(cBoundingVolumeProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM), 1, false,
-                         glm::value_ptr(matrix));
-
-      glstate::setBlend(true);
-      glstate::setBlendEquation(GL_FUNC_ADD);
-      glstate::setBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-      glstate::setDepthTest(false);
-      glstate::setStencilTest(false);
-      glstate::setCullFace(false);
-      glstate::setColorMask(true, true, true, true);
-      glstate::setPolygonMode(GL_LINE);
-      cSphereMesh->render(GL_TRIANGLES);
-      glstate::setPolygonMode(Scene::instance()->currentViewport()->polygonMode());
-    }
-
-    bool showAabbs() {
-      return cShowAabbs;
-    }
-
-    bool showShadowAabbs() {
-      return cShowShadowAabbs;
-    }
-
-    bool showBoundingSpheres() {
-      return cShowBoundingSpheres;
-    }
-
-    bool requiresFlushAfterDraw() {
-      return cRequiresFlushAfterDraw;
-    }
-
-    bool requiresDepthBufferDistortion() {
-      return cRequiresDepthBufferDistortion;
-    }
-
-    bool areShadowsEnabled() {
-      return cAreShadowsEnabled;
-    }
-
-    bool isPointSizeEnabled() {
-      return cIsPointSizeEnabled;
-    }
-
-    float lineScale() {
-      return cLineScale;
-    }
-
-    int maxActiveSpotLightCount() {
-      return gMaxActiveSpotLights;
-    }
-
-    int maxActivePointLightCount() {
-      return gMaxActivePointLights;
-    }
-
-    int maxActiveDirectionalLightCount() {
-      return gMaxActiveDirectionalLights;
-    }
-
-    void cleanup() {
-      Mesh::deleteMesh(cSphereMesh);
-      Mesh::deleteMesh(cBoxMesh);
-      cSphereMesh = NULL;
-      cBoxMesh = NULL;
-    }
-
-  }  // namespace config
+}  // namespace config
 }  // namespace wren
 
 // C interface implementation

@@ -37,8 +37,9 @@ public:
   virtual ~WbTriangleMesh();
 
   // to be initialized from a WbIndexedFaceSet
-  QString init(const WbMFVector3 *coord, const WbMFInt *coordIndex, const WbMFVector3 *normal, const WbMFInt *normalIndex,
-               const WbMFVector2 *texCoord, const WbMFInt *texCoordIndex, double creaseAngle, bool normalPerVertex);
+  QString init(const WbMFVector3 *coord, const WbMFInt *coordIndex, const WbMFVector3 *normal,
+               const WbMFInt *normalIndex, const WbMFVector2 *texCoord, const WbMFInt *texCoordIndex,
+               double creaseAngle, bool normalPerVertex);
   // to be initialized from a WbMesh
   QString init(const double *coord, const double *normal, const double *texCoord, const unsigned int *index,
                int numberOfVertices, int indexSize);
@@ -68,8 +69,7 @@ public:
     return mTextureCoordinates[2 * idx + component];
   }
   double nonRecursiveTextureCoordinate(int triangle, int vertex, int component) const {
-    if (mNonRecursiveTextureCoordinates.isEmpty())
-      return textureCoordinate(triangle, vertex, component);
+    if (mNonRecursiveTextureCoordinates.isEmpty()) return textureCoordinate(triangle, vertex, component);
     return mNonRecursiveTextureCoordinates[2 * index(triangle, vertex) + component];
   }
 
@@ -143,7 +143,8 @@ private:
   QVarLengthArray<double, 1> mCoordinates;
   // contains triplets representing the vertex coordinates scaled by an absolute factor (lazy, empty for unit scale)
   QVarLengthArray<double, 1> mScaledCoordinates;
-  // contains doublet representing the texture coordinates (float; per-vertex when mPerVertexAttributes, else per-corner)
+  // contains doublet representing the texture coordinates (float; per-vertex when mPerVertexAttributes, else
+  // per-corner)
   QVarLengthArray<float, 1> mTextureCoordinates;
   // contains doublet representing the non-recursive texture coordinates (only populated when !mTextureCoordinatesValid)
   QVarLengthArray<float, 1> mNonRecursiveTextureCoordinates;

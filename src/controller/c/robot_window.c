@@ -89,29 +89,24 @@ void robot_window_init(const char *library_name) {
 }
 
 void robot_window_read_sensors() {
-  if (wbw_read_sensors)
-    wbw_read_sensors();
+  if (wbw_read_sensors) wbw_read_sensors();
 }
 
 void robot_window_write_actuators() {
-  if (wbw_write_actuators)
-    wbw_write_actuators();
+  if (wbw_write_actuators) wbw_write_actuators();
 }
 
 void robot_window_pre_update_gui() {
-  if (wbw_pre_update_gui)
-    wbw_pre_update_gui();
+  if (wbw_pre_update_gui) wbw_pre_update_gui();
 }
 
 void robot_window_update_gui() {
-  if (wbw_update_gui)
-    wbw_update_gui();
+  if (wbw_update_gui) wbw_update_gui();
 }
 
 void robot_window_cleanup() {
   if (initialized) {
-    if (wbw_cleanup)
-      wbw_cleanup();
+    if (wbw_cleanup) wbw_cleanup();
     dynamic_library_cleanup(library_handle);
     library_handle = NULL;
   }
@@ -140,8 +135,7 @@ void robot_window_show() {
     }
   }
 
-  if (wbw_show)
-    wbw_show();
+  if (wbw_show) wbw_show();
 }
 
 bool robot_window_is_initialized() {

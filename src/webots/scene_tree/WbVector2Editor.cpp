@@ -38,8 +38,7 @@ WbVector2Editor::WbVector2Editor(QWidget *parent) : WbValueEditor(parent) {
   }
 }
 
-WbVector2Editor::~WbVector2Editor() {
-}
+WbVector2Editor::~WbVector2Editor() {}
 
 void WbVector2Editor::recursiveBlockSignals(bool block) {
   blockSignals(block);
@@ -66,8 +65,7 @@ void WbVector2Editor::edit(bool copyOriginalValue) {
     mUnitLabel[i]->setVisible(!hasRetrictedValues);
   }
 
-  if (!hasRetrictedValues)
-    updateSpinBoxes();
+  if (!hasRetrictedValues) updateSpinBoxes();
 }
 
 void WbVector2Editor::updateSpinBoxes() {
@@ -86,9 +84,9 @@ void WbVector2Editor::takeKeyboardFocus() {
 }
 
 void WbVector2Editor::applyIfNeeded() {
-  if (field() &&
-      ((field()->hasRestrictedValues() && mVector2 != WbVector2(mComboBox->currentText())) ||
-       (!field()->hasRestrictedValues() && (mVector2.x() != mSpinBoxes[0]->value() || mVector2.y() != mSpinBoxes[1]->value()))))
+  if (field() && ((field()->hasRestrictedValues() && mVector2 != WbVector2(mComboBox->currentText())) ||
+                  (!field()->hasRestrictedValues() &&
+                   (mVector2.x() != mSpinBoxes[0]->value() || mVector2.y() != mSpinBoxes[1]->value()))))
     apply();
 }
 
@@ -101,15 +99,13 @@ void WbVector2Editor::apply() {
   mVector2.clamp();
   if (singleValue()) {
     const WbSFVector2 *const sfVector2 = static_cast<WbSFVector2 *>(singleValue());
-    if (sfVector2->value() == mVector2)
-      return;
+    if (sfVector2->value() == mVector2) return;
 
     mPreviousValue->setVector2(sfVector2->value());
 
   } else if (multipleValue()) {
     const WbMFVector2 *const mfVector2 = static_cast<WbMFVector2 *>(multipleValue());
-    if (mfVector2->item(index()) == mVector2)
-      return;
+    if (mfVector2->item(index()) == mVector2) return;
 
     mPreviousValue->setVector2(mfVector2->item(index()));
   }

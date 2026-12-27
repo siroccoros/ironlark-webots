@@ -27,8 +27,7 @@ WbDockWidget::WbDockWidget(QWidget *parent) : QDockWidget(parent) {
   setTitleBarWidget(mTitleBar);
 }
 
-WbDockWidget::~WbDockWidget() {
-}
+WbDockWidget::~WbDockWidget() {}
 
 void WbDockWidget::setWindowTitle(const QString &title) {
   mTitleBar->setTitle(title);
@@ -56,8 +55,7 @@ void WbDockWidget::makeFloat() {
   // otherwise the dockWidget titlebar is sometimes
   // (when clicked on the float button) hidden
   // behind the OS menu bar
-  if (pos().y() <= 0)
-    move(pos().x(), pos().y() + 50);
+  if (pos().y() <= 0) move(pos().x(), pos().y() + 50);
 #endif
   setFloating(!isFloating());
 }

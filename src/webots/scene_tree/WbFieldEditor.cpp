@@ -74,13 +74,8 @@ private:
 
 static QSize gMinimumSizeOffset = QSize(0, 0);
 
-WbFieldEditor::WbFieldEditor(QWidget *parent) :
-  QWidget(parent),
-  mNode(NULL),
-  mField(NULL),
-  mItem(-1),
-  mNodeItem(NULL),
-  mIsValidItemIndex(false) {
+WbFieldEditor::WbFieldEditor(QWidget *parent)
+    : QWidget(parent), mNode(NULL), mField(NULL), mItem(-1), mNodeItem(NULL), mIsValidItemIndex(false) {
   setObjectName("fieldEditorGroupBox");
 
   WbExtendedStringEditor *const stringEditor = new WbExtendedStringEditor(this);
@@ -115,7 +110,8 @@ WbFieldEditor::WbFieldEditor(QWidget *parent) :
   }
   mStackedLayout->addWidget(mExternProtoEditor);
   connect(nodePane->nodeEditor(), &WbValueEditor::valueChanged, this, &WbFieldEditor::valueChanged);
-  connect(WbApplication::instance(), &WbApplication::worldLoadCompleted, this, &WbFieldEditor::refreshExternProtoEditor);
+  connect(WbApplication::instance(), &WbApplication::worldLoadCompleted, this,
+          &WbFieldEditor::refreshExternProtoEditor);
 
   mTitleLabel = new QLabel(this);
   mTitleLabel->setObjectName("titleLabel");
@@ -135,8 +131,7 @@ WbFieldEditor::WbFieldEditor(QWidget *parent) :
   setCurrentWidget(0);
 }
 
-WbFieldEditor::~WbFieldEditor() {
-}
+WbFieldEditor::~WbFieldEditor() {}
 
 WbValueEditor *WbFieldEditor::currentEditor() const {
   return static_cast<WbValueEditor *>(mStackedLayout->currentWidget());
@@ -144,8 +139,7 @@ WbValueEditor *WbFieldEditor::currentEditor() const {
 
 void WbFieldEditor::refreshExternProtoEditor() {
   WbExternProtoEditor *editor = dynamic_cast<WbExternProtoEditor *>(mExternProtoEditor);
-  if (currentEditor() == editor)
-    editor->updateContents();
+  if (currentEditor() == editor) editor->updateContents();
 }
 
 void WbFieldEditor::setTitle(const QString &title) {
@@ -184,12 +178,14 @@ void WbFieldEditor::updateTitle() {
       if (mItem == -1) {
         int size = multipleValue->size();
         QString type = WbValue::typeToShortName(value->singleType());
-        if (size != 1)
-          type += "s";
+        if (size != 1) type += "s";
 
         title = QString("%1 (%2 %3)").arg(mField->name()).arg(size).arg(type);
       } else
-        title = QString("%1 (%3 #%2)").arg(mField->name()).arg(mItem + 1).arg(WbValue::typeToShortName(value->singleType()));
+        title = QString("%1 (%3 #%2)")
+                    .arg(mField->name())
+                    .arg(mItem + 1)
+                    .arg(WbValue::typeToShortName(value->singleType()));
     } else
       title = QString("%1 (%2)").arg(mField->name(), value->shortTypeName());
   }
@@ -216,8 +212,7 @@ void WbFieldEditor::editExternProto() {
 void WbFieldEditor::editField(WbNode *node, WbField *field, int item) {
   disconnect(this, &WbFieldEditor::valueChanged, this, &WbFieldEditor::updateResetButton);
   if (node == mNode && field == mField && item == mItem) {
-    if (field || node)
-      updateValue(false);
+    if (field || node) updateValue(false);
     return;
   }
 
@@ -245,8 +240,8 @@ void WbFieldEditor::editField(WbNode *node, WbField *field, int item) {
 
   assert(field);
   WbActionManager::instance()
-    ->action(WbAction::RESET_VALUE)
-    ->setEnabled(!((field->isMultiple() && mIsValidItemIndex) || mField->isDefault()));
+      ->action(WbAction::RESET_VALUE)
+      ->setEnabled(!((field->isMultiple() && mIsValidItemIndex) || mField->isDefault()));
 
   if (field->isMultiple() && !mIsValidItemIndex) {
     setCurrentWidget(0);
@@ -312,13 +307,11 @@ void WbFieldEditor::computeFieldInformation() {
 
     if (mIsValidItemIndex) {
       mfNode = dynamic_cast<WbMFNode *>(multipleValue);
-      if (mfNode)
-        mNodeItem = mfNode->item(mItem);
+      if (mfNode) mNodeItem = mfNode->item(mItem);
     }
   } else {
     const WbSFNode *const sfNode = dynamic_cast<WbSFNode *>(value);
-    if (sfNode)
-      mNodeItem = sfNode->value();
+    if (sfNode) mNodeItem = sfNode->value();
   }
 }
 

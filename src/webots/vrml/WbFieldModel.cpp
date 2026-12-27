@@ -42,16 +42,16 @@
 
 #include <cassert>
 
-WbFieldModel::WbFieldModel(WbTokenizer *tokenizer, const QString &worldPath) :
-  mNameToken(NULL),
-  mDefaultValue(NULL),
-  mRefCount(0),
-  mIsW3d(false),
-  mIsDeprecated(false),
-  mIsHiddenField(false),
-  mIsHiddenParameter(false),
-  mIsUnconnected(false),
-  mIsTemplateRegenerator(false) {
+WbFieldModel::WbFieldModel(WbTokenizer *tokenizer, const QString &worldPath)
+    : mNameToken(NULL),
+      mDefaultValue(NULL),
+      mRefCount(0),
+      mIsW3d(false),
+      mIsDeprecated(false),
+      mIsHiddenField(false),
+      mIsHiddenParameter(false),
+      mIsUnconnected(false),
+      mIsTemplateRegenerator(false) {
   QString nw(tokenizer->nextWord());
   if (nw != "field" && nw != "w3dField" && nw != "hiddenField" && nw != "hidden" && nw != "deprecatedField" &&
       nw != "unconnectedField") {
@@ -81,7 +81,8 @@ WbFieldModel::WbFieldModel(WbTokenizer *tokenizer, const QString &worldPath) :
     else if (nw.startsWith("angularVelocity"))
       typeName = "SFVec3f";
     else {
-      tokenizer->reportError(QObject::tr("Expected hidden field identifier but found '%2'").arg(nw), tokenizer->lastToken());
+      tokenizer->reportError(QObject::tr("Expected hidden field identifier but found '%2'").arg(nw),
+                             tokenizer->lastToken());
       tokenizer->setError();
       return;
     }
@@ -92,8 +93,7 @@ WbFieldModel::WbFieldModel(WbTokenizer *tokenizer, const QString &worldPath) :
     QString singleTypeName = typeName;
     singleTypeName.replace("MF", "SF");
     mAcceptedValues = getAcceptedValues(singleTypeName, tokenizer, worldPath);
-    if (tokenizer->hasError())
-      return;
+    if (tokenizer->hasError()) return;
   } else
     tokenizer->ungetToken();
 
@@ -105,8 +105,7 @@ WbFieldModel::WbFieldModel(WbTokenizer *tokenizer, const QString &worldPath) :
   mNameToken = new WbToken(*(tokenizer->nextToken()));
   mName = mNameToken->word();
   mDefaultValue = createValueForVrmlType(typeName, tokenizer, worldPath);
-  if (tokenizer->hasError())
-    return;
+  if (tokenizer->hasError()) return;
   if (mDefaultValue == NULL) {
     tokenizer->reportError(QObject::tr("Expected VRML97 type but found '%2'").arg(typeName), tokenizer->lastToken());
     tokenizer->setError();
@@ -128,8 +127,9 @@ WbFieldModel::WbFieldModel(WbTokenizer *tokenizer, const QString &worldPath) :
       }
     }
     if (!defaultValueIsValid)
-      tokenizer->reportError(QObject::tr("The default value of field '%1' is not in the list of accepted values").arg(mName),
-                             tokenizer->lastToken());
+      tokenizer->reportError(
+          QObject::tr("The default value of field '%1' is not in the list of accepted values").arg(mName),
+          tokenizer->lastToken());
   }
 }
 
@@ -149,8 +149,7 @@ void WbFieldModel::ref() const {
 
 void WbFieldModel::unref() const {
   mRefCount--;
-  if (mRefCount == 0)
-    delete this;
+  if (mRefCount == 0) delete this;
 }
 
 WbValue *WbFieldModel::createValueForVrmlType(const QString &type, WbTokenizer *tokenizer, const QString &worldPath) {
@@ -200,7 +199,7 @@ QList<WbFieldValueRestriction> WbFieldModel::getAcceptedValues(const QString &ty
   while (!tokenizer->hasError() && tokenizer->hasMoreTokens() && !tokenizer->peekToken()->isEof() &&
          tokenizer->peekWord() != "}") {
     const WbSingleValue *singleValue =
-      dynamic_cast<const WbSingleValue *>(WbFieldModel::createValueForVrmlType(type, tokenizer, worldPath));
+        dynamic_cast<const WbSingleValue *>(WbFieldModel::createValueForVrmlType(type, tokenizer, worldPath));
     if (tokenizer->hasError() || !singleValue) {
       delete singleValue;
       tokenizer->setError();
@@ -208,8 +207,7 @@ QList<WbFieldValueRestriction> WbFieldModel::getAcceptedValues(const QString &ty
     }
 
     bool allowSubtypeMatch = tokenizer->peekWord() == '+';
-    if (allowSubtypeMatch)
-      tokenizer->nextToken();
+    if (allowSubtypeMatch) tokenizer->nextToken();
 
     WbFieldValueRestriction restriction(singleValue->variantValue(), allowSubtypeMatch);
     if (type == "SFNode" && restriction.toNode()) {
@@ -222,15 +220,13 @@ QList<WbFieldValueRestriction> WbFieldModel::getAcceptedValues(const QString &ty
     values << restriction;
     delete singleValue;
   }
-  if (!tokenizer->hasError())
-    tokenizer->skipToken("}");
+  if (!tokenizer->hasError()) tokenizer->skipToken("}");
   return values;
 }
 
 bool WbFieldModel::isValueAccepted(const WbValue *value, int *refusedIndex) const {
   *refusedIndex = -1;
-  if (mAcceptedValues.isEmpty())
-    return true;
+  if (mAcceptedValues.isEmpty()) return true;
   const WbMultipleValue *multipleValue = dynamic_cast<const WbMultipleValue *>(value);
   const WbSingleValue *singleValue = dynamic_cast<const WbSingleValue *>(value);
   if (multipleValue) {
@@ -251,8 +247,7 @@ bool WbFieldModel::isValueAccepted(const WbValue *value, int *refusedIndex) cons
   } else {
     assert(singleValue);
     foreach (const WbFieldValueRestriction acceptedVariant, mAcceptedValues) {
-      if (acceptedVariant.isVariantAccepted(singleValue->variantValue()))
-        return true;
+      if (acceptedVariant.isVariantAccepted(singleValue->variantValue())) return true;
     }
     *refusedIndex = 0;
     return false;

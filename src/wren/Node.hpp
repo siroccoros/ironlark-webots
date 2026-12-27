@@ -20,55 +20,54 @@
 
 namespace wren {
 
-  class Transform;
+class Transform;
 
-  // Base class for objects in the scene tree. Can be attached to a Transform.
-  class Node {
-  public:
-    // Encapsulate memory management
-    static void deleteNode(Node *node);
+// Base class for objects in the scene tree. Can be attached to a Transform.
+class Node {
+public:
+  // Encapsulate memory management
+  static void deleteNode(Node *node);
 
-    Transform *parent() const { return mParent; }
+  Transform *parent() const { return mParent; }
 
-    // Internal, use Transform::attachChild or Transform::detachChild instead
-    virtual void setParent(Transform *parent) {
-      mParent = parent;
-      mIsAabbDirty = mIsBoundingSphereDirty = true;
-    }
+  // Internal, use Transform::attachChild or Transform::detachChild instead
+  virtual void setParent(Transform *parent) {
+    mParent = parent;
+    mIsAabbDirty = mIsBoundingSphereDirty = true;
+  }
 
-    void setVisible(bool isVisible) {
-      if (!mIsVisible && isVisible)
-        setMatrixDirty();
+  void setVisible(bool isVisible) {
+    if (!mIsVisible && isVisible) setMatrixDirty();
 
-      mIsVisible = isVisible;
-    }
+    mIsVisible = isVisible;
+  }
 
-    bool isVisible() const { return mIsVisible; }
+  bool isVisible() const { return mIsVisible; }
 
-    virtual void updateFromParent() {}
-    virtual void update() const {}
-    virtual int computeChildCount() const { return 0; }
-    virtual const primitive::Aabb &aabb();
-    virtual const primitive::Sphere &boundingSphere() const;
-    virtual void setMatrixDirty() const { setBoundingVolumeDirty(); }
-    virtual void setBoundingVolumeDirty() const;
+  virtual void updateFromParent() {}
+  virtual void update() const {}
+  virtual int computeChildCount() const { return 0; }
+  virtual const primitive::Aabb &aabb();
+  virtual const primitive::Sphere &boundingSphere() const;
+  virtual void setMatrixDirty() const { setBoundingVolumeDirty(); }
+  virtual void setBoundingVolumeDirty() const;
 
-  protected:
-    Node();
-    explicit Node(Node *source);
-    virtual ~Node() {}
+protected:
+  Node();
+  explicit Node(Node *source);
+  virtual ~Node() {}
 
-    virtual void recomputeAabb() const;
-    virtual void recomputeBoundingSphere() const;
+  virtual void recomputeAabb() const;
+  virtual void recomputeBoundingSphere() const;
 
-    bool mIsVisible;
-    mutable bool mIsAabbDirty;
-    mutable bool mIsBoundingSphereDirty;
-    mutable primitive::Aabb mAabb;
-    mutable primitive::Sphere mBoundingSphere;
+  bool mIsVisible;
+  mutable bool mIsAabbDirty;
+  mutable bool mIsBoundingSphereDirty;
+  mutable primitive::Aabb mAabb;
+  mutable primitive::Sphere mBoundingSphere;
 
-    Transform *mParent;
-  };
+  Transform *mParent;
+};
 
 }  // namespace wren
 

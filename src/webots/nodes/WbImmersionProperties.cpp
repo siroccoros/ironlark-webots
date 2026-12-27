@@ -40,8 +40,7 @@ WbImmersionProperties::WbImmersionProperties(const WbNode &other) : WbBaseNode(o
   init();
 }
 
-WbImmersionProperties::~WbImmersionProperties() {
-}
+WbImmersionProperties::~WbImmersionProperties() {}
 
 void WbImmersionProperties::preFinalize() {
   WbBaseNode::preFinalize();

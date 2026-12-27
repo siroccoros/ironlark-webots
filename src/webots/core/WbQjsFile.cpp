@@ -22,8 +22,7 @@
 bool WbQjsFile::fileExists(const QString &filePath) {
   QFile file(filePath);
 
-  if (!file.open(QIODevice::ReadOnly))
-    return false;
+  if (!file.open(QIODevice::ReadOnly)) return false;
 
   return true;
 }
@@ -32,7 +31,8 @@ QString WbQjsFile::readTextFile(const QString &filePath) {
   QFile file(filePath);
 
   if (!file.open(QIODevice::ReadOnly)) {
-    WbLog::instance()->error(QString("JavaScript error: could not open file: %1.").arg(filePath), false, WbLog::PARSING);
+    WbLog::instance()->error(QString("JavaScript error: could not open file: %1.").arg(filePath), false,
+                             WbLog::PARSING);
     return "";
   }
 
@@ -43,8 +43,8 @@ bool WbQjsFile::writeTextFile(const QString &fileName, const QString &content) {
   QFile file(WbStandardPaths::webotsTmpPath() + fileName);
   if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
     WbLog::instance()->error(
-      QString("JavaScript error: could not write file '%1' to temporary path.").arg(fileName).arg(__FUNCTION__), false,
-      WbLog::PARSING);
+        QString("JavaScript error: could not write file '%1' to temporary path.").arg(fileName).arg(__FUNCTION__),
+        false, WbLog::PARSING);
     return false;
   }
 

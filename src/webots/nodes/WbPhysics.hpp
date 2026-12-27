@@ -20,11 +20,11 @@
 
 // Note: inertia and mass properties must be specified in accordance with one of these two modes:
 // Custom mode: both the center of mass and the inertia matrix, together with a positive mass, are specified.
-// Default mode based on bounding object: the inertia matrix is not specified but the mass or the density has to be positive.
-// Note: In the latter case, the inertia matrix is the inertia matrix of the bounding object around its intrinsic center of
-// mass. Thus the solid behaves as if its mass distribution is translated to 'centerOfMass' while its physical boundary does not
-// move. The mode is said to be invalid if none of the above apply. ODE updates are called only if the mode is valid, so that
-// ODE always keeps the latest valid settings.
+// Default mode based on bounding object: the inertia matrix is not specified but the mass or the density has to be
+// positive. Note: In the latter case, the inertia matrix is the inertia matrix of the bounding object around its
+// intrinsic center of mass. Thus the solid behaves as if its mass distribution is translated to 'centerOfMass' while
+// its physical boundary does not move. The mode is said to be invalid if none of the above apply. ODE updates are
+// called only if the mode is valid, so that ODE always keeps the latest valid settings.
 
 class WbDamping;
 class WbMFVector3;
@@ -34,8 +34,8 @@ class WbPhysics : public WbBaseNode {
   Q_OBJECT
 
 public:
-  // if mMode == INVALID, ODE uses the last valid specifications. If the loaded specifications were invalid, it uses bounding
-  // object based computations.
+  // if mMode == INVALID, ODE uses the last valid specifications. If the loaded specifications were invalid, it uses
+  // bounding object based computations.
   enum ModeType { CUSTOM_INERTIA_MATRIX, BOUNDING_OBJECT_BASED, INVALID };
 
   // constructors and destructor
@@ -58,7 +58,8 @@ public:
   const WbMFVector3 &centerOfMass() const { return *mCenterOfMass; }
   void setCenterOfMass(double x, double y, double z, bool skipUpdate = false);
   const WbMFVector3 &inertiaMatrix() const { return *mInertiaMatrix; }
-  void setInertiaMatrix(double v0x, double v0y, double v0z, double v1x, double v1y, double v1z, bool skipUpdate = false);
+  void setInertiaMatrix(double v0x, double v0y, double v0z, double v1x, double v1y, double v1z,
+                        bool skipUpdate = false);
   WbDamping *damping() const;
 
   // other acessors

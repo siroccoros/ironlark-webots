@@ -24,45 +24,46 @@
 
 namespace wren {
 
-  class Skeleton;
+class Skeleton;
 
-  class SkeletonBone : public Transform {
-  public:
-    static SkeletonBone *createSkeletonBone(Skeleton *skeleton, const char *name) { return new SkeletonBone(skeleton, name); }
+class SkeletonBone : public Transform {
+public:
+  static SkeletonBone *createSkeletonBone(Skeleton *skeleton, const char *name) {
+    return new SkeletonBone(skeleton, name);
+  }
 
-    const char *name() const { return mName.c_str(); }
+  const char *name() const { return mName.c_str(); }
 
-    void setVertexWeight(DynamicMesh *mesh, unsigned int index, float weight) { mWeights[mesh][index] = weight; }
+  void setVertexWeight(DynamicMesh *mesh, unsigned int index, float weight) { mWeights[mesh][index] = weight; }
 
-    float vertexWeight(DynamicMesh *mesh, unsigned int index) { return mWeights[mesh][index]; }
+  float vertexWeight(DynamicMesh *mesh, unsigned int index) { return mWeights[mesh][index]; }
 
-    void setMatrixDirty() const override;
+  void setMatrixDirty() const override;
 
-    void applyBindingPose() {
-      mBoundMatrix = glm::inverse(matrix());
-      mFinalTransformDirty = true;
-    }
+  void applyBindingPose() {
+    mBoundMatrix = glm::inverse(matrix());
+    mFinalTransformDirty = true;
+  }
 
-    const glm::mat4 finalTransform() {
-      if (mFinalTransformDirty)
-        mFinalTransform = matrix() * mBoundMatrix;
+  const glm::mat4 finalTransform() {
+    if (mFinalTransformDirty) mFinalTransform = matrix() * mBoundMatrix;
 
-      return mFinalTransform;
-    }
+    return mFinalTransform;
+  }
 
-  private:
-    SkeletonBone(Skeleton *skeleton, const char *name);
-    virtual ~SkeletonBone() override {}
+private:
+  SkeletonBone(Skeleton *skeleton, const char *name);
+  virtual ~SkeletonBone() override {}
 
-    std::string mName;
-    std::unordered_map<DynamicMesh *, std::unordered_map<unsigned int, float>> mWeights;
-    Skeleton *mSkeleton;
+  std::string mName;
+  std::unordered_map<DynamicMesh *, std::unordered_map<unsigned int, float>> mWeights;
+  Skeleton *mSkeleton;
 
-    glm::mat4 mBoundMatrix;
-    glm::mat4 mFinalTransform;
+  glm::mat4 mBoundMatrix;
+  glm::mat4 mFinalTransform;
 
-    mutable bool mFinalTransformDirty;
-  };
+  mutable bool mFinalTransformDirty;
+};
 
 }  // namespace wren
 

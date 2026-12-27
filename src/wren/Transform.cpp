@@ -26,45 +26,42 @@
 
 namespace wren {
 
-  void Transform::attachChild(Node *child) {
-    assert(std::find(mChildren.cbegin(), mChildren.cend(), child) == mChildren.cend());
+void Transform::attachChild(Node *child) {
+  assert(std::find(mChildren.cbegin(), mChildren.cend(), child) == mChildren.cend());
 
-    if (child->parent())
-      child->parent()->detachChild(child);
+  if (child->parent()) child->parent()->detachChild(child);
 
-    mChildren.push_back(child);
+  mChildren.push_back(child);
 
-    child->setParent(this);
+  child->setParent(this);
 
-    setBoundingVolumeDirty();
-  }
+  setBoundingVolumeDirty();
+}
 
-  void Transform::detachChild(Node *child) {
-    assert(child->parent() == this);
+void Transform::detachChild(Node *child) {
+  assert(child->parent() == this);
 
-    containerutils::removeElementFromVector(mChildren, child);
+  containerutils::removeElementFromVector(mChildren, child);
 
+  child->setParent(NULL);
+}
+
+int Transform::computeChildCount() const {
+  int count = mChildren.size();
+  for (const Node *n : mChildren)
+    count += n->computeChildCount();
+
+  return count;
+}
+
+Transform::Transform() {}
+
+Transform::Transform(Transform *source) : TransformNode(source) {}
+
+Transform::~Transform() {
+  for (Node *child : mChildren)
     child->setParent(NULL);
-  }
-
-  int Transform::computeChildCount() const {
-    int count = mChildren.size();
-    for (const Node *n : mChildren)
-      count += n->computeChildCount();
-
-    return count;
-  }
-
-  Transform::Transform() {
-  }
-
-  Transform::Transform(Transform *source) : TransformNode(source) {
-  }
-
-  Transform::~Transform() {
-    for (Node *child : mChildren)
-      child->setParent(NULL);
-  }
+}
 
 }  // namespace wren
 
@@ -74,7 +71,8 @@ WrTransform *wr_transform_new() {
 }
 
 WrTransform *wr_transform_copy(WrTransform *transform) {
-  return reinterpret_cast<WrTransform *>(wren::Transform::copyTransform(reinterpret_cast<wren::Transform *>(transform)));
+  return reinterpret_cast<WrTransform *>(
+      wren::Transform::copyTransform(reinterpret_cast<wren::Transform *>(transform)));
 }
 
 const float *wr_transform_get_matrix(WrTransform *transform) {
@@ -99,12 +97,12 @@ void wr_transform_set_absolute_position(WrTransform *transform, const float *pos
 
 void wr_transform_set_orientation(WrTransform *transform, const float *angle_axis) {
   reinterpret_cast<wren::TransformNode *>(transform)->setOrientation(
-    glm::angleAxis(angle_axis[0], glm::make_vec3(&angle_axis[1])));
+      glm::angleAxis(angle_axis[0], glm::make_vec3(&angle_axis[1])));
 }
 
 void wr_transform_set_absolute_orientation(WrTransform *transform, const float *angle_axis) {
   reinterpret_cast<wren::TransformNode *>(transform)->setAbsoluteOrientation(
-    glm::angleAxis(angle_axis[0], glm::make_vec3(&angle_axis[1])));
+      glm::angleAxis(angle_axis[0], glm::make_vec3(&angle_axis[1])));
 }
 
 void wr_transform_set_scale(WrTransform *transform, const float *scale) {
@@ -113,5 +111,5 @@ void wr_transform_set_scale(WrTransform *transform, const float *scale) {
 
 void wr_transform_set_position_and_orientation(WrTransform *transform, const float *position, const float *angle_axis) {
   reinterpret_cast<wren::Transform *>(transform)->setPositionAndOrientation(
-    glm::make_vec3(position), glm::angleAxis(angle_axis[0], glm::make_vec3(&angle_axis[1])));
+      glm::make_vec3(position), glm::angleAxis(angle_axis[0], glm::make_vec3(&angle_axis[1])));
 }

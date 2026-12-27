@@ -165,8 +165,8 @@ private:
   double mM[16];
 };
 
-// This operation allows a direct multiplication by the transposed matrix avoiding thus an unecessary call to the transpose()
-// method
+// This operation allows a direct multiplication by the transposed matrix avoiding thus an unecessary call to the
+// transpose() method
 inline WbVector4 operator*(const WbVector4 &v, const WbMatrix4 &m) {
   return WbVector4(v.x() * m.mM[0] + v.y() * m.mM[4] + v.z() * m.mM[8] + v.w() * m.mM[12],
                    v.x() * m.mM[1] + v.y() * m.mM[5] + v.z() * m.mM[9] + v.w() * m.mM[13],
@@ -176,13 +176,14 @@ inline WbVector4 operator*(const WbVector4 &v, const WbMatrix4 &m) {
 
 // This operation allows a direct multiplication by the transpose of the 3-by-3 "rotation" submatrix
 inline WbVector3 operator*(const WbVector3 &v, const WbMatrix4 &m) {
-  return WbVector3(v.x() * m.mM[0] + v.y() * m.mM[4] + v.z() * m.mM[8], v.x() * m.mM[1] + v.y() * m.mM[5] + v.z() * m.mM[9],
+  return WbVector3(v.x() * m.mM[0] + v.y() * m.mM[4] + v.z() * m.mM[8],
+                   v.x() * m.mM[1] + v.y() * m.mM[5] + v.z() * m.mM[9],
                    v.x() * m.mM[2] + v.y() * m.mM[6] + v.z() * m.mM[10]);
 }
 
 inline WbMatrix4 WbMatrix4::operator*(double s) const {
-  return WbMatrix4(mM[0] * s, mM[1] * s, mM[2] * s, mM[3] * s, mM[4] * s, mM[5] * s, mM[6] * s, mM[7] * s, mM[8] * s, mM[9] * s,
-                   mM[10] * s, mM[11] * s, mM[12] * s, mM[13] * s, mM[14] * s, mM[15] * s);
+  return WbMatrix4(mM[0] * s, mM[1] * s, mM[2] * s, mM[3] * s, mM[4] * s, mM[5] * s, mM[6] * s, mM[7] * s, mM[8] * s,
+                   mM[9] * s, mM[10] * s, mM[11] * s, mM[12] * s, mM[13] * s, mM[14] * s, mM[15] * s);
 }
 
 inline void WbMatrix4::scale(double sx, double sy, double sz) {
@@ -202,8 +203,8 @@ inline void WbMatrix4::scale(double sx, double sy, double sz) {
   mM[14] *= sz;
 }
 
-inline void WbMatrix4::fromVrml(double tx, double ty, double tz, double rx, double ry, double rz, double angle, double sx,
-                                double sy, double sz) {
+inline void WbMatrix4::fromVrml(double tx, double ty, double tz, double rx, double ry, double rz, double angle,
+                                double sx, double sy, double sz) {
   const double c = cos(angle);
   const double s = sin(angle);
 
@@ -234,25 +235,25 @@ inline void WbMatrix4::fromVrml(double tx, double ty, double tz, double rx, doub
 inline QString WbMatrix4::toString(WbPrecision::Level level = WbPrecision::Level::DOUBLE_MAX) const {
   QString result = "[\n";
   result += QString("  %1 %2 %3 %4\n")
-              .arg(WbPrecision::doubleToString(mM[0], level))
-              .arg(WbPrecision::doubleToString(mM[1], level))
-              .arg(WbPrecision::doubleToString(mM[2], level))
-              .arg(WbPrecision::doubleToString(mM[3], level));
+                .arg(WbPrecision::doubleToString(mM[0], level))
+                .arg(WbPrecision::doubleToString(mM[1], level))
+                .arg(WbPrecision::doubleToString(mM[2], level))
+                .arg(WbPrecision::doubleToString(mM[3], level));
   result += QString("  %1 %2 %3 %4\n")
-              .arg(WbPrecision::doubleToString(mM[4], level))
-              .arg(WbPrecision::doubleToString(mM[5], level))
-              .arg(WbPrecision::doubleToString(mM[6], level))
-              .arg(WbPrecision::doubleToString(mM[7], level));
+                .arg(WbPrecision::doubleToString(mM[4], level))
+                .arg(WbPrecision::doubleToString(mM[5], level))
+                .arg(WbPrecision::doubleToString(mM[6], level))
+                .arg(WbPrecision::doubleToString(mM[7], level));
   result += QString("  %1 %2 %3 %4\n")
-              .arg(WbPrecision::doubleToString(mM[8], level))
-              .arg(WbPrecision::doubleToString(mM[9], level))
-              .arg(WbPrecision::doubleToString(mM[10], level))
-              .arg(WbPrecision::doubleToString(mM[11], level));
+                .arg(WbPrecision::doubleToString(mM[8], level))
+                .arg(WbPrecision::doubleToString(mM[9], level))
+                .arg(WbPrecision::doubleToString(mM[10], level))
+                .arg(WbPrecision::doubleToString(mM[11], level));
   result += QString("  %1 %2 %3 %4\n")
-              .arg(WbPrecision::doubleToString(mM[12], level))
-              .arg(WbPrecision::doubleToString(mM[13], level))
-              .arg(WbPrecision::doubleToString(mM[14], level))
-              .arg(WbPrecision::doubleToString(mM[15], level));
+                .arg(WbPrecision::doubleToString(mM[12], level))
+                .arg(WbPrecision::doubleToString(mM[13], level))
+                .arg(WbPrecision::doubleToString(mM[14], level))
+                .arg(WbPrecision::doubleToString(mM[15], level));
   result += "]\n";
   return result;
 }

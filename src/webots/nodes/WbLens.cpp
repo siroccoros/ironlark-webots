@@ -32,8 +32,7 @@ WbLens::WbLens(const WbNode &other) : WbBaseNode(other) {
   init();
 }
 
-WbLens::~WbLens() {
-}
+WbLens::~WbLens() {}
 
 void WbLens::preFinalize() {
   WbBaseNode::preFinalize();

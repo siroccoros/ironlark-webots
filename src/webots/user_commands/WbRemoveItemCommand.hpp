@@ -31,8 +31,8 @@ public:
   void redo() override { WbAddItemCommand::undo(); }  // remove item
 };
 
-inline WbRemoveItemCommand::WbRemoveItemCommand(WbMultipleValue *fieldValue, int index, QUndoCommand *parent) :
-  WbAddItemCommand(fieldValue, fieldValue->variantValue(index), index, parent) {
+inline WbRemoveItemCommand::WbRemoveItemCommand(WbMultipleValue *fieldValue, int index, QUndoCommand *parent)
+    : WbAddItemCommand(fieldValue, fieldValue->variantValue(index), index, parent) {
   setText(QObject::tr("remove item"));
 }
 

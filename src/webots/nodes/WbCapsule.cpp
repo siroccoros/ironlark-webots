@@ -84,9 +84,11 @@ void WbCapsule::createWrenObjects() {
   WbGeometry::createWrenObjects();
 
   if (isInBoundingObject()) {
-    connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this, &WbCapsule::updateLineScale);
+    connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this,
+            &WbCapsule::updateLineScale);
 
-    if (mSubdivision->value() < MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION && !WbVrmlNodeUtilities::hasAUseNodeAncestor(this))
+    if (mSubdivision->value() < MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION &&
+        !WbVrmlNodeUtilities::hasAUseNodeAncestor(this))
       // silently reset the subdivision on node initialization
       mSubdivision->setValue(MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION);
   }
@@ -101,11 +103,9 @@ void WbCapsule::setResizeManipulatorDimensions() {
   WbVector3 scale(1.0f, 1.0f, 1.0f);
 
   const WbTransform *const up = upperTransform();
-  if (up)
-    scale *= up->absoluteScale();
+  if (up) scale *= up->absoluteScale();
 
-  if (isAValidBoundingObject())
-    scale *= 1.0f + (wr_config_get_line_scale() / LINE_SCALE_FACTOR);
+  if (isAValidBoundingObject()) scale *= 1.0f + (wr_config_get_line_scale() / LINE_SCALE_FACTOR);
 
   resizeManipulator()->updateHandleScale(scale.ptr());
   updateResizeHandlesSize();
@@ -113,33 +113,31 @@ void WbCapsule::setResizeManipulatorDimensions() {
 
 void WbCapsule::createResizeManipulator() {
   mResizeManipulator =
-    new WbRegularResizeManipulator(uniqueId(), (WbWrenAbstractResizeManipulator::ResizeConstraint)mResizeConstraint);
+      new WbRegularResizeManipulator(uniqueId(), (WbWrenAbstractResizeManipulator::ResizeConstraint)mResizeConstraint);
 }
 
 bool WbCapsule::areSizeFieldsVisibleAndNotRegenerator() const {
   const WbField *const heightField = findField("height", true);
   const WbField *const radiusField = findField("radius", true);
   return WbVrmlNodeUtilities::isVisible(heightField) && WbVrmlNodeUtilities::isVisible(radiusField) &&
-         !WbNodeUtilities::isTemplateRegeneratorField(heightField) && !WbNodeUtilities::isTemplateRegeneratorField(radiusField);
+         !WbNodeUtilities::isTemplateRegeneratorField(heightField) &&
+         !WbNodeUtilities::isTemplateRegeneratorField(radiusField);
 }
 
 bool WbCapsule::sanitizeFields() {
-  if (WbFieldChecker::resetIntIfNotInRangeWithIncludedBounds(this, mSubdivision, 4, 1000, 4))
-    return false;
+  if (WbFieldChecker::resetIntIfNotInRangeWithIncludedBounds(this, mSubdivision, 4, 1000, 4)) return false;
   if (mSubdivision->value() < MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION && isInBoundingObject() &&
       !WbVrmlNodeUtilities::hasAUseNodeAncestor(this)) {
     parsingWarn(tr("'subdivision' value has no effect to physical 'boundingObject' geometry. "
                    "A minimum value of %2 is used for the representation.")
-                  .arg(MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION));
+                    .arg(MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION));
     mSubdivision->setValue(MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION);
     return false;
   }
 
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mRadius, 1.0))
-    return false;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mRadius, 1.0)) return false;
 
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mHeight, 1.0))
-    return false;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mHeight, 1.0)) return false;
 
   return true;
 }
@@ -151,33 +149,30 @@ void WbCapsule::buildWrenMesh() {
   wr_static_mesh_delete(mWrenMesh);
   mWrenMesh = NULL;
 
-  if (mBottom->isFalse() && mSide->isFalse() && mTop->isFalse())
-    return;
+  if (mBottom->isFalse() && mSide->isFalse() && mTop->isFalse()) return;
 
   WbGeometry::computeWrenRenderable();
 
   // This must be done after WbGeometry::computeWrenRenderable() otherwise
   // the outline scaling is applied to the wrong WREN transform
-  if (isInBoundingObject())
-    updateLineScale();
+  if (isInBoundingObject()) updateLineScale();
 
   // Reattach resize manipulator
   if (mResizeManipulator) {
     mResizeManipulator->attachTo(mWrenScaleTransform);
-    if (resizeManipulator)
-      mResizeManipulator->show();
+    if (resizeManipulator) mResizeManipulator->show();
   }
 
   // Restore pickable state
   setPickable(isPickable());
 
   const bool createOutlineMesh = isInBoundingObject();
-  const int subdivision = (createOutlineMesh && mSubdivision->value() < MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION) ?
-                            MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION :
-                            mSubdivision->value();
+  const int subdivision = (createOutlineMesh && mSubdivision->value() < MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION)
+                              ? MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION
+                              : mSubdivision->value();
 
-  mWrenMesh = wr_static_mesh_capsule_new(subdivision, mRadius->value(), mHeight->value(), mSide->isTrue(), mTop->isTrue(),
-                                         mBottom->isTrue(), createOutlineMesh);
+  mWrenMesh = wr_static_mesh_capsule_new(subdivision, mRadius->value(), mHeight->value(), mSide->isTrue(),
+                                         mTop->isTrue(), mBottom->isTrue(), createOutlineMesh);
 
   wr_renderable_set_mesh(mWrenRenderable, WR_MESH(mWrenMesh));
 }
@@ -188,94 +183,75 @@ void WbCapsule::rescale(const WbVector3 &scale) {
   else if (scale.z() != 1.0)
     setRadius(radius() * scale.z());
 
-  if (scale.y() != 1.0)
-    setHeight(height() * scale.y());
+  if (scale.y() != 1.0) setHeight(height() * scale.y());
 }
 
 void WbCapsule::updateBottom() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbCapsule::updateRadius() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (isInBoundingObject())
-    applyToOdeData();
+  if (isInBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbCapsule::updateHeight() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (isInBoundingObject())
-    applyToOdeData();
+  if (isInBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbCapsule::updateSide() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbCapsule::updateTop() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbCapsule::updateSubdivision() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
@@ -283,12 +259,12 @@ void WbCapsule::updateSubdivision() {
 }
 
 void WbCapsule::updateLineScale() {
-  if (!isAValidBoundingObject())
-    return;
+  if (!isAValidBoundingObject()) return;
 
   float offset = wr_config_get_line_scale() / LINE_SCALE_FACTOR;
 
-  float scale[] = {static_cast<float>(1.0f + offset), static_cast<float>(1.0f + offset), static_cast<float>(1.0f + offset)};
+  float scale[] = {static_cast<float>(1.0f + offset), static_cast<float>(1.0f + offset),
+                   static_cast<float>(1.0f + offset)};
   wr_transform_set_scale(wrenNode(), scale);
 }
 
@@ -318,15 +294,13 @@ dGeomID WbCapsule::createOdeGeom(dSpaceID space) {
     return NULL;
   }
 
-  if (WbNodeUtilities::findUpperMatter(this)->nodeType() == WB_NODE_FLUID)
-    checkFluidBoundingObjectOrientation();
+  if (WbNodeUtilities::findUpperMatter(this)->nodeType() == WB_NODE_FLUID) checkFluidBoundingObjectOrientation();
 
   return dCreateCapsule(space, scaledRadius(), scaledHeight());
 }
 
 void WbCapsule::applyToOdeData(bool correctSolidMass) {
-  if (mOdeGeom == NULL)
-    return;
+  if (mOdeGeom == NULL) return;
 
   assert(dGeomGetClass(mOdeGeom) == dCapsuleClass);
   dGeomCapsuleSetParams(mOdeGeom, scaledRadius(), scaledHeight());
@@ -335,8 +309,7 @@ void WbCapsule::applyToOdeData(bool correctSolidMass) {
   assert(odeGeomData);
   odeGeomData->setLastChangeTime(WbSimulationState::instance()->time());
 
-  if (correctSolidMass)
-    applyToOdeMass();
+  if (correctSolidMass) applyToOdeMass();
 }
 
 double WbCapsule::scaledRadius() const {
@@ -352,11 +325,9 @@ bool WbCapsule::isSuitableForInsertionInBoundingObject(bool warning) const {
   const bool invalidRadius = mRadius->value() <= 0.0;
   const bool invalidHeight = mHeight->value() <= 0.0;
   if (warning) {
-    if (invalidRadius)
-      parsingWarn(tr("'radius' must be positive when used in a 'boundingObject'."));
+    if (invalidRadius) parsingWarn(tr("'radius' must be positive when used in a 'boundingObject'."));
 
-    if (invalidHeight)
-      parsingWarn(tr("'height' must be positive when used in a 'boundingObject'."));
+    if (invalidHeight) parsingWarn(tr("'height' must be positive when used in a 'boundingObject'."));
   }
 
   return (!invalidRadius && !invalidHeight);
@@ -373,8 +344,7 @@ bool WbCapsule::isAValidBoundingObject(bool checkOde, bool warning) const {
 bool WbCapsule::pickUVCoordinate(WbVector2 &uv, const WbRay &ray, int textureCoordSet) const {
   WbVector3 localCollisionPoint;
   double collisionDistance = computeLocalCollisionPoint(localCollisionPoint, ray);
-  if (collisionDistance < 0)
-    return false;
+  if (collisionDistance < 0) return false;
 
   const double theta = atan2(localCollisionPoint.x(), -localCollisionPoint.y()) + M_PI;
   const double u = 0.5 * theta / M_PI;
@@ -412,8 +382,7 @@ bool WbCapsule::pickUVCoordinate(WbVector2 &uv, const WbRay &ray, int textureCoo
     }
 
     // if top half sphere
-    if (localCollisionPoint.z() > 0)
-      v = 1.0 - v;
+    if (localCollisionPoint.z() > 0) v = 1.0 - v;
   }
 
   // result
@@ -467,8 +436,7 @@ double WbCapsule::computeLocalCollisionPoint(WbVector3 &point, const WbRay &ray)
     std::pair<bool, double> intersection = WbRay(origin, direction).intersects(WbVector3(0, 0, halfH), r, true);
     if (intersection.first && intersection.second > 0 && intersection.second < d) {
       double z = origin.z() + intersection.second * direction.z();
-      if (z >= halfH)
-        d = intersection.second;
+      if (z >= halfH) d = intersection.second;
     }
   }
 
@@ -477,13 +445,11 @@ double WbCapsule::computeLocalCollisionPoint(WbVector3 &point, const WbRay &ray)
     std::pair<bool, double> intersection = WbRay(origin, direction).intersects(WbVector3(0, 0, -halfH), r, true);
     if (intersection.first && intersection.second > 0 && intersection.second < d) {
       double z = origin.z() + intersection.second * direction.z();
-      if (z <= -halfH)
-        d = intersection.second;
+      if (z <= -halfH) d = intersection.second;
     }
   }
 
-  if (d == std::numeric_limits<double>::infinity())
-    return -1;
+  if (d == std::numeric_limits<double>::infinity()) return -1;
 
   point = origin + d * direction;
   return d;
@@ -524,6 +490,7 @@ void WbCapsule::recomputeBoundingSphere() const {
 
 WbVector3 WbCapsule::computeFrictionDirection(const WbVector3 &normal) const {
   parsingWarn(
-    tr("A Capsule is used in a Bounding object using an asymmetric friction. Capsule does not support asymmetric friction"));
+      tr("A Capsule is used in a Bounding object using an asymmetric friction. Capsule does not support asymmetric "
+         "friction"));
   return WbVector3(0, 0, 0);
 }

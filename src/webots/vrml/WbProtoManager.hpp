@@ -35,10 +35,8 @@ class WbVersion;
 
 class WbExternProto {
 public:
-  WbExternProto(const QString &name, const QString &url, bool isImportable) :
-    mName(name),
-    mUrl(url),
-    mImportable(isImportable) {}
+  WbExternProto(const QString &name, const QString &url, bool isImportable)
+      : mName(name), mUrl(url), mImportable(isImportable) {}
 
   const QString &name() const { return mName; }
   void setUrl(const QString &url) { mUrl = url; }
@@ -55,34 +53,36 @@ private:
 class WbProtoInfo {
 public:
   WbProtoInfo(const QString &url, const QString &baseType, const QString &license, const QString &licenseUrl,
-              const QString &documentationUrl, const QString &description, const QString &slotType, const QStringList &tags,
-              const QStringList &parameters, const QStringList &parents, bool needsRobotAncestor) :
-    mUrl(url),
-    mBaseType(baseType),
-    mLicense(license),
-    mLicenseUrl(licenseUrl),
-    mDocumentationUrl(documentationUrl),
-    mDescription(description),
-    mSlotType(slotType),
-    mTags(tags),
-    mParameters(parameters),
-    mParents(parents),
-    mNeedsRobotAncestor(needsRobotAncestor),
-    mIsDirty(false) {
+              const QString &documentationUrl, const QString &description, const QString &slotType,
+              const QStringList &tags, const QStringList &parameters, const QStringList &parents,
+              bool needsRobotAncestor)
+      : mUrl(url),
+        mBaseType(baseType),
+        mLicense(license),
+        mLicenseUrl(licenseUrl),
+        mDocumentationUrl(documentationUrl),
+        mDescription(description),
+        mSlotType(slotType),
+        mTags(tags),
+        mParameters(parameters),
+        mParents(parents),
+        mNeedsRobotAncestor(needsRobotAncestor),
+        mIsDirty(false) {
     // extract parameter names
     foreach (const QString &parameter, mParameters) {
       QRegularExpression re("(?:field|w3dField)\\s+(?:\\w+|(?:\\{[\\s\\S]*\\}))+\\s+(\\w+)\\s");
       QRegularExpressionMatch match = re.match(parameter);
-      if (match.hasMatch())
-        mParameterNames << match.captured(1);
+      if (match.hasMatch()) mParameterNames << match.captured(1);
     }
-    // sanity check, if they differ the script generating proto-list.xml or its parsing on the webots side likely went wrong
+    // sanity check, if they differ the script generating proto-list.xml or its parsing on the webots side likely went
+    // wrong
     assert(mParameters.size() == mParameterNames.size());
   }
   // copy constructor
-  WbProtoInfo(const WbProtoInfo &other) :
-    WbProtoInfo(other.mUrl, other.mBaseType, other.mLicense, other.mLicenseUrl, other.mDocumentationUrl, other.mDescription,
-                other.mSlotType, other.mTags, other.mParameters, other.mParents, other.mNeedsRobotAncestor) {}
+  WbProtoInfo(const WbProtoInfo &other)
+      : WbProtoInfo(other.mUrl, other.mBaseType, other.mLicense, other.mLicenseUrl, other.mDocumentationUrl,
+                    other.mDescription, other.mSlotType, other.mTags, other.mParameters, other.mParents,
+                    other.mNeedsRobotAncestor) {}
 
   const QString &url() const { return mUrl; }
   const QString &baseType() const { return mBaseType; }
@@ -174,7 +174,8 @@ public:
 
   // EXTERNPROTO manipulators
   // declares EXTERNPROTO and returns the previous URL if is another PROTO with the same model if already declared
-  QString declareExternProto(const QString &protoName, const QString &protoPath, bool importable, bool forceUpdate = true);
+  QString declareExternProto(const QString &protoName, const QString &protoPath, bool importable,
+                             bool forceUpdate = true);
   void purgeUnusedExternProtoDeclarations(const QSet<QString> &protoNamesInUse);
   QString externProtoUrl(const WbNode *node, bool formatted = false) const;
   QString removeProtoUrl(const WbNode *node, bool formatted = false) const;
@@ -227,7 +228,8 @@ private:
   WbProtoTreeItem *mTreeRoot;
 
   // mSessionProto: list of all the PROTO discovered in the session, it may contain:
-  // - PROTO directly referenced in the world file (as EXTERNPROTO) and all the indirect sub-PROTO they themselves reference
+  // - PROTO directly referenced in the world file (as EXTERNPROTO) and all the indirect sub-PROTO they themselves
+  // reference
   // - PROTO directly inserted from the add-node dialog and all the indirect sub-PROTO they depend on
   // - PROTO declared by the user as EXTERNPROTO through the GUI and all the indirect sub-PROTO they depend on
   // note: this list is reset before every world load (since the urls are not guaranteed to be the same between worlds)

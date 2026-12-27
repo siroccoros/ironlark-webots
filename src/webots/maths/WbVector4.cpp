@@ -15,8 +15,7 @@
 #include "WbVector4.hpp"
 #include "WbVector3.hpp"
 
-WbVector4::WbVector4(const WbVector3 &v, double w) : mX(v.x()), mY(v.y()), mZ(v.z()), mW(w) {
-}
+WbVector4::WbVector4(const WbVector3 &v, double w) : mX(v.x()), mY(v.y()), mZ(v.z()), mW(w) {}
 
 WbVector3 WbVector4::toVector3() const {
   double inv = 1.0 / mW;

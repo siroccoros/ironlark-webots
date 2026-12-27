@@ -75,14 +75,15 @@ private:
   // @param[in] frustumPlanes Frustum of the device.
   // @param[in] boundingObject Bounding object of the target object.
   // @param[out] objectSize AABB of the target object.
-  // @param[out] objectRelativePosition The object's position in respect to the device. The center of the object is calculated
-  // from AABB points.
+  // @param[out] objectRelativePosition The object's position in respect to the device. The center of the object is
+  // calculated from AABB points.
   // @param[in] rootObject If `rootObject` and `boundingObject` are not defined the method returns false.
   // @return Returns `true` if the object is inside the frustum, `false` otherwise.
   bool isWithinBounds(const WbAffinePlane *frustumPlanes, const WbBaseNode *boundingObject, WbVector3 &objectSize,
                       WbVector3 &objectRelativePosition, const WbBaseNode *rootObject = NULL);
   // Checks whether the object and its solid children are inside the `frustumPlanes` frustum.
-  bool recursivelyCheckIfWithinBounds(const WbSolid *solid, const bool boundsInitialized, const WbAffinePlane *frustumPlanes);
+  bool recursivelyCheckIfWithinBounds(const WbSolid *solid, const bool boundsInitialized,
+                                      const WbAffinePlane *frustumPlanes);
   virtual double distance() = 0;
 
   void createRays(const WbVector3 &origin, const QList<WbVector3> &directions, const WbVector3 &offset);
@@ -92,7 +93,8 @@ private:
   WbSolid *mObject;
   WbVector3 mObjectRelativePosition;
   WbVector3 mObjectSize;
-  bool mUseBoundingSphereOnly;  // used by WbCamera recognition functionality to compute a more tight fitting bounding box
+  bool mUseBoundingSphereOnly;  // used by WbCamera recognition functionality to compute a more tight fitting bounding
+                                // box
   double mMaxRange;
   WbOdeGeomData *mOdeGeomData;
   QList<double> mRaysCollisionDepth;  // rays collision depth

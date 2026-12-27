@@ -115,8 +115,7 @@ bool WbEmitter::isChannelAllowed() {
   if (allowedChannelsSize > 0) {
     const int currentChannel = (int)mChannel->value();
     for (int i = 0; i < allowedChannelsSize; i++) {
-      if (currentChannel == mAllowedChannels->item(i))
-        return true;
+      if (currentChannel == mAllowedChannels->item(i)) return true;
     }
     return false;
   }
@@ -125,8 +124,8 @@ bool WbEmitter::isChannelAllowed() {
 
 void WbEmitter::updateAllowedChannels() {
   if (!isChannelAllowed()) {
-    parsingWarn(
-      tr("'allowedChannels' does not contain current 'channel'. Setting 'channel' to %1.").arg(mAllowedChannels->item(0)));
+    parsingWarn(tr("'allowedChannels' does not contain current 'channel'. Setting 'channel' to %1.")
+                    .arg(mAllowedChannels->item(0)));
     mChannel->setValue(mAllowedChannels->item(0));
   }
 
@@ -135,7 +134,8 @@ void WbEmitter::updateAllowedChannels() {
 
 void WbEmitter::updateChannel() {
   if (!isChannelAllowed()) {
-    parsingWarn(tr("'channel' is not included in 'allowedChannels'. Setting 'channel' to %1").arg(mAllowedChannels->item(0)));
+    parsingWarn(
+        tr("'channel' is not included in 'allowedChannels'. Setting 'channel' to %1").arg(mAllowedChannels->item(0)));
     mChannel->setValue(mAllowedChannels->item(0));
   }
 

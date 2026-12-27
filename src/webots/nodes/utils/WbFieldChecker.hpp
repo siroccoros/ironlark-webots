@@ -43,18 +43,19 @@ class WbFieldChecker : public QObject {
 public:
   static bool resetDoubleIfNegative(const WbBaseNode *node, WbSFDouble *value, double defaultValue);
   static bool resetDoubleIfNonPositive(const WbBaseNode *node, WbSFDouble *value, double defaultValue);
-  static bool resetDoubleIfNotInRangeWithIncludedBounds(const WbBaseNode *node, WbSFDouble *value, double min, double max,
-                                                        double defaultValue);
-  static bool resetDoubleIfNotInRangeWithExcludedBounds(const WbBaseNode *node, WbSFDouble *value, double min, double max,
-                                                        double defaultValue);
+  static bool resetDoubleIfNotInRangeWithIncludedBounds(const WbBaseNode *node, WbSFDouble *value, double min,
+                                                        double max, double defaultValue);
+  static bool resetDoubleIfNotInRangeWithExcludedBounds(const WbBaseNode *node, WbSFDouble *value, double min,
+                                                        double max, double defaultValue);
   static bool resetDoubleIfLess(const WbBaseNode *node, WbSFDouble *value, double threshold, double defaultValue);
   static bool resetDoubleIfGreater(const WbBaseNode *node, WbSFDouble *value, double threshold, double defaultValue);
   static bool resetDoubleIfNegativeAndNotDisabled(const WbBaseNode *node, WbSFDouble *value, double defaultValue,
                                                   double disableValue);
   static bool resetDoubleIfNonPositiveAndNotDisabled(const WbBaseNode *node, WbSFDouble *value, double defaultValue,
                                                      double disableValue);
-  static bool resetDoubleIfNotInRangeWithIncludedBoundsAndNotDisabled(const WbBaseNode *node, WbSFDouble *value, double min,
-                                                                      double max, double disableValue, double defaultValue);
+  static bool resetDoubleIfNotInRangeWithIncludedBoundsAndNotDisabled(const WbBaseNode *node, WbSFDouble *value,
+                                                                      double min, double max, double disableValue,
+                                                                      double defaultValue);
 
   static bool clampDoubleToRangeWithIncludedBounds(const WbBaseNode *node, WbSFDouble *value, double min, double max);
 
@@ -63,8 +64,10 @@ public:
   static bool resetIntIfLess(const WbBaseNode *node, WbSFInt *value, int threshold, int defaultValue);
   static bool resetIntIfNotInRangeWithIncludedBounds(const WbBaseNode *node, WbSFInt *value, int min, int max,
                                                      int defaultValue);
-  static bool resetIntIfNonPositiveAndNotDisabled(const WbBaseNode *node, WbSFInt *value, int defaultValue, int disableValue);
-  static bool resetIntIfNegativeAndNotDisabled(const WbBaseNode *node, WbSFInt *value, int defaultValue, int disableValue);
+  static bool resetIntIfNonPositiveAndNotDisabled(const WbBaseNode *node, WbSFInt *value, int defaultValue,
+                                                  int disableValue);
+  static bool resetIntIfNegativeAndNotDisabled(const WbBaseNode *node, WbSFInt *value, int defaultValue,
+                                               int disableValue);
 
   static bool resetVector2IfNonPositive(const WbBaseNode *node, WbSFVector2 *value, const WbVector2 &defaultValue);
 

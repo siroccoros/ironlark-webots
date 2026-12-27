@@ -31,134 +31,129 @@
 
 namespace wren {
 
-  glm::vec3 LightNode::cGlobalAmbientIntensity;
-  GlslLayout::Lights LightNode::cActiveLights;
-  std::vector<int> LightNode::cActiveLightsCastingShadows(LightNode::TYPE_COUNT, 0);
+glm::vec3 LightNode::cGlobalAmbientIntensity;
+GlslLayout::Lights LightNode::cActiveLights;
+std::vector<int> LightNode::cActiveLightsCastingShadows(LightNode::TYPE_COUNT, 0);
 
-  void LightNode::updateUniforms() {
-    // DEBUG("LightNode::updateUniforms");
-    const std::vector<DirectionalLight *> &directionalLights = Scene::instance()->directionalLights();
-    const std::vector<PointLight *> &pointLights = Scene::instance()->pointLights();
-    const std::vector<SpotLight *> &spotLights = Scene::instance()->spotLights();
-    const Camera *camera = Scene::instance()->currentViewport()->camera();
+void LightNode::updateUniforms() {
+  // DEBUG("LightNode::updateUniforms");
+  const std::vector<DirectionalLight *> &directionalLights = Scene::instance()->directionalLights();
+  const std::vector<PointLight *> &pointLights = Scene::instance()->pointLights();
+  const std::vector<SpotLight *> &spotLights = Scene::instance()->spotLights();
+  const Camera *camera = Scene::instance()->currentViewport()->camera();
 
-    LightNode::cActiveLights.mAmbientLight = glm::vec4(LightNode::ambientLight(), 1.0f);
-    // debug::printVec4(LightNode::cActiveLights.mAmbientLight, "ambient light");
+  LightNode::cActiveLights.mAmbientLight = glm::vec4(LightNode::ambientLight(), 1.0f);
+  // debug::printVec4(LightNode::cActiveLights.mAmbientLight, "ambient light");
 
-    glm::int32 lightCount = 0;
-    for (const DirectionalLight *l : directionalLights) {
-      if (!l->parent() || l->parent()->isVisible()) {
-        LightNode::cActiveLights.mDirectionalLights[lightCount].mColorAndIntensity = glm::vec4(l->color(), l->intensity()),
-        LightNode::cActiveLights.mDirectionalLights[lightCount].mDirection =
+  glm::int32 lightCount = 0;
+  for (const DirectionalLight *l : directionalLights) {
+    if (!l->parent() || l->parent()->isVisible()) {
+      LightNode::cActiveLights.mDirectionalLights[lightCount].mColorAndIntensity =
+          glm::vec4(l->color(), l->intensity()),
+      LightNode::cActiveLights.mDirectionalLights[lightCount].mDirection =
           glm::normalize(camera->view() * glm::vec4(l->direction(), 0.0f));
 
-        // debug::printVec3(l->direction(), "light direction");
+      // debug::printVec3(l->direction(), "light direction");
 
-        ++lightCount;
-      }
-
-      if (lightCount >= gMaxActiveDirectionalLights)
-        break;
+      ++lightCount;
     }
-    LightNode::cActiveLights.mLightCount[0] = lightCount;
-    // DEBUG(lightCount << " active directional lights");
 
-    lightCount = 0;
-    for (const PointLight *l : pointLights) {
-      if (!l->parent() || l->parent()->isVisible()) {
-        LightNode::cActiveLights.mPointLights[lightCount].mColorAndIntensity = glm::vec4(l->color(), l->intensity()),
-        LightNode::cActiveLights.mPointLights[lightCount].mPosition = camera->view() * glm::vec4(l->position(), 1.0);
-        LightNode::cActiveLights.mPointLights[lightCount].mAttenuationAndRadius =
+    if (lightCount >= gMaxActiveDirectionalLights) break;
+  }
+  LightNode::cActiveLights.mLightCount[0] = lightCount;
+  // DEBUG(lightCount << " active directional lights");
+
+  lightCount = 0;
+  for (const PointLight *l : pointLights) {
+    if (!l->parent() || l->parent()->isVisible()) {
+      LightNode::cActiveLights.mPointLights[lightCount].mColorAndIntensity = glm::vec4(l->color(), l->intensity()),
+      LightNode::cActiveLights.mPointLights[lightCount].mPosition = camera->view() * glm::vec4(l->position(), 1.0);
+      LightNode::cActiveLights.mPointLights[lightCount].mAttenuationAndRadius =
           glm::vec4(l->attenuationConstant(), l->attenuationLinear(), l->attenuationQuadratic(), l->radius());
 
-        // debug::printVec3(l->position(), "light position");
-        // debug::printVec4(LightNode::cActiveLights.mPointLights[lightCount].mAttenuationAndRadius, "attenuation and radius");
+      // debug::printVec3(l->position(), "light position");
+      // debug::printVec4(LightNode::cActiveLights.mPointLights[lightCount].mAttenuationAndRadius, "attenuation and
+      // radius");
 
-        ++lightCount;
-      }
-
-      if (lightCount >= gMaxActivePointLights)
-        break;
+      ++lightCount;
     }
 
-    // DEBUG(lightCount << " active point lights");
+    if (lightCount >= gMaxActivePointLights) break;
+  }
 
-    LightNode::cActiveLights.mLightCount[1] = lightCount;
-    lightCount = 0;
-    for (const SpotLight *l : spotLights) {
-      if (!l->parent() || l->parent()->isVisible()) {
-        LightNode::cActiveLights.mSpotLights[lightCount].mColorAndIntensity = glm::vec4(l->color(), l->intensity()),
-        LightNode::cActiveLights.mSpotLights[lightCount].mPosition = camera->view() * glm::vec4(l->position(), 1.0f);
-        LightNode::cActiveLights.mSpotLights[lightCount].mDirection =
+  // DEBUG(lightCount << " active point lights");
+
+  LightNode::cActiveLights.mLightCount[1] = lightCount;
+  lightCount = 0;
+  for (const SpotLight *l : spotLights) {
+    if (!l->parent() || l->parent()->isVisible()) {
+      LightNode::cActiveLights.mSpotLights[lightCount].mColorAndIntensity = glm::vec4(l->color(), l->intensity()),
+      LightNode::cActiveLights.mSpotLights[lightCount].mPosition = camera->view() * glm::vec4(l->position(), 1.0f);
+      LightNode::cActiveLights.mSpotLights[lightCount].mDirection =
           glm::normalize(camera->view() * glm::vec4(l->direction(), 0.0f));
-        LightNode::cActiveLights.mSpotLights[lightCount].mAttenuationAndRadius =
+      LightNode::cActiveLights.mSpotLights[lightCount].mAttenuationAndRadius =
           glm::vec4(l->attenuationConstant(), l->attenuationLinear(), l->attenuationQuadratic(), l->radius());
-        LightNode::cActiveLights.mSpotLights[lightCount].mSpotParams =
+      LightNode::cActiveLights.mSpotLights[lightCount].mSpotParams =
           glm::vec4(l->beamWidth(), l->cutOffAngle(), 1.0f / (l->cutOffAngle() - l->beamWidth()), 0.0f);
 
-        // debug::printVec3(l->position(), "light position");
-        // debug::printVec3(l->direction(), "light direction");
-        // debug::printVec4(LightNode::cActiveLights.mSpotLights[lightCount].mAttenuationAndRadius, "attenuation and radius");
-        // debug::printVec4(LightNode::cActiveLights.mSpotLights[lightCount].mSpotParams, "spotlight params");
+      // debug::printVec3(l->position(), "light position");
+      // debug::printVec3(l->direction(), "light direction");
+      // debug::printVec4(LightNode::cActiveLights.mSpotLights[lightCount].mAttenuationAndRadius, "attenuation and
+      // radius"); debug::printVec4(LightNode::cActiveLights.mSpotLights[lightCount].mSpotParams, "spotlight params");
 
-        ++lightCount;
-      }
-
-      if (lightCount >= gMaxActiveSpotLights)
-        break;
+      ++lightCount;
     }
-    LightNode::cActiveLights.mLightCount[2] = lightCount;
 
-    // DEBUG(lightCount << " active spot lights");
-
-    glstate::uniformBuffer(WR_GLSL_LAYOUT_UNIFORM_BUFFER_LIGHTS)->writeValue(&LightNode::cActiveLights);
+    if (lightCount >= gMaxActiveSpotLights) break;
   }
+  LightNode::cActiveLights.mLightCount[2] = lightCount;
 
-  void LightNode::setOn(bool on) {
-    if (on == mOn)
-      return;
+  // DEBUG(lightCount << " active spot lights");
 
-    Scene::instance()->removeLight(this);
-    mOn = on;
-    Scene::instance()->addLight(this);
+  glstate::uniformBuffer(WR_GLSL_LAYOUT_UNIFORM_BUFFER_LIGHTS)->writeValue(&LightNode::cActiveLights);
+}
 
-    if (mCastShadows) {
-      if (on)
-        enableShadowCasting();
-      else
-        disableShadowCasting();
-    }
+void LightNode::setOn(bool on) {
+  if (on == mOn) return;
+
+  Scene::instance()->removeLight(this);
+  mOn = on;
+  Scene::instance()->addLight(this);
+
+  if (mCastShadows) {
+    if (on)
+      enableShadowCasting();
+    else
+      disableShadowCasting();
   }
+}
 
-  void LightNode::setColor(const glm::vec3 &color) {
-    mColor = colorutils::srgbToLinear(glm::vec4(color, 1.0));
+void LightNode::setColor(const glm::vec3 &color) {
+  mColor = colorutils::srgbToLinear(glm::vec4(color, 1.0));
+}
+
+void LightNode::setCastShadows(bool castShadows) {
+  if (mCastShadows == castShadows) return;
+
+  mCastShadows = castShadows;
+  if (mOn) {
+    if (castShadows)
+      enableShadowCasting();
+    else
+      disableShadowCasting();
   }
+}
 
-  void LightNode::setCastShadows(bool castShadows) {
-    if (mCastShadows == castShadows)
-      return;
+LightNode::LightNode() : mOn(true), mCastShadows(false), mIntensity(1.0f), mAmbientIntensity(0.0f), mColor(gVec3Ones) {}
 
-    mCastShadows = castShadows;
-    if (mOn) {
-      if (castShadows)
-        enableShadowCasting();
-      else
-        disableShadowCasting();
-    }
-  }
+LightNode::~LightNode() {}
 
-  LightNode::LightNode() : mOn(true), mCastShadows(false), mIntensity(1.0f), mAmbientIntensity(0.0f), mColor(gVec3Ones) {
-  }
+void LightNode::enableShadowCasting() {
+  ++LightNode::cActiveLightsCastingShadows[this->type()];
+}
 
-  LightNode::~LightNode() {
-  }
-
-  void LightNode::enableShadowCasting() {
-    ++LightNode::cActiveLightsCastingShadows[this->type()];
-  }
-
-  void LightNode::disableShadowCasting() {
-    --LightNode::cActiveLightsCastingShadows[this->type()];
-  }
+void LightNode::disableShadowCasting() {
+  --LightNode::cActiveLightsCastingShadows[this->type()];
+}
 
 }  // namespace wren

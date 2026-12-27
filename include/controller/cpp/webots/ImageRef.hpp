@@ -19,16 +19,16 @@
 #include "../../c/webots/types.h"
 
 namespace webots {
-  class ImageRef {
-  public:
-    // Use Display::imageNew(), Display::imageCopy() or Display::imageLoad() instead
-    explicit ImageRef(const WbImageRef &imageRef) : imageRef(imageRef) {}
-    // Use Display::imageDelete() instead
-    virtual ~ImageRef() {}
-    WbImageRef getImageRef() { return imageRef; }
+class ImageRef {
+public:
+  // Use Display::imageNew(), Display::imageCopy() or Display::imageLoad() instead
+  explicit ImageRef(const WbImageRef &imageRef) : imageRef(imageRef) {}
+  // Use Display::imageDelete() instead
+  virtual ~ImageRef() {}
+  WbImageRef getImageRef() { return imageRef; }
 
-  private:
-    WbImageRef imageRef;
-  };
+private:
+  WbImageRef imageRef;
+};
 }  // namespace webots
 #endif  // IMAGE_REF_HPP

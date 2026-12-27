@@ -96,8 +96,7 @@ WbSpotLight::~WbSpotLight() {
 WbVector3 WbSpotLight::computeAbsoluteLocation() const {
   WbVector3 location = mLocation->value();
   const WbPose *const up = upperPose();
-  if (up)
-    location = up->matrix() * location;
+  if (up) location = up->matrix() * location;
   return location;
 }
 
@@ -107,8 +106,8 @@ void WbSpotLight::createWrenObjects() {
   attachToUpperPose();
 
   // Has to be done after WbLight::createWrenTransform (otherwise wrenNode() == NULL)
-  mLightRepresentation =
-    new WbSpotLightRepresentation(wrenNode(), mLocation->value(), mRadius->value(), mCutOffAngle->value(), mDirection->value());
+  mLightRepresentation = new WbSpotLightRepresentation(wrenNode(), mLocation->value(), mRadius->value(),
+                                                       mCutOffAngle->value(), mDirection->value());
   connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::optionalRenderingChanged, this,
           &WbSpotLight::updateOptionalRendering);
 
@@ -125,31 +124,27 @@ void WbSpotLight::updateOptionalRendering(int option) {
 }
 
 void WbSpotLight::updateAttenuation() {
-  if (WbFieldChecker::resetVector3IfNegative(this, mAttenuation, WbVector3()))
-    return;
+  if (WbFieldChecker::resetVector3IfNegative(this, mAttenuation, WbVector3())) return;
 
   if (mAttenuation->value().x() > 0.0 || mAttenuation->value().y() > 0.0)
-    parsingWarn(tr("A quadratic 'attenuation' should be preferred to have a realistic simulation of light. "
-                   "Only the third component of the 'attenuation' field should be greater than 0."));
+    parsingWarn(
+        tr("A quadratic 'attenuation' should be preferred to have a realistic simulation of light. "
+           "Only the third component of the 'attenuation' field should be greater than 0."));
 
   checkAmbientAndAttenuationExclusivity();
 
-  if (areWrenObjectsInitialized())
-    applyLightAttenuationToWren();
+  if (areWrenObjectsInitialized()) applyLightAttenuationToWren();
 }
 
 void WbSpotLight::updateLocation() {
-  if (areWrenObjectsInitialized())
-    applyNodeLocationToWren();
+  if (areWrenObjectsInitialized()) applyNodeLocationToWren();
   emit locationChanged();
 }
 
 void WbSpotLight::updateRadius() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mRadius, 0.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mRadius, 0.0)) return;
 
-  if (areWrenObjectsInitialized())
-    applyLightAttenuationToWren();
+  if (areWrenObjectsInitialized()) applyLightAttenuationToWren();
 }
 
 void WbSpotLight::updateAmbientIntensity() {
@@ -164,8 +159,7 @@ void WbSpotLight::updateIntensity() {
 
 void WbSpotLight::updateOn() {
   WbLight::updateOn();
-  if (areWrenObjectsInitialized())
-    applyBillboardVisibilityToWren();
+  if (areWrenObjectsInitialized()) applyBillboardVisibilityToWren();
 }
 
 void WbSpotLight::updateColor() {
@@ -173,19 +167,15 @@ void WbSpotLight::updateColor() {
 }
 
 void WbSpotLight::updateDirection() {
-  if (areWrenObjectsInitialized())
-    applyLightDirectionToWren();
+  if (areWrenObjectsInitialized()) applyLightDirectionToWren();
 }
 
 void WbSpotLight::updateCutOffAngle() {
-  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mCutOffAngle, 0.0, M_PI_2, M_PI_2))
-    return;
+  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mCutOffAngle, 0.0, M_PI_2, M_PI_2)) return;
 
-  if (mCutOffAngle->value() < mBeamWidth->value())
-    mBeamWidth->setValueNoSignal(mCutOffAngle->value());
+  if (mCutOffAngle->value() < mBeamWidth->value()) mBeamWidth->setValueNoSignal(mCutOffAngle->value());
 
-  if (areWrenObjectsInitialized())
-    applyLightBeamWidthAndCutOffAngleToWren();
+  if (areWrenObjectsInitialized()) applyLightBeamWidthAndCutOffAngleToWren();
 }
 
 void WbSpotLight::updateBeamWidth() {
@@ -193,35 +183,33 @@ void WbSpotLight::updateBeamWidth() {
     return;
   else if (mBeamWidth->value() > mCutOffAngle->value()) {
     parsingWarn(tr("Invalid 'beamWidth' changed to %1. The value should be less than or equal to 'cutOffAngle'.")
-                  .arg(mCutOffAngle->value()));
+                    .arg(mCutOffAngle->value()));
     mBeamWidth->setValue(mCutOffAngle->value());
     return;
   }
 
-  if (areWrenObjectsInitialized())
-    applyLightBeamWidthAndCutOffAngleToWren();
+  if (areWrenObjectsInitialized()) applyLightBeamWidthAndCutOffAngleToWren();
 }
 
 void WbSpotLight::checkAmbientAndAttenuationExclusivity() {
   if (mAttenuation->value() != WbVector3(1.0, 0.0, 0.0) && ambientIntensity() != 0.0) {
     parsingWarn(
-      tr("'ambientIntensity' and 'attenuation' cannot differ from their default values at the same time. 'ambientIntensity' "
-         "was changed to 0."));
+        tr("'ambientIntensity' and 'attenuation' cannot differ from their default values at the same time. "
+           "'ambientIntensity' "
+           "was changed to 0."));
     setAmbientIntensity(0.0);
   }
 }
 
 void WbSpotLight::attachToUpperPose() {
   const WbPose *const upperPose = WbNodeUtilities::findUpperPose(this);
-  if (upperPose)
-    wr_transform_attach_child(upperPose->wrenNode(), WR_NODE(mWrenLight));
+  if (upperPose) wr_transform_attach_child(upperPose->wrenNode(), WR_NODE(mWrenLight));
 }
 
 void WbSpotLight::detachFromUpperPose() {
   WrNode *node = WR_NODE(mWrenLight);
   WrTransform *parent = wr_node_get_parent(node);
-  if (parent)
-    wr_transform_detach_child(parent, node);
+  if (parent) wr_transform_detach_child(parent, node);
 }
 
 void WbSpotLight::applyLightIntensityToWren() {
@@ -240,8 +228,8 @@ void WbSpotLight::applyLightVisibilityToWren() {
   const int maxCount = wr_config_get_max_active_spot_light_count();
   const int activeCount = wr_scene_get_active_spot_light_count(wr_scene_get_instance());
   if (activeCount == maxCount)
-    parsingWarn(
-      tr("Maximum number of active spotlights (%1) has been reached, newly added lights won't be rendered.").arg(maxCount));
+    parsingWarn(tr("Maximum number of active spotlights (%1) has been reached, newly added lights won't be rendered.")
+                    .arg(maxCount));
 }
 
 void WbSpotLight::applyLightShadowsToWren() {
@@ -263,7 +251,7 @@ void WbSpotLight::applyNodeLocationToWren() {
 
 void WbSpotLight::applyBillboardVisibilityToWren() {
   const bool enabled =
-    WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_LIGHTS_POSITIONS);
+      WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_LIGHTS_POSITIONS);
   mLightRepresentation->setVisible(isOn() && enabled);
 }
 

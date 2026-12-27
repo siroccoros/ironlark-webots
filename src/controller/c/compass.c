@@ -113,8 +113,7 @@ static void compass_cleanup(WbDevice *d) {
 
 static void compass_toggle_remote(WbDevice *d, WbRequest *r) {
   Compass *compass = d->pdata;
-  if (compass->sampling_period != 0)
-    compass->enable = true;
+  if (compass->sampling_period != 0) compass->enable = true;
 }
 
 void wbr_compass_set_values(WbDeviceTag tag, const double *values) {

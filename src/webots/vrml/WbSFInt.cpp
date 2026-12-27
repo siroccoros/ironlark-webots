@@ -33,16 +33,14 @@ void WbSFInt::readSFInt(WbTokenizer *tokenizer, const QString &worldPath) {
 }
 
 void WbSFInt::setValue(int i) {
-  if (mValue == i)
-    return;
+  if (mValue == i) return;
 
   mValue = i;
   emit changed();
 }
 
 WbSFInt &WbSFInt::operator=(const WbSFInt &other) {
-  if (mValue == other.mValue)
-    return *this;
+  if (mValue == other.mValue) return *this;
 
   mValue = other.mValue;
   emit changed();

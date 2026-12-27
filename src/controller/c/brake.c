@@ -54,8 +54,7 @@ static void brake_write_request(WbDevice *d, WbRequest *r) {
   Brake *b = (Brake *)d->pdata;
   if (b->state) {
     request_write_uchar(r, b->state);
-    if (b->state & C_BRAKE_SET_DAMPING_CONSTANT)
-      request_write_double(r, b->damping_constant);
+    if (b->state & C_BRAKE_SET_DAMPING_CONSTANT) request_write_double(r, b->damping_constant);
     if (b->state & C_BRAKE_GET_ASSOCIATED_DEVICE) {
       request_write_uint16(r, b->requested_device_type);
       b->requested_device_type = 0;

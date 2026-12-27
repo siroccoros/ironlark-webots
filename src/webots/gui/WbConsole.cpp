@@ -53,17 +53,14 @@ ConsoleEdit::ConsoleEdit(QWidget *parent) : QPlainTextEdit(parent) {
   document()->setDefaultStyleSheet("span{\n  white-space:pre;\n}\n");
 }
 
-ConsoleEdit::~ConsoleEdit() {
-}
+ConsoleEdit::~ConsoleEdit() {}
 
 void ConsoleEdit::copy() {
-  if (textCursor().hasSelection())
-    WbClipboard::instance()->setString(textCursor().selection().toPlainText());
+  if (textCursor().hasSelection()) WbClipboard::instance()->setString(textCursor().selection().toPlainText());
 }
 
 void ConsoleEdit::mouseDoubleClickEvent(QMouseEvent *event) {
-  if (event->button() != Qt::LeftButton)
-    return;
+  if (event->button() != Qt::LeftButton) return;
 
   // find position of double-click
   QTextCursor cursor(cursorForPosition(event->pos()));
@@ -126,8 +123,7 @@ void ConsoleEdit::focusInEvent(QFocusEvent *event) {
 }
 
 void ConsoleEdit::focusOutEvent(QFocusEvent *event) {
-  if (WbActionManager::instance()->focusObject() == this)
-    WbActionManager::instance()->setFocusObject(NULL);
+  if (WbActionManager::instance()->focusObject() == this) WbActionManager::instance()->setFocusObject(NULL);
 }
 
 void ConsoleEdit::handleFilterChange() {
@@ -143,8 +139,7 @@ void ConsoleEdit::handleFilterChange() {
       const QList<QAction *> actions = menu->actions();
       // for each action of the menu
       for (int i = 0; i < actions.size(); ++i) {
-        if (actions[i]->isChecked() && actions[i] != action)
-          emit filterDisabled(actions[i]->text());
+        if (actions[i]->isChecked() && actions[i] != action) emit filterDisabled(actions[i]->text());
       }
     } else if (action->text() == WbLog::filterName(WbLog::ALL_WEBOTS)) {
       // disable all the Webots filters
@@ -191,8 +186,7 @@ void ConsoleEdit::handleLevelChange() {
       const QList<QAction *> actions = menu->actions();
       // for each action of the menu
       for (int i = 0; i < actions.size(); ++i) {
-        if (actions[i]->isChecked() && actions[i] != action)
-          emit levelDisabled(actions[i]->text());
+        if (actions[i]->isChecked() && actions[i] != action) emit levelDisabled(actions[i]->text());
       }
     } else if (action->text() == WbLog::filterName(WbLog::ALL_WEBOTS)) {
       emit levelDisabled(WbLog::levelName(WbLog::INFO));
@@ -219,15 +213,14 @@ void ConsoleEdit::handleLevelChange() {
     emit levelDisabled(action->text());
 }
 
-void ConsoleEdit::addContextMenuFilterItem(const QString &name, QMenu *menu, const QString &toolTip, bool isControllerAction) {
+void ConsoleEdit::addContextMenuFilterItem(const QString &name, QMenu *menu, const QString &toolTip,
+                                           bool isControllerAction) {
   WbConsole *console = dynamic_cast<WbConsole *>(parentWidget());
   assert(console);
   QAction *action = new QAction(menu);
   action->setText(name);
-  if (!toolTip.isEmpty())
-    action->setToolTip(toolTip);
-  if (isControllerAction)
-    action->setProperty("isControllerAction", QVariant(true));
+  if (!toolTip.isEmpty()) action->setToolTip(toolTip);
+  if (isControllerAction) action->setProperty("isControllerAction", QVariant(true));
   action->setCheckable(true);
   action->setChecked(console->getEnabledFilters().contains(name));
   menu->addAction(action);
@@ -239,8 +232,7 @@ void ConsoleEdit::addContextMenuLevelItem(const QString &name, QMenu *menu, cons
   assert(console);
   QAction *action = new QAction(menu);
   action->setText(name);
-  if (!toolTip.isEmpty())
-    action->setToolTip(toolTip);
+  if (!toolTip.isEmpty()) action->setToolTip(toolTip);
   action->setCheckable(true);
   action->setChecked(console->getEnabledLevels().contains(name));
   menu->addAction(action);
@@ -259,7 +251,8 @@ void ConsoleEdit::showCustomContextMenu(const QPoint &pt) {
   QMenu *filterMenu = menu->addMenu(tr("&Filter"));
   addContextMenuFilterItem(WbLog::filterName(WbLog::ALL), filterMenu, tr("Display all the logs."));
   filterMenu->addSeparator();
-  addContextMenuFilterItem(WbLog::filterName(WbLog::ALL_WEBOTS), filterMenu, tr("Display all the messages from Webots."));
+  addContextMenuFilterItem(WbLog::filterName(WbLog::ALL_WEBOTS), filterMenu,
+                           tr("Display all the messages from Webots."));
   addContextMenuFilterItem(WbLog::filterName(WbLog::PARSING), filterMenu,
                            tr("Display parsing error when editing or loading a world."));
   addContextMenuFilterItem(WbLog::filterName(WbLog::ODE), filterMenu, tr("Display error messages from ODE."));
@@ -276,7 +269,8 @@ void ConsoleEdit::showCustomContextMenu(const QPoint &pt) {
   if (world) {
     foreach (const WbRobot *robot, world->robots())
       addContextMenuFilterItem(robot->name(), filterMenu,
-                               tr("Display output from the controller of the '%1' controller.").arg(robot->name()), true);
+                               tr("Display output from the controller of the '%1' controller.").arg(robot->name()),
+                               true);
   }
 
   // levels
@@ -284,11 +278,13 @@ void ConsoleEdit::showCustomContextMenu(const QPoint &pt) {
   addContextMenuLevelItem(WbLog::filterName(WbLog::ALL), levelMenu, tr("Display all the logs."));
   levelMenu->addSeparator();
   addContextMenuLevelItem(WbLog::filterName(WbLog::ALL_WEBOTS), levelMenu, tr("Display all the Webots logs."));
-  addContextMenuLevelItem(WbLog::levelName(WbLog::ERROR), levelMenu, tr("Displays Webots errors and controller(s) stderr."));
+  addContextMenuLevelItem(WbLog::levelName(WbLog::ERROR), levelMenu,
+                          tr("Displays Webots errors and controller(s) stderr."));
   addContextMenuLevelItem(WbLog::levelName(WbLog::WARNING), levelMenu, tr("Displays Webots warnings."));
   addContextMenuLevelItem(WbLog::levelName(WbLog::INFO), levelMenu, tr("Displays Webots info."));
   levelMenu->addSeparator();
-  addContextMenuLevelItem(WbLog::filterName(WbLog::ALL_CONTROLLERS), levelMenu, tr("Display controller(s) stdout and stderr."));
+  addContextMenuLevelItem(WbLog::filterName(WbLog::ALL_CONTROLLERS), levelMenu,
+                          tr("Display controller(s) stdout and stderr."));
   addContextMenuLevelItem(WbLog::levelName(WbLog::STDOUT), levelMenu, tr("Display controller(s) stdout."));
   addContextMenuLevelItem(WbLog::levelName(WbLog::STDERR), levelMenu, tr("Display controller(s) stderr."));
   menu->addSeparator();
@@ -320,43 +316,45 @@ void ConsoleEdit::showCustomContextMenu(const QPoint &pt) {
 }
 
 namespace {
-  void odeErrorFunc(int errnum, const char *msg, va_list ap) {
-    const QString error = QString::vasprintf(msg, ap);
-    emit WbLog::instance()->logEmitted(WbLog::ERROR, QString("ODE Error %1: ").arg(errnum) + error, false,
+void odeErrorFunc(int errnum, const char *msg, va_list ap) {
+  const QString error = QString::vasprintf(msg, ap);
+  emit WbLog::instance()
+      -> logEmitted(WbLog::ERROR, QString("ODE Error %1: ").arg(errnum) + error, false, WbLog::filterName(WbLog::ODE));
+}
+
+void odeDebugFunc(int errnum, const char *msg, va_list ap) {
+  const QString debug = QString::vasprintf(msg, ap);
+  emit WbLog::instance() -> logEmitted(WbLog::DEBUG, QString("ODE INTERNAL ERROR %1: ").arg(errnum) + debug, false,
                                        WbLog::filterName(WbLog::ODE));
-  }
+}
 
-  void odeDebugFunc(int errnum, const char *msg, va_list ap) {
-    const QString debug = QString::vasprintf(msg, ap);
-    emit WbLog::instance()->logEmitted(WbLog::DEBUG, QString("ODE INTERNAL ERROR %1: ").arg(errnum) + debug, false,
-                                       WbLog::filterName(WbLog::ODE));
-  }
+void odeMessageFunc(int errnum, const char *msg, va_list ap) {
+  QString message = QString::vasprintf(msg, ap);
+  if (message.startsWith("LCP")) {
+    message = QString(
+        "The current physics step could not be computed correctly. "
+        "Your world may be too complex. If this problem persists, try simplifying "
+        "your bounding object(s), reducing the number of joints, or reducing "
+        "WorldInfo.basicTimeStep.");
 
-  void odeMessageFunc(int errnum, const char *msg, va_list ap) {
-    QString message = QString::vasprintf(msg, ap);
-    if (message.startsWith("LCP")) {
-      message = QString("The current physics step could not be computed correctly. "
-                        "Your world may be too complex. If this problem persists, try simplifying "
-                        "your bounding object(s), reducing the number of joints, or reducing "
-                        "WorldInfo.basicTimeStep.");
-
-      emit WbLog::instance()->logEmitted(WbLog::WARNING, QString("WARNING: ") + message, false, WbLog::filterName(WbLog::ODE));
-    } else
-      emit WbLog::instance()->logEmitted(WbLog::WARNING, QString("ODE Message %1: ").arg(errnum) + message, false,
+    emit WbLog::instance()
+        -> logEmitted(WbLog::WARNING, QString("WARNING: ") + message, false, WbLog::filterName(WbLog::ODE));
+  } else
+    emit WbLog::instance() -> logEmitted(WbLog::WARNING, QString("ODE Message %1: ").arg(errnum) + message, false,
                                          WbLog::filterName(WbLog::ODE));
-  }
+}
 }  // namespace
 
-WbConsole::WbConsole(QWidget *parent, const QString &name) :
-  WbDockWidget(parent),
-  mEnabledFilters(WbLog::filterName(WbLog::ALL)),
-  mEnabledLevels(WbLog::filterName(WbLog::ALL)),
-  mEditor(new ConsoleEdit(this)),
-  mErrorPatterns(createErrorMatchingPatterns()),  // patterns for error matching
-  mConsoleName(name),
-  mBold(false),
-  mUnderline(false),
-  mIsOverwriteEnabled(false) {  // option to overwrite last line
+WbConsole::WbConsole(QWidget *parent, const QString &name)
+    : WbDockWidget(parent),
+      mEnabledFilters(WbLog::filterName(WbLog::ALL)),
+      mEnabledLevels(WbLog::filterName(WbLog::ALL)),
+      mEditor(new ConsoleEdit(this)),
+      mErrorPatterns(createErrorMatchingPatterns()),  // patterns for error matching
+      mConsoleName(name),
+      mBold(false),
+      mUnderline(false),
+      mIsOverwriteEnabled(false) {  // option to overwrite last line
   updateTitle();
 
   titleBarWidget()->setObjectName("consoleTitleBar");
@@ -374,7 +372,8 @@ WbConsole::WbConsole(QWidget *parent, const QString &name) :
   connect(mEditor, &ConsoleEdit::levelDisabled, this, &WbConsole::disableLevel);
 
   connect(mEditor, &ConsoleEdit::copyAvailable, this, &WbConsole::enableCopyAction);
-  connect(WbActionManager::instance(), &WbActionManager::userConsoleEditCommandReceived, this, &WbConsole::handleUserCommand);
+  connect(WbActionManager::instance(), &WbActionManager::userConsoleEditCommandReceived, this,
+          &WbConsole::handleUserCommand);
 
   connect(WbPreferences::instance(), &WbPreferences::changedByUser, this, &WbConsole::updateFont);
   updateFont();
@@ -403,14 +402,13 @@ void WbConsole::setEnabledLevels(const QStringList &levels) {
 
 void WbConsole::clear(bool reset) {
   mEditor->clear();
-  if (reset)
-    resetFormat();
+  if (reset) resetFormat();
 }
 
 void WbConsole::rename() {
   bool ok = false;
   const QString nameString =
-    QInputDialog::getText(this, tr("Console Name"), tr("New name:"), QLineEdit::Normal, mConsoleName, &ok);
+      QInputDialog::getText(this, tr("Console Name"), tr("New name:"), QLineEdit::Normal, mConsoleName, &ok);
   if (ok && !nameString.isEmpty()) {
     mConsoleName = nameString;
     updateTitle();
@@ -425,8 +423,7 @@ void WbConsole::resetFormat() {
 }
 
 QString WbConsole::htmlSpan(const QString &s, WbLog::Level level) const {
-  if (s.isEmpty() || s == "\n")
-    return "";
+  if (s.isEmpty() || s == "\n") return "";
 
   bool bold;
   QString foregroundColor;
@@ -448,14 +445,10 @@ QString WbConsole::htmlSpan(const QString &s, WbLog::Level level) const {
   QString span("<span");
   if (!foregroundColor.isEmpty() || !mBackgroundColor.isEmpty() || bold || mUnderline) {
     span += " style=\"";
-    if (!foregroundColor.isEmpty())
-      span += "color:" + foregroundColor + ";";
-    if (!mBackgroundColor.isEmpty())
-      span += "background-color:" + mBackgroundColor + ";";
-    if (bold)
-      span += "font-weight:bold;";
-    if (mUnderline)
-      span += "text-decoration:underline;";
+    if (!foregroundColor.isEmpty()) span += "color:" + foregroundColor + ";";
+    if (!mBackgroundColor.isEmpty()) span += "background-color:" + mBackgroundColor + ";";
+    if (bold) span += "font-weight:bold;";
+    if (mUnderline) span += "text-decoration:underline;";
     span += "\"";
   }
   span += ">" + s.toHtmlEscaped() + "</span>";
@@ -467,8 +460,7 @@ void WbConsole::handleCRAndLF(const QString &msg) {
   static bool lastLineEndsWithLF = false;
 
   QString html(msg);
-  if (html.isEmpty())
-    return;
+  if (html.isEmpty()) return;
 
 #ifdef _WIN32
   html.replace("\r\n", "\n");  // use unix new line syntax
@@ -508,8 +500,7 @@ void WbConsole::handleCRAndLF(const QString &msg) {
   for (int i = 0; i < linesCount; ++i) {
     QString line(linesList.at(i));
 
-    if (i == linesCount - 1)
-      endsWithCR = lastLineEndsWithCR;
+    if (i == linesCount - 1) endsWithCR = lastLineEndsWithCR;
 
     if (!line.isEmpty()) {
       if (mIsOverwriteEnabled) {
@@ -667,16 +658,14 @@ void WbConsole::handlePossibleAnsiEscapeSequences(const QString &msg, WbLog::Lev
 }
 
 void WbConsole::appendLog(WbLog::Level level, const QString &message, bool popup, const QString &logName) {
-  if (message.isEmpty())
-    return;
+  if (message.isEmpty()) return;
 
   assert(!logName.isEmpty() || level == WbLog::STATUS);
 
   // check enabled filters
   if (!mEnabledFilters.contains(WbLog::filterName(WbLog::ALL)) && !mEnabledFilters.contains(logName)) {
     if (WbLog::webotsFilterNames().contains(logName)) {
-      if (!mEnabledFilters.contains(WbLog::filterName(WbLog::ALL_WEBOTS)))
-        return;
+      if (!mEnabledFilters.contains(WbLog::filterName(WbLog::ALL_WEBOTS))) return;
     } else if (!mEnabledFilters.contains(WbLog::filterName(WbLog::ALL_CONTROLLERS)))
       return;
   }
@@ -686,15 +675,13 @@ void WbConsole::appendLog(WbLog::Level level, const QString &message, bool popup
     switch (level) {
       case WbLog::DEBUG:
       case WbLog::WARNING:
-        if (!mEnabledLevels.contains(WbLog::levelName(WbLog::WARNING)))
-          return;
+        if (!mEnabledLevels.contains(WbLog::levelName(WbLog::WARNING))) return;
         break;
       case WbLog::STDOUT:
       case WbLog::STDERR:
       case WbLog::INFO:
       case WbLog::ERROR:
-        if (!mEnabledLevels.contains(WbLog::levelName(level)))
-          return;
+        if (!mEnabledLevels.contains(WbLog::levelName(level))) return;
         break;
       case WbLog::FATAL:
       default:
@@ -706,14 +693,12 @@ void WbConsole::appendLog(WbLog::Level level, const QString &message, bool popup
     case WbLog::INFO:
     case WbLog::DEBUG:
       handlePossibleAnsiEscapeSequences(message, level);
-      if (popup)
-        WbMessageBox::info(message, this);
+      if (popup) WbMessageBox::info(message, this);
       break;
     case WbLog::WARNING:
     case WbLog::ERROR:
       handlePossibleAnsiEscapeSequences(message, level);
-      if (popup)
-        WbMessageBox::warning(message, this);
+      if (popup) WbMessageBox::warning(message, this);
       break;
     case WbLog::STDOUT:
       handlePossibleAnsiEscapeSequences(message, level);
@@ -723,8 +708,7 @@ void WbConsole::appendLog(WbLog::Level level, const QString &message, bool popup
       break;
     case WbLog::FATAL:
       handlePossibleAnsiEscapeSequences(message, level);
-      if (popup)
-        WbMessageBox::critical(message, this);
+      if (popup) WbMessageBox::critical(message, this);
       break;
     default:
       break;
@@ -733,33 +717,34 @@ void WbConsole::appendLog(WbLog::Level level, const QString &message, bool popup
 
 QRegularExpression **WbConsole::createErrorMatchingPatterns() const {
   static QRegularExpression *exps[] = {
-    // gcc: "e-puck.c:7:20: error: stdio.h : No such file or directory"
-    // gcc: "main.cc:7: error: 'WbMainWin' was not declared in this scope"
-    new QRegularExpression("(.+\\.\\w+):(\\d+):(\\d+):.*(?:\\w+):.*"),
-    new QRegularExpression("(.+\\.\\w+):(\\d+):.*(?:\\w+):.*"),
+      // gcc: "e-puck.c:7:20: error: stdio.h : No such file or directory"
+      // gcc: "main.cc:7: error: 'WbMainWin' was not declared in this scope"
+      new QRegularExpression("(.+\\.\\w+):(\\d+):(\\d+):.*(?:\\w+):.*"),
+      new QRegularExpression("(.+\\.\\w+):(\\d+):.*(?:\\w+):.*"),
 
-    // javac: "Slave.java:35: illegal start of expression"
-    new QRegularExpression("(.*\\.java):(\\d+): .*"),
+      // javac: "Slave.java:35: illegal start of expression"
+      new QRegularExpression("(.*\\.java):(\\d+): .*"),
 
-    // jvm: "[Driver]   at Driver.run(Driver.java:48)"
-    new QRegularExpression(".*at \\w+\\.\\w+\\((\\w+\\.java):(\\d+)\\)"),
+      // jvm: "[Driver]   at Driver.run(Driver.java:48)"
+      new QRegularExpression(".*at \\w+\\.\\w+\\((\\w+\\.java):(\\d+)\\)"),
 
-    // Python: "  File "/nao_python/nao_python.py", line 304, in printFootSensors"
-    new QRegularExpression(".*File \"(.+\\.py)\", line (\\d+).*"),
+      // Python: "  File "/nao_python/nao_python.py", line 304, in printFootSensors"
+      new QRegularExpression(".*File \"(.+\\.py)\", line (\\d+).*"),
 
-    // Matlab: "Error in ==> /my_nice_file.m at 80"
-    // Matlab: "[Rat] Error: File: /rat_controller_matlab.m Line: 134 Column: 20"
-    new QRegularExpression(".*Error in ==> (.+\\.m) at (\\d+)"),
-    new QRegularExpression(".*Error: File: (.+\\.m) Line: (\\d+) Column: (\\d+)"),
+      // Matlab: "Error in ==> /my_nice_file.m at 80"
+      // Matlab: "[Rat] Error: File: /rat_controller_matlab.m Line: 134 Column: 20"
+      new QRegularExpression(".*Error in ==> (.+\\.m) at (\\d+)"),
+      new QRegularExpression(".*Error: File: (.+\\.m) Line: (\\d+) Column: (\\d+)"),
 
-    // Webots parser: "ERROR: '/home/yvan/develop/webots/resources/projects/default/worlds/empty.wbt':19:2: error: skipped
-    // unknown 'blabla' field in PointLight node"
-    new QRegularExpression("ERROR: \'(.+\\.(?:wbt|proto))\':(\\d+):(\\d+): .*"),
-    new QRegularExpression("ERROR: \'(.+\\.(?:wbt|proto))\':(\\d+): .*"),
-    new QRegularExpression("ERROR: \'(.+\\.(?:wbt|proto))\': .*"),
+      // Webots parser: "ERROR: '/home/yvan/develop/webots/resources/projects/default/worlds/empty.wbt':19:2: error:
+      // skipped
+      // unknown 'blabla' field in PointLight node"
+      new QRegularExpression("ERROR: \'(.+\\.(?:wbt|proto))\':(\\d+):(\\d+): .*"),
+      new QRegularExpression("ERROR: \'(.+\\.(?:wbt|proto))\':(\\d+): .*"),
+      new QRegularExpression("ERROR: \'(.+\\.(?:wbt|proto))\': .*"),
 
-    // terminate list
-    NULL};
+      // terminate list
+      NULL};
 
   return exps;
 }
@@ -772,8 +757,7 @@ void WbConsole::updateTitle() {
   setObjectName(mConsoleName + mEnabledFilters.join(QString()) + mEnabledLevels.join(QString()));
   QString title(mConsoleName + " - ");
   title += mEnabledFilters.join(" | ");
-  if (!mEnabledLevels.contains(WbLog::filterName(WbLog::ALL)))
-    title += QString(" - ") + mEnabledLevels.join(" | ");
+  if (!mEnabledLevels.contains(WbLog::filterName(WbLog::ALL))) title += QString(" - ") + mEnabledLevels.join(" | ");
   setWindowTitle(title);
   if (mEnabledFilters.size() == 1 && mConsoleName == "Console")
     setTabbedTitle(mEnabledFilters.at(0));
@@ -815,11 +799,9 @@ void WbConsole::enableCopyAction(bool enabled) {
   WbActionManager::instance()->setEnabled(WbAction::COPY, enabled);
 }
 
-void WbConsole::openFindDialog() {
-}
+void WbConsole::openFindDialog() {}
 
-void WbConsole::deleteFindDialog() {
-}
+void WbConsole::deleteFindDialog() {}
 
 void WbConsole::enableFilter(const QString &filter) {
   assert(!mEnabledFilters.contains(filter));

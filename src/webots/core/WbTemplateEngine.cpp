@@ -40,11 +40,11 @@ static QSet<QString> gLoadedBuiltinModules;
 
 static bool loadBuiltinModule(QJSEngine *engine, const QString &fileName, const QString &fullPath) {
   QFile f(fullPath);
-  if (!f.open(QIODevice::ReadOnly))
-    return false;
+  if (!f.open(QIODevice::ReadOnly)) return false;
   QString src = QString::fromUtf8(f.readAll());
   // Convert `import * as alias from './dep.js';` -> `const alias = __wbModules['dep.js'];`
-  QRegularExpression reImp("import\\s*\\*\\s*as\\s+([A-Za-z_$][A-Za-z0-9_$]*)\\s+from\\s+['\"](?:\\./)?([^'\"]+)['\"]\\s*;?");
+  QRegularExpression reImp(
+      "import\\s*\\*\\s*as\\s+([A-Za-z_$][A-Za-z0-9_$]*)\\s+from\\s+['\"](?:\\./)?([^'\"]+)['\"]\\s*;?");
   src.replace(reImp, "const \\1 = __wbModules['\\2'];");
   // Collect exported function names and strip `export `
   QStringList exports;
@@ -60,14 +60,12 @@ static bool loadBuiltinModule(QJSEngine *engine, const QString &fileName, const 
   wrapped += src;
   wrapped += "\nreturn { ";
   for (int i = 0; i < exports.size(); ++i) {
-    if (i > 0)
-      wrapped += ", ";
+    if (i > 0) wrapped += ", ";
     wrapped += exports[i] + ": " + exports[i];
   }
   wrapped += " }; })();";
   QJSValue r = engine->evaluate(wrapped, fileName);
-  if (r.isError())
-    return false;
+  if (r.isError()) return false;
   gLoadedBuiltinModules.insert(fileName);
   return true;
 }
@@ -78,24 +76,25 @@ static QJSEngine *sharedJsEngine() {
     WbQjsFile *jsFileObject = new WbQjsFile();
     gSharedJsEngine->globalObject().setProperty("wbfile", gSharedJsEngine->newQObject(jsFileObject));
     gSharedJsEngine->evaluate(
-      "var stdout = []; var stderr = []; var __wbModules = Object.create(null);\n"
-      "function render(text) { return text; }\n"
-      "var console = {\n"
-      "  digest: function() {\n"
-      "    var out = '';\n"
-      "    for (var i = 0; i < arguments.length; ++i)\n"
-      "      out += (typeof arguments[i] === 'object') ? JSON.stringify(arguments[i], null, 1) : arguments[i];\n"
-      "    return out;\n"
-      "  },\n"
-      "  log: function() { stdout.push(this.digest.apply(this, arguments)); },\n"
-      "  info: function() { stdout.push(this.digest.apply(this, arguments)); },\n"
-      "  warn: function() { stdout.push(this.digest.apply(this, arguments)); },\n"
-      "  debug: function() { stdout.push(this.digest.apply(this, arguments)); },\n"
-      "  error: function() { stderr.push(this.digest.apply(this, arguments)); }\n"
-      "};\n");
+        "var stdout = []; var stderr = []; var __wbModules = Object.create(null);\n"
+        "function render(text) { return text; }\n"
+        "var console = {\n"
+        "  digest: function() {\n"
+        "    var out = '';\n"
+        "    for (var i = 0; i < arguments.length; ++i)\n"
+        "      out += (typeof arguments[i] === 'object') ? JSON.stringify(arguments[i], null, 1) : arguments[i];\n"
+        "    return out;\n"
+        "  },\n"
+        "  log: function() { stdout.push(this.digest.apply(this, arguments)); },\n"
+        "  info: function() { stdout.push(this.digest.apply(this, arguments)); },\n"
+        "  warn: function() { stdout.push(this.digest.apply(this, arguments)); },\n"
+        "  debug: function() { stdout.push(this.digest.apply(this, arguments)); },\n"
+        "  error: function() { stderr.push(this.digest.apply(this, arguments)); }\n"
+        "};\n");
     // Preload the 6 builtin Webots JS helper modules once in dependency order (zero disk copies, zero cold QJSEngine!).
     const QString modDir = WbStandardPaths::resourcesPath() + "web/wwi/protoVisualizer/templating/modules/webots/";
-    const char *ordered[] = {"wbutility.js", "wbvector2.js", "wbvector3.js", "wbrotation.js", "wbrandom.js", "wbgeometry.js"};
+    const char *ordered[] = {"wbutility.js",  "wbvector2.js", "wbvector3.js",
+                             "wbrotation.js", "wbrandom.js",  "wbgeometry.js"};
     for (const char *name : ordered)
       loadBuiltinModule(gSharedJsEngine, QString::fromLatin1(name), modDir + QString::fromLatin1(name));
   }
@@ -103,15 +102,16 @@ static QJSEngine *sharedJsEngine() {
 }
 
 namespace {
-  // Note: not the default opening/closing tokens in order to allow
-  //       VRML comments to comment templates
-  QString gOpeningToken("%<");  // default: "#{"
-  QString gClosingToken(">%");  // default: "}#"
+// Note: not the default opening/closing tokens in order to allow
+//       VRML comments to comment templates
+QString gOpeningToken("%<");  // default: "#{"
+QString gClosingToken(">%");  // default: "}#"
 };  // namespace
 
 void WbTemplateEngine::initializeJavaScript() {
   // copy JavaScript modules to the temporary directory
-  QDirIterator it(WbStandardPaths::resourcesPath() + "web/wwi/protoVisualizer/templating/", QDirIterator::Subdirectories);
+  QDirIterator it(WbStandardPaths::resourcesPath() + "web/wwi/protoVisualizer/templating/",
+                  QDirIterator::Subdirectories);
   while (it.hasNext()) {
     QDir jsModulesPath(it.next());
 
@@ -133,8 +133,7 @@ void WbTemplateEngine::initializeJavaScript() {
   gJavaScriptTemplateFileContent = templateFile.readAll();
 }
 
-WbTemplateEngine::WbTemplateEngine(const QString &templateContent) : mTemplateContent(templateContent) {
-}
+WbTemplateEngine::WbTemplateEngine(const QString &templateContent) : mTemplateContent(templateContent) {}
 
 const QString &WbTemplateEngine::openingToken() {
   return gOpeningToken;
@@ -183,8 +182,8 @@ bool WbTemplateEngine::generateJavascript(QHash<QString, QString> tags, const QS
       if (indexClosingToken < mTemplateContent.size()) {
         // what comes after the last closing token is plain vrml
         // note: ___vrml is a local variable to the generateVrml javascript function
-        javaScriptBody +=
-          "___vrml += render(`" + mTemplateContent.mid(indexClosingToken, mTemplateContent.size() - indexClosingToken) + "`);";
+        javaScriptBody += "___vrml += render(`" +
+                          mTemplateContent.mid(indexClosingToken, mTemplateContent.size() - indexClosingToken) + "`);";
         break;
       }
     }
@@ -203,8 +202,8 @@ bool WbTemplateEngine::generateJavascript(QHash<QString, QString> tags, const QS
 
     if (lastIndexClosingToken != -1 && indexOpeningToken - lastIndexClosingToken > 0)
       // what is between the previous closing token and the current opening token should be treated as plain vrml
-      javaScriptBody +=
-        "___vrml += render(`" + mTemplateContent.mid(lastIndexClosingToken, indexOpeningToken - lastIndexClosingToken) + "`);";
+      javaScriptBody += "___vrml += render(`" +
+                        mTemplateContent.mid(lastIndexClosingToken, indexOpeningToken - lastIndexClosingToken) + "`);";
 
     // anything inbetween the tokens is either an expression or plain JavaScript
     QString statement = mTemplateContent.mid(indexOpeningToken, indexClosingToken - indexOpeningToken);
@@ -221,7 +220,8 @@ bool WbTemplateEngine::generateJavascript(QHash<QString, QString> tags, const QS
   }
 
   // extract imports from javaScriptBody, if any
-  // QRegularExpression explanation: any statement of the form "import ... from '...' " that ends with a new line or semi-colon
+  // QRegularExpression explanation: any statement of the form "import ... from '...' " that ends with a new line or
+  // semi-colon
   QRegularExpression reImport("import(.*?from.*?'.*?')[;\n]");
   QRegularExpressionMatchIterator it = reImport.globalMatch(javaScriptBody);
   while (it.hasNext()) {
@@ -241,20 +241,20 @@ bool WbTemplateEngine::generateJavascript(QHash<QString, QString> tags, const QS
     }
   }
 
-  // Fast path: if all imports are preloaded builtin wb*.js modules (or none), evaluate directly in memory on sharedJsEngine().
+  // Fast path: if all imports are preloaded builtin wb*.js modules (or none), evaluate directly in memory on
+  // sharedJsEngine().
   QJSEngine *sharedEngine = sharedJsEngine();
   QString inlinedImports;
   bool canUseSharedEngine = true;
   if (!javaScriptImport.isEmpty()) {
     QRegularExpression reBuiltin(
-      "^\\s*import\\s*\\*\\s*as\\s+([A-Za-z_$][A-Za-z0-9_$]*)\\s+from\\s+['\"](?:\\./)?([^'\"]+)['\"]\\s*;?\\s*$");
+        "^\\s*import\\s*\\*\\s*as\\s+([A-Za-z_$][A-Za-z0-9_$]*)\\s+from\\s+['\"](?:\\./)?([^'\"]+)['\"]\\s*;?\\s*$");
     const QStringList lines = javaScriptImport.split('\n', Qt::SkipEmptyParts);
     for (const QString &ln : lines) {
       const QRegularExpressionMatch m = reBuiltin.match(ln);
       if (m.hasMatch() && gLoadedBuiltinModules.contains(m.captured(2))) {
         inlinedImports += "const " + m.captured(1) + " = __wbModules['" + m.captured(2) + "']; ";
-        if (m.captured(2) == "wbrandom.js")
-          inlinedImports += m.captured(1) + ".seed(0); ";
+        if (m.captured(2) == "wbrandom.js") inlinedImports += m.captured(1) + ".seed(0); ";
       } else {
         canUseSharedEngine = false;
         break;
@@ -269,7 +269,8 @@ bool WbTemplateEngine::generateJavascript(QHash<QString, QString> tags, const QS
     sharedEngine->globalObject().setProperty("stderr", jsStdErr);
 
     QString script;
-    script.reserve(inlinedImports.size() + javaScriptBody.size() + tags["context"].size() + tags["fields"].size() + 128);
+    script.reserve(inlinedImports.size() + javaScriptBody.size() + tags["context"].size() + tags["fields"].size() +
+                   128);
     script += "(function() { \"use strict\"; ";
     script += inlinedImports;
     script += "let ___vrml = ''; let ___tmp; const context = { ";
@@ -289,11 +290,13 @@ bool WbTemplateEngine::generateJavascript(QHash<QString, QString> tags, const QS
 
     mResult = r.toString().toUtf8();
     for (int i = 0; i < jsStdOut.property("length").toInt(); ++i)
-      WbLog::instance()->info(QString("'%1': JavaScript output: %2").arg(logHeaderName).arg(jsStdOut.property(i).toString()),
-                              false, WbLog::PARSING);
+      WbLog::instance()->info(
+          QString("'%1': JavaScript output: %2").arg(logHeaderName).arg(jsStdOut.property(i).toString()), false,
+          WbLog::PARSING);
     for (int i = 0; i < jsStdErr.property("length").toInt(); ++i)
-      WbLog::instance()->error(QString("'%1': JavaScript error: %2").arg(logHeaderName).arg(jsStdErr.property(i).toString()),
-                               false, WbLog::PARSING);
+      WbLog::instance()->error(
+          QString("'%1': JavaScript error: %2").arg(logHeaderName).arg(jsStdErr.property(i).toString()), false,
+          WbLog::PARSING);
     QDir::setCurrent(initialDir);
     return true;
   }
@@ -351,12 +354,14 @@ bool WbTemplateEngine::generateJavascript(QHash<QString, QString> tags, const QS
 
   // display stream messages
   for (int i = 0; i < jsStdOut.property("length").toInt(); ++i)
-    WbLog::instance()->info(QString("'%1': JavaScript output: %2").arg(logHeaderName).arg(jsStdOut.property(i).toString()),
-                            false, WbLog::PARSING);
+    WbLog::instance()->info(
+        QString("'%1': JavaScript output: %2").arg(logHeaderName).arg(jsStdOut.property(i).toString()), false,
+        WbLog::PARSING);
 
   for (int i = 0; i < jsStdErr.property("length").toInt(); ++i)
-    WbLog::instance()->error(QString("'%1': JavaScript error: %2").arg(logHeaderName).arg(jsStdErr.property(i).toString()),
-                             false, WbLog::PARSING);
+    WbLog::instance()->error(
+        QString("'%1': JavaScript error: %2").arg(logHeaderName).arg(jsStdErr.property(i).toString()), false,
+        WbLog::PARSING);
 
   // restore initial directory
   QDir::setCurrent(initialDir);

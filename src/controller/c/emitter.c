@@ -53,8 +53,7 @@ static Packet *packet_create(const void *data, int size, int channel, double ran
 }
 
 static void packet_destroy(Packet *ps) {
-  if (ps->data)
-    free(ps->data);
+  if (ps->data) free(ps->data);
   free(ps);
 }
 
@@ -176,8 +175,7 @@ static void emitter_read_answer(WbDevice *d, WbRequest *r) {
 static void emitter_write_request(WbDevice *d, WbRequest *r) {
   Emitter *es = d->pdata;
 
-  if (es->queue && es->byte_rate != -1.0)
-    es->bytes_to_send += es->byte_rate * wb_robot_get_step_duration();
+  if (es->queue && es->byte_rate != -1.0) es->bytes_to_send += es->byte_rate * wb_robot_get_step_duration();
 
   while (es->queue && (es->byte_rate == -1.0 || es->queue->size <= es->bytes_to_send)) {
     Packet *ps = emitter_dequeue(es);
@@ -294,9 +292,10 @@ void wb_emitter_set_channel(WbDeviceTag tag, int channel) {
     }
 
     if (!is_allowed)
-      fprintf(stderr,
-              "Error: %s() called with channel=%d, which is not between allowed channels. Please use an allowed channel.\n",
-              __FUNCTION__, channel);
+      fprintf(
+          stderr,
+          "Error: %s() called with channel=%d, which is not between allowed channels. Please use an allowed channel.\n",
+          __FUNCTION__, channel);
     else
       es->channel = channel;
   } else

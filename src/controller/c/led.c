@@ -62,8 +62,7 @@ static void led_cleanup(WbDevice *d) {
 
 static void led_toggle_remote(WbDevice *d, WbRequest *r) {
   LED *led = d->pdata;
-  if (led->state != 0)
-    led->set_state = true;
+  if (led->state != 0) led->set_state = true;
 }
 
 // Exported functions

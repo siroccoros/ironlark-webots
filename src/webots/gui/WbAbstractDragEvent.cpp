@@ -22,8 +22,7 @@
 /////////////////////////
 const float WbDragEvent::cFloatMax = std::numeric_limits<float>::max();
 
-WbDragEvent::WbDragEvent() : QObject() {
-}
+WbDragEvent::WbDragEvent() : QObject() {}
 
 bool WbDragEvent::exceedsFloatMax(const WbVector3 &v) {
   return (fabs(v.x()) >= cFloatMax || fabs(v.y()) >= cFloatMax || fabs(v.z()) >= cFloatMax);
@@ -45,11 +44,8 @@ bool WbDragEvent::exceedsFloatMax(float x) {
 //////////////////////
 
 // WbDragView3DEvent constructor
-WbDragView3DEvent::WbDragView3DEvent(WbViewpoint *viewpoint) :
-  WbDragEvent(),
-  mViewpoint(viewpoint),
-  mViewDistanceUnscaling(1.0f) {
-}
+WbDragView3DEvent::WbDragView3DEvent(WbViewpoint *viewpoint)
+    : WbDragEvent(), mViewpoint(viewpoint), mViewDistanceUnscaling(1.0f) {}
 
 WbVector2 WbDragView3DEvent::clampLabelPosition(const float x, const float y, const WbWrenLabelOverlay *overlay) {
   WbVector2 clamped(x, y);
@@ -72,5 +68,4 @@ WbVector2 WbDragView3DEvent::clampLabelPosition(const float x, const float y, co
 // Kinematics drag events
 
 // WbDragKinematicsEvent constructor
-WbDragKinematicsEvent::WbDragKinematicsEvent(WbViewpoint *viewpoint) : WbDragView3DEvent(viewpoint) {
-}
+WbDragKinematicsEvent::WbDragKinematicsEvent(WbViewpoint *viewpoint) : WbDragView3DEvent(viewpoint) {}

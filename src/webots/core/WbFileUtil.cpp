@@ -68,23 +68,21 @@ bool WbFileUtil::forceCopy(const QString &source, const QString &target) {
   QFile targetFile(target);
   if (targetFile.exists()) {
     bool success = targetFile.remove();
-    if (!success)
-      return false;
+    if (!success) return false;
   }
   return QFile::copy(source, target);
 }
 
-int WbFileUtil::copyDir(const QString &sourcePath, const QString &destPath, bool recurse, bool merge, bool setWritable) {
+int WbFileUtil::copyDir(const QString &sourcePath, const QString &destPath, bool recurse, bool merge,
+                        bool setWritable) {
   // check if source exists
   QDir sourceDir(sourcePath);
-  if (!sourceDir.exists())
-    return 0;
+  if (!sourceDir.exists()) return 0;
 
   // create destination directory path if necessary
   QDir destDir(destPath);
   if (!destDir.exists())
-    if (!destDir.mkpath(destPath))
-      return 0;
+    if (!destDir.mkpath(destPath)) return 0;
 
   // copy files
   int count = 0;
@@ -93,9 +91,9 @@ int WbFileUtil::copyDir(const QString &sourcePath, const QString &destPath, bool
     QString srcName = sourcePath + "/" + file;
     QString destName = destPath + "/" + file;
     if (QFile::exists(destName)) {
-      WbLog::warning(
-        QString("The file '%1' was not copied because a file with the same name already exists in the destination directory.")
-          .arg(file));
+      WbLog::warning(QString("The file '%1' was not copied because a file with the same name already exists in the "
+                             "destination directory.")
+                         .arg(file));
       continue;
     } else if (!QFile::copy(srcName, destName))
       continue;
@@ -113,8 +111,7 @@ int WbFileUtil::copyDir(const QString &sourcePath, const QString &destPath, bool
       // cppcheck-suppress variableScope
       QString srcName = sourcePath + "/" + dir;
       QString destName = destPath + "/" + dir;
-      if (!QDir(destName).exists() || merge)
-        count += copyDir(srcName, destName, true, merge, setWritable);
+      if (!QDir(destName).exists() || merge) count += copyDir(srcName, destName, true, merge, setWritable);
     }
   }
 
@@ -125,8 +122,7 @@ bool WbFileUtil::areIdenticalFiles(const QString &fileAPath, const QString &file
   // Test: check that the sha1 signatures of the files are matching or not
   // cf: http://stackoverflow.com/questions/8517024/check-if-a-file-equals-to-other
 
-  if (!QFileInfo(fileAPath).exists() || !QFileInfo(fileBPath).exists())
-    return false;
+  if (!QFileInfo(fileAPath).exists() || !QFileInfo(fileBPath).exists()) return false;
 
   QString files[2] = {fileAPath, fileBPath};
   QByteArray signatures[2];
@@ -136,8 +132,7 @@ bool WbFileUtil::areIdenticalFiles(const QString &fileAPath, const QString &file
     QFile file(files[i]);
 
     bool success = file.open(QIODevice::ReadOnly);
-    if (!success)
-      return false;
+    if (!success) return false;
 
     while (!file.atEnd())
       hash.addData(file.read(8192));
@@ -158,17 +153,20 @@ bool WbFileUtil::isLocatedInDirectory(const QString &file, const QString &direct
 
 bool WbFileUtil::isLocatedInInstallationDirectory(const QString &file, bool ignoreAllowModify) {
   const bool inWebots = WbFileUtil::isLocatedInDirectory(file, WbStandardPaths::webotsHomePath());
-  return inWebots && (ignoreAllowModify || !WbPreferences::booleanEnvironmentVariable("WEBOTS_ALLOW_MODIFY_INSTALLATION"));
+  return inWebots &&
+         (ignoreAllowModify || !WbPreferences::booleanEnvironmentVariable("WEBOTS_ALLOW_MODIFY_INSTALLATION"));
 }
 
-void WbFileUtil::searchDirectoryNameRecursively(QStringList &results, const QString &directoryName, const QString &root) {
+void WbFileUtil::searchDirectoryNameRecursively(QStringList &results, const QString &directoryName,
+                                                const QString &root) {
   QDir dir(root);
   assert(dir.exists());
   QStringList subDirs = dir.entryList(QDir::AllDirs | QDir::NoDotAndDotDot | QDir::NoSymLinks);
   bool projectFolder = false;
   foreach (const QString &subDir, subDirs) {
     // we don't want to search below a Webots project folder to avoid very long and useless exploration
-    if (subDir == "controllers" || subDir == "worlds" || subDir == "protos" || subDir == "plugins" || subDir == "libraries") {
+    if (subDir == "controllers" || subDir == "worlds" || subDir == "protos" || subDir == "plugins" ||
+        subDir == "libraries") {
       projectFolder = true;
       break;
     }
@@ -195,15 +193,13 @@ bool WbFileUtil::isDirectoryWritable(const QString &path) {
 
   // remove dummy file if exists
   if (QFile::exists(fileName)) {
-    if (!QFile::remove(fileName))
-      return false;
+    if (!QFile::remove(fileName)) return false;
   }
 
   // check if file can be created (and removed)
   QFile dummyFile(fileName);
   bool success = dummyFile.open(QFile::WriteOnly);
-  if (success)
-    return dummyFile.remove();
+  if (success) return dummyFile.remove();
   return false;
 }
 
@@ -217,8 +213,7 @@ void WbFileUtil::revealInFileManager(const QString &file) {
        << "-e"
        << "activate"
        << "-e"
-       << "select POSIX file \"" + file + "\""
-       << "-e"
+       << "select POSIX file \"" + file + "\"" << "-e"
        << "end tell";
   QProcess::startDetached("osascript", args);
 #else  // __linux__

@@ -28,8 +28,7 @@ WbStringEditor::WbStringEditor(QWidget *parent) : WbValueEditor(parent), mLineEd
   mLayout->addWidget(mLineEdit, 1, 1);
 }
 
-WbStringEditor::~WbStringEditor() {
-}
+WbStringEditor::~WbStringEditor() {}
 
 void WbStringEditor::recursiveBlockSignals(bool block) {
   blockSignals(block);
@@ -56,8 +55,7 @@ void WbStringEditor::edit(bool copyOriginalValue) {
   const bool hasRetrictedValues = field()->hasRestrictedValues();
   mLineEdit->setVisible(!hasRetrictedValues);
 
-  if (!hasRetrictedValues)
-    mLineEdit->setText(mString);
+  if (!hasRetrictedValues) mLineEdit->setText(mString);
 }
 
 void WbStringEditor::resetFocus() {
@@ -75,15 +73,13 @@ void WbStringEditor::apply() {
 
   if (singleValue()) {
     const WbSFString *const sfString = static_cast<WbSFString *>(singleValue());
-    if (sfString->value() == mString)
-      return;
+    if (sfString->value() == mString) return;
 
     mPreviousValue->setString(sfString->value());
 
   } else if (multipleValue()) {
     const WbMFString *const mfString = static_cast<WbMFString *>(multipleValue());
-    if (mfString->item(index()) == mString)
-      return;
+    if (mfString->item(index()) == mString) return;
 
     mPreviousValue->setString(mfString->item(index()));
   }

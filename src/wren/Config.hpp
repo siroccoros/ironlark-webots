@@ -19,37 +19,37 @@
 
 namespace wren {
 
-  class Camera;
-  class ShaderProgram;
+class Camera;
+class ShaderProgram;
 
-  namespace config {
+namespace config {
 
-    void enableShadows(bool enable);
-    void enablePointSize(bool enable);
-    void setLineScale(float lineScale);
-    void setShowAabbs(bool show);
-    void setShowShadowAabbs(bool show);
-    void setShowBoundingSpheres(bool show);
-    void setBoundingVolumeProgram(ShaderProgram *program);
-    void setRequiresFlushAfterDraw(bool require);
-    void setRequiresDepthBufferDistortion(bool require);
-    void drawBoundingSphere(const primitive::Sphere &sphere);
-    void drawAabb(const primitive::Aabb &aabb);
+void enableShadows(bool enable);
+void enablePointSize(bool enable);
+void setLineScale(float lineScale);
+void setShowAabbs(bool show);
+void setShowShadowAabbs(bool show);
+void setShowBoundingSpheres(bool show);
+void setBoundingVolumeProgram(ShaderProgram *program);
+void setRequiresFlushAfterDraw(bool require);
+void setRequiresDepthBufferDistortion(bool require);
+void drawBoundingSphere(const primitive::Sphere &sphere);
+void drawAabb(const primitive::Aabb &aabb);
 
-    bool showAabbs();
-    bool showShadowAabbs();
-    bool showBoundingSpheres();
-    bool requiresFlushAfterDraw();
-    bool requiresDepthBufferDistortion();
-    bool areShadowsEnabled();
-    bool isPointSizeEnabled();
-    float lineScale();
-    int maxActiveSpotLightCount();
-    int maxActivePointLightCount();
-    int maxActiveDirectionalLightCount();
+bool showAabbs();
+bool showShadowAabbs();
+bool showBoundingSpheres();
+bool requiresFlushAfterDraw();
+bool requiresDepthBufferDistortion();
+bool areShadowsEnabled();
+bool isPointSizeEnabled();
+float lineScale();
+int maxActiveSpotLightCount();
+int maxActivePointLightCount();
+int maxActiveDirectionalLightCount();
 
-    void cleanup();
-  };  // namespace config
+void cleanup();
+};  // namespace config
 
 }  // namespace wren
 

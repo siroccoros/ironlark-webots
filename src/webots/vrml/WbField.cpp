@@ -40,33 +40,31 @@
 #include <iostream>
 
 // creates with the default value
-WbField::WbField(const WbFieldModel *model, WbNode *parentNode) :
-  mModel(model),
-  mValue(model->defaultValue()->clone()),
-  mWasRead(false),
-  mParameter(NULL),
-  mIsTemplateRegenerator(model->isTemplateRegenerator()),
-  mParentNode(parentNode) {
+WbField::WbField(const WbFieldModel *model, WbNode *parentNode)
+    : mModel(model),
+      mValue(model->defaultValue()->clone()),
+      mWasRead(false),
+      mParameter(NULL),
+      mIsTemplateRegenerator(model->isTemplateRegenerator()),
+      mParentNode(parentNode) {
   mModel->ref();
-  if (hasRestrictedValues())
-    connect(mValue, &WbValue::changed, this, &WbField::checkValueIsAccepted);
+  if (hasRestrictedValues()) connect(mValue, &WbValue::changed, this, &WbField::checkValueIsAccepted);
   connect(mValue, &WbValue::changed, this, &WbField::valueChanged);
   connect(mValue, &WbValue::changedByOde, this, &WbField::valueChangedByOde);
   connect(mValue, &WbValue::changedByWebots, this, &WbField::valueChangedByWebots);
 }
 
-WbField::WbField(const WbField &other, WbNode *parentNode) :
-  mModel(other.mModel),
-  mValue(other.value()->clone()),
-  mWasRead(false),
-  mParameter(NULL),
-  mAlias(other.mAlias),
-  mIsTemplateRegenerator(other.mIsTemplateRegenerator),
-  mParentNode(parentNode),
-  mScope(other.mScope) {
+WbField::WbField(const WbField &other, WbNode *parentNode)
+    : mModel(other.mModel),
+      mValue(other.value()->clone()),
+      mWasRead(false),
+      mParameter(NULL),
+      mAlias(other.mAlias),
+      mIsTemplateRegenerator(other.mIsTemplateRegenerator),
+      mParentNode(parentNode),
+      mScope(other.mScope) {
   mModel->ref();
-  if (hasRestrictedValues())
-    connect(mValue, &WbValue::changed, this, &WbField::checkValueIsAccepted);
+  if (hasRestrictedValues()) connect(mValue, &WbValue::changed, this, &WbField::checkValueIsAccepted);
   connect(mValue, &WbValue::changed, this, &WbField::valueChanged);
   connect(mValue, &WbValue::changedByOde, this, &WbField::valueChangedByOde);
   connect(mValue, &WbValue::changedByWebots, this, &WbField::valueChangedByWebots);
@@ -85,8 +83,7 @@ void WbField::listenToValueSizeChanges() const {
     connect(sfnode, &WbSFNode::changed, this, &WbField::valueSizeChanged, Qt::UniqueConnection);
     return;
   }
-  if (isSingle())
-    return;
+  if (isSingle()) return;
   const WbMultipleValue *mf = static_cast<WbMultipleValue *>(mValue);
   connect(mf, &WbMultipleValue::itemRemoved, this, &WbField::valueSizeChanged, Qt::UniqueConnection);
   connect(mf, &WbMultipleValue::itemInserted, this, &WbField::valueSizeChanged, Qt::UniqueConnection);
@@ -104,27 +101,23 @@ bool WbField::isDeprecated() const {
   return mModel->isDeprecated();
 }
 
-// Because of unconnected fields, the only way to definitively check if a field is a parameter is to check its parent node
-// If that is not possible, fallback to the old behavior (See #6604 and #6735)
+// Because of unconnected fields, the only way to definitively check if a field is a parameter is to check its parent
+// node If that is not possible, fallback to the old behavior (See #6604 and #6735)
 bool WbField::isParameter() const {
   return parentNode() ? parentNode()->isProtoInstance() : !mInternalFields.isEmpty();
 }
 
 void WbField::readValue(WbTokenizer *tokenizer, const QString &worldPath) {
-  if (mWasRead)
-    tokenizer->reportError(tr("Duplicate field value: '%1'").arg(name()));
+  if (mWasRead) tokenizer->reportError(tr("Duplicate field value: '%1'").arg(name()));
 
   mValue->read(tokenizer, worldPath);
   mWasRead = true;
-  if (hasRestrictedValues())
-    checkValueIsAccepted();
+  if (hasRestrictedValues()) checkValueIsAccepted();
 }
 
 void WbField::write(WbWriter &writer) const {
-  if (isDefault())
-    return;
-  if (writer.isW3d())
-    writer << " ";
+  if (isDefault()) return;
+  if (writer.isW3d()) writer << " ";
   const bool notAString = type() != WB_SF_STRING;
   writer.writeFieldStart(name(), notAString);
   mValue->write(writer);
@@ -155,12 +148,10 @@ void WbField::reset(bool blockValueSignals) {
     } else if (mfnode) {
       // remove all children
       const int n = mfnode->size() - 1;
-      if (blockValueSignals)
-        mfnode->blockSignals(true);
+      if (blockValueSignals) mfnode->blockSignals(true);
       for (int i = n; i >= 0; --i)
         mfnode->removeItem(i);
-      if (blockValueSignals)
-        mfnode->blockSignals(false);
+      if (blockValueSignals) mfnode->blockSignals(false);
     }
     return;
   }
@@ -174,22 +165,22 @@ void WbField::checkValueIsAccepted() {
     QString acceptedValuesList = "";
     foreach (const WbFieldValueRestriction acceptedValue, mModel->acceptedValues())
       acceptedValuesList +=
-        acceptedValue.toSimplifiedStringRepresentation() + (acceptedValue.allowsSubtypes() ? "+" : "") + ", ";
+          acceptedValue.toSimplifiedStringRepresentation() + (acceptedValue.allowsSubtypes() ? "+" : "") + ", ";
     acceptedValuesList.chop(2);
     QString error;
     if (isSingle()) {
       error = tr("Invalid '%1' changed to %2. The value should be in the list: {%3}.")
-                .arg(name())
-                .arg(defaultValue()->toString())
-                .arg(acceptedValuesList);
+                  .arg(name())
+                  .arg(defaultValue()->toString())
+                  .arg(acceptedValuesList);
       reset(true);
     } else {
       WbMultipleValue *mvalue = dynamic_cast<WbMultipleValue *>(mValue);
       assert(mvalue);
       error = tr("Invalid '%1' removed from '%2' field. The values should be in the list: {%3}.")
-                .arg(mvalue->itemToString(refusedIndex))
-                .arg(name())
-                .arg(acceptedValuesList);
+                  .arg(mvalue->itemToString(refusedIndex))
+                  .arg(name())
+                  .arg(acceptedValuesList);
       mvalue->removeItem(refusedIndex);
     }
     if (parentNode())
@@ -342,10 +333,13 @@ void WbField::redirectTo(WbField *parameter, bool skipCopy) {
     // ODE updates
     const QString &fieldName = name();
     if (fieldName == "translation") {
-      disconnect(static_cast<WbSFVector3 *>(mValue), &WbSFVector3::changedByOde, mParameter, &WbField::fieldChangedByOde);
-      disconnect(static_cast<WbSFVector2 *>(mValue), &WbSFVector2::changedByWebots, mParameter, &WbField::fieldChangedByOde);
+      disconnect(static_cast<WbSFVector3 *>(mValue), &WbSFVector3::changedByOde, mParameter,
+                 &WbField::fieldChangedByOde);
+      disconnect(static_cast<WbSFVector2 *>(mValue), &WbSFVector2::changedByWebots, mParameter,
+                 &WbField::fieldChangedByOde);
     } else if (fieldName == "rotation")
-      disconnect(static_cast<WbSFRotation *>(mValue), &WbSFRotation::changedByOde, mParameter, &WbField::fieldChangedByOde);
+      disconnect(static_cast<WbSFRotation *>(mValue), &WbSFRotation::changedByOde, mParameter,
+                 &WbField::fieldChangedByOde);
     else if (fieldName == "position")
       disconnect(static_cast<WbSFDouble *>(mValue), &WbSFDouble::changedByOde, mParameter, &WbField::fieldChangedByOde);
 
@@ -355,19 +349,16 @@ void WbField::redirectTo(WbField *parameter, bool skipCopy) {
   mParameter = parameter;
 
   assert(mParameter);
-  if (!mParameter)
-    return;
+  if (!mParameter) return;
 
   // propagate top -> down the template regenerator flag
-  if (isTemplateRegenerator())
-    parameter->setTemplateRegenerator(true);
+  if (isTemplateRegenerator()) parameter->setTemplateRegenerator(true);
 
   mParameter->mInternalFields.append(this);
   connect(this, &QObject::destroyed, mParameter, &WbField::removeInternalField);
 
   // copy parameter value to field
-  if (!skipCopy)
-    mValue->copyFrom(mParameter->value());
+  if (!skipCopy) mValue->copyFrom(mParameter->value());
 
   WbMFNode *mfnode = dynamic_cast<WbMFNode *>(mParameter->value());
   if (mfnode) {
@@ -381,10 +372,9 @@ void WbField::redirectTo(WbField *parameter, bool skipCopy) {
     connect(mParameter->value(), &WbValue::changedByUser, this->value(), &WbValue::changedByUser, Qt::UniqueConnection);
 
     // In some case Webots modifies the fields directly and not the proto parameters, e.g. changing "translation" or
-    // "rotation" fields with the mouse. In these cases we need to propagate the change back to the proto parameters, e.g. in
-    // order to update the Scene Tree
-    if (!isHidden())
-      connect(this, &WbField::valueChanged, mParameter, &WbField::fieldChanged);
+    // "rotation" fields with the mouse. In these cases we need to propagate the change back to the proto parameters,
+    // e.g. in order to update the Scene Tree
+    if (!isHidden()) connect(this, &WbField::valueChanged, mParameter, &WbField::fieldChanged);
   }
 
   // ODE updates
@@ -459,8 +449,7 @@ void WbField::parameterNodeChanged(int index) {
 void WbField::fieldChanged() {
   // do not propagate a node change back to the proto parameter otherwise we would loop infinitly
   // because the break condition (node == node) is not fully functional
-  if (singleType() != WB_SF_NODE)
-    copyValueFrom(static_cast<WbField *>(sender()));
+  if (singleType() != WB_SF_NODE) copyValueFrom(static_cast<WbField *>(sender()));
 }
 
 void WbField::fieldChangedByOde() {

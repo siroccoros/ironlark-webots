@@ -33,22 +33,20 @@
 
 #define DRAG_HORIZONTAL_MIN_COS 0.25
 
-WbDragPoseEvent::WbDragPoseEvent(WbViewpoint *viewpoint, WbAbstractPose *selectedPose) :
-  WbDragKinematicsEvent(viewpoint),
-  mSelectedPose(selectedPose) {
+WbDragPoseEvent::WbDragPoseEvent(WbViewpoint *viewpoint, WbAbstractPose *selectedPose)
+    : WbDragKinematicsEvent(viewpoint), mSelectedPose(selectedPose) {
   mViewDistanceUnscaling = viewpoint->viewDistanceUnscaling(selectedPose->position());
 }
 
 WbDragPoseEvent::~WbDragPoseEvent() {
-  if (dynamic_cast<WbPose *>(mViewpoint->followedSolid()) == mSelectedPose)
-    mViewpoint->updateFollowSolidState();
+  if (dynamic_cast<WbPose *>(mViewpoint->followedSolid()) == mSelectedPose) mViewpoint->updateFollowSolidState();
 }
 
-WbTranslateEvent::WbTranslateEvent(WbViewpoint *viewpoint, WbAbstractPose *selectedPose) :
-  WbDragPoseEvent(viewpoint, selectedPose),
-  mInitialPosition(selectedPose->translation()),
-  mUpWorldVector(WbWorld::instance()->worldInfo()->upVector()),
-  mMouseRay() {
+WbTranslateEvent::WbTranslateEvent(WbViewpoint *viewpoint, WbAbstractPose *selectedPose)
+    : WbDragPoseEvent(viewpoint, selectedPose),
+      mInitialPosition(selectedPose->translation()),
+      mUpWorldVector(WbWorld::instance()->worldInfo()->upVector()),
+      mMouseRay() {
   WbVector3 computedScaleFromParents;
   const WbPose *pose = dynamic_cast<const WbPose *>(mSelectedPose);
   if (pose) {
@@ -60,8 +58,7 @@ WbTranslateEvent::WbTranslateEvent(WbViewpoint *viewpoint, WbAbstractPose *selec
   } else
     computedScaleFromParents = WbVector3(1, 1, 1);
   const WbTransform *t = dynamic_cast<const WbTransform *>(mSelectedPose);
-  if (t)
-    computedScaleFromParents /= t->scale();
+  if (t) computedScaleFromParents /= t->scale();
 
   mScaleFromParents = computedScaleFromParents;
 }
@@ -80,8 +77,8 @@ WbTranslateEvent::~WbTranslateEvent() {
 
 // WbDragHorizontalEvent functions
 WbDragHorizontalEvent::WbDragHorizontalEvent(const QPoint &initialPosition, WbViewpoint *viewpoint,
-                                             WbAbstractPose *selectedPose) :
-  WbTranslateEvent(viewpoint, selectedPose) {
+                                             WbAbstractPose *selectedPose)
+    : WbTranslateEvent(viewpoint, selectedPose) {
   mDragPlane = WbAffinePlane(mUpWorldVector, mSelectedPose->position());
   mViewpoint->viewpointRay(initialPosition.x(), initialPosition.y(), mMouseRay);
   mIntersectionOutput = mMouseRay.intersects(mDragPlane);
@@ -114,15 +111,16 @@ void WbDragHorizontalEvent::apply(const QPoint &currentMousePosition) {
     displacementFromInitialPosition.setX(displacementFromInitialPosition.x() / mScaleFromParents.x());
     displacementFromInitialPosition.setZ(displacementFromInitialPosition.z() / mScaleFromParents.z());
 
-    mSelectedPose->setTranslation((mInitialPosition + displacementFromInitialPosition).rounded(WbPrecision::GUI_MEDIUM));
+    mSelectedPose->setTranslation(
+        (mInitialPosition + displacementFromInitialPosition).rounded(WbPrecision::GUI_MEDIUM));
     mSelectedPose->emitTranslationOrRotationChangedByUser();
   }
 }
 
 // WbDragVerticalEvent functions
-WbDragVerticalEvent::WbDragVerticalEvent(const QPoint &initialPosition, WbViewpoint *viewpoint, WbAbstractPose *selectedPose) :
-  WbTranslateEvent(viewpoint, selectedPose),
-  mNormal(viewpoint->orientation()->value().direction()) {
+WbDragVerticalEvent::WbDragVerticalEvent(const QPoint &initialPosition, WbViewpoint *viewpoint,
+                                         WbAbstractPose *selectedPose)
+    : WbTranslateEvent(viewpoint, selectedPose), mNormal(viewpoint->orientation()->value().direction()) {
   // this event needs to use the actual position of the plane as we care about its depth from the Viewpoint
   mDragPlane = WbAffinePlane(mNormal, mSelectedPose->position());
   mViewpoint->viewpointRay(initialPosition.x(), initialPosition.y(), mMouseRay);
@@ -140,24 +138,25 @@ void WbDragVerticalEvent::apply(const QPoint &currentMousePosition) {
   mDragPlane.redefine(mNormal, mSelectedPose->position());
   mIntersectionOutput = mMouseRay.intersects(mDragPlane);
   const WbVector3 displacementFromInitialPosition(mMouseRay.point(mIntersectionOutput.second) - mTranslationOffset);
-  // divide by any y-axis scaling so that the overall translation applied to the node is local and independent of parent scale
+  // divide by any y-axis scaling so that the overall translation applied to the node is local and independent of parent
+  // scale
   mSelectedPose->setTranslation(
-    (mInitialPosition + displacementFromInitialPosition * mUpWorldVector).rounded(WbPrecision::GUI_MEDIUM));
+      (mInitialPosition + displacementFromInitialPosition * mUpWorldVector).rounded(WbPrecision::GUI_MEDIUM));
   mSelectedPose->emitTranslationOrRotationChangedByUser();
 }
 
 // WbDragTranslateAlongAxisEvent functions
-WbDragTranslateAlongAxisEvent::WbDragTranslateAlongAxisEvent(const QPoint &initialMousePosition, const QSize &widgetSize,
-                                                             WbViewpoint *viewpoint, int handleNumber,
-                                                             WbAbstractPose *selectedPose) :
-  WbDragPoseEvent(viewpoint, selectedPose),
-  mInitialMatterPosition(selectedPose->translation()),
-  mTranslationOffset(0.0),
-  mHandleNumber(handleNumber),
-  mManipulator(selectedPose->translateRotateManipulator()),
-  mWidgetSizeFactor(1.0 / widgetSize.width(), 1.0 / widgetSize.height()),
-  mStepSize(selectedPose->translationStep()),
-  mAbsoluteScale(1.0) {
+WbDragTranslateAlongAxisEvent::WbDragTranslateAlongAxisEvent(const QPoint &initialMousePosition,
+                                                             const QSize &widgetSize, WbViewpoint *viewpoint,
+                                                             int handleNumber, WbAbstractPose *selectedPose)
+    : WbDragPoseEvent(viewpoint, selectedPose),
+      mInitialMatterPosition(selectedPose->translation()),
+      mTranslationOffset(0.0),
+      mHandleNumber(handleNumber),
+      mManipulator(selectedPose->translateRotateManipulator()),
+      mWidgetSizeFactor(1.0 / widgetSize.width(), 1.0 / widgetSize.height()),
+      mStepSize(selectedPose->translationStep()),
+      mAbsoluteScale(1.0) {
   mCoordinate = mManipulator->coordinate(mHandleNumber);
 
   mManipulator->highlightAxis(mHandleNumber);
@@ -179,21 +178,19 @@ WbDragTranslateAlongAxisEvent::WbDragTranslateAlongAxisEvent(const QPoint &initi
   const WbVector3 &scale = matrix.scale();
   matrix.scale(1.0f / scale.x(), 1.0f / scale.y(), 1.0f / scale.z());
   const WbTransform *pt = mSelectedPose->baseNode()->upperTransform();
-  if (pt)
-    mAbsoluteScale = pt->absoluteScale()[mCoordinate];
+  if (pt) mAbsoluteScale = pt->absoluteScale()[mCoordinate];
 
   // local offset
-  const WbVector3 attachedHandlePosition(matrix *
-                                         (mManipulator->relativeHandlePosition(mHandleNumber) * mViewDistanceUnscaling));
+  const WbVector3 attachedHandlePosition(
+      matrix * (mManipulator->relativeHandlePosition(mHandleNumber) * mViewDistanceUnscaling));
   const double zEye = mViewpoint->zEye(attachedHandlePosition);
   WbVector3 mouse3dPosition = mViewpoint->pick(initialMousePosition.x(), initialMousePosition.y(), zEye);
   mouse3dPosition = matrix.pseudoInversed(mouse3dPosition);  // local position
   mHandleOffset = WbVector3(0.0, 0.0, 0.0);
   mHandleOffset[mCoordinate] = mouse3dPosition[mCoordinate];
-  if (mStepSize > 0)
-    mHandleOffset[mCoordinate] -= mStepSize * 0.5 * mAbsoluteScale;
-  mMouseOffset =
-    (mViewDistanceUnscaling * mManipulator->relativeHandlePosition(mHandleNumber)[mCoordinate]) - mouse3dPosition[mCoordinate];
+  if (mStepSize > 0) mHandleOffset[mCoordinate] -= mStepSize * 0.5 * mAbsoluteScale;
+  mMouseOffset = (mViewDistanceUnscaling * mManipulator->relativeHandlePosition(mHandleNumber)[mCoordinate]) -
+                 mouse3dPosition[mCoordinate];
 
   WbVector2 objectScreenPosition;
   WbVector2 handleScreenPosition;
@@ -208,7 +205,8 @@ WbDragTranslateAlongAxisEvent::~WbDragTranslateAlongAxisEvent() {
   mManipulator->showNormal();
 
   // add translation in undo stack
-  WbUndoStack::instance()->push(new WbEditCommand(mSelectedPose->translationFieldValue(), WbVariant(mInitialMatterPosition),
+  WbUndoStack::instance()->push(new WbEditCommand(mSelectedPose->translationFieldValue(),
+                                                  WbVariant(mInitialMatterPosition),
                                                   WbVariant(mSelectedPose->translationFieldValue()->variantValue())));
 
   // destroy translation offset label
@@ -224,7 +222,8 @@ void WbDragTranslateAlongAxisEvent::apply(const QPoint &currentMousePosition) {
   const WbVector3 &scale = matrix.scale();
   matrix.scale(1.0f / scale.x(), 1.0f / scale.y(), 1.0f / scale.z());
 
-  WbVector3 attachedHandlePosition = matrix * (mManipulator->relativeHandlePosition(mHandleNumber) * mViewDistanceUnscaling);
+  WbVector3 attachedHandlePosition =
+      matrix * (mManipulator->relativeHandlePosition(mHandleNumber) * mViewDistanceUnscaling);
   const double zEye = mViewpoint->zEye(attachedHandlePosition);
 
   WbVector3 detachedHandlePosition = mViewpoint->pick(currentMousePosition.x(), currentMousePosition.y(), zEye);
@@ -252,10 +251,10 @@ void WbDragTranslateAlongAxisEvent::apply(const QPoint &currentMousePosition) {
 
   const WbVector2 mousePositionOnScreen(mousePosition - objectScreenPosition);
   WbVector2 labelPosition =
-    objectScreenPosition +
-    (mousePositionOnScreen.dot(mDirectionOnScreen) / mDirectionOnScreen.dot(mDirectionOnScreen)) * mDirectionOnScreen;
-  labelPosition =
-    clampLabelPosition(labelPosition.x() * mWidgetSizeFactor.x(), labelPosition.y() * mWidgetSizeFactor.y(), mTextOverlay);
+      objectScreenPosition +
+      (mousePositionOnScreen.dot(mDirectionOnScreen) / mDirectionOnScreen.dot(mDirectionOnScreen)) * mDirectionOnScreen;
+  labelPosition = clampLabelPosition(labelPosition.x() * mWidgetSizeFactor.x(),
+                                     labelPosition.y() * mWidgetSizeFactor.y(), mTextOverlay);
 
   mTextOverlay->moveToPosition(labelPosition.x(), labelPosition.y());
   if (mTranslationOffset > -1e-10 && mTranslationOffset < +1e-10)
@@ -274,12 +273,12 @@ void WbDragTranslateAlongAxisEvent::apply(const QPoint &currentMousePosition) {
 // WbDragRotateAroundWorldVerticalAxisEvent functions
 WbDragRotateAroundWorldVerticalAxisEvent::WbDragRotateAroundWorldVerticalAxisEvent(const QPoint &initialMousePosition,
                                                                                    WbViewpoint *viewpoint,
-                                                                                   WbAbstractPose *selectedPose) :
-  WbDragPoseEvent(viewpoint, selectedPose),
-  mInitialQuaternionRotation(selectedPose->rotation().toQuaternion()),
-  mPreviousAngle(0.0),
-  mInitialMouseXPosition(initialMousePosition.x()),
-  mUpWorldVector(WbWorld::instance()->worldInfo()->upVector()) {
+                                                                                   WbAbstractPose *selectedPose)
+    : WbDragPoseEvent(viewpoint, selectedPose),
+      mInitialQuaternionRotation(selectedPose->rotation().toQuaternion()),
+      mPreviousAngle(0.0),
+      mInitialMouseXPosition(initialMousePosition.x()),
+      mUpWorldVector(WbWorld::instance()->worldInfo()->upVector()) {
   mViewpoint->lock();
 }
 
@@ -310,23 +309,22 @@ const double WbDragRotateAroundAxisEvent::RAD_TO_DEG = 180.0 / M_PI;
 // WbDragRotateAroundAxisEvent functions
 WbDragRotateAroundAxisEvent::WbDragRotateAroundAxisEvent(const QPoint &initialMousePosition, const QSize &widgetSize,
                                                          WbViewpoint *viewpoint, int handleNumber,
-                                                         WbAbstractPose *selectedPose) :
-  WbDragPoseEvent(viewpoint, selectedPose),
-  mManipulator(selectedPose->translateRotateManipulator()),
-  mHandleNumber(handleNumber),
-  mCoordinate(mManipulator->coordinate(handleNumber)),
-  mInitialQuaternionRotation(selectedPose->rotation().toQuaternion()),
-  mInitialMatrix(mSelectedPose->matrix()),
-  mInitialPosition(mSelectedPose->position()),
-  mStepSize(selectedPose->rotationStep()),
-  mPreviousAngle(0.0),
-  mInitialAngle(NAN) {
+                                                         WbAbstractPose *selectedPose)
+    : WbDragPoseEvent(viewpoint, selectedPose),
+      mManipulator(selectedPose->translateRotateManipulator()),
+      mHandleNumber(handleNumber),
+      mCoordinate(mManipulator->coordinate(handleNumber)),
+      mInitialQuaternionRotation(selectedPose->rotation().toQuaternion()),
+      mInitialMatrix(mSelectedPose->matrix()),
+      mInitialPosition(mSelectedPose->position()),
+      mStepSize(selectedPose->rotationStep()),
+      mPreviousAngle(0.0),
+      mInitialAngle(NAN) {
   mManipulator->highlightAxis(mHandleNumber + 3);
   mManipulator->setActive(true);
 
   const WbTransform *const ut = dynamic_cast<const WbTransform *const>(selectedPose);
-  if (ut)
-    mInitialMatrix.scale(1.0f / ut->scale().x(), 1.0f / ut->scale().y(), 1.0f / ut->scale().z());
+  if (ut) mInitialMatrix.scale(1.0f / ut->scale().x(), 1.0f / ut->scale().y(), 1.0f / ut->scale().z());
 
   WbVector4 scaledPos(mManipulator->relativeHandlePosition(mHandleNumber) * mViewDistanceUnscaling);
   WbVector4 handlePos = mInitialMatrix * scaledPos;
@@ -381,21 +379,20 @@ void WbDragRotateAroundAxisEvent::apply(const QPoint &currentMousePosition) {
 
   // Depending on the rotation vector direction in respect to the pointview direction of rotation should adapted
   const int sign = WbMatrix3(mInitialQuaternionRotation)
-                         .column(mCoordinate)
-                         .dot((mInitialPosition - mViewpoint->position()->value()).normalized()) > 0 ?
-                     1 :
-                     -1;
+                               .column(mCoordinate)
+                               .dot((mInitialPosition - mViewpoint->position()->value()).normalized()) > 0
+                       ? 1
+                       : -1;
   if (isnan(mInitialAngle)) {
     const double distance = sqrt(pow(mObjectScreenPosition.x() - currentMousePosition.x(), 2) +
                                  pow(mObjectScreenPosition.y() - currentMousePosition.y(), 2));
-    if (distance < 8)
-      return;
-    mInitialAngle =
-      sign * atan2(mObjectScreenPosition.y() - currentMousePosition.y(), mObjectScreenPosition.x() - currentMousePosition.x());
+    if (distance < 8) return;
+    mInitialAngle = sign * atan2(mObjectScreenPosition.y() - currentMousePosition.y(),
+                                 mObjectScreenPosition.x() - currentMousePosition.x());
   }
-  double angle =
-    sign * atan2(mObjectScreenPosition.y() - currentMousePosition.y(), mObjectScreenPosition.x() - currentMousePosition.x()) -
-    mInitialAngle;  // rotation angle
+  double angle = sign * atan2(mObjectScreenPosition.y() - currentMousePosition.y(),
+                              mObjectScreenPosition.x() - currentMousePosition.x()) -
+                 mInitialAngle;  // rotation angle
 
   mManipulator->showRotationLine(true);
   mManipulator->updateRotationLine(mViewpoint->pick(mObjectScreenPosition.x(), mObjectScreenPosition.y(), mZEye),
@@ -404,21 +401,21 @@ void WbDragRotateAroundAxisEvent::apply(const QPoint &currentMousePosition) {
 
   int stepCount = 0;
   if (mStepSize > 0) {
-    if (angle < 0)
-      angle += 2 * M_PI;
+    if (angle < 0) angle += 2 * M_PI;
     stepCount = (int)(angle / mStepSize + 0.5);
     angle = stepCount * mStepSize;
   }
 
   // add new rotation
   WbQuaternion resultingRotation =
-    mInitialQuaternionRotation * WbQuaternion(mManipulator->coordinateVector(mCoordinate), angle);
+      mInitialQuaternionRotation * WbQuaternion(mManipulator->coordinateVector(mCoordinate), angle);
   mSelectedPose->setRotation(WbRotation(resultingRotation).rounded(WbPrecision::GUI_MEDIUM));
   mSelectedPose->emitTranslationOrRotationChangedByUser();
 
   // update label and handle rotation
   if (mStepFractionDenominator > 0)
-    mTextOverlay->updateText(QString("%1/%2\u03C0 rad").arg(stepCount * mStepFractionNumerator).arg(mStepFractionDenominator));
+    mTextOverlay->updateText(
+        QString("%1/%2\u03C0 rad").arg(stepCount * mStepFractionNumerator).arg(mStepFractionDenominator));
   else
     mTextOverlay->updateText(QString("%1 rad").arg(angle));
 

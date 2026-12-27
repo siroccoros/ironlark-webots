@@ -18,26 +18,26 @@
 #include <webots/Device.hpp>
 
 namespace webots {
-  class GPS : public Device {
-  public:
-    typedef enum { LOCAL = 0, WGS84 } CoordinateSystem;
+class GPS : public Device {
+public:
+  typedef enum { LOCAL = 0, WGS84 } CoordinateSystem;
 
-    explicit GPS(const std::string &name) : Device(name) {}  // Use Robot::getGPS() instead
-    explicit GPS(WbDeviceTag tag) : Device(tag) {}
-    virtual ~GPS() {}
+  explicit GPS(const std::string &name) : Device(name) {}  // Use Robot::getGPS() instead
+  explicit GPS(WbDeviceTag tag) : Device(tag) {}
+  virtual ~GPS() {}
 
-    virtual void enable(int samplingPeriod);
-    virtual void disable();
-    int getSamplingPeriod() const;
+  virtual void enable(int samplingPeriod);
+  virtual void disable();
+  int getSamplingPeriod() const;
 
-    const double *getValues() const;
-    double getSpeed() const;
-    const double *getSpeedVector() const;
+  const double *getValues() const;
+  double getSpeed() const;
+  const double *getSpeedVector() const;
 
-    const CoordinateSystem getCoordinateSystem() const;
+  const CoordinateSystem getCoordinateSystem() const;
 
-    static std::string convertToDegreesMinutesSeconds(double decimalDegree);
-  };
+  static std::string convertToDegreesMinutesSeconds(double decimalDegree);
+};
 }  // namespace webots
 
 #endif  // GPS_HPP

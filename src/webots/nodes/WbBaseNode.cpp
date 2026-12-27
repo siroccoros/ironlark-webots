@@ -48,11 +48,12 @@ void WbBaseNode::init() {
   mNodeUse = WbNode::UNKNOWN_USE;
   mNodeUseDirty = true;
 
-  connect(this, &WbNode::parameterChanged, WbNodeOperations::instance(), &WbNodeOperations::updateExternProtoDeclarations);
+  connect(this, &WbNode::parameterChanged, WbNodeOperations::instance(),
+          &WbNodeOperations::updateExternProtoDeclarations);
 }
 
-WbBaseNode::WbBaseNode(const QString &modelName, WbTokenizer *tokenizer) :
-  WbNode(modelName, WbWorld::instance() ? WbWorld::instance()->fileName() : "", tokenizer) {
+WbBaseNode::WbBaseNode(const QString &modelName, WbTokenizer *tokenizer)
+    : WbNode(modelName, WbWorld::instance() ? WbWorld::instance()->fileName() : "", tokenizer) {
   init();
 }
 
@@ -65,15 +66,17 @@ WbBaseNode::WbBaseNode(const WbNode &other) : WbNode(other) {
 }
 
 // special constructor for shallow nodes, it's used by CadShape to instantiate PBRAppearances from an assimp material in
-// order to configure the WREN materials. Shallow nodes are invisible but persistent, and due to their incompleteness should not
-// be modified or interacted with in any other way other than through the creation and destruction of CadShape nodes
+// order to configure the WREN materials. Shallow nodes are invisible but persistent, and due to their incompleteness
+// should not be modified or interacted with in any other way other than through the creation and destruction of
+// CadShape nodes
 WbBaseNode::WbBaseNode(const QString &modelName) : WbNode(modelName) {
   init();
 }
 
 WbBaseNode::~WbBaseNode() {
   emit isBeingDestroyed(this);
-  if (mPostFinalizeCalled && !defName().isEmpty() && !WbWorld::instance()->isCleaning() && !WbTemplateManager::isRegenerating())
+  if (mPostFinalizeCalled && !defName().isEmpty() && !WbWorld::instance()->isCleaning() &&
+      !WbTemplateManager::isRegenerating())
     WbDictionary::instance()->removeNodeFromDictionary(this);
 }
 
@@ -95,17 +98,15 @@ void WbBaseNode::finalize() {
 
   WbWrenOpenGlContext::makeWrenCurrent();
 
-  if (!isPreFinalizedCalled())
-    preFinalize();
+  if (!isPreFinalizedCalled()) preFinalize();
 
   if (!areOdeObjectsCreated() && (WbWorld::instance()->isLoading() || !WbNodeUtilities::isTrackAnimatedGeometry(this)))
     // in case of nodes descending from Track.animatedGeometries field we don't want to create ODE objects
-    // these nodes are automatically skipped if a Track or ancestor node is finalized, so we only have to check in case of node
-    // insertion
+    // these nodes are automatically skipped if a Track or ancestor node is finalized, so we only have to check in case
+    // of node insertion
     createOdeObjects();
 
-  if (!areWrenObjectsInitialized())
-    createWrenObjects();
+  if (!areWrenObjectsInitialized()) createWrenObjects();
 
   if (mFinalizationCanceled) {
     WbWrenOpenGlContext::doneWren();
@@ -114,8 +115,7 @@ void WbBaseNode::finalize() {
 
   setFieldsParentNode();
 
-  if (!isPostFinalizedCalled())
-    postFinalize();
+  if (!isPostFinalizedCalled()) postFinalize();
 
   validateProtoNodes();
 
@@ -126,7 +126,8 @@ void WbBaseNode::finalize() {
 
 void WbBaseNode::postFinalize() {
   mPostFinalizeCalled = true;
-  connect(this, &WbNode::defUseNameChanged, WbNodeOperations::instance(), &WbNodeOperations::requestUpdateSceneDictionary);
+  connect(this, &WbNode::defUseNameChanged, WbNodeOperations::instance(),
+          &WbNodeOperations::requestUpdateSceneDictionary);
 }
 
 void WbBaseNode::validateProtoNodes() {
@@ -134,16 +135,14 @@ void WbBaseNode::validateProtoNodes() {
   nodes.prepend(this);
 
   foreach (WbNode *node, nodes) {
-    if (node->isProtoInstance())
-      dynamic_cast<WbBaseNode *>(node)->validateProtoNode();
+    if (node->isProtoInstance()) dynamic_cast<WbBaseNode *>(node)->validateProtoNode();
   }
 }
 
 void WbBaseNode::reset(const QString &id) {
   WbNode::reset(id);
   WbBoundingSphere *const nodeBoundingSphere = boundingSphere();
-  if (nodeBoundingSphere)
-    nodeBoundingSphere->resetGlobalCoordinatesUpdateTime();
+  if (nodeBoundingSphere) nodeBoundingSphere->resetGlobalCoordinatesUpdateTime();
 }
 
 //////////////////////////
@@ -164,8 +163,7 @@ void WbBaseNode::createWrenObjects() {
 bool WbBaseNode::isInBoundingObject() const {
   if (mBoundingObjectFirstTimeSearch) {
     mIsInBoundingObject = WbNodeUtilities::isInBoundingObject(this);
-    if (areWrenObjectsInitialized())
-      mBoundingObjectFirstTimeSearch = false;
+    if (areWrenObjectsInitialized()) mBoundingObjectFirstTimeSearch = false;
   }
 
   return mIsInBoundingObject;
@@ -174,8 +172,7 @@ bool WbBaseNode::isInBoundingObject() const {
 WbNode::NodeUse WbBaseNode::nodeUse() const {
   if (mNodeUseDirty) {
     mNodeUse = WbNodeUtilities::checkNodeUse(this);
-    if (areWrenObjectsInitialized())
-      mNodeUseDirty = false;
+    if (areWrenObjectsInitialized()) mNodeUseDirty = false;
   }
 
   return mNodeUse;
@@ -184,8 +181,7 @@ WbNode::NodeUse WbBaseNode::nodeUse() const {
 WbPose *WbBaseNode::upperPose() const {
   if (mUpperPoseFirstTimeSearch) {
     mUpperPose = WbNodeUtilities::findUpperPose(this);
-    if (areWrenObjectsInitialized())
-      mUpperPoseFirstTimeSearch = false;
+    if (areWrenObjectsInitialized()) mUpperPoseFirstTimeSearch = false;
   }
 
   return mUpperPose;
@@ -194,8 +190,7 @@ WbPose *WbBaseNode::upperPose() const {
 WbTransform *WbBaseNode::upperTransform() const {
   if (mUpperTransformFirstTimeSearch) {
     mUpperTransform = WbNodeUtilities::findUpperTransform(this);
-    if (areWrenObjectsInitialized())
-      mUpperTransformFirstTimeSearch = false;
+    if (areWrenObjectsInitialized()) mUpperTransformFirstTimeSearch = false;
   }
 
   return mUpperTransform;
@@ -204,8 +199,7 @@ WbTransform *WbBaseNode::upperTransform() const {
 WbSolid *WbBaseNode::upperSolid() const {
   if (mUpperSolidFirstTimeSearch) {
     mUpperSolid = WbNodeUtilities::findUpperSolid(this);
-    if (areWrenObjectsInitialized())
-      mUpperSolidFirstTimeSearch = false;
+    if (areWrenObjectsInitialized()) mUpperSolidFirstTimeSearch = false;
   }
 
   return mUpperSolid;
@@ -214,8 +208,7 @@ WbSolid *WbBaseNode::upperSolid() const {
 WbSolid *WbBaseNode::topSolid() const {
   if (mTopSolidFirstTimeSearch) {
     mTopSolid = WbNodeUtilities::findTopSolid(this);
-    if (areWrenObjectsInitialized())
-      mTopSolidFirstTimeSearch = false;
+    if (areWrenObjectsInitialized()) mTopSolidFirstTimeSearch = false;
   }
 
   return mTopSolid;
@@ -227,11 +220,11 @@ WbBaseNode *WbBaseNode::getFirstFinalizedProtoInstance() const {
   const WbBaseNode *baseNode = this;
   while (baseNode && !baseNode->isPostFinalizedCalled() && baseNode->isProtoParameterNode()) {
     // if node is a proto parameter node we need to find the corresponding proto parameter node instance
-    // if the parameter is used multiple times all the instances are inspected in depth-first search (using the "nodes" list)
+    // if the parameter is used multiple times all the instances are inspected in depth-first search (using the "nodes"
+    // list)
     const QVector<WbNode *> nodeInstances = baseNode->protoParameterNodeInstances();
     if (nodeInstances.isEmpty()) {
-      if (nodes.isEmpty())
-        return NULL;
+      if (nodes.isEmpty()) return NULL;
       baseNode = static_cast<const WbBaseNode *>(nodes.takeFirst());
       continue;
     }
@@ -255,16 +248,16 @@ QString WbBaseNode::documentationUrl() const {
 }
 
 bool WbBaseNode::exportNodeHeader(WbWriter &writer) const {
-  if (!writer.isW3d())
-    return WbNode::exportNodeHeader(writer);
+  if (!writer.isW3d()) return WbNode::exportNodeHeader(writer);
 
   writer << "<" << w3dName() << " id=\'n" << QString::number(uniqueId()) << "\'";
-  if (isInvisibleNode())
-    writer << " render=\'false\'";
+  if (isInvisibleNode()) writer << " render=\'false\'";
   QStringList bookAndPage = documentationBookAndPage(WbNodeUtilities::isRobotTypeName(nodeModelName()));
   if (!bookAndPage.isEmpty())
-    writer
-      << QString(" docUrl=\'%1/doc/%2/%3\'").arg(WbStandardPaths::cyberboticsUrl()).arg(bookAndPage[0]).arg(bookAndPage[1]);
+    writer << QString(" docUrl=\'%1/doc/%2/%3\'")
+                  .arg(WbStandardPaths::cyberboticsUrl())
+                  .arg(bookAndPage[0])
+                  .arg(bookAndPage[1]);
 
   if (isUseNode() && defNode()) {  // export referred DEF node id
     const WbNode *def = defNode();
@@ -279,14 +272,12 @@ bool WbBaseNode::exportNodeHeader(WbWriter &writer) const {
 }
 
 bool WbBaseNode::isUrdfRootLink() const {
-  if (findSFString("name") || dynamic_cast<WbBasicJoint *>(parentNode()))
-    return true;
+  if (findSFString("name") || dynamic_cast<WbBasicJoint *>(parentNode())) return true;
   return false;
 }
 
 void WbBaseNode::exportUrdfJoint(WbWriter &writer) const {
-  if (!parentNode() || dynamic_cast<WbBasicJoint *>(parentNode()))
-    return;
+  if (!parentNode() || dynamic_cast<WbBasicJoint *>(parentNode())) return;
 
   WbVector3 translation;
   WbVector3 eulerRotation;
@@ -313,8 +304,8 @@ void WbBaseNode::exportUrdfJoint(WbWriter &writer) const {
   writer << QString("<child link=\"%1\"/>\n").arg(urdfName());
   writer.indent();
   writer << QString("<origin xyz=\"%1\" rpy=\"%2\"/>\n")
-              .arg(translation.toString(WbPrecision::FLOAT_ROUND_6))
-              .arg(eulerRotation.toString(WbPrecision::FLOAT_ROUND_6));
+                .arg(translation.toString(WbPrecision::FLOAT_ROUND_6))
+                .arg(eulerRotation.toString(WbPrecision::FLOAT_ROUND_6));
   writer.decreaseIndent();
 
   writer.indent();

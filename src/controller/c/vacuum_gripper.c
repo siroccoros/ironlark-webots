@@ -83,8 +83,7 @@ static void vacuum_gripper_cleanup(WbDevice *d) {
 
 static void vacuum_gripper_toggle_remote(WbDevice *d, WbRequest *r) {
   VacuumGripper *vc = d->pdata;
-  if (vc->presence_sampling_period != 0)
-    vc->enable_presence = true;
+  if (vc->presence_sampling_period != 0) vc->enable_presence = true;
   vc->toggle = true;
 }
 

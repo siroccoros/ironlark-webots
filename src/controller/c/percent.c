@@ -27,8 +27,8 @@ char *percent_encode(const char *source) {
   int j = 0;
   for (int i = 0; i < length + 1; i++) {
     unsigned char c = source[i];
-    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '\0' || c == '-' || c == '_' ||
-        c == '~' || c == '.')
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '\0' || c == '-' ||
+        c == '_' || c == '~' || c == '.')
       buffer[j++] = c;
     else {
       int n;
@@ -47,7 +47,6 @@ char *percent_encode(const char *source) {
     }
   }
   char *new_buffer = realloc(buffer, j);  // adjust to used size
-  if (new_buffer == NULL)
-    free(buffer);
+  if (new_buffer == NULL) free(buffer);
   return new_buffer;
 }

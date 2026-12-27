@@ -31,15 +31,15 @@ static const char *FILE_PATH_CIRCULAR_ARROW = "gl:meshes/circular_arrow.obj";
 static const float HANDLES_TRANSPARENCY = 0.01f;
 
 const WbVector3 WbTranslateRotateManipulator::STANDARD_COORDINATE_VECTORS[3] = {
-  WbVector3(1.0, 0.0, 0.0), WbVector3(0.0, 1.0, 0.0), WbVector3(0.0, 0.0, 1.0)};
+    WbVector3(1.0, 0.0, 0.0), WbVector3(0.0, 1.0, 0.0), WbVector3(0.0, 0.0, 1.0)};
 
-WbTranslateRotateManipulator::WbTranslateRotateManipulator(bool isTranslationAvailable, bool isRotationAvailable) :
-  WbWrenAbstractManipulator(3),
-  mHasRotationHandles(isRotationAvailable),
-  mHasTranslationHandles(isTranslationAvailable),
-  mActiveRotationHandleMaterial(NULL),
-  mRotationLineTransform(NULL),
-  mRotationDoubleArrowTransform(NULL) {
+WbTranslateRotateManipulator::WbTranslateRotateManipulator(bool isTranslationAvailable, bool isRotationAvailable)
+    : WbWrenAbstractManipulator(3),
+      mHasRotationHandles(isRotationAvailable),
+      mHasTranslationHandles(isTranslationAvailable),
+      mActiveRotationHandleMaterial(NULL),
+      mRotationLineTransform(NULL),
+      mRotationDoubleArrowTransform(NULL) {
   initializeHandlesEntities();
 }
 
@@ -66,8 +66,9 @@ void WbTranslateRotateManipulator::initializeHandlesEntities() {
       mHandlesMaterials[i][1] = material;
     }
 
-    const float axesCoordinates[3][6] = {
-      {0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f}};
+    const float axesCoordinates[3][6] = {{0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+                                         {0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f},
+                                         {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f}};
 
     mAxesTransform = wr_transform_new();
     for (int i = 0; i < 3; ++i) {
@@ -122,7 +123,8 @@ void WbTranslateRotateManipulator::initializeHandlesEntities() {
   // (translucent objects are sorted by distance with the camera)
   const float offset[3][3] = {{0.0001f, 0.0f, 0.0f}, {0.0f, 0.0001f, 0.0f}, {0.0f, 0.0f, 0.0001f}};
 
-  const float rotation[3][4] = {{1.570796327f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, {1.570796327f, 1.0f, 0.0f, 0.0f}};
+  const float rotation[3][4] = {
+      {1.570796327f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, {1.570796327f, 1.0f, 0.0f, 0.0f}};
 
   if (mHasTranslationHandles) {
     QByteArray objFile = QFileInfo(FILE_PATH_ARROW).absoluteFilePath().toUtf8();
@@ -137,7 +139,8 @@ void WbTranslateRotateManipulator::initializeHandlesEntities() {
         wr_renderable_set_scene_culling(renderable, false);
         mRenderables.push_back(renderable);
 
-        WbWrenPicker::setPickable(renderable, ((WbWrenPicker::HANDLES_X_AXIS + i) | WbWrenPicker::HANDLES_TRANSLATE), true);
+        WbWrenPicker::setPickable(renderable, ((WbWrenPicker::HANDLES_X_AXIS + i) | WbWrenPicker::HANDLES_TRANSLATE),
+                                  true);
         WrMaterial *pickingMaterial = wr_renderable_get_material(renderable, "picking");
         wr_material_set_default_program(pickingMaterial, mHandlesPickingShader);
 
@@ -172,7 +175,8 @@ void WbTranslateRotateManipulator::initializeHandlesEntities() {
         wr_renderable_set_scene_culling(renderable, false);
         mRenderables.push_back(renderable);
 
-        WbWrenPicker::setPickable(renderable, ((WbWrenPicker::HANDLES_X_AXIS + i) | WbWrenPicker::HANDLES_ROTATE), true);
+        WbWrenPicker::setPickable(renderable, ((WbWrenPicker::HANDLES_X_AXIS + i) | WbWrenPicker::HANDLES_ROTATE),
+                                  true);
         WrMaterial *pickingMaterial = wr_renderable_get_material(renderable, "picking");
         wr_material_set_default_program(pickingMaterial, mHandlesPickingShader);
 
@@ -222,9 +226,11 @@ void WbTranslateRotateManipulator::initializeHandlesEntities() {
                                            0.25f, 0.0f, 1.0f, 0.25f, 0.0f, 1.0f,  -0.25f, 0.0f,  -1.0f, -0.25f,
                                            0.0f,  2.0f, 0.0f, 0.0f,  1.0f, -1.0f, 0.0f,   1.0f,  1.0f,  0.0f};
     const float doubleArrowNormals[30] = {0};
-    const unsigned int doubleArrowIndices[24] = {0, 1, 2, 2, 1, 0, 3, 4, 5, 5, 4, 3, 3, 5, 6, 6, 5, 3, 7, 8, 9, 9, 8, 7};
-    WrStaticMesh *doubleArrowMesh = wr_static_mesh_new(30, 24, doubleArrowVertices, doubleArrowNormals, doubleArrowNormals,
-                                                       doubleArrowNormals, doubleArrowIndices, false);
+    const unsigned int doubleArrowIndices[24] = {0, 1, 2, 2, 1, 0, 3, 4, 5, 5, 4, 3,
+                                                 3, 5, 6, 6, 5, 3, 7, 8, 9, 9, 8, 7};
+    WrStaticMesh *doubleArrowMesh =
+        wr_static_mesh_new(30, 24, doubleArrowVertices, doubleArrowNormals, doubleArrowNormals, doubleArrowNormals,
+                           doubleArrowIndices, false);
     mMeshes.push_back(doubleArrowMesh);
 
     WrRenderable *doubleArrowRenderable = wr_renderable_new();
@@ -267,11 +273,9 @@ WbTranslateRotateManipulator::~WbTranslateRotateManipulator() {
   }
 
   for (int i = 0; i < 3; ++i) {
-    if (mHasTranslationHandles)
-      wr_node_delete(WR_NODE(mTranslationHandlesTransforms[i]));
+    if (mHasTranslationHandles) wr_node_delete(WR_NODE(mTranslationHandlesTransforms[i]));
 
-    if (mHasRotationHandles)
-      wr_node_delete(WR_NODE(mRotationHandlesTransforms[i]));
+    if (mHasRotationHandles) wr_node_delete(WR_NODE(mRotationHandlesTransforms[i]));
 
     if (mHasRotationHandles || mHasTranslationHandles) {
       wr_material_delete(mHandlesMaterials[i][0]);
@@ -285,11 +289,9 @@ void WbTranslateRotateManipulator::highlightAxis(int index) {
   WbWrenAbstractManipulator::highlightAxis(index);
 
   for (int i = 0; i < 3; ++i) {
-    if (mHasRotationHandles)
-      wr_node_set_visible(WR_NODE(mRotationHandlesTransforms[i]), false);
+    if (mHasRotationHandles) wr_node_set_visible(WR_NODE(mRotationHandlesTransforms[i]), false);
 
-    if (mHasTranslationHandles)
-      wr_node_set_visible(WR_NODE(mTranslationHandlesTransforms[i]), false);
+    if (mHasTranslationHandles) wr_node_set_visible(WR_NODE(mTranslationHandlesTransforms[i]), false);
   }
 
   int handleIndex = index % 3;
@@ -307,15 +309,12 @@ void WbTranslateRotateManipulator::highlightAxis(int index) {
 void WbTranslateRotateManipulator::showNormal() {
   WbWrenAbstractManipulator::showNormal();
 
-  if (mHasRotationHandles || mHasTranslationHandles)
-    wr_node_set_visible(WR_NODE(mAxesTransform), true);
+  if (mHasRotationHandles || mHasTranslationHandles) wr_node_set_visible(WR_NODE(mAxesTransform), true);
 
   for (int i = 0; i < 3; ++i) {
-    if (mHasRotationHandles)
-      wr_node_set_visible(WR_NODE(mRotationHandlesTransforms[i]), true);
+    if (mHasRotationHandles) wr_node_set_visible(WR_NODE(mRotationHandlesTransforms[i]), true);
 
-    if (mHasTranslationHandles)
-      wr_node_set_visible(WR_NODE(mTranslationHandlesTransforms[i]), true);
+    if (mHasTranslationHandles) wr_node_set_visible(WR_NODE(mTranslationHandlesTransforms[i]), true);
 
     if (mHasRotationHandles || mHasTranslationHandles) {
       wr_node_set_visible(WR_NODE(mInfiniteAxesTransforms[i]), false);
@@ -326,8 +325,7 @@ void WbTranslateRotateManipulator::showNormal() {
 
 void WbTranslateRotateManipulator::showRotationLine(bool show) {
   assert(mRotationLineTransform && mRotationDoubleArrowTransform);
-  if (!mHasRotationHandles)
-    return;
+  if (!mHasRotationHandles) return;
   wr_node_set_visible(WR_NODE(mRotationLineTransform), show);
   wr_node_set_visible(WR_NODE(mRotationDoubleArrowTransform), show);
 }
@@ -337,15 +335,15 @@ void WbTranslateRotateManipulator::updateRotationLine(const WbVector3 &begin, co
   // Scale the double arrow size
   WrViewport *viewport = wr_scene_get_viewport(wr_scene_get_instance());
   const float width = wr_viewport_get_width(viewport), height = wr_viewport_get_height(viewport),
-              maxDimension = height > width ? height : width, arrowScaleFactor = (arrowScale * 2.0f / maxDimension) * 10.0f;
+              maxDimension = height > width ? height : width,
+              arrowScaleFactor = (arrowScale * 2.0f / maxDimension) * 10.0f;
   const float new_scale[3] = {arrowScaleFactor, arrowScaleFactor, arrowScaleFactor};
   wr_transform_set_scale(mRotationDoubleArrowTransform, new_scale);
 
   float tail[6];
   const double *data = begin.ptr();
   for (int i = 0; i < 6; ++i) {
-    if (i > 2)
-      data = end.ptr();
+    if (i > 2) data = end.ptr();
 
     tail[i] = static_cast<float>(data[i % 3]);
   }
@@ -385,8 +383,7 @@ void WbTranslateRotateManipulator::updateRotationLine(const WbVector3 &begin, co
 WbVector3 WbTranslateRotateManipulator::relativeHandlePosition(int handleNumber) const {
   int axis = handleNumber % 3;
   WbVector3 position = STANDARD_COORDINATE_VECTORS[axis];
-  if (handleNumber > 2)
-    position[axis] -= 0.1f;
+  if (handleNumber > 2) position[axis] -= 0.1f;
 
   return position * mScale;
 }

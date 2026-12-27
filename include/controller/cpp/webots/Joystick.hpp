@@ -18,26 +18,26 @@
 #include <string>
 
 namespace webots {
-  class Joystick {
-  public:
-    Joystick() {}  // Use Robot::getJoystick() instead
-    virtual ~Joystick() {}
-    virtual void enable(int samplingPeriod);
-    virtual void disable();
-    int getSamplingPeriod() const;
-    bool isConnected() const;
-    std::string getModel() const;
-    int getNumberOfAxes() const;
-    int getAxisValue(int axis) const;
-    int getNumberOfPovs() const;
-    int getPovValue(int pov) const;
-    int getPressedButton() const;
-    void setConstantForce(int level);
-    void setConstantForceDuration(double duration);
-    void setAutoCenteringGain(double gain);
-    void setResistanceGain(double gain);
-    void setForceAxis(int axis);
-  };
+class Joystick {
+public:
+  Joystick() {}  // Use Robot::getJoystick() instead
+  virtual ~Joystick() {}
+  virtual void enable(int samplingPeriod);
+  virtual void disable();
+  int getSamplingPeriod() const;
+  bool isConnected() const;
+  std::string getModel() const;
+  int getNumberOfAxes() const;
+  int getAxisValue(int axis) const;
+  int getNumberOfPovs() const;
+  int getPovValue(int pov) const;
+  int getPressedButton() const;
+  void setConstantForce(int level);
+  void setConstantForceDuration(double duration);
+  void setAutoCenteringGain(double gain);
+  void setResistanceGain(double gain);
+  void setForceAxis(int axis);
+};
 }  // namespace webots
 
 #endif  // JOYSTICK_HPP

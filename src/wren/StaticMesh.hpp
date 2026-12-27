@@ -24,88 +24,88 @@
 
 namespace wren {
 
-  // Mesh class, creates a cache entry on creation if necessary and stores a pointer on the cached data needed for rendering
-  class StaticMesh : public Mesh {
-  public:
-    // Encapsulate memory management
-    static StaticMesh *createStaticMesh() { return new StaticMesh(); }
-    static bool createOrRetrieveFromCache(StaticMesh **mesh, const cache::Key key);  // returns true on cache hit
+// Mesh class, creates a cache entry on creation if necessary and stores a pointer on the cached data needed for
+// rendering
+class StaticMesh : public Mesh {
+public:
+  // Encapsulate memory management
+  static StaticMesh *createStaticMesh() { return new StaticMesh(); }
+  static bool createOrRetrieveFromCache(StaticMesh **mesh, const cache::Key key);  // returns true on cache hit
 
-    // Static methods for creating meshes with a specific geometry
-    static StaticMesh *createUnitBox(bool outline);
-    static StaticMesh *createUnitCone(int subdivision, bool hasSide, bool hasBottom);
-    static StaticMesh *createUnitCylinder(int subdivision, bool hasSide, bool hasTop, bool hasBottom, bool outline);
-    static StaticMesh *createUnitElevationGrid(int dimensionX, int dimensionY, const float *heightData, float thickness,
-                                               bool outline);
-    static StaticMesh *createUnitRectangle(bool outline);
-    static StaticMesh *createUnitIcosphere(int subdivision, bool outline);
-    static StaticMesh *createUnitUVSphere(int subdivision, bool outline);
-    static StaticMesh *createCapsule(int subdivision, float radius, float height, bool hasSide, bool hasTop, bool hasBottom,
-                                     bool outline);
-    static StaticMesh *createQuad();
-    static StaticMesh *createLineSet(int coordCount, const float *coordData, const float *colorData);
-    static StaticMesh *createPointSet(int coordCount, const float *coordData, const float *colorData);
-    static StaticMesh *createTriangleMesh(int coordCount, int indexCount, const float *coordData, const float *normalData,
-                                          const float *texCoordData, const float *unwrappedTexCoordData,
-                                          const unsigned int *indexData, bool outline);
-    static StaticMesh *copy(StaticMesh *other);
+  // Static methods for creating meshes with a specific geometry
+  static StaticMesh *createUnitBox(bool outline);
+  static StaticMesh *createUnitCone(int subdivision, bool hasSide, bool hasBottom);
+  static StaticMesh *createUnitCylinder(int subdivision, bool hasSide, bool hasTop, bool hasBottom, bool outline);
+  static StaticMesh *createUnitElevationGrid(int dimensionX, int dimensionY, const float *heightData, float thickness,
+                                             bool outline);
+  static StaticMesh *createUnitRectangle(bool outline);
+  static StaticMesh *createUnitIcosphere(int subdivision, bool outline);
+  static StaticMesh *createUnitUVSphere(int subdivision, bool outline);
+  static StaticMesh *createCapsule(int subdivision, float radius, float height, bool hasSide, bool hasTop,
+                                   bool hasBottom, bool outline);
+  static StaticMesh *createQuad();
+  static StaticMesh *createLineSet(int coordCount, const float *coordData, const float *colorData);
+  static StaticMesh *createPointSet(int coordCount, const float *coordData, const float *colorData);
+  static StaticMesh *createTriangleMesh(int coordCount, int indexCount, const float *coordData, const float *normalData,
+                                        const float *texCoordData, const float *unwrappedTexCoordData,
+                                        const unsigned int *indexData, bool outline);
+  static StaticMesh *copy(StaticMesh *other);
 
-    static size_t cachedItemCount();
-    static void printCacheContents();
+  static size_t cachedItemCount();
+  static void printCacheContents();
 
-    void setCachePersistency(bool persistent);
+  void setCachePersistency(bool persistent);
 
-    bool isCachePersistent() const { return mIsCachePersistent; }
+  bool isCachePersistent() const { return mIsCachePersistent; }
 
-    void readData(float *coordData, float *normalData, float *texCoordData, unsigned int *indexData);
-    int vertexCount() const;
-    int indexCount() const;
+  void readData(float *coordData, float *normalData, float *texCoordData, unsigned int *indexData);
+  int vertexCount() const;
+  int indexCount() const;
 
-    void setup() override;
-    void bind() override;
-    void release() override;
-    void render(unsigned int drawingMode) override;
+  void setup() override;
+  void bind() override;
+  void release() override;
+  void render(unsigned int drawingMode) override;
 
-    size_t sortingId() const override;
+  size_t sortingId() const override;
 
-    primitive::Aabb recomputeAabb(const glm::vec3 &scale = gVec3Ones) override;
-    primitive::Sphere recomputeBoundingSphere(const glm::vec3 &scale = gVec3Ones) override;
-    void computeBoundingVolumes();
+  primitive::Aabb recomputeAabb(const glm::vec3 &scale = gVec3Ones) override;
+  primitive::Sphere recomputeBoundingSphere(const glm::vec3 &scale = gVec3Ones) override;
+  void computeBoundingVolumes();
 
-    const std::vector<glm::vec3> &rayCoords() const {
-      return (mCacheData && !mCacheData->mRayCoords.empty()) ? mCacheData->mRayCoords : mCoords;
+  const std::vector<glm::vec3> &rayCoords() const {
+    return (mCacheData && !mCacheData->mRayCoords.empty()) ? mCacheData->mRayCoords : mCoords;
+  }
+  const std::vector<unsigned int> &rayIndices() const {
+    return (mCacheData && !mCacheData->mRayIndices.empty()) ? mCacheData->mRayIndices : mIndices;
+  }
+  const FlatBvh *lazyBlas() const {
+    const auto &rc = rayCoords();
+    const auto &ri = rayIndices();
+    if (!mCacheData || ri.size() < 3) return NULL;
+    if (!mCacheData->mBlas) {
+      auto b = std::make_unique<FlatBvh>();
+      b->buildSingleMesh(rc.data(), rc.size(), ri.data(), ri.size());
+      mCacheData->mBlas = std::move(b);
     }
-    const std::vector<unsigned int> &rayIndices() const {
-      return (mCacheData && !mCacheData->mRayIndices.empty()) ? mCacheData->mRayIndices : mIndices;
-    }
-    const FlatBvh *lazyBlas() const {
-      const auto &rc = rayCoords();
-      const auto &ri = rayIndices();
-      if (!mCacheData || ri.size() < 3)
-        return NULL;
-      if (!mCacheData->mBlas) {
-        auto b = std::make_unique<FlatBvh>();
-        b->buildSingleMesh(rc.data(), rc.size(), ri.data(), ri.size());
-        mCacheData->mBlas = std::move(b);
-      }
-      return mCacheData->mBlas->empty() ? NULL : mCacheData->mBlas.get();
-    }
+    return mCacheData->mBlas->empty() ? NULL : mCacheData->mBlas.get();
+  }
 
-  protected:
-    StaticMesh();
-    virtual ~StaticMesh() override {}
+protected:
+  StaticMesh();
+  virtual ~StaticMesh() override {}
 
-  private:
-    void prepareGl() override;
-    void cleanupGl() override;
+private:
+  void prepareGl() override;
+  void cleanupGl() override;
 
-    static std::unordered_map<cache::Key, cache::MeshData> cCache;
+  static std::unordered_map<cache::Key, cache::MeshData> cCache;
 
-    bool mIsCachePersistent;
+  bool mIsCachePersistent;
 
-    cache::Key mCacheKey;
-    cache::MeshData *mCacheData;
-  };
+  cache::Key mCacheKey;
+  cache::MeshData *mCacheData;
+};
 
 }  // namespace wren
 

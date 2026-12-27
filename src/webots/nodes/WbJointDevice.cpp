@@ -40,8 +40,7 @@ WbJointDevice::WbJointDevice(const WbNode &other) : WbLogicalDevice(other) {
   init();
 }
 
-WbJointDevice::~WbJointDevice() {
-}
+WbJointDevice::~WbJointDevice() {}
 
 void WbJointDevice::init() {
   mRobotFound = false;
@@ -89,8 +88,7 @@ WbLogicalDevice *WbJointDevice::getSiblingDeviceByType(int nodeType) const {
       if (isDevice3) {
         for (int i = 0; i < ballJoint->devices3Number(); ++i) {
           WbLogicalDevice *device3 = ballJoint->device3(i);
-          if (device3 && device3->nodeType() == nodeType)
-            return device3;
+          if (device3 && device3->nodeType() == nodeType) return device3;
         }
         return NULL;
       }
@@ -108,8 +106,7 @@ WbLogicalDevice *WbJointDevice::getSiblingDeviceByType(int nodeType) const {
       if (isDevice2) {
         for (int i = 0; i < hinge2->devices2Number(); ++i) {
           WbLogicalDevice *device2 = hinge2->device2(i);
-          if (device2 && device2->nodeType() == nodeType)
-            return device2;
+          if (device2 && device2->nodeType() == nodeType) return device2;
         }
         return NULL;
       }
@@ -117,8 +114,7 @@ WbLogicalDevice *WbJointDevice::getSiblingDeviceByType(int nodeType) const {
 
     for (int i = 0; i < j->devicesNumber(); ++i) {
       WbLogicalDevice *device = j->device(i);
-      if (device && device->nodeType() == nodeType)
-        return device;
+      if (device && device->nodeType() == nodeType) return device;
     }
     return NULL;
   }
@@ -126,8 +122,7 @@ WbLogicalDevice *WbJointDevice::getSiblingDeviceByType(int nodeType) const {
   const WbTrack *t = track();
   if (t) {
     foreach (WbLogicalDevice *device, t->devices()) {
-      if (device && device->nodeType() == nodeType)
-        return device;
+      if (device && device->nodeType() == nodeType) return device;
     }
   }
 
@@ -136,26 +131,21 @@ WbLogicalDevice *WbJointDevice::getSiblingDeviceByType(int nodeType) const {
 
 int WbJointDevice::type() const {
   const WbJoint *const j = joint();
-  if (j)
-    return j->nodeType() == WB_NODE_SLIDER_JOINT ? WB_LINEAR : WB_ROTATIONAL;
+  if (j) return j->nodeType() == WB_NODE_SLIDER_JOINT ? WB_LINEAR : WB_ROTATIONAL;
 
-  if (track())
-    return WB_LINEAR;
+  if (track()) return WB_LINEAR;
 
   // defaults to ROTATIONAL for WbPropeller
   return WB_ROTATIONAL;
 }
 
 WbRobot *WbJointDevice::robot() const {
-  if (mRobotFound == true)
-    return mRobot;
+  if (mRobotFound == true) return mRobot;
 
   const WbSolid *const us = upperSolid();
-  if (us)
-    mRobot = us->robot();
+  if (us) mRobot = us->robot();
 
-  if (mRobot)
-    mRobotFound = true;
+  if (mRobot) mRobotFound = true;
 
   return mRobot;
 }
@@ -163,12 +153,10 @@ WbRobot *WbJointDevice::robot() const {
 double WbJointDevice::position() const {
   // return exact position
   const WbJoint *const j = joint();
-  if (j)
-    return j->position(mPositionIndex);
+  if (j) return j->position(mPositionIndex);
 
   const WbTrack *const t = track();
-  if (t)
-    return t->position();
+  if (t) return t->position();
 
   assert(propeller());
   return propeller()->position();

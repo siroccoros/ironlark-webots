@@ -12,63 +12,57 @@
 
 namespace {
 
-  struct VerifyCtx {
-    const WbInprocApi *api = nullptr;
-    void *robot = nullptr;
-    WbDeviceTag lidar_cpu = 0;
-    WbDeviceTag lidar_gpu = 0;
-    WbDeviceTag cam = 0;
-    int pre_enable_null_ok = 0;
-    int steps = 0;
-    bool wrote_out = false;
-    char out_path[512] = {};
+struct VerifyCtx {
+  const WbInprocApi *api = nullptr;
+  void *robot = nullptr;
+  WbDeviceTag lidar_cpu = 0;
+  WbDeviceTag lidar_gpu = 0;
+  WbDeviceTag cam = 0;
+  int pre_enable_null_ok = 0;
+  int steps = 0;
+  bool wrote_out = false;
+  char out_path[512] = {};
 
-    double d_pos_x_init = -1.0;
-    double d_pos_y_init = -1.0;
-    double d_neg_x_init = -1.0;
-    double d_neg_y_init = -1.0;
+  double d_pos_x_init = -1.0;
+  double d_pos_y_init = -1.0;
+  double d_neg_x_init = -1.0;
+  double d_neg_y_init = -1.0;
 
-    double d_pos_x_after = -1.0;
-    double d_pos_y_after = -1.0;
-    double d_neg_x_after = -1.0;
-    double d_neg_y_after = -1.0;
-    double d_gpu_pos_x = -1.0;
-  };
+  double d_pos_x_after = -1.0;
+  double d_pos_y_after = -1.0;
+  double d_neg_x_after = -1.0;
+  double d_neg_y_after = -1.0;
+  double d_gpu_pos_x = -1.0;
+};
 
-  double sample_cardinal_layer1(const WbLidarPoint *pts, int hres, double target_ang) {
-    if (!pts || hres <= 0)
-      return -1.0;
-    const WbLidarPoint *row = pts + hres;  // layer 1 (phi = 0)
-    double best_d = 1e9;
-    double best_err = 1e9;
-    for (int x = 0; x < hres; ++x) {
-      if (!std::isfinite(row[x].x) || !std::isfinite(row[x].y))
-        continue;
-      double r = std::sqrt(row[x].x * row[x].x + row[x].y * row[x].y + row[x].z * row[x].z);
-      if (r <= 0.01)
-        continue;
-      double ang = std::atan2(row[x].y, row[x].x);
-      double err = std::fabs(ang - target_ang);
-      if (err > 3.14159265358979323846)
-        err = 6.28318530717958647692 - err;
-      if (err < 0.035 && err < best_err) {  // within ~2 deg
-        best_err = err;
-        best_d = r;
-      }
+double sample_cardinal_layer1(const WbLidarPoint *pts, int hres, double target_ang) {
+  if (!pts || hres <= 0) return -1.0;
+  const WbLidarPoint *row = pts + hres;  // layer 1 (phi = 0)
+  double best_d = 1e9;
+  double best_err = 1e9;
+  for (int x = 0; x < hres; ++x) {
+    if (!std::isfinite(row[x].x) || !std::isfinite(row[x].y)) continue;
+    double r = std::sqrt(row[x].x * row[x].x + row[x].y * row[x].y + row[x].z * row[x].z);
+    if (r <= 0.01) continue;
+    double ang = std::atan2(row[x].y, row[x].x);
+    double err = std::fabs(ang - target_ang);
+    if (err > 3.14159265358979323846) err = 6.28318530717958647692 - err;
+    if (err < 0.035 && err < best_err) {  // within ~2 deg
+      best_err = err;
+      best_d = r;
     }
-    return best_d < 1e8 ? best_d : -1.0;
   }
+  return best_d < 1e8 ? best_d : -1.0;
+}
 
 }  // namespace
 
 extern "C" {
 
 __attribute__((visibility("default"))) void *wb_inproc_create(const WbInprocApi *api, void *robot) {
-  if (!api || api->abi_version < 2 || !robot)
-    return nullptr;
+  if (!api || api->abi_version < 2 || !robot) return nullptr;
   auto *ctx = static_cast<VerifyCtx *>(std::calloc(1, sizeof(VerifyCtx)));
-  if (!ctx)
-    return nullptr;
+  if (!ctx) return nullptr;
   ctx->api = api;
   ctx->robot = robot;
   if (const char *out_env = std::getenv("IRONLARK_PROBE_OUT"))
@@ -79,8 +73,7 @@ __attribute__((visibility("default"))) void *wb_inproc_create(const WbInprocApi 
   ctx->cam = api->get_device(robot, "cam");
 
   // Must return NULL safely BEFORE device_enable() (no NULL pointer arithmetic UB).
-  if (ctx->lidar_cpu && api->lidar_get_point_cloud(robot, ctx->lidar_cpu) == nullptr)
-    ctx->pre_enable_null_ok = 1;
+  if (ctx->lidar_cpu && api->lidar_get_point_cloud(robot, ctx->lidar_cpu) == nullptr) ctx->pre_enable_null_ok = 1;
 
   if (ctx->lidar_cpu) {
     api->device_enable(robot, ctx->lidar_cpu, 4);
@@ -92,8 +85,7 @@ __attribute__((visibility("default"))) void *wb_inproc_create(const WbInprocApi 
 
 __attribute__((visibility("default"))) int wb_inproc_step(void *vctx, int /*dt_ms*/) {
   auto *ctx = static_cast<VerifyCtx *>(vctx);
-  if (!ctx || ctx->api->should_stop(ctx->robot))
-    return -1;
+  if (!ctx || ctx->api->should_stop(ctx->robot)) return -1;
   ++ctx->steps;
 
   constexpr double kPi = 3.14159265358979323846;
@@ -123,8 +115,7 @@ __attribute__((visibility("default"))) int wb_inproc_step(void *vctx, int /*dt_m
       }
     }
     if (void *cap = ctx->api->sup_get_from_def(ctx->robot, "CAP_GEOM")) {
-      if (void *rf = ctx->api->sup_node_get_field(cap, "radius"))
-        ctx->api->sup_field_set_sf_float(rf, 0.6);
+      if (void *rf = ctx->api->sup_node_get_field(cap, "radius")) ctx->api->sup_field_set_sf_float(rf, 0.6);
     }
   }
 
@@ -141,8 +132,7 @@ __attribute__((visibility("default"))) int wb_inproc_step(void *vctx, int /*dt_m
       ctx->api->device_enable(ctx->robot, ctx->lidar_gpu, 4);
       ctx->api->lidar_enable_point_cloud(ctx->robot, ctx->lidar_gpu);
     }
-    if (ctx->cam)
-      ctx->api->device_enable(ctx->robot, ctx->cam, 4);
+    if (ctx->cam) ctx->api->device_enable(ctx->robot, ctx->cam, 4);
   }
 
   if (ctx->steps >= 16 && !ctx->wrote_out) {
@@ -187,13 +177,11 @@ __attribute__((visibility("default"))) int wb_inproc_step(void *vctx, int /*dt_m
               gsum += lum;
               ++gcnt;
               const int ch = std::abs(r - g) + std::abs(r - b);
-              if (ch > ground_max_chroma)
-                ground_max_chroma = ch;
+              if (ch > ground_max_chroma) ground_max_chroma = ch;
             }
           }
         }
-        if (gcnt > 0)
-          ground_luma_mean = gsum / gcnt;
+        if (gcnt > 0) ground_luma_mean = gsum / gcnt;
       }
     }
 
@@ -208,9 +196,9 @@ __attribute__((visibility("default"))) int wb_inproc_step(void *vctx, int /*dt_m
                      "\"d_gpu_pos_x\":%.4f,"
                      "\"cam_w\":%d,\"cam_h\":%d,\"cam_unique\":%d,"
                      "\"ground_luma_mean\":%.3f,\"ground_max_chroma\":%d,\"cam_hash\":\"%016llx\"}\n",
-                     ctx->pre_enable_null_ok, ctx->d_pos_x_init, ctx->d_pos_y_init, ctx->d_neg_x_init, ctx->d_neg_y_init,
-                     ctx->d_pos_x_after, ctx->d_pos_y_after, ctx->d_neg_x_after, ctx->d_neg_y_after, ctx->d_gpu_pos_x,
-                     cam_w, cam_h, cam_unique, ground_luma_mean, ground_max_chroma, cam_hash);
+                     ctx->pre_enable_null_ok, ctx->d_pos_x_init, ctx->d_pos_y_init, ctx->d_neg_x_init,
+                     ctx->d_neg_y_init, ctx->d_pos_x_after, ctx->d_pos_y_after, ctx->d_neg_x_after, ctx->d_neg_y_after,
+                     ctx->d_gpu_pos_x, cam_w, cam_h, cam_unique, ground_luma_mean, ground_max_chroma, cam_hash);
         std::fclose(fp);
         std::rename(tmp, ctx->out_path);
       }

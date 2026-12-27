@@ -323,7 +323,8 @@ private:
 
   // ODE
   dJointID mJoint;
-  bool mUpdatedInStep;       // used to update Transform coordinated to setup ray collisions (based on pre-physics step values)
+  bool mUpdatedInStep;       // used to update Transform coordinated to setup ray collisions (based on pre-physics step
+                             // values)
   bool mResetPhysicsInStep;  // used to completely reset physics when the solid is also moved in the same step
   void setGeomAndBodyPositions();
   void applyPhysicsTransform();
@@ -349,7 +350,8 @@ private:
   dMass *mMassAroundCoM;
   dMass *mOdeMass;         // around Solid frame center
   dMass *mReferenceMass;   // the mass of the solid when the density is uniformly set to 1000 kg/m^3
-  bool mUseInertiaMatrix;  // indicates that the WbSolid uses the latest valid inertia matrix field for ODE physics computation
+  bool mUseInertiaMatrix;  // indicates that the WbSolid uses the latest valid inertia matrix field for ODE physics
+                           // computation
   WbVector3 mCenterOfMass;
 
   // ODE mass adjustments
@@ -410,8 +412,8 @@ private:
 
   // Relatives
   mutable bool mHasSearchedRobot;
-  QVector<WbSolid *> mSolidChildren;  // either direct children, solid children of a WbGroup appearing in the children list,
-                                      // solid endPoints of joint children or solid endPoint of a slot
+  QVector<WbSolid *> mSolidChildren;  // either direct children, solid children of a WbGroup appearing in the children
+                                      // list, solid endPoints of joint children or solid endPoint of a slot
   QVector<WbBasicJoint *> mJointChildren;
   QVector<WbPropeller *> mPropellerChildren;
   QList<WbBasicJoint *> mJointParents;  //  direct joint parent and joints whose endPoint is this solid
@@ -441,7 +443,8 @@ private:
   WrMaterial *mCenterOfBuoyancyMaterial;
 
   WbHiddenKinematicParameters::HiddenKinematicParameters *mOriginalHiddenKinematicParameters;
-  bool applyHiddenKinematicParameters(const WbHiddenKinematicParameters::HiddenKinematicParameters *hkp, bool backupPrevious);
+  bool applyHiddenKinematicParameters(const WbHiddenKinematicParameters::HiddenKinematicParameters *hkp,
+                                      bool backupPrevious);
   bool restoreHiddenKinematicParameters(const WbHiddenKinematicParameters::HiddenKinematicParametersMap &map,
                                         int &counter) override;
   bool resetHiddenKinematicParameters() override;
@@ -467,15 +470,16 @@ private slots:
   void resetContactPoints();
   void resetContactPointsAndSupportPolygon();  // connected to the physicsStepEnded() signal
   void resetImmersions();
-  void refreshPhysicsRepresentation();             // redraws CoM, support polygon and CoB after physics properties change
-  void refreshSupportPolygonRepresentation();      // redraws after each physics step
+  void refreshPhysicsRepresentation();         // redraws CoM, support polygon and CoB after physics properties change
+  void refreshSupportPolygonRepresentation();  // redraws after each physics step
   void refreshGlobalCenterOfMassRepresentation();  // redraws the global CoM after each physics step
   void refreshCenterOfBuoyancyRepresentation();    // redraws the CoB after each physics step
   void onSimulationModeChanged();                  // deletes the support polygon representation if need be
   void displayWarning();
 };
 
-void inline WbSolid::setTransformFromOde(double tx, double ty, double tz, double rx, double ry, double rz, double angle) {
+void inline WbSolid::setTransformFromOde(double tx, double ty, double tz, double rx, double ry, double rz,
+                                         double angle) {
   WbPose::setTranslationAndRotationFromOde(tx, ty, tz, rx, ry, rz, angle);
   WbPose::updateTranslationAndRotation();
 }

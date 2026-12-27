@@ -78,20 +78,19 @@ void WbIndexedLineSet::createWrenObjects() {
 }
 
 void WbIndexedLineSet::updateLineScale() {
-  if (!isAValidBoundingObject())
-    return;
+  if (!isAValidBoundingObject()) return;
 
   float offset = wr_config_get_line_scale() / LINE_SCALE_FACTOR;
 
-  float scale[] = {static_cast<float>(1.0 + offset), static_cast<float>(1.0 + offset), static_cast<float>(1.0 + offset)};
+  float scale[] = {static_cast<float>(1.0 + offset), static_cast<float>(1.0 + offset),
+                   static_cast<float>(1.0 + offset)};
   wr_transform_set_scale(wrenNode(), scale);
 }
 
 void WbIndexedLineSet::setWrenMaterial(WrMaterial *material, bool castShadows) {
   WbGeometry::setWrenMaterial(material, castShadows);
 
-  if (material)
-    wr_material_set_default_program(material, WbWrenShaders::lineSetShader());
+  if (material) wr_material_set_default_program(material, WbWrenShaders::lineSetShader());
 }
 
 bool WbIndexedLineSet::sanitizeFields() {
@@ -134,14 +133,12 @@ void WbIndexedLineSet::reset(const QString &id) {
   WbGeometry::reset(id);
 
   WbNode *const c = mCoord->value();
-  if (c)
-    c->reset(id);
+  if (c) c->reset(id);
 }
 
 int WbIndexedLineSet::computeCoordsData(float *data) {
   WbMFInt::Iterator it(*mCoordIndex);
-  if (!it.hasNext())
-    return 0;
+  if (!it.hasNext()) return 0;
   int i = it.next();
   int count = 0;
   WbVector3 v;
@@ -162,10 +159,8 @@ int WbIndexedLineSet::computeCoordsData(float *data) {
       data[3 * count + 2] = v.z();
       ++count;
     } else {  // i or j are invalid: log them.
-      if (j < -1 || j >= size)
-        invalidIndices << QString::number(j);
-      if (i < -1 || i >= size)
-        invalidIndices << QString::number(i);
+      if (j < -1 || j >= size) invalidIndices << QString::number(j);
+      if (i < -1 || i >= size) invalidIndices << QString::number(i);
     }
 
     i = j;
@@ -173,39 +168,33 @@ int WbIndexedLineSet::computeCoordsData(float *data) {
 
   if (invalidIndices.size() > 0) {
     invalidIndices.removeDuplicates();
-    parsingWarn(
-      tr("The following indices are out of the range of coordinates specified in the 'IndexedLineSet.coord' field: %1")
-        .arg(invalidIndices.join(", ")));
+    parsingWarn(tr("The following indices are out of the range of coordinates specified in the 'IndexedLineSet.coord' "
+                   "field: %1")
+                    .arg(invalidIndices.join(", ")));
   }
 
   return count;
 }
 
 void WbIndexedLineSet::updateCoord() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   if (coord())
     connect(coord(), &WbCoordinate::fieldChanged, this, &WbIndexedLineSet::updateCoord, Qt::UniqueConnection);
 
-  if (areWrenObjectsInitialized())
-    buildWrenMesh();
+  if (areWrenObjectsInitialized()) buildWrenMesh();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
   emit changed();
 }
 
 void WbIndexedLineSet::updateCoordIndex() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
-  if (areWrenObjectsInitialized())
-    buildWrenMesh();
+  if (areWrenObjectsInitialized()) buildWrenMesh();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
   emit changed();
 }
@@ -217,8 +206,7 @@ int WbIndexedLineSet::estimateIndexCount(bool isOutlineMesh) const {
   int i = it.next();
   while (it.hasNext()) {
     int j = it.next();
-    if (i != -1 && j != -1 && i < s1 && j < s1)
-      ni += 2;
+    if (i != -1 && j != -1 && i < s1 && j < s1) ni += 2;
     i = j;
   }
   return ni;
@@ -228,12 +216,10 @@ void WbIndexedLineSet::recomputeBoundingSphere() const {
   assert(mBoundingSphere);
   mBoundingSphere->empty();
 
-  if (!coord() || mCoordIndex->isEmpty())
-    return;
+  if (!coord() || mCoordIndex->isEmpty()) return;
 
   const WbMFVector3 &points = coord()->point();
-  if (points.size() == 0)
-    return;
+  if (points.size() == 0) return;
 
   // Ritter's bounding sphere approximation
   // (see description in WbIndexedFaceSet::recomputeBoundingSphere)
@@ -277,7 +263,8 @@ QStringList WbIndexedLineSet::fieldsToSynchronizeWithW3d() const {
 ////////////////////////
 
 WbVector3 WbIndexedLineSet::computeFrictionDirection(const WbVector3 &normal) const {
-  parsingWarn(tr("A IndexedLineSet is used in a Bounding object using an asymmetric friction. IndexedLineSet does not support "
-                 "asymmetric friction"));
+  parsingWarn(
+      tr("A IndexedLineSet is used in a Bounding object using an asymmetric friction. IndexedLineSet does not support "
+         "asymmetric friction"));
   return WbVector3(0, 0, 0);
 }

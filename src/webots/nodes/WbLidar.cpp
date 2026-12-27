@@ -98,8 +98,7 @@ void WbLidar::init() {
   WbSFBool *sphericalField = findSFBool("spherical");
   if (!sphericalField->value()) {  // Deprecated in Webots R2023
     parsingWarn("Deprecated 'spherical' field, please use the 'projection' field instead.");
-    if (mProjection->value() == "cylindrical")
-      mProjection->setValue("planar");
+    if (mProjection->value() == "cylindrical") mProjection->setValue("planar");
     sphericalField->setValue(true);
   }
 }
@@ -119,20 +118,17 @@ WbLidar::WbLidar(const WbNode &other) : WbAbstractCamera(other) {
 WbLidar::~WbLidar() {
   delete[] mTemporaryImage;
   if (mIsRemoteExternController) {
-    if (mIsPointCloudEnabled)
-      delete[] mTcpCloudPoints;
+    if (mIsPointCloudEnabled) delete[] mTcpCloudPoints;
     delete[] mTcpImage;
   }
-  if (areWrenObjectsInitialized())
-    deleteWren();
+  if (areWrenObjectsInitialized()) deleteWren();
 }
 
 void WbLidar::preFinalize() {
   WbAbstractCamera::preFinalize();
 
   WbBaseNode *const e = dynamic_cast<WbBaseNode *>(mRotatingHead->value());
-  if (e && !e->isPreFinalizedCalled())
-    e->preFinalize();
+  if (e && !e->isPreFinalizedCalled()) e->preFinalize();
 
   updateNear();
   updateMinRange();
@@ -151,8 +147,7 @@ void WbLidar::postFinalize() {
   WbAbstractCamera::postFinalize();
 
   WbBaseNode *const e = dynamic_cast<WbBaseNode *>(mRotatingHead->value());
-  if (e && !e->isPostFinalizedCalled())
-    e->postFinalize();
+  if (e && !e->isPostFinalizedCalled()) e->postFinalize();
 
   connect(mNear, &WbSFDouble::changed, this, &WbLidar::updateNear);
   connect(mMinRange, &WbSFDouble::changed, this, &WbLidar::updateMinRange);
@@ -173,18 +168,15 @@ void WbLidar::reset(const QString &id) {
   WbAbstractCamera::reset(id);
 
   WbNode *const r = mRotatingHead->value();
-  if (r)
-    r->reset(id);
+  if (r) r->reset(id);
 
-  if (mWrenCamera)
-    mWrenCamera->rotateYaw(-mCurrentRotatingAngle);
+  if (mWrenCamera) mWrenCamera->rotateYaw(-mCurrentRotatingAngle);
 
   mIsPointCloudEnabled = false;
   mCurrentRotatingAngle = 0;
   mPreviousRotatingAngle = 0;
   mNoiseRngSeeded = false;
-  if (mTemporaryImage)
-    memset(mTemporaryImage, 0, actualHorizontalResolution() * height() * sizeof(float));
+  if (mTemporaryImage) memset(mTemporaryImage, 0, actualHorizontalResolution() * height() * sizeof(float));
   hidePointCloud();
 }
 
@@ -223,8 +215,7 @@ QString WbLidar::pixelInfo(int x, int y) const {
       return QString::asprintf("depth(%d,%d)=%f", x, y, lidarImage()[y * res + x]);
   }
   WbRgb color;
-  if (hasBeenSetup() && mWrenCamera)
-    color = mWrenCamera->copyPixelColourValue(x, y);
+  if (hasBeenSetup() && mWrenCamera) color = mWrenCamera->copyPixelColourValue(x, y);
 
   return QString::asprintf("depth(%d,%d)=%f", x, y, color.red());
 }
@@ -234,22 +225,19 @@ void WbLidar::prePhysicsStep(double ms) {
   WbSolid *s = solidEndPoint();
   if (mIsActuallyRotating && mSensor->isEnabled()) {
     double angle = -(ms * 2 * M_PI * mDefaultFrequency->value()) / 1000;
-    if (s)
-      s->rotate(WbVector3(0.0, 0.0, angle));
+    if (s) s->rotate(WbVector3(0.0, 0.0, angle));
     if (hasBeenSetup()) {
       mWrenCamera->rotateYaw(angle);
       mPreviousRotatingAngle = mCurrentRotatingAngle;
       mCurrentRotatingAngle += angle;
     }
   }
-  if (s)
-    s->prePhysicsStep(ms);
+  if (s) s->prePhysicsStep(ms);
 }
 
 void WbLidar::postPhysicsStep() {
   WbSolid::postPhysicsStep();
-  if (mIsActuallyRotating && mSensor->isEnabled())
-    copyAllLayersToMemoryMappedFile();
+  if (mIsActuallyRotating && mSensor->isEnabled()) copyAllLayersToMemoryMappedFile();
 }
 
 void WbLidar::write(WbWriter &writer) const {
@@ -261,12 +249,10 @@ void WbLidar::write(WbWriter &writer) const {
 
 void WbLidar::exportNodeSubNodes(WbWriter &writer) const {
   WbAbstractCamera::exportNodeSubNodes(writer);
-  if (writer.isWebots() || writer.isUrdf())
-    return;
+  if (writer.isWebots() || writer.isUrdf()) return;
 
   const WbSolid *s = solidEndPoint();
-  if (s)
-    s->write(writer);
+  if (s) s->write(writer);
 }
 
 void WbLidar::addConfigureToStream(WbDataStream &stream, bool reconfigure) {
@@ -284,19 +270,18 @@ void WbLidar::stepInproc() {
   if (mImageChanged) {
     mImageChanged = false;
     mSensor->resetPendingValue();
-    if (!mIsActuallyRotating && mSensor->isEnabled())
-      copyAllLayersToMemoryMappedFile();
+    if (!mIsActuallyRotating && mSensor->isEnabled()) copyAllLayersToMemoryMappedFile();
   }
   mNeedToConfigure = false;
   mSendMemoryMappedFile = false;
 }
 
 bool WbLidar::setInprocSamplingPeriod(int ms) {
-  mRefreshRate = mIsActuallyRotating ? static_cast<short>(WbWorld::instance()->basicTimeStep()) : static_cast<short>(ms);
+  mRefreshRate =
+      mIsActuallyRotating ? static_cast<short>(WbWorld::instance()->basicTimeStep()) : static_cast<short>(ms);
   mSensor->setRefreshRate(mRefreshRate);
   emit enabled(this, mSensor->isEnabled());
-  if (!hasBeenSetup())
-    setup();
+  if (!hasBeenSetup()) setup();
   mHasExternControllerChanged = false;
   mSendMemoryMappedFile = false;
   return true;
@@ -304,7 +289,8 @@ bool WbLidar::setInprocSamplingPeriod(int ms) {
 
 void WbLidar::writeAnswer(WbDataStream &stream) {
   if (mImageChanged) {
-    mImageChanged = false;  // prevent AbstractCamera from copying the whole content of the camera in the memory mapped file
+    mImageChanged =
+        false;  // prevent AbstractCamera from copying the whole content of the camera in the memory mapped file
     WbAbstractCamera::writeAnswer(stream);
     mSensor->resetPendingValue();
     if (!mIsActuallyRotating && mSensor->isEnabled())  // in case of rotating lidar, the copy is done during the step
@@ -339,8 +325,7 @@ void WbLidar::handleMessage(QDataStream &stream) {
   stream >> command;
   if (command == C_SET_SAMPLING_PERIOD) {
     stream >> mRefreshRate;
-    if (mIsActuallyRotating)
-      mRefreshRate = WbWorld::instance()->basicTimeStep();
+    if (mIsActuallyRotating) mRefreshRate = WbWorld::instance()->basicTimeStep();
 
     mSensor->setRefreshRate(mRefreshRate);
 
@@ -358,7 +343,7 @@ void WbLidar::handleMessage(QDataStream &stream) {
   } else if (command == C_LIDAR_ENABLE_POINT_CLOUD) {
     mIsPointCloudEnabled = true;
     mTcpCloudPoints =
-      mIsRemoteExternController ? new WbLidarPoint[actualHorizontalResolution() * actualNumberOfLayers()] : NULL;
+        mIsRemoteExternController ? new WbLidarPoint[actualHorizontalResolution() * actualNumberOfLayers()] : NULL;
     return;
   } else if (command == C_LIDAR_DISABLE_POINT_CLOUD) {
     mIsPointCloudEnabled = false;
@@ -392,13 +377,11 @@ static inline uint64_t rotl64(uint64_t x, int k) {
 
 void WbLidar::applyCpuRangeNoise(float *data, int count) {
   const float sigma = static_cast<float>(mNoise->value());
-  if (sigma <= 0.0f)
-    return;
+  if (sigma <= 0.0f) return;
 
   if (!mNoiseRngSeeded) {
     uint64_t seed = (static_cast<uint64_t>(WbRandom::nextUInt()) << 32) | static_cast<uint64_t>(WbRandom::nextUInt());
-    if (seed == 0)
-      seed = 0xD1B54A32D192ED03ULL;
+    if (seed == 0) seed = 0xD1B54A32D192ED03ULL;
     for (int i = 0; i < 4; ++i)
       mNoiseRngState[i] = splitmix64Next(seed);
     mNoiseRngSeeded = true;
@@ -431,8 +414,7 @@ void WbLidar::applyCpuRangeNoise(float *data, int count) {
 
   for (int i = 0; i < count; ++i) {
     const float d = data[i];
-    if (!(d >= minR && d < maxR))
-      continue;
+    if (!(d >= minR && d < maxR)) continue;
     float g;
     if (hasSpare) {
       g = spare;
@@ -456,8 +438,7 @@ void WbLidar::applyCpuRangeNoise(float *data, int count) {
     }
     if (quantize) {
       nd = std::floor(nd * invRes + 0.5f) * res;
-      if (nd < minR || nd >= maxR)
-        nd = INFINITY;
+      if (nd < minR || nd >= maxR) nd = INFINITY;
     }
     data[i] = nd;
   }
@@ -539,10 +520,8 @@ void WbLidar::computeValue() {
     WbAbstractCamera::computeValue();
     return;
   }
-  if (!hasBeenSetup() || !mImageMemoryMappedFile)
-    return;
-  if (!WbAbstractCamera::needToRender())
-    return;
+  if (!hasBeenSetup() || !mImageMemoryMappedFile) return;
+  if (!WbAbstractCamera::needToRender()) return;
 
   WbIronlarkProf &prof = WbIronlarkProf::instance();
   const uint64_t t0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
@@ -555,8 +534,7 @@ void WbLidar::computeValue() {
     wr_node_set_visible(WR_NODE(mInvisibleNodes.at(i)->wrenNode()), false);
 
   if (mIsRemoteExternController) {
-    if (!mTcpImage)
-      mTcpImage = new float[actualHorizontalResolution() * actualNumberOfLayers()];
+    if (!mTcpImage) mTcpImage = new float[actualHorizontalResolution() * actualNumberOfLayers()];
   } else if (mTcpImage) {
     delete[] mTcpImage;
     mTcpImage = NULL;
@@ -567,11 +545,10 @@ void WbLidar::computeValue() {
   const int count = actualHorizontalResolution() * actualNumberOfLayers();
   // When noise > 0, defer quantization until after applyCpuRangeNoise() (matching GPU order).
   const float rayRes = (mNoise->value() > 0.0) ? -1.0f : static_cast<float>(mResolution->value());
-  wr_scene_raycast_depth(wr_scene_get_instance(), wrenNode(), WbWrenRenderingContext::VM_WEBOTS_RANGE_CAMERA, mRayDirX.data(),
-                         mRayDirY.data(), mRayDirZ.data(), count, static_cast<float>(nearValue()),
+  wr_scene_raycast_depth(wr_scene_get_instance(), wrenNode(), WbWrenRenderingContext::VM_WEBOTS_RANGE_CAMERA,
+                         mRayDirX.data(), mRayDirY.data(), mRayDirZ.data(), count, static_cast<float>(nearValue()),
                          static_cast<float>(minRange()), static_cast<float>(maxRange()), rayRes, data);
-  if (mNoise->value() > 0.0)
-    applyCpuRangeNoise(data, count);
+  if (mNoise->value() > 0.0) applyCpuRangeNoise(data, count);
 
   for (int i = 0; i < invisibleNodesCount; ++i)
     wr_node_set_visible(WR_NODE(mInvisibleNodes.at(i)->wrenNode()), true);
@@ -583,12 +560,10 @@ void WbLidar::computeValue() {
 }
 
 void WbLidar::copyAllLayersToMemoryMappedFile() {
-  if (!hasBeenSetup() || !mImageMemoryMappedFile)
-    return;
+  if (!hasBeenSetup() || !mImageMemoryMappedFile) return;
 
   if (mIsRemoteExternController) {
-    if (!mTcpImage)
-      mTcpImage = new float[actualHorizontalResolution() * actualNumberOfLayers()];
+    if (!mTcpImage) mTcpImage = new float[actualHorizontalResolution() * actualNumberOfLayers()];
   } else if (mTcpImage) {
     delete[] mTcpImage;
     mTcpImage = NULL;
@@ -611,18 +586,13 @@ void WbLidar::copyAllLayersToMemoryMappedFile() {
     if (!mIsActuallyRotating && height() == layers && w == resolution) {
       // Fast zero-copy path: GPU output matches exact (resolution x layers) layout.
       mWrenCamera->copyContentsToMemory(data);
-      if (!isPlanarProjection() && mNoise->value() > 0.0)
-        applyCpuRangeNoise(data, resolution * layers);
-      if (prof.enabled)
-        prof.lidar_copy_ns += (WbIronlarkProf::now_ns() - tCopy0);
+      if (!isPlanarProjection() && mNoise->value() > 0.0) applyCpuRangeNoise(data, resolution * layers);
+      if (prof.enabled) prof.lidar_copy_ns += (WbIronlarkProf::now_ns() - tCopy0);
     } else {
-      if (!mTemporaryImage)
-        mTemporaryImage = new float[resolution * height()];
+      if (!mTemporaryImage) mTemporaryImage = new float[resolution * height()];
       mWrenCamera->copyContentsToMemory(mTemporaryImage);
-      if (!isPlanarProjection() && mNoise->value() > 0.0)
-        applyCpuRangeNoise(mTemporaryImage, w * height());
-      if (prof.enabled)
-        prof.lidar_copy_ns += (WbIronlarkProf::now_ns() - tCopy0);
+      if (!isPlanarProjection() && mNoise->value() > 0.0) applyCpuRangeNoise(mTemporaryImage, w * height());
+      if (prof.enabled) prof.lidar_copy_ns += (WbIronlarkProf::now_ns() - tCopy0);
 
       const double skip = (height() != layers && layers != 1) ? ((double)(height() - 1) / (double)(layers - 1)) : 1.0;
 
@@ -632,11 +602,10 @@ void WbLidar::copyAllLayersToMemoryMappedFile() {
         minWidth = ((double)w / 2.0) * (1.0 - ratio);
         maxWidth = ((double)w / 2.0) * (1.0 + ratio);
 
-        double tmpAngle =
-          (fabs((mPreviousRotatingAngle - M_PI) / (2.0 * M_PI)) - floor(fabs((mPreviousRotatingAngle - M_PI) / (2.0 * M_PI)))) *
-          (2.0 * M_PI);
-        if (tmpAngle < 0)
-          tmpAngle += 2.0 * M_PI;
+        double tmpAngle = (fabs((mPreviousRotatingAngle - M_PI) / (2.0 * M_PI)) -
+                           floor(fabs((mPreviousRotatingAngle - M_PI) / (2.0 * M_PI)))) *
+                          (2.0 * M_PI);
+        if (tmpAngle < 0) tmpAngle += 2.0 * M_PI;
         widthOffset = resolution * (tmpAngle / (2.0 * M_PI)) - w / 2;
       }
 
@@ -647,19 +616,19 @@ void WbLidar::copyAllLayersToMemoryMappedFile() {
         } else if ((maxWidth + widthOffset) > resolution) {
           memcpy(data + i * resolution + minWidth + widthOffset, src + minWidth,
                  sizeof(float) * (resolution - minWidth - widthOffset));
-          memcpy(data + i * resolution, src + resolution - widthOffset, sizeof(float) * (maxWidth + widthOffset - resolution));
+          memcpy(data + i * resolution, src + resolution - widthOffset,
+                 sizeof(float) * (maxWidth + widthOffset - resolution));
         } else {
-          memcpy(data + (i + 1) * resolution + minWidth + widthOffset, src + minWidth, sizeof(float) * abs(minWidth + widthOffset));
+          memcpy(data + (i + 1) * resolution + minWidth + widthOffset, src + minWidth,
+                 sizeof(float) * abs(minWidth + widthOffset));
           memcpy(data + i * resolution, src - widthOffset, sizeof(float) * abs(maxWidth + widthOffset));
         }
       }
     }
   }
 
-  if (!mIsPointCloudEnabled)
-    return;
-  if (WbWorld::instance()->perspective()->isGlobalOptionalRenderingEnabled("LidarPointClouds"))
-    displayPointCloud();
+  if (!mIsPointCloudEnabled) return;
+  if (WbWorld::instance()->perspective()->isGlobalOptionalRenderingEnabled("LidarPointClouds")) displayPointCloud();
   const uint64_t tPc0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
   if ((maxWidth + widthOffset) <= resolution && (minWidth + widthOffset) >= 0) {
     updatePointCloud(minWidth + widthOffset, widthOffset + maxWidth);
@@ -670,8 +639,7 @@ void WbLidar::copyAllLayersToMemoryMappedFile() {
     updatePointCloud(resolution + minWidth + widthOffset, resolution);
     updatePointCloud(0, maxWidth + widthOffset);
   }
-  if (prof.enabled)
-    prof.lidar_pc_ns += (WbIronlarkProf::now_ns() - tPc0);
+  if (prof.enabled) prof.lidar_pc_ns += (WbIronlarkProf::now_ns() - tPc0);
 }
 
 void WbLidar::updatePointCloud(int minWidth, int maxWidth) {
@@ -801,8 +769,7 @@ void WbLidar::displayPointCloud() {
         const float *vertex_y = &pointArray()[k * resolution + l].y;
         const float *vertex_z = &pointArray()[k * resolution + l].z;
 
-        if (isinf(*vertex_x) || isinf(*vertex_y) || isinf(*vertex_z))
-          continue;
+        if (isinf(*vertex_x) || isinf(*vertex_y) || isinf(*vertex_z)) continue;
 
         wr_dynamic_mesh_add_vertex(mLidarPointsMesh, vertex_x);
         wr_dynamic_mesh_add_color(mLidarPointsMesh, color);
@@ -859,8 +826,7 @@ void WbLidar::applyFrustumToWren() {
   const double f = maxRange();
   const double fovV = verticalFieldOfView();
   double fovH = fieldOfView();
-  if (mIsActuallyRotating)
-    fovH = 2 * M_PI;
+  if (mIsActuallyRotating) fovH = 2 * M_PI;
 
   const int intermediatePointsNumber = floor(fovH / 0.2);
   const int vertexCount = 4 * actualNumberOfLayers() * (intermediatePointsNumber + 3);
@@ -904,48 +870,40 @@ void WbLidar::applyFrustumToWren() {
 }
 
 int WbLidar::height() const {
-  if (actualNumberOfLayers() == 1)
-    return 1;
-  if (!isPlanarProjection())
-    return actualNumberOfLayers();
+  if (actualNumberOfLayers() == 1) return 1;
+  if (!isPlanarProjection()) return actualNumberOfLayers();
   // Planar projection derives vertical FOV from width/height aspect ratio.
   return ceil((actualVerticalFieldOfView() + actualFieldOfView() / width()) * (width() / actualFieldOfView()));
 }
 
 int WbLidar::width() const {
-  if (mIsActuallyRotating)
-    return ceil(actualHorizontalResolution() * (actualFieldOfView() / (2.0 * M_PI)));
+  if (mIsActuallyRotating) return ceil(actualHorizontalResolution() * (actualFieldOfView() / (2.0 * M_PI)));
   return actualHorizontalResolution();
 }
 
 WbSolid *WbLidar::solidEndPoint() const {
   WbSolid *solid = dynamic_cast<WbSolid *>(mRotatingHead->value());
-  if (solid)
-    return solid;
+  if (solid) return solid;
   return NULL;
 }
 
 int WbLidar::actualNumberOfLayers() const {
-  if (hasBeenSetup())
-    return mActualNumberOfLayers;
+  if (hasBeenSetup()) return mActualNumberOfLayers;
   return mNumberOfLayers->value();
 }
 
 int WbLidar::actualHorizontalResolution() const {
-  if (hasBeenSetup())
-    return mActualHorizontalResolution;
+  if (hasBeenSetup()) return mActualHorizontalResolution;
   return mHorizontalResolution->value();
 }
 
 double WbLidar::actualVerticalFieldOfView() const {
-  if (hasBeenSetup())
-    return mActualVerticalFieldOfView;
+  if (hasBeenSetup()) return mActualVerticalFieldOfView;
   return mVerticalFieldOfView->value();
 }
 
 double WbLidar::actualFieldOfView() const {
-  if (hasBeenSetup())
-    return mActualFieldOfView;
+  if (hasBeenSetup()) return mActualFieldOfView;
   return mFieldOfView->value();
 }
 
@@ -954,8 +912,7 @@ double WbLidar::actualFieldOfView() const {
 /////////////////////
 
 void WbLidar::updateNear() {
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mNear, 0.01))
-    return;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mNear, 0.01)) return;
 
   if (mNear->value() > mMinRange->value()) {
     parsingWarn(tr("'near' is greater than to 'minRange'. Setting 'near' to %1.").arg(mMinRange->value()));
@@ -963,13 +920,11 @@ void WbLidar::updateNear() {
     return;
   }
 
-  if (hasBeenSetup())
-    applyNearToWren();
+  if (hasBeenSetup()) applyNearToWren();
 }
 
 void WbLidar::updateMinRange() {
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mMinRange, 0.01))
-    return;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mMinRange, 0.01)) return;
 
   if (mMinRange->value() < mNear->value()) {
     parsingWarn(tr("'minRange' is less than 'near'. Setting 'minRange' to %1.").arg(mNear->value()));
@@ -978,15 +933,15 @@ void WbLidar::updateMinRange() {
   }
 
   if (mMinRange->value() >= mMaxRange->value()) {
-    parsingWarn(tr("'minRange' is greater or equal to 'maxRange'. Setting 'maxRange' to %1.").arg(mMinRange->value() + 1.0));
+    parsingWarn(
+        tr("'minRange' is greater or equal to 'maxRange'. Setting 'maxRange' to %1.").arg(mMinRange->value() + 1.0));
     mMaxRange->setValue(mMinRange->value() + 1.0);
     return;
   }
 
   mNeedToConfigure = true;
 
-  if (areWrenObjectsInitialized())
-    applyFrustumToWren();
+  if (areWrenObjectsInitialized()) applyFrustumToWren();
 }
 
 void WbLidar::updateMaxRange() {
@@ -999,11 +954,9 @@ void WbLidar::updateMaxRange() {
 
   mNeedToConfigure = true;
 
-  if (hasBeenSetup())
-    applyMaxRangeToWren();
+  if (hasBeenSetup()) applyMaxRangeToWren();
 
-  if (areWrenObjectsInitialized())
-    applyFrustumToWren();
+  if (areWrenObjectsInitialized()) applyFrustumToWren();
 }
 
 void WbLidar::updateFieldOfView() {
@@ -1011,24 +964,21 @@ void WbLidar::updateFieldOfView() {
 
   // warn in case of width modification after the setup
   if (hasBeenSetup())
-    warn(tr(
-      "'fieldOfView' has been modified. This modification will be taken into account after saving and reloading the world."));
+    warn(
+        tr("'fieldOfView' has been modified. This modification will be taken into account after saving and reloading "
+           "the world."));
 }
 
 void WbLidar::updateResolution() {
-  if (WbFieldChecker::resetDoubleIfNonPositiveAndNotDisabled(this, mResolution, -1.0, -1.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNonPositiveAndNotDisabled(this, mResolution, -1.0, -1.0)) return;
 
-  if (hasBeenSetup())
-    applyResolutionToWren();
+  if (hasBeenSetup()) applyResolutionToWren();
 }
 
 void WbLidar::updateTiltAngle() {
-  if (hasBeenSetup())
-    applyTiltAngleToWren();
+  if (hasBeenSetup()) applyTiltAngleToWren();
 
-  if (areWrenObjectsInitialized())
-    applyFrustumToWren();
+  if (areWrenObjectsInitialized()) applyFrustumToWren();
 }
 
 void WbLidar::updateType() {
@@ -1038,7 +988,9 @@ void WbLidar::updateType() {
     mType->setValue("fixed");
   }
   if (hasBeenSetup())
-    warn(tr("'type' has been modified. This modification will be taken into account after saving and reloading the world."));
+    warn(
+        tr("'type' has been modified. This modification will be taken into account after saving and reloading the "
+           "world."));
   else if (areWrenObjectsInitialized())
     applyFrustumToWren();
 }
@@ -1049,8 +1001,7 @@ void WbLidar::updateMinFrequency() {
     parsingWarn(tr("'minFrequency' should be smaller or equal to 'maxFrequency'."));
     mMinFrequency->setValue(mMaxFrequency->value());
   }
-  if (hasBeenSetup())
-    mNeedToConfigure = true;
+  if (hasBeenSetup()) mNeedToConfigure = true;
 }
 
 void WbLidar::updateMaxFrequency() {
@@ -1059,8 +1010,7 @@ void WbLidar::updateMaxFrequency() {
     parsingWarn(tr("'maxFrequency' should be bigger or equal to 'minFrequency'."));
     mMaxFrequency->setValue(mMinFrequency->value());
   }
-  if (hasBeenSetup())
-    mNeedToConfigure = true;
+  if (hasBeenSetup()) mNeedToConfigure = true;
 }
 
 void WbLidar::updateDefaultFrequency() {
@@ -1072,8 +1022,7 @@ void WbLidar::updateDefaultFrequency() {
     parsingWarn(tr("'defaultFrequency' should be bigger or equal to 'maxFrequency'."));
     mDefaultFrequency->setValue(mMaxFrequency->value());
   }
-  if (hasBeenSetup())
-    mNeedToConfigure = true;
+  if (hasBeenSetup()) mNeedToConfigure = true;
 }
 
 void WbLidar::updateHorizontalResolution() {
@@ -1085,23 +1034,27 @@ void WbLidar::updateHorizontalResolution() {
     if (mIsActuallyRotating) {
       requiredResolution *= 2.0 * M_PI / actualFieldOfView();
       parsingWarn(
-        tr("Impossible to have a so small 'horizontalResolution' using this 'numberOfLayers' and 'verticalFieldOfView'. "
-           "'horizontalResolution' should be bigger or equal to 2.0 * M_PI * numberOfLayers  / verticalFieldOfView. "
-           "'horizontalResolution' set to %1.")
-          .arg(requiredResolution));
+          tr("Impossible to have a so small 'horizontalResolution' using this 'numberOfLayers' and "
+             "'verticalFieldOfView'. "
+             "'horizontalResolution' should be bigger or equal to 2.0 * M_PI * numberOfLayers  / verticalFieldOfView. "
+             "'horizontalResolution' set to %1.")
+              .arg(requiredResolution));
     } else
       parsingWarn(
-        tr("Impossible to have a so small 'horizontalResolution' using this 'fieldOfView', 'numberOfLayers' and "
-           "'verticalFieldOfView'. 'horizontalResolution' should be bigger or equal to numberOfLayers * fieldOfView / "
-           "verticalFieldOfView. 'horizontalResolution' set to %1.")
-          .arg(requiredResolution));
+          tr("Impossible to have a so small 'horizontalResolution' using this 'fieldOfView', 'numberOfLayers' and "
+             "'verticalFieldOfView'. 'horizontalResolution' should be bigger or equal to numberOfLayers * fieldOfView "
+             "/ "
+             "verticalFieldOfView. 'horizontalResolution' set to %1.")
+              .arg(requiredResolution));
     mHorizontalResolution->setValue(requiredResolution);
   }
 
   // warn in case of width modification after the setup
   if (hasBeenSetup())
-    warn(tr("'horizontalResolution' has been modified. This modification will be taken into account after saving and reloading "
-            "the world."));
+    warn(
+        tr("'horizontalResolution' has been modified. This modification will be taken into account after saving and "
+           "reloading "
+           "the world."));
 }
 
 void WbLidar::updateVerticalFieldOfView() {
@@ -1113,25 +1066,28 @@ void WbLidar::updateVerticalFieldOfView() {
     double requiredVerticalFieldOfView = (actualNumberOfLayers() * actualFieldOfView()) / width();
     if (mIsActuallyRotating)
       parsingWarn(
-        tr("Impossible to have a so small 'verticalFieldOfView' using this 'numberOfLayers' and 'horizontalResolution'. "
-           "'verticalFieldOfView' should be bigger or equal to 2.0 * M_PI * numberOfLayers / horizontalResolution. "
-           "'verticalFieldOfView' set to %1.")
-          .arg(requiredVerticalFieldOfView));
+          tr("Impossible to have a so small 'verticalFieldOfView' using this 'numberOfLayers' and "
+             "'horizontalResolution'. "
+             "'verticalFieldOfView' should be bigger or equal to 2.0 * M_PI * numberOfLayers / horizontalResolution. "
+             "'verticalFieldOfView' set to %1.")
+              .arg(requiredVerticalFieldOfView));
     else
       parsingWarn(
-        tr("Impossible to have a so small 'verticalFieldOfView' using this 'fieldOfView', 'numberOfLayers' and "
-           "'horizontalResolution'. 'verticalFieldOfView' should be bigger or equal to numberOfLayers * fieldOfView / "
-           "horizontalResolution. 'verticalFieldOfView' set to %1.")
-          .arg(requiredVerticalFieldOfView));
+          tr("Impossible to have a so small 'verticalFieldOfView' using this 'fieldOfView', 'numberOfLayers' and "
+             "'horizontalResolution'. 'verticalFieldOfView' should be bigger or equal to numberOfLayers * fieldOfView "
+             "/ "
+             "horizontalResolution. 'verticalFieldOfView' set to %1.")
+              .arg(requiredVerticalFieldOfView));
     mVerticalFieldOfView->setValue(requiredVerticalFieldOfView);
   }
 
   // warn in case of width modification after the setup
   if (hasBeenSetup())
-    warn(tr("'verticalFieldOfView' has been modified. This modification will be taken into account after saving and reloading "
-            "the world."));
-  if (areWrenObjectsInitialized())
-    applyFrustumToWren();
+    warn(
+        tr("'verticalFieldOfView' has been modified. This modification will be taken into account after saving and "
+           "reloading "
+           "the world."));
+  if (areWrenObjectsInitialized()) applyFrustumToWren();
 }
 
 void WbLidar::updateNumberOfLayers() {
@@ -1141,25 +1097,27 @@ void WbLidar::updateNumberOfLayers() {
   if (height() < actualNumberOfLayers()) {
     int requiredNumberOfLayers = height();
     if (mIsActuallyRotating)
-      parsingWarn(
-        tr("Impossible to have a so big 'numberOfLayers' using this 'verticalFieldOfView' and 'horizontalResolution'. "
-           "'numberOfLayers' should be smaller or equal to verticalFieldOfView * actualHorizontalResolution() / (2.0 * "
-           "M_PI). 'numberOfLayers' set to %1.")
-          .arg(requiredNumberOfLayers));
+      parsingWarn(tr("Impossible to have a so big 'numberOfLayers' using this 'verticalFieldOfView' and "
+                     "'horizontalResolution'. "
+                     "'numberOfLayers' should be smaller or equal to verticalFieldOfView * "
+                     "actualHorizontalResolution() / (2.0 * "
+                     "M_PI). 'numberOfLayers' set to %1.")
+                      .arg(requiredNumberOfLayers));
     else
       parsingWarn(tr("Impossible to have a so big 'numberOfLayers' using this 'fieldOfView', 'verticalFieldOfView' and "
                      "'horizontalResolution'. 'numberOfLayers' should be smaller or equal to verticalFieldOfView * "
                      "horizontalResolution / fieldOfView. 'numberOfLayers' set to %1.")
-                    .arg(requiredNumberOfLayers));
+                      .arg(requiredNumberOfLayers));
     mNumberOfLayers->setValue(requiredNumberOfLayers);
   }
 
   // warn in case of width modification after the setup
   if (hasBeenSetup())
-    warn(tr("'numberOfLayers' has been modified. This modification will be taken into account after saving and reloading the "
-            "world."));
-  if (areWrenObjectsInitialized())
-    applyFrustumToWren();
+    warn(
+        tr("'numberOfLayers' has been modified. This modification will be taken into account after saving and "
+           "reloading the "
+           "world."));
+  if (areWrenObjectsInitialized()) applyFrustumToWren();
 }
 
 void WbLidar::updateRotatingHead() {
@@ -1182,13 +1140,11 @@ void WbLidar::updateBoundingSphere(WbBaseNode *subNode) {
 /////////////////////
 
 void WbLidar::applyResolutionToWren() {
-  if (mWrenCamera)
-    mWrenCamera->setRangeResolution(mResolution->value());
+  if (mWrenCamera) mWrenCamera->setRangeResolution(mResolution->value());
 }
 
 void WbLidar::applyMaxRangeToWren() {
-  if (mWrenCamera)
-    mWrenCamera->setMaxRange(mMaxRange->value());
+  if (mWrenCamera) mWrenCamera->setMaxRange(mMaxRange->value());
 }
 
 void WbLidar::applyCameraSettingsToWren() {
@@ -1198,36 +1154,31 @@ void WbLidar::applyCameraSettingsToWren() {
 }
 
 int WbLidar::textureGLId() const {
-  if (mWrenCamera)
-    return mWrenCamera->textureGLId();
+  if (mWrenCamera) return mWrenCamera->textureGLId();
   return WbRenderingDevice::textureGLId();
 }
 
 void WbLidar::applyTiltAngleToWren() {
-  if (mWrenCamera)
-    mWrenCamera->rotatePitch(mTiltAngle->value() - mCurrentTiltAngle);
+  if (mWrenCamera) mWrenCamera->rotatePitch(mTiltAngle->value() - mCurrentTiltAngle);
   mCurrentTiltAngle = mTiltAngle->value();
 }
 
 void WbLidar::createOdeObjects() {
   WbAbstractCamera::createOdeObjects();
   WbSolid *s = solidEndPoint();
-  if (s)
-    s->createOdeObjects();
+  if (s) s->createOdeObjects();
 }
 
 void WbLidar::propagateSelection(bool selected) {
   WbAbstractCamera::propagateSelection(selected);
   WbSolid *solid = solidEndPoint();
-  if (solid)
-    solid->propagateSelection(selected);
+  if (solid) solid->propagateSelection(selected);
 }
 
 void WbLidar::setMatrixNeedUpdate() {
   WbAbstractCamera::setMatrixNeedUpdate();
   WbSolid *s = solidEndPoint();
-  if (s)
-    s->setMatrixNeedUpdate();
+  if (s) s->setMatrixNeedUpdate();
 }
 
 //////////
@@ -1237,36 +1188,31 @@ void WbLidar::setMatrixNeedUpdate() {
 void WbLidar::updateCollisionMaterial(bool triggerChange, bool onSelection) {
   WbAbstractCamera::updateCollisionMaterial(triggerChange, onSelection);
   WbSolid *s = solidEndPoint();
-  if (s)
-    s->updateCollisionMaterial(triggerChange, onSelection);
+  if (s) s->updateCollisionMaterial(triggerChange, onSelection);
 }
 
 void WbLidar::setSleepMaterial() {
   WbAbstractCamera::setSleepMaterial();
   WbSolid *s = solidEndPoint();
-  if (s)
-    s->setSleepMaterial();
+  if (s) s->setSleepMaterial();
 }
 
 void WbLidar::setScaleNeedUpdate() {
   WbAbstractCamera::setScaleNeedUpdate();
   WbSolid *s = solidEndPoint();
-  if (s)
-    s->setScaleNeedUpdate();
+  if (s) s->setScaleNeedUpdate();
 }
 
 void WbLidar::attachResizeManipulator() {
   WbAbstractCamera::attachResizeManipulator();
   WbSolid *s = solidEndPoint();
-  if (s)
-    s->attachResizeManipulator();
+  if (s) s->attachResizeManipulator();
 }
 
 void WbLidar::detachResizeManipulator() const {
   WbAbstractCamera::detachResizeManipulator();
   const WbSolid *s = solidEndPoint();
-  if (s)
-    s->detachResizeManipulator();
+  if (s) s->detachResizeManipulator();
 }
 
 void WbLidar::createWrenObjects() {
@@ -1325,6 +1271,5 @@ void WbLidar::createWrenObjects() {
   wr_transform_attach_child(wrenNode(), WR_NODE(mLidarPointsRenderable));
 
   WbSolid *const s = solidEndPoint();
-  if (s)
-    s->createWrenObjects();
+  if (s) s->createWrenObjects();
 }

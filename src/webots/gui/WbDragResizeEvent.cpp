@@ -34,17 +34,17 @@
 // Moves a resize handle by dragging the mouse and changes the geometry size accordingly //
 ///////////////////////////////////////////////////////////////////////////////////////////
 
-WbDragResizeHandleEvent::WbDragResizeHandleEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
-                                                 WbGeometry *selectedGeometry) :
-  WbDragView3DEvent(viewpoint),
-  mInitialMousePosition(initialMousePosition),
-  mSelectedGeometry(selectedGeometry),
-  mHandleNumber(handleNumber),
-  mManipulator(selectedGeometry->resizeManipulator()),
-  mResizeRatio(1.0),
-  mTotalScaleRatio(1.0),
-  mGeomCenterOffset(0.0),
-  mSizeValue(0.0) {
+WbDragResizeHandleEvent::WbDragResizeHandleEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint,
+                                                 int handleNumber, WbGeometry *selectedGeometry)
+    : WbDragView3DEvent(viewpoint),
+      mInitialMousePosition(initialMousePosition),
+      mSelectedGeometry(selectedGeometry),
+      mHandleNumber(handleNumber),
+      mManipulator(selectedGeometry->resizeManipulator()),
+      mResizeRatio(1.0),
+      mTotalScaleRatio(1.0),
+      mGeomCenterOffset(0.0),
+      mSizeValue(0.0) {
   mCoordinate = handleNumber;
   mManipulator->highlightAxis(mManipulator->coordinate(mHandleNumber));
   mManipulator->setActive(true);
@@ -97,20 +97,19 @@ void WbDragResizeHandleEvent::computeRatio(const QPoint &currentMousePosition) {
 // Regular resize event: sphere, box, cylinder, capsule and cone
 
 WbRegularResizeEvent::WbRegularResizeEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
-                                           WbGeometry *selectedGeometry) :
-  WbDragResizeHandleEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry) {
-}
+                                           WbGeometry *selectedGeometry)
+    : WbDragResizeHandleEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry) {}
 
 // Drag resizing the sphere
 
 WbResizeSphereEvent::WbResizeSphereEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
-                                         WbGeometry *selectedGeometry) :
-  WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
-  mSphere(static_cast<WbSphere *>(selectedGeometry)) {
-}
+                                         WbGeometry *selectedGeometry)
+    : WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
+      mSphere(static_cast<WbSphere *>(selectedGeometry)) {}
 
 void WbResizeSphereEvent::addActionInUndoStack() {
-  WbUndoStack::instance()->push(new WbResizeCommand(mSphere, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
+  WbUndoStack::instance()->push(
+      new WbResizeCommand(mSphere, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
 }
 
 void WbResizeSphereEvent::apply(const QPoint &currentMousePosition) {
@@ -129,11 +128,10 @@ void WbResizeSphereEvent::apply(const QPoint &currentMousePosition) {
 
 // Drags resizing the cylinder
 
-WbResizeCylinderEvent::WbResizeCylinderEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
-                                             WbGeometry *selectedGeometry) :
-  WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
-  mCylinder(static_cast<WbCylinder *>(selectedGeometry)) {
-}
+WbResizeCylinderEvent::WbResizeCylinderEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint,
+                                             int handleNumber, WbGeometry *selectedGeometry)
+    : WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
+      mCylinder(static_cast<WbCylinder *>(selectedGeometry)) {}
 
 void WbResizeCylinderEvent::addActionInUndoStack() {
   WbVector3 scale(1.0, 1.0, 1.0);
@@ -171,10 +169,9 @@ void WbResizeCylinderEvent::apply(const QPoint &currentMousePosition) {
 // Drags resizing the capsule
 
 WbResizeCapsuleEvent::WbResizeCapsuleEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
-                                           WbGeometry *selectedGeometry) :
-  WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
-  mCapsule(static_cast<WbCapsule *>(selectedGeometry)) {
-}
+                                           WbGeometry *selectedGeometry)
+    : WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
+      mCapsule(static_cast<WbCapsule *>(selectedGeometry)) {}
 
 void WbResizeCapsuleEvent::addActionInUndoStack() {
   WbVector3 scale(1.0, 1.0, 1.0);
@@ -212,10 +209,9 @@ void WbResizeCapsuleEvent::apply(const QPoint &currentMousePosition) {
 // Drags resizing the box
 
 WbResizeBoxEvent::WbResizeBoxEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
-                                   WbGeometry *selectedGeometry) :
-  WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
-  mBox(static_cast<WbBox *>(selectedGeometry)) {
-}
+                                   WbGeometry *selectedGeometry)
+    : WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
+      mBox(static_cast<WbBox *>(selectedGeometry)) {}
 
 void WbResizeBoxEvent::addActionInUndoStack() {
   WbVector3 scale(1.0, 1.0, 1.0);
@@ -268,10 +264,9 @@ void WbResizeBoxEvent::apply(const QPoint &currentMousePosition) {
 // Drags resizing the plane
 
 WbResizePlaneEvent::WbResizePlaneEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
-                                       WbGeometry *selectedGeometry) :
-  WbDragResizeHandleEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
-  mPlane(static_cast<WbPlane *>(selectedGeometry)) {
-}
+                                       WbGeometry *selectedGeometry)
+    : WbDragResizeHandleEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
+      mPlane(static_cast<WbPlane *>(selectedGeometry)) {}
 
 void WbResizePlaneEvent::addActionInUndoStack() {
   WbVector3 scale(1.0, 1.0, 1.0);
@@ -308,10 +303,9 @@ void WbResizePlaneEvent::apply(const QPoint &currentMousePosition) {
 // Drags resizing the cone
 
 WbResizeConeEvent::WbResizeConeEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
-                                     WbGeometry *selectedGeometry) :
-  WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
-  mCone(static_cast<WbCone *>(selectedGeometry)) {
-}
+                                     WbGeometry *selectedGeometry)
+    : WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
+      mCone(static_cast<WbCone *>(selectedGeometry)) {}
 
 void WbResizeConeEvent::addActionInUndoStack() {
   WbVector3 scale(1.0, 1.0, 1.0);
@@ -349,10 +343,9 @@ void WbResizeConeEvent::apply(const QPoint &currentMousePosition) {
 // Drags resizing the elevation grid
 
 WbResizeElevationGridEvent::WbResizeElevationGridEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint,
-                                                       int handleNumber, WbGeometry *selectedGeometry) :
-  WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
-  mElevationGrid(static_cast<WbElevationGrid *>(selectedGeometry)) {
-}
+                                                       int handleNumber, WbGeometry *selectedGeometry)
+    : WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
+      mElevationGrid(static_cast<WbElevationGrid *>(selectedGeometry)) {}
 
 void WbResizeElevationGridEvent::addActionInUndoStack() {
   WbVector3 scale(1.0, 1.0, 1.0);
@@ -401,9 +394,9 @@ void WbResizeElevationGridEvent::apply(const QPoint &currentMousePosition) {
 // Drags resizing the indexed face set
 
 WbResizeIndexedFaceSetEvent::WbResizeIndexedFaceSetEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint,
-                                                         int handleNumber, WbGeometry *selectedGeometry) :
-  WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
-  mIndexedFaceSet(static_cast<WbIndexedFaceSet *>(selectedGeometry)) {
+                                                         int handleNumber, WbGeometry *selectedGeometry)
+    : WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
+      mIndexedFaceSet(static_cast<WbIndexedFaceSet *>(selectedGeometry)) {
   mSizeValue = mViewDistanceUnscaling * mManipulator->relativeHandlePosition(mHandleNumber)[mCoordinate];
 }
 

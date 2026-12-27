@@ -34,11 +34,8 @@ void WbNodeModel::cleanup() {
     delete it.next().value();
 }
 
-WbNodeModel::WbNodeModel(WbTokenizer *tokenizer) :
-  mInfo(tokenizer->info()),
-  mName(tokenizer->nextWord()),
-  mParentName(tokenizer->parent()),
-  mParentModel(NULL) {
+WbNodeModel::WbNodeModel(WbTokenizer *tokenizer)
+    : mInfo(tokenizer->info()), mName(tokenizer->nextWord()), mParentName(tokenizer->parent()), mParentModel(NULL) {
   tokenizer->skipToken("{");
 
   while (tokenizer->peekWord() != "}") {
@@ -60,15 +57,13 @@ WbNodeModel::~WbNodeModel() {
 WbNodeModel *WbNodeModel::readModel(const QString &fileName) {
   WbTokenizer tokenizer;
   int errors = tokenizer.tokenize(fileName);
-  if (errors > 0)
-    return NULL;
+  if (errors > 0) return NULL;
 
   // parsing the .wrl files is not absolutely necessary:
   // we can assume that their syntax is correct
   WbParser parser(&tokenizer);
   bool ok = parser.parseNodeModel();
-  if (!ok)
-    return NULL;
+  if (!ok) return NULL;
 
   tokenizer.rewind();
   return new WbNodeModel(&tokenizer);
@@ -80,55 +75,46 @@ void WbNodeModel::readAllModels() {
   foreach (const QString &modelName, list) {
     // cppcheck-suppress constVariablePointer
     WbNodeModel *model = readModel(path + modelName);
-    if (model)
-      cModels.insert(model->name(), model);
+    if (model) cModels.insert(model->name(), model);
   }
 
   // Now that all the models are loaded, populate the ancestry tree
   foreach (QString baseModelName, baseModelNames()) {
     WbNodeModel *baseModel = findModel(baseModelName);
-    if (baseModel)
-      baseModel->mParentModel = findModel(baseModel->mParentName);
+    if (baseModel) baseModel->mParentModel = findModel(baseModel->mParentName);
   }
 
   qAddPostRoutine(WbNodeModel::cleanup);
 }
 
 QStringList WbNodeModel::baseModelNames() {
-  if (cModels.isEmpty())
-    readAllModels();
+  if (cModels.isEmpty()) readAllModels();
 
   return cModels.keys();
 }
 
 bool WbNodeModel::isBaseModelName(const QString &modelName) {
-  if (cModels.isEmpty())
-    readAllModels();
+  if (cModels.isEmpty()) readAllModels();
 
   return cModels.contains(modelName);
 }
 
 QString WbNodeModel::compatibleNodeName(const QString &modelName) {
-  if (modelName == "CameraFocus")
-    return "Focus";
-  if (modelName == "CameraLensDistortion")
-    return "Lens";
-  if (modelName == "CameraZoom")
-    return "Zoom";
+  if (modelName == "CameraFocus") return "Focus";
+  if (modelName == "CameraLensDistortion") return "Lens";
+  if (modelName == "CameraZoom") return "Zoom";
   return modelName;
 }
 
 WbNodeModel *WbNodeModel::findModel(const QString &modelName) {
-  if (cModels.isEmpty())
-    readAllModels();
+  if (cModels.isEmpty()) readAllModels();
 
   return cModels.value(modelName, NULL);
 }
 
 WbFieldModel *WbNodeModel::findFieldModel(const QString &fieldName) const {
   foreach (WbFieldModel *fieldModel, mFieldModels)
-    if (fieldModel->name() == fieldName)
-      return fieldModel;
+    if (fieldModel->name() == fieldName) return fieldModel;
 
   return NULL;  // not found
 }
@@ -146,11 +132,9 @@ bool WbNodeModel::fuzzyParseNode(const QString &fileName, QString &nodeInfo) {
   while (!stream.atEnd()) {
     line = stream.readLine();
     if (line.startsWith("#")) {
-      if (line.contains(QRegularExpression("#\\s*VRML(_...|) V(\\d+).(\\d+)")))
-        continue;
+      if (line.contains(QRegularExpression("#\\s*VRML(_...|) V(\\d+).(\\d+)"))) continue;
       line = line.mid(1).trimmed();  // clean line
-      if (!line.isEmpty())
-        nodeInfo.append(line + "\n");
+      if (!line.isEmpty()) nodeInfo.append(line + "\n");
     } else {
       nodeInfo.chop(1);  // remove last newline
       break;

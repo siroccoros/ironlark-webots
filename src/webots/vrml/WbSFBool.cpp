@@ -33,16 +33,14 @@ void WbSFBool::readSFBool(WbTokenizer *tokenizer, const QString &worldPath) {
 }
 
 void WbSFBool::setValue(bool b) {
-  if (mValue == b)
-    return;
+  if (mValue == b) return;
 
   mValue = b;
   emit changed();
 }
 
 WbSFBool &WbSFBool::operator=(const WbSFBool &other) {
-  if (mValue == other.mValue)
-    return *this;
+  if (mValue == other.mValue) return *this;
 
   mValue = other.mValue;
   emit changed();

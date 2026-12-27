@@ -135,7 +135,8 @@ private:
   void storeTreeItemState(WbTreeItem *treeItem, TreeItemState *treeItemState);
   void restoreTreeItemState(WbTreeItem *treeItem, TreeItemState *treeItemState, WbBaseNode *lastNode);
   void cleanTreeItemState(TreeItemState *item);
-  // void printTreeItemState(TreeItemState *item, int indentation = 0); // Debug function to print the stored tree state.
+  // void printTreeItemState(TreeItemState *item, int indentation = 0); // Debug function to print the stored tree
+  // state.
 
   void showExternProtoPanel();
 

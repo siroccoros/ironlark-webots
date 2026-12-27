@@ -39,7 +39,8 @@ private:
   // TODO_WREN
   // Ogre::SceneNode* odeDebugNode;
 
-  // Ogre::ManualObject* makeClusterCell(const Ogre::String name, WbSFVector3 *_position, WbSFVector3 *_size, WbSFVector3
+  // Ogre::ManualObject* makeClusterCell(const Ogre::String name, WbSFVector3 *_position, WbSFVector3 *_size,
+  // WbSFVector3
   // *_color);
   // void cleanupExtraManualObjects(int k);
 };

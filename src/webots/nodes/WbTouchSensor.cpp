@@ -143,8 +143,7 @@ void WbTouchSensor::writeAnswer(WbDataStream &stream) {
     mSensor->resetPendingValue();
   }
 
-  if (mNeedToReconfigure)
-    addConfigure(stream);
+  if (mNeedToReconfigure) addConfigure(stream);
 }
 
 void WbTouchSensor::addConfigure(WbDataStream &stream) {
@@ -195,8 +194,7 @@ void WbTouchSensor::computeValue() {
     mValues[0] = mLut->lookup(force);
 
     // apply resolution
-    if (mResolution->value() != -1.0)
-      mValues[0] = WbMathsUtilities::discretize(mValues[0], mResolution->value());
+    if (mResolution->value() != -1.0) mValues[0] = WbMathsUtilities::discretize(mValues[0], mResolution->value());
   } else if (mDeviceType == FORCE3D) {
     // TODO: check why mFeedback is NULL
     if (!mFeedback) {
@@ -234,8 +232,7 @@ void WbTouchSensor::setODEDynamicFlag(const WbBaseNode *_node) {
 
   if (!geom) {
     const WbShape *shape = dynamic_cast<const WbShape *>(_node);
-    if (shape)
-      geom = shape->geometry();
+    if (shape) geom = shape->geometry();
   }
   if (geom)
     dGeomSetDynamicFlag(geom->odeGeom());
@@ -260,8 +257,7 @@ dJointID WbTouchSensor::createJoint(dBodyID body, dBodyID parentBody, dWorldID w
   dJointSetFixed(joint);
 
   if (forceBehavior()) {
-    if (!mFeedback)
-      mFeedback = new dJointFeedback;
+    if (!mFeedback) mFeedback = new dJointFeedback;
     dJointSetFeedback(joint, mFeedback);
   } else {
     delete mFeedback;

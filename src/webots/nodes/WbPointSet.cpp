@@ -60,11 +60,9 @@ void WbPointSet::postFinalize() {
   connect(mCoord, &WbSFNode::changed, this, &WbPointSet::updateCoord);
   connect(mColor, &WbSFNode::changed, this, &WbPointSet::updateColor);
 
-  if (coord())
-    connect(coord(), &WbCoordinate::fieldChanged, this, &WbPointSet::updateCoord, Qt::UniqueConnection);
+  if (coord()) connect(coord(), &WbCoordinate::fieldChanged, this, &WbPointSet::updateCoord, Qt::UniqueConnection);
 
-  if (color())
-    connect(color(), &WbColor::fieldChanged, this, &WbPointSet::updateColor, Qt::UniqueConnection);
+  if (color()) connect(color(), &WbColor::fieldChanged, this, &WbPointSet::updateColor, Qt::UniqueConnection);
 }
 
 WbCoordinate *WbPointSet::coord() const {
@@ -101,12 +99,14 @@ bool WbPointSet::sanitizeFields() {
   }
 
   if (color() && color()->color().size() != coord()->pointSize()) {
-    parsingWarn(tr("If a 'Color' node is present in the 'color' field, it should have the same number of component as the "
-                   "'Coordinate' node in the 'coord' field."));
+    parsingWarn(
+        tr("If a 'Color' node is present in the 'color' field, it should have the same number of component as the "
+           "'Coordinate' node in the 'coord' field."));
     if (color()->color().isEmpty())
       return false;
     else
-      parsingWarn(tr("Only the %1 first points will be drawn.").arg(qMin(color()->color().size(), coord()->point().size())));
+      parsingWarn(
+          tr("Only the %1 first points will be drawn.").arg(qMin(color()->color().size(), coord()->point().size())));
   }
 
   return true;
@@ -118,15 +118,13 @@ void WbPointSet::buildWrenMesh() {
   wr_static_mesh_delete(mWrenMesh);
   mWrenMesh = NULL;
 
-  if (!coord() || coord()->pointSize() == 0)
-    return;
+  if (!coord() || coord()->pointSize() == 0) return;
 
   WbGeometry::computeWrenRenderable();
 
   float *coordsData = new float[coord()->pointSize() * 3];
   float *colorData = NULL;
-  if (color())
-    colorData = new float[color()->color().size() * 3];
+  if (color()) colorData = new float[color()->color().size() * 3];
   int coordsCount = computeCoordsAndColorData(coordsData, colorData);
 
   mWrenMesh = wr_static_mesh_point_set_new(coordsCount, coordsData, colorData);
@@ -141,8 +139,7 @@ void WbPointSet::buildWrenMesh() {
 }
 
 int WbPointSet::computeCoordsAndColorData(float *coordsData, float *colorData) {
-  if (!coord())
-    return 0;
+  if (!coord()) return 0;
 
   WbMFVector3::Iterator coordsIt(coord()->point());
   int count = 0;
@@ -172,30 +169,23 @@ int WbPointSet::computeCoordsAndColorData(float *coordsData, float *colorData) {
 }
 
 void WbPointSet::updateCoord() {
-  if (coord())
-    connect(coord(), &WbCoordinate::fieldChanged, this, &WbPointSet::updateCoord, Qt::UniqueConnection);
+  if (coord()) connect(coord(), &WbCoordinate::fieldChanged, this, &WbPointSet::updateCoord, Qt::UniqueConnection);
 
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
-  if (areWrenObjectsInitialized())
-    buildWrenMesh();
+  if (areWrenObjectsInitialized()) buildWrenMesh();
 
-  if (mBoundingSphere)
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere) mBoundingSphere->setOwnerSizeChanged();
 
   emit changed();
 }
 
 void WbPointSet::updateColor() {
-  if (color())
-    connect(color(), &WbCoordinate::fieldChanged, this, &WbPointSet::updateColor, Qt::UniqueConnection);
+  if (color()) connect(color(), &WbCoordinate::fieldChanged, this, &WbPointSet::updateColor, Qt::UniqueConnection);
 
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
-  if (areWrenObjectsInitialized())
-    buildWrenMesh();
+  if (areWrenObjectsInitialized()) buildWrenMesh();
 
   emit changed();
 }
@@ -204,12 +194,10 @@ void WbPointSet::recomputeBoundingSphere() const {
   assert(mBoundingSphere);
   mBoundingSphere->empty();
 
-  if (!coord())
-    return;
+  if (!coord()) return;
 
   const WbMFVector3 &points = coord()->point();
-  if (points.size() == 0)
-    return;
+  if (points.size() == 0) return;
 
   // Ritter's bounding sphere approximation
   WbMFVector3::Iterator it(points);

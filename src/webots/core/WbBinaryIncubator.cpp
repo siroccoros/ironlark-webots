@@ -32,8 +32,7 @@ WbBinaryIncubator::Error WbBinaryIncubator::copyBinaryAndDependencies(const QStr
   QDir projectLibraryDir(WbProject::current()->path() + "libraries");
   projectLibraryDir.setFilter(QDir::Dirs);
   foreach (const QString &subDir, projectLibraryDir.entryList()) {
-    if (!subDir.startsWith("."))
-      copyBinaryPath(projectLibraryDir.path() + '/' + subDir);
+    if (!subDir.startsWith(".")) copyBinaryPath(projectLibraryDir.path() + '/' + subDir);
   }
 
   return error;
@@ -46,8 +45,7 @@ WbBinaryIncubator::Error WbBinaryIncubator::copyBinaryPath(const QString &path) 
   int executableLastIndex = path.lastIndexOf("controllers");
   int libraryLastIndex = qMax(path.lastIndexOf("libraries"), path.lastIndexOf("plugins"));
 
-  if (executableLastIndex == -1 && libraryLastIndex == -1)
-    return INVALID_BINARY_PATH;
+  if (executableLastIndex == -1 && libraryLastIndex == -1) return INVALID_BINARY_PATH;
 
   bool isExecutablePath = executableLastIndex > libraryLastIndex;
   bool isLibraryPath = executableLastIndex < libraryLastIndex;
@@ -56,13 +54,13 @@ WbBinaryIncubator::Error WbBinaryIncubator::copyBinaryPath(const QString &path) 
   if (isExecutablePath)
     binaryFullName += WbStandardPaths::executableExtension();
   else if (isLibraryPath)
-    binaryFullName = WbStandardPaths::dynamicLibraryPrefix() + binaryFullName + WbStandardPaths::dynamicLibraryExtension();
+    binaryFullName =
+        WbStandardPaths::dynamicLibraryPrefix() + binaryFullName + WbStandardPaths::dynamicLibraryExtension();
   else
     return INVALID_BINARY_TYPE;
 
   QString copySource = path + "/build/";
-  if (!QFileInfo(copySource).isDir())
-    return UNEXISTING_BUILD_FOLDER;
+  if (!QFileInfo(copySource).isDir()) return UNEXISTING_BUILD_FOLDER;
 
   QString copyTarget = path + '/' + binaryFullName;
   QDateTime newerDate = QFileInfo(copyTarget).lastModified();
@@ -83,16 +81,14 @@ WbBinaryIncubator::Error WbBinaryIncubator::copyBinaryPath(const QString &path) 
       }
     }
   }
-  if (!found)
-    return NONE;  // no need to perform a copy as the current file is already the newest
+  if (!found) return NONE;  // no need to perform a copy as the current file is already the newest
 
   // Qt API to copy file only allow the copy if the target
   // file is not existing
   // Note: This seems to be really true only on Windows, but
   //       the doc says to do so
   if (QFile::exists(copyTarget))
-    if (!QFile::remove(copyTarget))
-      return FILE_REMOVE_ERROR;
+    if (!QFile::remove(copyTarget)) return FILE_REMOVE_ERROR;
 
   bool success = QFile::copy(newerBinary, copyTarget);
   if (success)

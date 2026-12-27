@@ -18,19 +18,19 @@
 #include <webots/Device.hpp>
 
 namespace webots {
-  class Emitter : public Device {
-  public:
-    explicit Emitter(const std::string &name) : Device(name) {}  // Use Robot::getEmitter() instead
-    explicit Emitter(WbDeviceTag tag) : Device(tag) {}
-    virtual ~Emitter() {}
-    enum { CHANNEL_BROADCAST = -1 };
-    virtual int send(const void *data, int size);
-    int getBufferSize() const;
-    virtual void setChannel(int channel);
-    int getChannel() const;
-    double getRange() const;
-    virtual void setRange(double range);
-  };
+class Emitter : public Device {
+public:
+  explicit Emitter(const std::string &name) : Device(name) {}  // Use Robot::getEmitter() instead
+  explicit Emitter(WbDeviceTag tag) : Device(tag) {}
+  virtual ~Emitter() {}
+  enum { CHANNEL_BROADCAST = -1 };
+  virtual int send(const void *data, int size);
+  int getBufferSize() const;
+  virtual void setChannel(int channel);
+  int getChannel() const;
+  double getRange() const;
+  virtual void setRange(double range);
+};
 }  // namespace webots
 
 #endif  // EMITTER_HPP

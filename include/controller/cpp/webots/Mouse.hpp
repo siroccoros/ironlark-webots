@@ -18,20 +18,20 @@
 #include "../../c/webots/mouse_state.h"
 
 namespace webots {
-  typedef WbMouseState MouseState;
+typedef WbMouseState MouseState;
 
-  class Mouse {
-  public:
-    Mouse() {}  // Use Robot::getMouse() instead
-    virtual ~Mouse() {}
-    virtual void enable(int samplingPeriod);
-    virtual void disable();
-    int getSamplingPeriod() const;
-    void enable3dPosition();
-    void disable3dPosition();
-    bool is3dPositionEnabled() const;
-    MouseState getState() const;
-  };
+class Mouse {
+public:
+  Mouse() {}  // Use Robot::getMouse() instead
+  virtual ~Mouse() {}
+  virtual void enable(int samplingPeriod);
+  virtual void disable();
+  int getSamplingPeriod() const;
+  void enable3dPosition();
+  void disable3dPosition();
+  bool is3dPositionEnabled() const;
+  MouseState getState() const;
+};
 }  // namespace webots
 
 #endif  // MOUSE_HPP

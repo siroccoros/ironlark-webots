@@ -54,11 +54,9 @@ static void camera_clear_recognized_objects_list(Camera *c) {
 
 static void wb_camera_cleanup(WbDevice *d) {
   AbstractCamera *ac = d->pdata;
-  if (!ac)
-    return;
+  if (!ac) return;
   Camera *c = ac->pdata;
-  if (!c)
-    return;
+  if (!c) return;
   camera_clear_recognized_objects_list(c);
   if (c->segmentation_image) {
     image_cleanup(c->segmentation_image);
@@ -71,7 +69,8 @@ static void wb_camera_cleanup(WbDevice *d) {
 
 static void wb_camera_new(WbDevice *d, unsigned int id, int w, int h, double fov, double min_fov, double max_fov,
                           double exposure, double focal_length, double focal_distance, double min_focal_distance,
-                          double max_focal_distance, double camnear, bool planar, bool has_recognition, bool segmentation) {
+                          double max_focal_distance, double camnear, bool planar, bool has_recognition,
+                          bool segmentation) {
   Camera *c;
   wb_camera_cleanup(d);
   wb_abstract_camera_new(d, id, w, h, fov, camnear, planar);
@@ -131,16 +130,14 @@ static void wb_camera_write_request(WbDevice *d, WbRequest *r) {
   if (c->segmentation_changed) {
     request_write_uchar(r, C_CAMERA_ENABLE_SEGMENTATION);
     request_write_uchar(r, c->segmentation_enabled ? 1 : 0);
-    if (c->segmentation_enabled && !c->segmentation_image)
-      c->segmentation_image = image_new();
+    if (c->segmentation_enabled && !c->segmentation_image) c->segmentation_image = image_new();
     c->segmentation_changed = false;  // done
   }
 }
 
 static void wb_camera_read_answer(WbDevice *d, WbRequest *r) {
   unsigned char command = request_read_uchar(r);
-  if (wb_abstract_camera_handle_command(d, r, command))
-    return;
+  if (wb_abstract_camera_handle_command(d, r, command)) return;
   unsigned int uid;
   int width, height;
   double fov, min_fov, max_fov, camnear, exposure, focal_length, focal_distance, min_focal_distance, max_focal_distance;
@@ -168,8 +165,8 @@ static void wb_camera_read_answer(WbDevice *d, WbRequest *r) {
       max_focal_distance = request_read_double(r);
 
       // printf("new camera %u %d %d %lf %lf %d\n", uid, width, height, fov, camnear, planar);
-      wb_camera_new(d, uid, width, height, fov, min_fov, max_fov, exposure, focal_length, focal_distance, min_focal_distance,
-                    max_focal_distance, camnear, planar, has_recognition, segmentation);
+      wb_camera_new(d, uid, width, height, fov, min_fov, max_fov, exposure, focal_length, focal_distance,
+                    min_focal_distance, max_focal_distance, camnear, planar, has_recognition, segmentation);
       break;
     case C_CAMERA_RECONFIGURE:
       c = ac->pdata;
@@ -195,7 +192,7 @@ static void wb_camera_read_answer(WbDevice *d, WbRequest *r) {
       // get number of recognized objects
       c->recognized_object_number = request_read_int32(r);
       c->recognized_objects =
-        (WbCameraRecognitionObject *)malloc(c->recognized_object_number * sizeof(WbCameraRecognitionObject));
+          (WbCameraRecognitionObject *)malloc(c->recognized_object_number * sizeof(WbCameraRecognitionObject));
 
       for (i = 0; i < c->recognized_object_number; ++i) {
         // get id of the object
@@ -236,15 +233,13 @@ static void wb_camera_read_answer(WbDevice *d, WbRequest *r) {
     case C_CAMERA_SET_SEGMENTATION:
       c = ac->pdata;
       c->segmentation = request_read_uchar(r);
-      if (!c->segmentation)
-        c->segmentation_enabled = false;
+      if (!c->segmentation) c->segmentation_enabled = false;
       break;
     case C_CAMERA_SEGMENTATION_MEMORY_MAPPED_FILE:
       // Cleanup the previous memory mapped file if any.
       c = ac->pdata;
       assert(c->segmentation);
-      if (!c->segmentation_image)
-        c->segmentation_image = image_new();  // prevent controller crash
+      if (!c->segmentation_image) c->segmentation_image = image_new();  // prevent controller crash
       image_cleanup(c->segmentation_image);
       image_setup(c->segmentation_image, r);
       break;
@@ -260,15 +255,11 @@ static void camera_toggle_remote(WbDevice *d, WbRequest *r) {
   Camera *c = ac->pdata;
   if (ac->sampling_period != 0) {
     ac->enable = true;
-    if (remote_control_is_function_defined("wbr_camera_set_fov"))
-      c->set_fov = true;
-    if (remote_control_is_function_defined("wbr_camera_set_exposure"))
-      c->set_exposure = true;
-    if (remote_control_is_function_defined("wbr_camera_set_focal_distance"))
-      c->set_focal_distance = true;
+    if (remote_control_is_function_defined("wbr_camera_set_fov")) c->set_fov = true;
+    if (remote_control_is_function_defined("wbr_camera_set_exposure")) c->set_exposure = true;
+    if (remote_control_is_function_defined("wbr_camera_set_focal_distance")) c->set_focal_distance = true;
   }
-  if (c->recognition_sampling_period != 0)
-    c->enable_recognition = true;
+  if (c->recognition_sampling_period != 0) c->enable_recognition = true;
 }
 
 // Protected functions available from other source files
@@ -284,15 +275,13 @@ void wb_camera_init(WbDevice *d) {
 
 void wbr_camera_set_image(WbDeviceTag tag, const unsigned char *image) {
   WbDevice *d = camera_get_device(tag);
-  if (!d)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!d) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   wbr_abstract_camera_set_image(d, image);
 }
 
 unsigned char *wbr_camera_get_image_buffer(WbDeviceTag tag) {
   WbDevice *d = camera_get_device(tag);
-  if (!d)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!d) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return wbr_abstract_camera_get_image_buffer(d);
 }
 
@@ -303,7 +292,7 @@ void wbr_camera_recognition_set_object(WbDeviceTag tag, const WbCameraRecognitio
     // get number of recognized objects
     c->recognized_object_number = object_number;
     c->recognized_objects =
-      (WbCameraRecognitionObject *)malloc(c->recognized_object_number * sizeof(WbCameraRecognitionObject));
+        (WbCameraRecognitionObject *)malloc(c->recognized_object_number * sizeof(WbCameraRecognitionObject));
     int i, j;
     for (i = 0; i < c->recognized_object_number; ++i) {
       // set id of the object
@@ -353,8 +342,7 @@ void wb_camera_enable(WbDeviceTag tag, int sampling_period) {
   }
 
   WbDevice *d = camera_get_device(tag);
-  if (!d)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!d) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
 
   wb_abstract_camera_enable(d, sampling_period);
 }
@@ -369,29 +357,25 @@ void wb_camera_disable(WbDeviceTag tag) {
 
 int wb_camera_get_sampling_period(WbDeviceTag tag) {
   const WbDevice *d = camera_get_device(tag);
-  if (!d)
-    fprintf(stderr, "Error: %s: invalid device tag.\n", __FUNCTION__);
+  if (!d) fprintf(stderr, "Error: %s: invalid device tag.\n", __FUNCTION__);
   return wb_abstract_camera_get_sampling_period(d);
 }
 
 int wb_camera_get_height(WbDeviceTag tag) {
   const WbDevice *d = camera_get_device(tag);
-  if (!d)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!d) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return wb_abstract_camera_get_height(d);
 }
 
 int wb_camera_get_width(WbDeviceTag tag) {
   const WbDevice *d = camera_get_device(tag);
-  if (!d)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!d) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return wb_abstract_camera_get_width(d);
 }
 
 double wb_camera_get_fov(WbDeviceTag tag) {
   const WbDevice *d = camera_get_device(tag);
-  if (!d)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!d) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return wb_abstract_camera_get_fov(d);
 }
 
@@ -533,7 +517,8 @@ void wb_camera_set_focal_distance(WbDeviceTag tag, double focal_distance) {
     fprintf(stderr, "Error: %s() can only be called on a planar camera.\n", __FUNCTION__);
     in_range = false;
   } else if (focal_distance < c->min_focal_distance || focal_distance > c->max_focal_distance) {
-    fprintf(stderr, "Error: %s() out of focus range [%f, %f].\n", __FUNCTION__, c->min_focal_distance, c->max_focal_distance);
+    fprintf(stderr, "Error: %s() out of focus range [%f, %f].\n", __FUNCTION__, c->min_focal_distance,
+            c->max_focal_distance);
     in_range = false;
   }
   if (in_range) {
@@ -545,8 +530,7 @@ void wb_camera_set_focal_distance(WbDeviceTag tag, double focal_distance) {
 
 double wb_camera_get_near(WbDeviceTag tag) {
   const WbDevice *d = camera_get_device(tag);
-  if (!d)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!d) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
 
   return wb_abstract_camera_get_near(d);
 }
@@ -585,8 +569,7 @@ void wb_camera_recognition_disable(WbDeviceTag tag) {
     should_return = true;
   }
   robot_mutex_unlock();
-  if (!should_return)
-    wb_camera_recognition_enable(tag, 0);
+  if (!should_return) wb_camera_recognition_enable(tag, 0);
 }
 
 int wb_camera_recognition_get_sampling_period(WbDeviceTag tag) {
@@ -612,7 +595,8 @@ int wb_camera_recognition_get_number_of_objects(WbDeviceTag tag) {
     if (!c->has_recognition)
       fprintf(stderr, "Error: %s() called on a Camera without Recognition node.\n", __FUNCTION__);
     else if (c->recognition_sampling_period == 0)
-      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_camera_recognition_enable().\n", __FUNCTION__);
+      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_camera_recognition_enable().\n",
+              __FUNCTION__);
     else
       result = c->recognized_object_number;
   } else
@@ -641,7 +625,8 @@ const WbCameraRecognitionObject *wb_camera_recognition_get_objects(WbDeviceTag t
     if (!c->has_recognition)
       fprintf(stderr, "Error: %s() called on a Camera without Recognition node.\n", __FUNCTION__);
     else if (c->recognition_sampling_period == 0)
-      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_camera_recognition_enable().\n", __FUNCTION__);
+      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_camera_recognition_enable().\n",
+              __FUNCTION__);
     else
       result = c->recognized_objects;
   } else
@@ -752,7 +737,8 @@ void wb_camera_recognition_enable_segmentation(WbDeviceTag tag) {
     return;
   }
   if (c->recognition_sampling_period == 0) {
-    fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_camera_recognition_enable().\n", __FUNCTION__);
+    fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_camera_recognition_enable().\n",
+            __FUNCTION__);
     robot_mutex_unlock();
     return;
   }
@@ -888,7 +874,6 @@ void camera_allocate_segmentation_image(WbDeviceTag tag, int size) {
 
 const unsigned char *camera_get_segmentation_image_buffer(WbDeviceTag tag) {
   Camera *c = camera_get_struct(tag);
-  if (c)
-    return c->segmentation_image->data;
+  if (c) return c->segmentation_image->data;
   return NULL;
 }

@@ -52,14 +52,12 @@ void WbTransform::applyToScale() {
   mBaseNode->setMatrixNeedUpdate();
   mBaseNode->setScaleNeedUpdate();
 
-  if (mBaseNode->areWrenObjectsInitialized())
-    applyScaleToWren();
+  if (mBaseNode->areWrenObjectsInitialized()) applyScaleToWren();
 
   if (WbSimulationState::instance()->isRayTracingEnabled() && mBaseNode->boundingSphere())
     mBaseNode->boundingSphere()->setOwnerSizeChanged();
 
-  if (mTranslateRotateManipulator && mTranslateRotateManipulator->isAttached())
-    updateTranslateRotateHandlesSize();
+  if (mTranslateRotateManipulator && mTranslateRotateManipulator->isAttached()) updateTranslateRotateHandlesSize();
 }
 
 void WbTransform::updateScale(bool warning) {
@@ -67,11 +65,9 @@ void WbTransform::updateScale(bool warning) {
 
   applyToScale();
 
-  if (mPoseChangedSignalEnabled)
-    emit poseChanged();
+  if (mPoseChangedSignalEnabled) emit poseChanged();
 
-  if (mHasNoSolidAncestor)
-    forwardJerk();
+  if (mHasNoSolidAncestor) forwardJerk();
 }
 
 void WbTransform::sanitizeScale() {
@@ -96,8 +92,7 @@ void WbTransform::sanitizeScale() {
     invalid = true;
   }
 
-  if (invalid)
-    mScale->setValue(sanitizedScale);
+  if (invalid) mScale->setValue(sanitizedScale);
 }
 
 void WbTransform::applyToOdeScale() {
@@ -114,15 +109,13 @@ void WbTransform::updateAbsoluteScale() const {
   mAbsoluteScale = mScale->value();
   // multiply with upper transform scale if any
   const WbTransform *const up = mBaseNode->upperTransform();
-  if (up)
-    mAbsoluteScale *= up->absoluteScale();
+  if (up) mAbsoluteScale *= up->absoluteScale();
 
   mAbsoluteScaleNeedUpdate = false;
 }
 
 const WbVector3 &WbTransform::absoluteScale() const {
-  if (mAbsoluteScaleNeedUpdate)
-    updateAbsoluteScale();
+  if (mAbsoluteScaleNeedUpdate) updateAbsoluteScale();
 
   return mAbsoluteScale;
 }
@@ -164,8 +157,7 @@ void WbTransform::applyScaleToWren() {
 void WbTransform::setScaleNeedUpdateFlag() const {
   // optimisation: it's useless to call the function recursively if scalarScaleNeedUpdate is true,
   // because all the children's scalarNeedUpdate are already true.
-  if (mAbsoluteScaleNeedUpdate)
-    return;
+  if (mAbsoluteScaleNeedUpdate) return;
 
   mAbsoluteScaleNeedUpdate = true;
 }
@@ -178,11 +170,10 @@ void WbTransform::updateMatrix() const {
   WbVector3 t, s;
   WbRotation r;
   if (pose) {
-    // to prevent shear effect in case of non-uniform scaling, it is not possible to multiply the transform matrix directly
-    // note that this computation matches the one in WREN
+    // to prevent shear effect in case of non-uniform scaling, it is not possible to multiply the transform matrix
+    // directly note that this computation matches the one in WREN
     const WbTransform *transform = dynamic_cast<const WbTransform *>(pose);
-    if (!transform)
-      transform = pose->upperTransform();
+    if (!transform) transform = pose->upperTransform();
     s = transform ? transform->absoluteScale() : WbVector3(1.0, 1.0, 1.0);
     WbQuaternion q = pose->rotationMatrix().toQuaternion();
     t = pose->position() + q * (s * mTranslation->value());

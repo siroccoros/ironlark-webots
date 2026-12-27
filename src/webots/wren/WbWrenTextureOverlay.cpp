@@ -39,9 +39,8 @@ static int cBorderSizeHorizontal = 1;
 static int cBorderSizeVertical = 1;
 
 // Color values taken from textures in resources/ogre/textures
-static float cBorderColors[WbWrenTextureOverlay::OVERLAY_TYPE_COUNT][4] = {{1.0f, 0.0f, 1.0f, 1.0f},
-                                                                           {1.0f, 0.815f, 0.0f, 1.0f},
-                                                                           {0.0f, 1.0f, 1.0f, 1.0f}};
+static float cBorderColors[WbWrenTextureOverlay::OVERLAY_TYPE_COUNT][4] = {
+    {1.0f, 0.0f, 1.0f, 1.0f}, {1.0f, 0.815f, 0.0f, 1.0f}, {0.0f, 1.0f, 1.0f, 1.0f}};
 
 // map storing status of overlay elements:
 // TRUE: overlay enabled
@@ -52,22 +51,22 @@ static QHash<WrOverlay *, std::pair<WbWrenTextureOverlay *, bool>> cOverlayStatu
 //  Constructor  and initializations  //
 ////////////////////////////////////////
 
-WbWrenTextureOverlay::WbWrenTextureOverlay(void *data, int width, int height, TextureType textureType, OverlayType overlayType,
-                                           WrTexture *texture, double maxRange, bool rangeCamera, bool needTransparency) :
-  mTextureType(textureType),
-  mOverlayType(overlayType),
-  mData(data),
-  mWidth(width),
-  mHeight(height),
-  mMaxRange(maxRange),
-  mRequestUpdateTexture(true),
-  mPixelSize(1.0),
-  mDataHasBeenAllocated(false),
-  mWrenBackgroundTexture(NULL),
-  mWrenMaskTexture(NULL),
-  mWrenForegroundTexture(NULL) {
-  if (!mData)
-    allocateBlackImageIntoData();
+WbWrenTextureOverlay::WbWrenTextureOverlay(void *data, int width, int height, TextureType textureType,
+                                           OverlayType overlayType, WrTexture *texture, double maxRange,
+                                           bool rangeCamera, bool needTransparency)
+    : mTextureType(textureType),
+      mOverlayType(overlayType),
+      mData(data),
+      mWidth(width),
+      mHeight(height),
+      mMaxRange(maxRange),
+      mRequestUpdateTexture(true),
+      mPixelSize(1.0),
+      mDataHasBeenAllocated(false),
+      mWrenBackgroundTexture(NULL),
+      mWrenMaskTexture(NULL),
+      mWrenForegroundTexture(NULL) {
+  if (!mData) allocateBlackImageIntoData();
 
   WbWrenOpenGlContext::makeWrenCurrent();
 
@@ -140,8 +139,7 @@ WbWrenTextureOverlay::WbWrenTextureOverlay(void *data, int width, int height, Te
 WbWrenTextureOverlay::~WbWrenTextureOverlay() {
   cOverlayStatusMap.remove(mWrenOverlay);
 
-  if (mDataHasBeenAllocated)
-    free(mData);
+  if (mDataHasBeenAllocated) free(mData);
 
   deleteWren();
 }
@@ -150,8 +148,7 @@ void WbWrenTextureOverlay::deleteWren() {
   wr_viewport_detach_overlay(wr_scene_get_viewport(wr_scene_get_instance()), mWrenOverlay);
   wr_overlay_delete(mWrenOverlay);
 
-  if (mOwnTexture)
-    wr_texture_delete(mWrenTexture);
+  if (mOwnTexture) wr_texture_delete(mWrenTexture);
 
   wr_texture_delete(mWrenForegroundTexture);
   wr_texture_delete(WR_TEXTURE(mWrenCloseIconTexture));
@@ -159,8 +156,7 @@ void WbWrenTextureOverlay::deleteWren() {
 }
 
 bool WbWrenTextureOverlay::resize(double pixelSize, bool showIfNeeded) {
-  if (pixelSize <= 0.0)
-    return true;
+  if (pixelSize <= 0.0) return true;
 
   mPixelSize = pixelSize;
   return applyDimensionsToWren(showIfNeeded);
@@ -168,8 +164,8 @@ bool WbWrenTextureOverlay::resize(double pixelSize, bool showIfNeeded) {
 
 void WbWrenTextureOverlay::translateInPixels(int dx, int dy) {
   mPercentagePosition +=
-    WbVector2(static_cast<double>(dx) / wr_viewport_get_width(wr_scene_get_viewport(wr_scene_get_instance())),
-              static_cast<double>(dy) / wr_viewport_get_height(wr_scene_get_viewport(wr_scene_get_instance())));
+      WbVector2(static_cast<double>(dx) / wr_viewport_get_width(wr_scene_get_viewport(wr_scene_get_instance())),
+                static_cast<double>(dy) / wr_viewport_get_height(wr_scene_get_viewport(wr_scene_get_instance())));
 
   applyPositionToWren();
 }
@@ -177,13 +173,11 @@ void WbWrenTextureOverlay::translateInPixels(int dx, int dy) {
 void WbWrenTextureOverlay::updatePercentagePosition(double x, double y) {
   mPercentagePosition = WbVector2(x, y);
 
-  if (mWrenOverlay)
-    applyPositionToWren();
+  if (mWrenOverlay) applyPositionToWren();
 }
 
 bool WbWrenTextureOverlay::applyDimensionsToWren(bool showIfNeeded) {
-  if (!mWrenOverlay)
-    return false;
+  if (!mWrenOverlay) return false;
 
   const float minSize = 32.0f;
 
@@ -191,8 +185,7 @@ bool WbWrenTextureOverlay::applyDimensionsToWren(bool showIfNeeded) {
   const float view3dHeight = static_cast<float>(wr_viewport_get_height(wr_scene_get_viewport(wr_scene_get_instance())));
 
   // Check viewport size is valid
-  if (view3dWidth <= 1 || view3dHeight <= 1)
-    return true;
+  if (view3dWidth <= 1 || view3dHeight <= 1) return true;
 
   float overlayWidth = mPixelSize * mWidth;
   float overlayHeight = mPixelSize * mHeight;
@@ -223,8 +216,7 @@ bool WbWrenTextureOverlay::applyDimensionsToWren(bool showIfNeeded) {
     }
   }
 
-  if (showIfNeeded && !wr_overlay_is_visible(mWrenOverlay))
-    wr_overlay_set_visible(mWrenOverlay, true);
+  if (showIfNeeded && !wr_overlay_is_visible(mWrenOverlay)) wr_overlay_set_visible(mWrenOverlay, true);
 
   wr_overlay_set_size(mWrenOverlay, overlayWidth / view3dWidth, overlayHeight / view3dHeight);
   wr_overlay_set_default_size(mWrenOverlay, mWidth / view3dWidth, mHeight / view3dHeight);
@@ -234,29 +226,27 @@ bool WbWrenTextureOverlay::applyDimensionsToWren(bool showIfNeeded) {
 }
 
 void WbWrenTextureOverlay::applyPositionToWren() {
-  if (!mWrenOverlay)
-    return;
+  if (!mWrenOverlay) return;
 
   const float view3dWidth = static_cast<float>(wr_viewport_get_width(wr_scene_get_viewport(wr_scene_get_instance())));
   const float view3dHeight = static_cast<float>(wr_viewport_get_height(wr_scene_get_viewport(wr_scene_get_instance())));
   const float overlayWidth = mPixelSize * mWidth + 2.0f * cBorderSizeHorizontal;
   const float overlayHeight = mPixelSize * mHeight + 2.0f * cBorderSizeVertical;
-  mPercentagePosition.setXy(qBound(0.0f, static_cast<float>(mPercentagePosition.x()), 1.0f - overlayWidth / view3dWidth),
-                            qBound(0.0f, static_cast<float>(mPercentagePosition.y()), 1.0f - overlayHeight / view3dHeight));
+  mPercentagePosition.setXy(
+      qBound(0.0f, static_cast<float>(mPercentagePosition.x()), 1.0f - overlayWidth / view3dWidth),
+      qBound(0.0f, static_cast<float>(mPercentagePosition.y()), 1.0f - overlayHeight / view3dHeight));
 
   wr_overlay_set_position(mWrenOverlay, mPercentagePosition.x(), mPercentagePosition.y());
 }
 
 void WbWrenTextureOverlay::applyChangesToWren() {
-  if (!applyDimensionsToWren(false))
-    return;
+  if (!applyDimensionsToWren(false)) return;
 
   applyPositionToWren();
 }
 
 void WbWrenTextureOverlay::updateTexture() {
-  if (!mRequestUpdateTexture)
-    return;
+  if (!mRequestUpdateTexture) return;
 
   copyDataToTexture(mData, mTextureType, 0, 0, mWidth, mHeight);
   mRequestUpdateTexture = false;
@@ -268,8 +258,7 @@ WrTexture2d *WbWrenTextureOverlay::createIconTexture(QString filePath) {
 
   // don't read the image from disk if it's already in the cache
   WrTexture2d *imageTexture = wr_texture_2d_copy_from_cache(filePath.toUtf8().constData());
-  if (imageTexture)
-    return imageTexture;
+  if (imageTexture) return imageTexture;
 
   QImageReader imageReader(filePath);
   QImage image = imageReader.read().mirrored(false, true);  // account for inverted Y axis in OpenGL
@@ -287,8 +276,7 @@ WrTexture2d *WbWrenTextureOverlay::createIconTexture(QString filePath) {
 
 void WbWrenTextureOverlay::copyDataToTexture(void *data, TextureType type, int x, int y, int width, int height) {
   WbPerformanceLog *log = WbPerformanceLog::instance();
-  if (log)
-    log->startMeasure(WbPerformanceLog::GPU_MEMORY_TRANSFER);
+  if (log) log->startMeasure(WbPerformanceLog::GPU_MEMORY_TRANSFER);
 
   WbWrenOpenGlContext::makeWrenCurrent();
 
@@ -309,8 +297,7 @@ void WbWrenTextureOverlay::copyDataToTexture(void *data, TextureType type, int x
 
   WbWrenOpenGlContext::doneWren();
 
-  if (log)
-    log->stopMeasure(WbPerformanceLog::GPU_MEMORY_TRANSFER);
+  if (log) log->stopMeasure(WbPerformanceLog::GPU_MEMORY_TRANSFER);
 }
 
 void WbWrenTextureOverlay::allocateBlackImageIntoData() {
@@ -444,12 +431,10 @@ void WbWrenTextureOverlay::putOnTop() const {
 }
 
 void WbWrenTextureOverlay::setVisible(bool visible, bool globalOverlaysEnabled) {
-  if (!mWrenOverlay)
-    return;
+  if (!mWrenOverlay) return;
 
   if (visible && globalOverlaysEnabled) {
-    if (mPixelSize <= 0)
-      resize(1.0, true);
+    if (mPixelSize <= 0) resize(1.0, true);
 
     wr_overlay_set_visible(mWrenOverlay, true);
   } else
@@ -504,22 +489,19 @@ void WbWrenTextureOverlay::convertMousePositionToIndex(int x, int y, int &u, int
 }
 
 bool WbWrenTextureOverlay::isInside(int x, int y) const {
-  if (!wr_overlay_is_visible(mWrenOverlay))
-    return false;
+  if (!wr_overlay_is_visible(mWrenOverlay)) return false;
 
   return (x >= left() && x < left() + width() && y >= top() && y < top() + height());
 }
 
 bool WbWrenTextureOverlay::isInsideResizeArea(int x, int y) const {
-  if (!wr_overlay_is_visible(mWrenOverlay))
-    return false;
+  if (!wr_overlay_is_visible(mWrenOverlay)) return false;
 
   return ((left() + width() - x) < cResizeIconSize) && ((top() + height() - y) < cResizeIconSize);
 }
 
 bool WbWrenTextureOverlay::isInsideCloseButton(int x, int y) const {
-  if (!wr_overlay_is_visible(mWrenOverlay))
-    return false;
+  if (!wr_overlay_is_visible(mWrenOverlay)) return false;
 
   const int right = left() + width();
   return (x >= (right - cCloseIconSize) && x < right && y >= top() && y < (top() + cCloseIconSize));

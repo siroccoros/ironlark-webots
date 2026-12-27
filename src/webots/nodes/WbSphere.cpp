@@ -51,8 +51,7 @@ void WbSphere::init() {
 
 WbSphere::WbSphere(WbTokenizer *tokenizer) : WbGeometry("Sphere", tokenizer) {
   init();
-  if (tokenizer == NULL)
-    mRadius->setValueNoSignal(0.1);
+  if (tokenizer == NULL) mRadius->setValueNoSignal(0.1);
 }
 
 WbSphere::WbSphere(const WbSphere &other) : WbGeometry(other) {
@@ -82,7 +81,8 @@ void WbSphere::createWrenObjects() {
   buildWrenMesh();
 
   if (isInBoundingObject())
-    connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this, &WbSphere::updateLineScale);
+    connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this,
+            &WbSphere::updateLineScale);
 
   emit wrenObjectsCreated();
 }
@@ -91,11 +91,9 @@ void WbSphere::setResizeManipulatorDimensions() {
   WbVector3 scale(radius(), radius(), radius());
 
   const WbTransform *const up = upperTransform();
-  if (up)
-    scale *= up->absoluteScale();
+  if (up) scale *= up->absoluteScale();
 
-  if (isAValidBoundingObject())
-    scale *= 1.0f + (wr_config_get_line_scale() / LINE_SCALE_FACTOR);
+  if (isAValidBoundingObject()) scale *= 1.0f + (wr_config_get_line_scale() / LINE_SCALE_FACTOR);
 
   resizeManipulator()->updateHandleScale(scale.ptr());
   updateResizeHandlesSize();
@@ -103,7 +101,7 @@ void WbSphere::setResizeManipulatorDimensions() {
 
 void WbSphere::createResizeManipulator() {
   mResizeManipulator =
-    new WbRegularResizeManipulator(uniqueId(), (WbWrenAbstractResizeManipulator::ResizeConstraint)mResizeConstraint);
+      new WbRegularResizeManipulator(uniqueId(), (WbWrenAbstractResizeManipulator::ResizeConstraint)mResizeConstraint);
 }
 
 bool WbSphere::areSizeFieldsVisibleAndNotRegenerator() const {
@@ -117,11 +115,9 @@ bool WbSphere::sanitizeFields() {
     invalidValue = WbFieldChecker::resetIntIfNotInRangeWithIncludedBounds(this, mSubdivision, 1, 5, 1);
   } else
     invalidValue = WbFieldChecker::resetIntIfNotInRangeWithIncludedBounds(this, mSubdivision, 3, 32, 24);
-  if (invalidValue)
-    return false;
+  if (invalidValue) return false;
 
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mRadius, 1.0))
-    return false;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mRadius, 1.0)) return false;
 
   return true;
 }
@@ -149,29 +145,24 @@ void WbSphere::buildWrenMesh() {
 }
 
 void WbSphere::updateRadius() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   if (isInBoundingObject())
     updateLineScale();
   else
     updateScale();
 
-  if (isInBoundingObject())
-    applyToOdeData();
+  if (isInBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbSphere::updateMesh() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
@@ -179,8 +170,7 @@ void WbSphere::updateMesh() {
 }
 
 void WbSphere::updateLineScale() {
-  if (!isAValidBoundingObject())
-    return;
+  if (!isAValidBoundingObject()) return;
 
   const float offset = wr_config_get_line_scale() / LINE_SCALE_FACTOR;
   const float s = static_cast<float>(mRadius->value() * (1.0 + offset));
@@ -189,8 +179,7 @@ void WbSphere::updateLineScale() {
 }
 
 void WbSphere::updateScale() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   const float s = static_cast<float>(mRadius->value());
   const float scale[] = {s, s, s};
@@ -224,15 +213,13 @@ dGeomID WbSphere::createOdeGeom(dSpaceID space) {
     return NULL;
   }
 
-  if (WbNodeUtilities::findUpperMatter(this)->nodeType() == WB_NODE_FLUID)
-    checkFluidBoundingObjectOrientation();
+  if (WbNodeUtilities::findUpperMatter(this)->nodeType() == WB_NODE_FLUID) checkFluidBoundingObjectOrientation();
 
   return dCreateSphere(space, scaledRadius());
 }
 
 void WbSphere::applyToOdeData(bool correctSolidMass) {
-  if (mOdeGeom == NULL)
-    return;
+  if (mOdeGeom == NULL) return;
 
   assert(dGeomGetClass(mOdeGeom) == dSphereClass);
   dGeomSphereSetRadius(mOdeGeom, scaledRadius());
@@ -241,8 +228,7 @@ void WbSphere::applyToOdeData(bool correctSolidMass) {
   assert(odeGeomData);
   odeGeomData->setLastChangeTime(WbSimulationState::instance()->time());
 
-  if (correctSolidMass)
-    applyToOdeMass();
+  if (correctSolidMass) applyToOdeMass();
 }
 
 double WbSphere::scaledRadius() const {
@@ -252,8 +238,7 @@ double WbSphere::scaledRadius() const {
 
 bool WbSphere::isSuitableForInsertionInBoundingObject(bool warning) const {
   const bool invalidRadius = mRadius->value() <= 0.0;
-  if (warning && invalidRadius)
-    parsingWarn(tr("'radius' must be positive when used in 'boundingObject'."));
+  if (warning && invalidRadius) parsingWarn(tr("'radius' must be positive when used in 'boundingObject'."));
   return !invalidRadius;
 }
 
@@ -268,8 +253,7 @@ bool WbSphere::isAValidBoundingObject(bool checkOde, bool warning) const {
 bool WbSphere::pickUVCoordinate(WbVector2 &uv, const WbRay &ray, int textureCoordSet) const {
   WbVector3 collisionPoint;
   bool collisionExists = computeCollisionPoint(collisionPoint, ray);
-  if (!collisionExists)
-    return false;
+  if (!collisionExists) return false;
 
   WbVector3 pointOnTexture(collisionPoint);
   const WbPose *const up = upperPose();
@@ -289,8 +273,7 @@ bool WbSphere::pickUVCoordinate(WbVector2 &uv, const WbRay &ray, int textureCoor
 double WbSphere::computeDistance(const WbRay &ray) const {
   WbVector3 collisionPoint;
   bool collisionExists = computeCollisionPoint(collisionPoint, ray);
-  if (!collisionExists)
-    return -1;
+  if (!collisionExists) return -1;
 
   WbVector3 d = ray.origin() - collisionPoint;
   return d.length();
@@ -299,8 +282,7 @@ double WbSphere::computeDistance(const WbRay &ray) const {
 bool WbSphere::computeCollisionPoint(WbVector3 &point, const WbRay &ray) const {
   WbVector3 center;
   const WbPose *const up = upperPose();
-  if (up)
-    center = up->matrix().translation();
+  if (up) center = up->matrix().translation();
   const double r = scaledRadius();
 
   // distance from sphere
@@ -321,6 +303,7 @@ void WbSphere::recomputeBoundingSphere() const {
 
 WbVector3 WbSphere::computeFrictionDirection(const WbVector3 &normal) const {
   parsingWarn(
-    tr("A Sphere is used in a Bounding object using an asymmetric friction. Sphere does not support asymmetric friction"));
+      tr("A Sphere is used in a Bounding object using an asymmetric friction. Sphere does not support asymmetric "
+         "friction"));
   return WbVector3(0, 0, 0);
 }

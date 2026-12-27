@@ -22,8 +22,7 @@ static double EPSILON = 0.000001;
 
 std::pair<bool, double> WbRay::intersects(const WbAffinePlane &p, bool testCull) const {
   double scalarProduct = mDirection.x() * p.a() + mDirection.y() * p.b() + mDirection.z() * p.c();
-  if (fabs(scalarProduct) < std::numeric_limits<double>::epsilon())
-    return std::pair<bool, double>(false, 0);
+  if (fabs(scalarProduct) < std::numeric_limits<double>::epsilon()) return std::pair<bool, double>(false, 0);
 
   double alpha = p.d() - mOrigin.x() * p.a() - mOrigin.y() * p.b() - mOrigin.z() * p.c();
   if (testCull && (alpha > 0)) {
@@ -34,8 +33,8 @@ std::pair<bool, double> WbRay::intersects(const WbAffinePlane &p, bool testCull)
   return std::pair<bool, double>(true, alpha / scalarProduct);
 }
 
-std::pair<bool, double> WbRay::intersects(const WbVector3 &vert0, const WbVector3 &vert1, const WbVector3 &vert2, bool testCull,
-                                          double &u, double &v) const {
+std::pair<bool, double> WbRay::intersects(const WbVector3 &vert0, const WbVector3 &vert1, const WbVector3 &vert2,
+                                          bool testCull, double &u, double &v) const {
   // find vectors for two eges sharing vert0
   WbVector3 edge1 = vert1 - vert0;
   WbVector3 edge2 = vert2 - vert0;
@@ -48,24 +47,21 @@ std::pair<bool, double> WbRay::intersects(const WbVector3 &vert0, const WbVector
 
   double t = 0.0;
   if (testCull) {
-    if (det < EPSILON)
-      return std::pair<bool, double>(false, 0);
+    if (det < EPSILON) return std::pair<bool, double>(false, 0);
 
     // calculate distance from vert0 to ray origin
     WbVector3 tvec = origin() - vert0;
 
     // calculate U parameter and test bounds
     u = tvec.dot(pvec);
-    if (u < 0.0 || u > det)
-      return std::pair<bool, double>(false, 0);
+    if (u < 0.0 || u > det) return std::pair<bool, double>(false, 0);
 
     // prepare to test V parameter
     WbVector3 qvec = tvec.cross(edge1);
 
     // calculate V parameter and test bounds
     v = direction().dot(qvec);
-    if (v < 0.0 || u + v > det)
-      return std::pair<bool, double>(false, 0);
+    if (v < 0.0 || u + v > det) return std::pair<bool, double>(false, 0);
 
     // calculate t, scale parameters, ray intersects triangle
     t = edge2.dot(qvec);
@@ -74,8 +70,7 @@ std::pair<bool, double> WbRay::intersects(const WbVector3 &vert0, const WbVector
     u *= inv_det;
     v *= inv_det;
   } else {
-    if (det > -EPSILON && det < EPSILON)
-      return std::pair<bool, double>(false, 0);
+    if (det > -EPSILON && det < EPSILON) return std::pair<bool, double>(false, 0);
     double inv_det = 1.0 / det;
 
     // calculate distance from vert0 to ray origin
@@ -83,16 +78,14 @@ std::pair<bool, double> WbRay::intersects(const WbVector3 &vert0, const WbVector
 
     // calculate U parameter and test bounds
     u = tvec.dot(pvec) * inv_det;
-    if (u < 0.0 || u > 1.0)
-      return std::pair<bool, double>(false, 0);
+    if (u < 0.0 || u > 1.0) return std::pair<bool, double>(false, 0);
 
     // prepare to test V parameter
     WbVector3 qvec = tvec.cross(edge1);
 
     // calculate V parameter and test bounds
     v = direction().dot(qvec) * inv_det;
-    if (v < 0.0 || u + v > 1.0)
-      return std::pair<bool, double>(false, 0);
+    if (v < 0.0 || u + v > 1.0) return std::pair<bool, double>(false, 0);
 
     // calculate t, ray intersects triangle
     t = edge2.dot(qvec) * inv_det;
@@ -153,25 +146,18 @@ std::pair<bool, double> WbRay::intersects(const WbVector3 &minBound, const WbVec
   tymin = (bounds[sign[1]].y() - mOrigin.y()) * invDirection.y();
   tymax = (bounds[1 - sign[1]].y() - mOrigin.y()) * invDirection.y();
 
-  if ((tMin > tymax) || (tymin > tMax))
-    return std::pair<bool, double>(false, 0);
-  if (tymin > tMin)
-    tMin = tymin;
-  if (tymax < tMax)
-    tMax = tymax;
+  if ((tMin > tymax) || (tymin > tMax)) return std::pair<bool, double>(false, 0);
+  if (tymin > tMin) tMin = tymin;
+  if (tymax < tMax) tMax = tymax;
 
   tzmin = (bounds[sign[2]].z() - mOrigin.z()) * invDirection.z();
   tzmax = (bounds[1 - sign[2]].z() - mOrigin.z()) * invDirection.z();
 
-  if ((tMin > tzmax) || (tzmin > tMax))
-    return std::pair<bool, double>(false, 0);
-  if (tzmin > tMin)
-    tMin = tzmin;
-  if (tzmax < tMax)
-    tMax = tzmax;
+  if ((tMin > tzmax) || (tzmin > tMax)) return std::pair<bool, double>(false, 0);
+  if (tzmin > tMin) tMin = tzmin;
+  if (tzmax < tMax) tMax = tzmax;
 
-  if (tMin < 0)
-    return std::pair<bool, double>(true, tMax);
+  if (tMin < 0) return std::pair<bool, double>(true, tMax);
 
   return std::pair<bool, double>(true, tMin);
 }

@@ -59,7 +59,8 @@ public:
   void updateCollisionMaterial(bool triggerChange = false, bool onSelection = false) override;
   void setSleepMaterial() override;
   virtual WbWrenMeshBuffers *createMeshBuffers(int verticesCount, int indicesCount) const;
-  virtual void buildGeomIntoBuffers(WbWrenMeshBuffers *buffers, const WbMatrix4 &m, bool generateUserTexCoords = true) const {}
+  virtual void buildGeomIntoBuffers(WbWrenMeshBuffers *buffers, const WbMatrix4 &m,
+                                    bool generateUserTexCoords = true) const {}
   void setPickable(bool pickable);
 
   // WREN
@@ -83,7 +84,8 @@ public:
   virtual void setOdePosition(const WbVector3 &translation);
   virtual void setOdeRotation(const WbMatrix3 &rotation);
 
-  void setOdeData(dGeomID geom, WbMatter *matterAncestor);  // stores an ODE dGeom if the WbGeometry lies into a boundingObject
+  void setOdeData(dGeomID geom,
+                  WbMatter *matterAncestor);  // stores an ODE dGeom if the WbGeometry lies into a boundingObject
   virtual void applyToOdeData(bool correctSolidMass = true) {}  // Resize the ODE dGeom stored in a bounding WbGeometry
 
   // Ray tracing
@@ -151,7 +153,8 @@ protected:
   WbGeometry(const QString &modelName, WbTokenizer *tokenizer);
 
   // for bounding object representation use a subdivision >= MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION
-  // so that it is clear for the user that the ODE object is a real rounded shape and not an approximation as the graphical mesh
+  // so that it is clear for the user that the ODE object is a real rounded shape and not an approximation as the
+  // graphical mesh
   const int MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION = 16;
 
   // Wren

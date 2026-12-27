@@ -20,18 +20,16 @@
 #include <wren/skeleton_bone.h>
 
 namespace wren {
-  SkeletonBone::SkeletonBone(Skeleton *skeleton, const char *name) :
-    mName(name),
-    mSkeleton(skeleton),
-    mFinalTransformDirty(true) {
-    mSkeleton->addBone(this);
-  }
+SkeletonBone::SkeletonBone(Skeleton *skeleton, const char *name)
+    : mName(name), mSkeleton(skeleton), mFinalTransformDirty(true) {
+  mSkeleton->addBone(this);
+}
 
-  void SkeletonBone::setMatrixDirty() const {
-    Transform::setMatrixDirty();
-    mSkeleton->notifyDirty();
-    mFinalTransformDirty = true;
-  }
+void SkeletonBone::setMatrixDirty() const {
+  Transform::setMatrixDirty();
+  mSkeleton->notifyDirty();
+  mFinalTransformDirty = true;
+}
 }  // namespace wren
 
 const char *wr_skeleton_bone_get_name(WrSkeletonBone *bone) {

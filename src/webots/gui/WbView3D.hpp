@@ -240,9 +240,13 @@ private slots:
   void setShowBoundingSphereAction(bool show);
   void setViewPointLocked(bool locked) { setUserInteractionDisabled(WbAction::LOCK_VIEWPOINT, locked); }
   void setSelectionDisabled(bool disabled) { setUserInteractionDisabled(WbAction::DISABLE_SELECTION, disabled); }
-  void setContextMenuDisabled(bool disabled) { setUserInteractionDisabled(WbAction::DISABLE_3D_VIEW_CONTEXT_MENU, disabled); }
+  void setContextMenuDisabled(bool disabled) {
+    setUserInteractionDisabled(WbAction::DISABLE_3D_VIEW_CONTEXT_MENU, disabled);
+  }
   void disableObjectMove(bool disabled);
-  void disableApplyForceAndTorque(bool disabled) { setUserInteractionDisabled(WbAction::DISABLE_FORCE_AND_TORQUE, disabled); }
+  void disableApplyForceAndTorque(bool disabled) {
+    setUserInteractionDisabled(WbAction::DISABLE_FORCE_AND_TORQUE, disabled);
+  }
   void updateMousesPosition(bool fromMouseClick = false, bool fromMouseMove = false);
 
   void cleanWorld() { mWorld = NULL; }

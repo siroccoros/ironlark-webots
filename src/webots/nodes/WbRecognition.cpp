@@ -37,8 +37,7 @@ WbRecognition::WbRecognition(const WbNode &other) : WbBaseNode(other) {
   init();
 }
 
-WbRecognition::~WbRecognition() {
-}
+WbRecognition::~WbRecognition() {}
 
 void WbRecognition::preFinalize() {
   WbBaseNode::preFinalize();
@@ -59,13 +58,11 @@ void WbRecognition::postFinalize() {
 }
 
 void WbRecognition::updateMaxRange() {
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mMaxRange, 100.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mMaxRange, 100.0)) return;
 }
 
 void WbRecognition::updateMaxObjects() {
-  if (WbFieldChecker::resetIntIfNonPositiveAndNotDisabled(this, mMaxObjects, -1, -1))
-    return;
+  if (WbFieldChecker::resetIntIfNonPositiveAndNotDisabled(this, mMaxObjects, -1, -1)) return;
 }
 
 void WbRecognition::updateOcclusion() {
@@ -76,6 +73,5 @@ void WbRecognition::updateOcclusion() {
 }
 
 void WbRecognition::updateFrameThickness() {
-  if (WbFieldChecker::resetIntIfNegative(this, mFrameThickness, 0))
-    return;
+  if (WbFieldChecker::resetIntIfNegative(this, mFrameThickness, 0)) return;
 }

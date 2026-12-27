@@ -36,14 +36,13 @@ WbControlledWorld *WbControlledWorld::instance() {
   return static_cast<WbControlledWorld *>(WbSimulationWorld::instance());
 }
 
-WbControlledWorld::WbControlledWorld(WbTokenizer *tokenizer) :
-  WbSimulationWorld(tokenizer),
-  mFirstStep(true),
-  mRetryEnabled(false),
-  mIsExecutingStep(false),
-  mHasWaitingStep(false) {
-  if (mWorldLoadingCanceled)
-    return;
+WbControlledWorld::WbControlledWorld(WbTokenizer *tokenizer)
+    : WbSimulationWorld(tokenizer),
+      mFirstStep(true),
+      mRetryEnabled(false),
+      mIsExecutingStep(false),
+      mHasWaitingStep(false) {
+  if (mWorldLoadingCanceled) return;
 
   mNeedToYield = false;
   foreach (WbRobot *const robot, robots())
@@ -73,12 +72,14 @@ void WbControlledWorld::setUpControllerForNewRobot(WbRobot *robot) {
     return;
 
   updateRobotController(robot);
-  connect(robot, &WbRobot::controllerChanged, this, &WbControlledWorld::updateCurrentRobotController, Qt::UniqueConnection);
+  connect(robot, &WbRobot::controllerChanged, this, &WbControlledWorld::updateCurrentRobotController,
+          Qt::UniqueConnection);
 }
 
 void WbControlledWorld::startController(WbRobot *robot) {
   if (robot->controllerName() == "<none>") {
-    connect(robot, &WbRobot::controllerChanged, this, &WbControlledWorld::updateCurrentRobotController, Qt::UniqueConnection);
+    connect(robot, &WbRobot::controllerChanged, this, &WbControlledWorld::updateCurrentRobotController,
+            Qt::UniqueConnection);
     return;
   }
   assert(!robot->isControllerStarted());
@@ -105,8 +106,10 @@ void WbControlledWorld::startController(WbRobot *robot) {
     // if not first step and not an extern controller, the controller should be created when inserting the Robot node
     assert(mFirstStep || robot->controllerName() == "<extern>");
     controller = new WbController(robot);
-    connect(robot, &WbRobot::controllerChanged, this, &WbControlledWorld::updateCurrentRobotController, Qt::UniqueConnection);
-    connect(controller, &WbController::hasTerminatedByItself, this, &WbControlledWorld::deleteController, Qt::UniqueConnection);
+    connect(robot, &WbRobot::controllerChanged, this, &WbControlledWorld::updateCurrentRobotController,
+            Qt::UniqueConnection);
+    connect(controller, &WbController::hasTerminatedByItself, this, &WbControlledWorld::deleteController,
+            Qt::UniqueConnection);
   }
   if (robot->controllerName() == "<extern>") {
     mDisconnectedExternControllers.append(controller);
@@ -121,7 +124,8 @@ void WbControlledWorld::startController(WbRobot *robot) {
 
 // delete the controller only if it has not been already deleted
 void WbControlledWorld::deleteController(WbController *controller) {
-  assert(showControllersLists("deleteController " + controller->name()));  // controller->robot() may be NULL at this point
+  assert(
+      showControllersLists("deleteController " + controller->name()));  // controller->robot() may be NULL at this point
   assert(controllerInOnlyOneList(controller));
 
   mControllers.removeOne(controller);
@@ -143,8 +147,7 @@ void WbControlledWorld::retryStepLater() {
   if (!mRetryEnabled) {
     mRetryEnabled = true;
     const WbSimulationState *const simulationState = WbSimulationState::instance();
-    if (simulationState->isStep() || simulationState->isPaused())
-      emit stepBlocked(true);
+    if (simulationState->isStep() || simulationState->isPaused()) emit stepBlocked(true);
   }
   // call the step() function again when a WbController received some data from the libController
   foreach (WbController *const controller, mControllers)
@@ -153,8 +156,7 @@ void WbControlledWorld::retryStepLater() {
 
 void WbControlledWorld::triggerStepFromTimer() {
   mHasWaitingStep = true;
-  if (!mIsExecutingStep)
-    processWaitingStep();
+  if (!mIsExecutingStep) processWaitingStep();
 }
 
 void WbControlledWorld::processWaitingStep() {
@@ -173,8 +175,7 @@ void WbControlledWorld::reset(bool restartControllers) {
 }
 
 void WbControlledWorld::checkIfReadRequestCompleted() {
-  if (mControllers.isEmpty())
-    return;
+  if (mControllers.isEmpty()) return;
   if (!needToWait()) {
     WbSimulationState *state = WbSimulationState::instance();
     emit state->controllerReadRequestsCompleted();
@@ -198,8 +199,7 @@ void WbControlledWorld::checkIfReadRequestCompleted() {
 void WbControlledWorld::step() {
   if (mFirstStep && !mRetryEnabled) {
     foreach (WbRobot *const robot, robots()) {
-      if (!robot->isControllerStarted())
-        startController(robot);
+      if (!robot->isControllerStarted()) startController(robot);
     }
   }
 
@@ -213,8 +213,7 @@ void WbControlledWorld::step() {
       assert(controller->robot()->controllerName() != "<extern>");
       controller->start();
       mControllers.append(controller);
-      if (!mFirstStep)
-        justStartedControllers.append(controller);
+      if (!mFirstStep) justStartedControllers.append(controller);
     }
     mWaitingControllers.clear();
     assert(showControllersLists("moved from waiting to controllers list"));
@@ -236,15 +235,13 @@ void WbControlledWorld::step() {
       // In FAST mode mTimer runs with interval 0; pause it while waiting on a
       // synchronized controller so Webots sleeps in epoll_wait instead of
       // busy-spinning a full CPU core, waking immediately on requestReceived.
-      if (simulationState->isFast())
-        pauseStepTimer();
+      if (simulationState->isFast()) pauseStepTimer();
       retryStepLater();
     }
     return;
   }
 
-  if (mFirstStep)
-    justStartedControllers = mControllers;
+  if (mFirstStep) justStartedControllers = mControllers;
 
   if (!justStartedControllers.isEmpty()) {
     if ((simulationState->isStep() || simulationState->isPaused())) {
@@ -293,20 +290,17 @@ void WbControlledWorld::step() {
 }
 
 bool WbControlledWorld::needToWait(bool *waitForExternControllerStart) {
-  if (waitForExternControllerStart)
-    *waitForExternControllerStart = false;
+  if (waitForExternControllerStart) *waitForExternControllerStart = false;
   foreach (const WbController *const controller, mDisconnectedExternControllers) {
     if (controller->robot()->synchronization()) {
-      if (waitForExternControllerStart)
-        *waitForExternControllerStart = true;
+      if (waitForExternControllerStart) *waitForExternControllerStart = true;
       return true;
     }
   }
   foreach (const WbController *const controller, mControllers) {
     if (!controller->isRequestPending() || controller->isIncompleteRequest()) {
       mNeedToYield = true;
-      if (controller->synchronization())
-        return true;
+      if (controller->synchronization()) return true;
     }
   }
   return false;
@@ -314,8 +308,7 @@ bool WbControlledWorld::needToWait(bool *waitForExternControllerStart) {
 
 void WbControlledWorld::updateCurrentRobotController() {
   WbRobot *const robot = dynamic_cast<WbRobot *>(sender());
-  if (robot)
-    updateRobotController(robot);
+  if (robot) updateRobotController(robot);
 }
 
 void WbControlledWorld::updateRobotController(WbRobot *robot) {
@@ -425,16 +418,14 @@ void WbControlledWorld::externConnection(WbController *controller, bool connect)
       }
     }
 
-    if (controller->robot()->synchronization())
-      pauseStepTimer();
+    if (controller->robot()->synchronization()) pauseStepTimer();
   }
 }
 
 QStringList WbControlledWorld::activeControllersNames() const {
   QStringList list;
   foreach (const WbController *const controller, mControllers) {
-    if (controller && controller->isRunning())
-      list.append(controller->name());
+    if (controller && controller->isRunning()) list.append(controller->name());
   }
   return list;
 }
@@ -445,8 +436,8 @@ void WbControlledWorld::waitForRobotWindowIfNeededAndCompleteStep() {
   for (int i = 0; i < controllersCount; ++i) {
     const WbController *controller = mControllers[i];
     if (controller->robot()->isWaitingForWindow()) {
-      connect(controller->robot(), &WbRobot::windowReady, this, &WbControlledWorld::waitForRobotWindowIfNeededAndCompleteStep,
-              Qt::UniqueConnection);
+      connect(controller->robot(), &WbRobot::windowReady, this,
+              &WbControlledWorld::waitForRobotWindowIfNeededAndCompleteStep, Qt::UniqueConnection);
       return;
     }
   }
@@ -454,8 +445,7 @@ void WbControlledWorld::waitForRobotWindowIfNeededAndCompleteStep() {
   const WbSimulationState *const simulationState = WbSimulationState::instance();
   for (int i = 0; i < controllersCount; ++i) {
     WbController *controller = mControllers[i];
-    if (!controller->isRequestPending())
-      continue;
+    if (!controller->isRequestPending()) continue;
     double rt = controller->requestTime() + controller->deltaTimeRequested();
     if (rt <= simulationState->time()) {
       controller->writeAnswer();
@@ -469,8 +459,7 @@ void WbControlledWorld::waitForRobotWindowIfNeededAndCompleteStep() {
     mWaitingControllers.append(mNewControllers);
     mNewControllers.clear();
   }
-  if (!needToWait())
-    emit WbSimulationState::instance()->controllerReadRequestsCompleted();
+  if (!needToWait()) emit WbSimulationState::instance() -> controllerReadRequestsCompleted();
 
   mIsExecutingStep = false;
   processWaitingStep();
@@ -479,22 +468,17 @@ void WbControlledWorld::waitForRobotWindowIfNeededAndCompleteStep() {
 #ifndef NDEBUG
 bool WbControlledWorld::controllerInOnlyOneList(WbController *controller) const {
   return mControllers.count(controller) + mNewControllers.count(controller) + mWaitingControllers.count(controller) +
-           mTerminatingControllers.count(controller) + mDisconnectedExternControllers.count(controller) ==
+             mTerminatingControllers.count(controller) + mDisconnectedExternControllers.count(controller) ==
          1;
 }
 bool WbControlledWorld::controllerInNoList(WbController *controller) const {
-  if (mControllers.contains(controller))
-    qDebug() << "in mControllers";
-  if (mNewControllers.contains(controller))
-    qDebug() << "in mNewControllers";
-  if (mWaitingControllers.contains(controller))
-    qDebug() << "in mWaitingControllers";
-  if (mTerminatingControllers.contains(controller))
-    qDebug() << "in mTerminatingControllers";
-  if (mDisconnectedExternControllers.contains(controller))
-    qDebug() << "in mDisconnectedExternControllers";
+  if (mControllers.contains(controller)) qDebug() << "in mControllers";
+  if (mNewControllers.contains(controller)) qDebug() << "in mNewControllers";
+  if (mWaitingControllers.contains(controller)) qDebug() << "in mWaitingControllers";
+  if (mTerminatingControllers.contains(controller)) qDebug() << "in mTerminatingControllers";
+  if (mDisconnectedExternControllers.contains(controller)) qDebug() << "in mDisconnectedExternControllers";
   return mControllers.count(controller) + mNewControllers.count(controller) + mWaitingControllers.count(controller) +
-           mTerminatingControllers.count(controller) + mDisconnectedExternControllers.count(controller) ==
+             mTerminatingControllers.count(controller) + mDisconnectedExternControllers.count(controller) ==
          0;
 }
 bool WbControlledWorld::showControllersLists(const QString &message) const {

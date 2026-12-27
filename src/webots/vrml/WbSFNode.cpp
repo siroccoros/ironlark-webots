@@ -27,8 +27,7 @@ WbSFNode::WbSFNode(WbTokenizer *tokenizer, const QString &worldPath) {
 WbSFNode::WbSFNode(const WbSFNode &other) {
   if (other.mValue) {
     mValue = other.mValue->cloneAndReferenceProtoInstance();
-    if (mValue)
-      mValue->setInsertionCompleted();
+    if (mValue) mValue->setInsertionCompleted();
   } else
     mValue = NULL;
 }
@@ -44,17 +43,14 @@ void WbSFNode::readSFNode(WbTokenizer *tokenizer, const QString &worldPath) {
     WbNodeReader reader;
     mValue = reader.readNode(tokenizer, worldPath);
   }
-  if (mValue)
-    mValue->setInsertionCompleted();
+  if (mValue) mValue->setInsertionCompleted();
 }
 
 WbSFNode::WbSFNode(WbNode *node) {
-  if (mValue == node)
-    return;
+  if (mValue == node) return;
 
   mValue = node;
-  if (mValue)
-    mValue->setInsertionCompleted();
+  if (mValue) mValue->setInsertionCompleted();
 }
 
 WbSFNode::~WbSFNode() {
@@ -69,26 +65,22 @@ void WbSFNode::write(WbWriter &writer) const {
 }
 
 void WbSFNode::setValue(WbNode *node) {
-  if (mValue == node)
-    return;
+  if (mValue == node) return;
 
   const WbNode *tmp = mValue;
   mValue = node;
-  if (mValue)
-    mValue->setInsertionCompleted();
+  if (mValue) mValue->setInsertionCompleted();
   emit changed();
   delete tmp;
 }
 
 WbSFNode &WbSFNode::operator=(const WbSFNode &other) {
-  if (this == &other)
-    return *this;
+  if (this == &other) return *this;
 
   WbNode *tmp = mValue;
   if (other.mValue) {
     mValue = other.mValue->cloneAndReferenceProtoInstance();
-    if (mValue)
-      mValue->setInsertionCompleted();
+    if (mValue) mValue->setInsertionCompleted();
   } else
     mValue = NULL;
 
@@ -98,14 +90,11 @@ WbSFNode &WbSFNode::operator=(const WbSFNode &other) {
 }
 
 bool WbSFNode::operator==(const WbSFNode &other) const {
-  if (this == &other)
-    return true;
+  if (this == &other) return true;
 
-  if (mValue == NULL && other.mValue == NULL)
-    return true;
+  if (mValue == NULL && other.mValue == NULL) return true;
 
-  if (mValue == NULL || other.mValue == NULL)
-    return false;
+  if (mValue == NULL || other.mValue == NULL) return false;
 
   return *mValue == *other.mValue;
 }
@@ -121,6 +110,5 @@ void WbSFNode::copyFrom(const WbValue *other) {
 }
 
 void WbSFNode::defHasChanged() {
-  if (mValue)
-    mValue->defHasChanged();
+  if (mValue) mValue->defHasChanged();
 }

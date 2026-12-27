@@ -23,14 +23,13 @@
 #include <QtCore/QDir>
 #include <QtCore/QRegularExpression>
 
-WbProtoTreeItem::WbProtoTreeItem(const QString &url, WbProtoTreeItem *parent, bool importable) :
-  mUrl(url),
-  mParent(parent),
-  mImportable(importable),
-  mIsReady(false),
-  mDownloader(NULL),
-  mName(QUrl(url).fileName().replace(".proto", "", Qt::CaseInsensitive)) {
-}
+WbProtoTreeItem::WbProtoTreeItem(const QString &url, WbProtoTreeItem *parent, bool importable)
+    : mUrl(url),
+      mParent(parent),
+      mImportable(importable),
+      mIsReady(false),
+      mDownloader(NULL),
+      mName(QUrl(url).fileName().replace(".proto", "", Qt::CaseInsensitive)) {}
 
 WbProtoTreeItem::~WbProtoTreeItem() {
   qDeleteAll(mChildren);
@@ -39,8 +38,7 @@ WbProtoTreeItem::~WbProtoTreeItem() {
 
 void WbProtoTreeItem::parseItem() {
   QString path = mUrl;
-  if (WbUrl::isWeb(path) && WbNetwork::instance()->isCachedWithMapUpdate(path))
-    path = WbNetwork::instance()->get(path);
+  if (WbUrl::isWeb(path) && WbNetwork::instance()->isCachedWithMapUpdate(path)) path = WbNetwork::instance()->get(path);
 
   QFile file(path);
   if (!file.open(QIODevice::ReadOnly)) {
@@ -60,8 +58,7 @@ void WbProtoTreeItem::parseItem() {
     const char *end = p + raw.size();
     while (p < end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n'))
       ++p;
-    if (p == end || *p == '#')
-      continue;
+    if (p == end || *p == '#') continue;
     bool hasImportable = false;
     if (end - p >= 10 && memcmp(p, "IMPORTABLE", 10) == 0 && (p + 10 == end || p[10] == ' ' || p[10] == '\t')) {
       hasImportable = true;
@@ -69,14 +66,14 @@ void WbProtoTreeItem::parseItem() {
       while (p < end && (*p == ' ' || *p == '\t'))
         ++p;
     }
-    if (end - p >= 11 && memcmp(p, "EXTERNPROTO", 11) == 0 && (p + 11 == end || p[11] == ' ' || p[11] == '\t' || p[11] == '"')) {
+    if (end - p >= 11 && memcmp(p, "EXTERNPROTO", 11) == 0 &&
+        (p + 11 == end || p[11] == ' ' || p[11] == '\t' || p[11] == '"')) {
       const char *q1 = static_cast<const char *>(memchr(p + 11, '"', static_cast<size_t>(end - (p + 11))));
       if (q1) {
         const char *q2 = static_cast<const char *>(memchr(q1 + 1, '"', static_cast<size_t>(end - (q1 + 1))));
         if (q2 && q2 > q1 + 1) {
           const QString subProto = QString::fromUtf8(q1 + 1, static_cast<int>(q2 - q1 - 1));
-          if (subProto.endsWith(".proto", Qt::CaseInsensitive))
-            externDecls.append(qMakePair(hasImportable, subProto));
+          if (subProto.endsWith(".proto", Qt::CaseInsensitive)) externDecls.append(qMakePair(hasImportable, subProto));
         }
       }
       continue;
@@ -90,8 +87,7 @@ void WbProtoTreeItem::parseItem() {
       const bool hasImportableKeyword = externDecls[i].first;
       const QString subProto = externDecls[i].second;
       const QString subProtoUrl = WbUrl::combinePaths(subProto, mUrl);
-      if (subProtoUrl.isEmpty())
-        continue;
+      if (subProtoUrl.isEmpty()) continue;
 
       if (!subProtoUrl.endsWith(".proto", Qt::CaseInsensitive)) {
         mError << tr("Malformed EXTERNPROTO URL. The URL should end with '.proto'.");
@@ -99,8 +95,8 @@ void WbProtoTreeItem::parseItem() {
       }
 
       // sanity check (must either be: relative, absolute, starts with webots://, starts with https://)
-      if (!subProtoUrl.startsWith("https://") && !subProtoUrl.startsWith("webots://") && !QFileInfo(subProtoUrl).isRelative() &&
-          !QFileInfo(subProtoUrl).isAbsolute()) {
+      if (!subProtoUrl.startsWith("https://") && !subProtoUrl.startsWith("webots://") &&
+          !QFileInfo(subProtoUrl).isRelative() && !QFileInfo(subProtoUrl).isAbsolute()) {
         mError << tr("Malformed EXTERNPROTO URL. Invalid URL provided: %1.").arg(subProtoUrl);
         continue;
       }
@@ -110,15 +106,14 @@ void WbProtoTreeItem::parseItem() {
       foreach (const WbProtoTreeItem *child, mChildren) {
         if (child->name() == subProtoName && WbUrl::resolveUrl(child->url()) != WbUrl::resolveUrl(subProtoUrl)) {
           mError << tr("PROTO '%1' is ambiguous, multiple references are provided: '%2' and '%3'. The first was used.")
-                      .arg(subProtoName)
-                      .arg(child->url())
-                      .arg(subProtoUrl);
+                        .arg(subProtoName)
+                        .arg(child->url())
+                        .arg(subProtoUrl);
           continue;
         }
       }
 
-      if (isRecursiveProto(subProtoUrl))
-        continue;  // prevent endless downloads, the error itself is handled elsewhere
+      if (isRecursiveProto(subProtoUrl)) continue;  // prevent endless downloads, the error itself is handled elsewhere
 
       // skip local sub-PROTO that don't actually exist on disk
       if (!WbUrl::isWeb(subProtoUrl) && !QFileInfo(subProtoUrl).exists()) {
@@ -146,7 +141,8 @@ void WbProtoTreeItem::parseItem() {
 }
 
 void WbProtoTreeItem::download() {
-  if (mUrl.isEmpty() && mParent == NULL) {  // special case for multi-proto download, the children don't share a common parent
+  if (mUrl.isEmpty() &&
+      mParent == NULL) {  // special case for multi-proto download, the children don't share a common parent
     foreach (WbProtoTreeItem *child, mChildren)
       child->download();
 
@@ -156,9 +152,9 @@ void WbProtoTreeItem::download() {
 
   if (WbUrl::isLocalUrl(mUrl)) {
     // note: this condition should only be possible in development mode when loading an old world since, during the
-    // compilation, proto-list.xml urls will be local (webots://) and will be loaded as such by the backwards compatibility
-    // mechanism; under any other circumstance, the on-the-fly URL manufacturing logic will convert any 'webots://' urls to
-    // remote ones
+    // compilation, proto-list.xml urls will be local (webots://) and will be loaded as such by the backwards
+    // compatibility mechanism; under any other circumstance, the on-the-fly URL manufacturing logic will convert any
+    // 'webots://' urls to remote ones
     mUrl = QDir::cleanPath(mUrl.replace("webots://", WbStandardPaths::webotsHomePath()));
   }
 
@@ -226,8 +222,8 @@ void WbProtoTreeItem::generateSessionProtoList(QStringList &sessionList) {
 }
 
 void WbProtoTreeItem::insert(const QString &url) {
-  // since the insert function is used to inject missing declarations, by default they have to be considered as non-importable
-  // cppcheck-suppress constVariablePointer
+  // since the insert function is used to inject missing declarations, by default they have to be considered as
+  // non-importable cppcheck-suppress constVariablePointer
   WbProtoTreeItem *child = new WbProtoTreeItem(url, this, false);
   mChildren.append(child);
 }
@@ -243,8 +239,7 @@ void WbProtoTreeItem::deleteChild(const WbProtoTreeItem *child) {
 bool WbProtoTreeItem::isRecursiveProto(const QString &protoUrl) {
   const WbProtoTreeItem *p = mParent;
   while (p) {
-    if (p->url() == protoUrl)
-      return true;
+    if (p->url() == protoUrl) return true;
 
     p = p->parent();
   }

@@ -61,25 +61,40 @@ static const int NUM_PREDEFINED = 10;
 
 // definition of predefined combinations
 static const double POLAR[NUM_PREDEFINED][NUM_PREDEFINED][2] = {
-  {{0, 0}},
-  {{QUARTER, 1}, {-QUARTER, 1}},
-  {{0, 1}, {THIRD, 1}, {-THIRD, 1}},
-  {{0, 0}, {0, 1}, {THIRD, 1}, {-THIRD, 1}},
-  {{0, 0}, {0, 1}, {QUARTER, 1}, {HALF, 1}, {-QUARTER, 1}},
-  {{0, 0}, {0, 1}, {FIFTH, 1}, {2 * FIFTH, 1}, {3 * FIFTH, 1}, {4 * FIFTH, 1}},
-  {{0, 0}, {0, 1}, {SIXTH, 1}, {2 * SIXTH, 1}, {3 * SIXTH, 1}, {4 * SIXTH, 1}, {5 * SIXTH, 1}},
-  {{0, 0}, {0, 1}, {SEVENTH, 1}, {2 * SEVENTH, 1}, {3 * SEVENTH, 1}, {4 * SEVENTH, 1}, {5 * SEVENTH, 1}, {6 * SEVENTH, 1}},
-  {{0, 0.3}, {THIRD, 0.3}, {-THIRD, 0.3}, {0, 1}, {SIXTH, 1}, {2 * SIXTH, 1}, {3 * SIXTH, 1}, {4 * SIXTH, 1}, {5 * SIXTH, 1}},
-  {{0, 0},
-   {0, 0.5},
-   {THIRD, 0.5},
-   {-THIRD, 0.5},
-   {0, 1},
-   {SIXTH, 1},
-   {2 * SIXTH, 1},
-   {3 * SIXTH, 1},
-   {4 * SIXTH, 1},
-   {5 * SIXTH, 1}}};
+    {{0, 0}},
+    {{QUARTER, 1}, {-QUARTER, 1}},
+    {{0, 1}, {THIRD, 1}, {-THIRD, 1}},
+    {{0, 0}, {0, 1}, {THIRD, 1}, {-THIRD, 1}},
+    {{0, 0}, {0, 1}, {QUARTER, 1}, {HALF, 1}, {-QUARTER, 1}},
+    {{0, 0}, {0, 1}, {FIFTH, 1}, {2 * FIFTH, 1}, {3 * FIFTH, 1}, {4 * FIFTH, 1}},
+    {{0, 0}, {0, 1}, {SIXTH, 1}, {2 * SIXTH, 1}, {3 * SIXTH, 1}, {4 * SIXTH, 1}, {5 * SIXTH, 1}},
+    {{0, 0},
+     {0, 1},
+     {SEVENTH, 1},
+     {2 * SEVENTH, 1},
+     {3 * SEVENTH, 1},
+     {4 * SEVENTH, 1},
+     {5 * SEVENTH, 1},
+     {6 * SEVENTH, 1}},
+    {{0, 0.3},
+     {THIRD, 0.3},
+     {-THIRD, 0.3},
+     {0, 1},
+     {SIXTH, 1},
+     {2 * SIXTH, 1},
+     {3 * SIXTH, 1},
+     {4 * SIXTH, 1},
+     {5 * SIXTH, 1}},
+    {{0, 0},
+     {0, 0.5},
+     {THIRD, 0.5},
+     {-THIRD, 0.5},
+     {0, 1},
+     {SIXTH, 1},
+     {2 * SIXTH, 1},
+     {3 * SIXTH, 1},
+     {4 * SIXTH, 1},
+     {5 * SIXTH, 1}}};
 
 class SensorRay {
 public:
@@ -147,8 +162,7 @@ public:
 
   // setters
   void setGeom(dGeomID geom) {
-    if (mGeom)
-      dGeomDestroy(mGeom);
+    if (mGeom) dGeomDestroy(mGeom);
     mGeom = geom;
   }
   void setDirection(double x, double y, double z) { mDirection.setXyz(x, y, z); }
@@ -304,8 +318,7 @@ void WbDistanceSensor::updateRaySetup() {
   }
 
   // notify ode (if already created)
-  if (areOdeObjectsCreated() && mRayType != INFRA_RED)
-    createOdeRays();
+  if (areOdeObjectsCreated() && mRayType != INFRA_RED) createOdeRays();
 
   // subscribe for ray tracing if needed
   if (mRayType == INFRA_RED) {
@@ -535,7 +548,8 @@ void WbDistanceSensor::computeValue() {
     }
 
     // apply infrared reflection factor and red color sensitivity
-    // before adding of red color sensitivity factor it was calculated with mDistance = mDistance / averageInfraRedFactor
+    // before adding of red color sensitivity factor it was calculated with mDistance = mDistance /
+    // averageInfraRedFactor
     mDistance = mDistance + (mDistance / averageInfraRedFactor - mDistance) * mRedColorSensitivity->value();
   } else if (mRayType == SONAR) {
     // use only the nearest ray collision, ignore ray weight
@@ -549,33 +563,28 @@ void WbDistanceSensor::computeValue() {
         WbVector3 normal(mRays[i].contactNormal());  // the contact normal is expressed in global coordinates
         const double angle = direction.angle(-normal);
         // ignore contact outside of a reflection cone with 45 degrees aperture (experimental value)
-        if (angle < PI_OVER_8)
-          mDistance = mRays[i].distance();
+        if (angle < PI_OVER_8) mDistance = mRays[i].distance();
       }
   } else if (mRayType == LASER)
     // consider only one ray (there should be only one)
     mDistance = (mRays[0].collidedGeometry()) ? mRays[0].distance() : lutMaxRange;
 
   mValue = mLut->lookup(mDistance);
-  if (mResolution->value() != -1.0)
-    mValue = WbMathsUtilities::discretize(mValue, mResolution->value());
+  if (mResolution->value() != -1.0) mValue = WbMathsUtilities::discretize(mValue, mResolution->value());
 
   applyOptionalRenderingToWren();
 }
 
 void WbDistanceSensor::postPhysicsStep() {
   WbSolidDevice::postPhysicsStep();
-  if (areWrenObjectsInitialized())
-    applyLaserBeamToWren();
+  if (areWrenObjectsInitialized()) applyLaserBeamToWren();
 }
 
 void WbDistanceSensor::rayCollisionCallback(WbGeometry *object, dGeomID rayGeom, const dContactGeom *contact) {
-  if (!mSensor->isEnabled())
-    return;
+  if (!mSensor->isEnabled()) return;
 
   if (object->isTransparent()) {
-    if (mRayType == LASER || mRayType == INFRA_RED)
-      return;
+    if (mRayType == LASER || mRayType == INFRA_RED) return;
   }
 
   for (int i = 0; i < mNRays; i++)
@@ -618,8 +627,7 @@ void WbDistanceSensor::writeAnswer(WbDataStream &stream) {
     mSensor->resetPendingValue();
   }
 
-  if (mNeedToReconfigure)
-    addConfigure(stream);
+  if (mNeedToReconfigure) addConfigure(stream);
 }
 
 void WbDistanceSensor::addConfigure(WbDataStream &stream) {
@@ -660,9 +668,10 @@ void WbDistanceSensor::createWrenObjects() {
   wr_transform_attach_child(mTransform, WR_NODE(mRenderable));
 
   // Laser beam
-  const float vertices[36] = {0.0f,    0.0f,    0.0f, 0.0f,    1.0f,    0.0f, -0.588f, 0.809f,  0.0f, -0.951f, 0.309f,  0.0f,
-                              -0.951f, -0.309f, 0.0f, -0.588f, -0.809f, 0.0f, 0.000f,  -1.000f, 0.0f, 0.588f,  -0.809f, 0.0f,
-                              0.951f,  -0.309f, 0.0f, 0.951f,  0.309f,  0.0f, 0.588f,  0.809f,  0.0f, 0.0f,    1.0f,    0.0f};
+  const float vertices[36] = {0.0f,    0.0f,    0.0f, 0.0f,    1.0f,    0.0f, -0.588f, 0.809f,  0.0f,
+                              -0.951f, 0.309f,  0.0f, -0.951f, -0.309f, 0.0f, -0.588f, -0.809f, 0.0f,
+                              0.000f,  -1.000f, 0.0f, 0.588f,  -0.809f, 0.0f, 0.951f,  -0.309f, 0.0f,
+                              0.951f,  0.309f,  0.0f, 0.588f,  0.809f,  0.0f, 0.0f,    1.0f,    0.0f};
   const float normals[36] = {0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f,
                              0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f,
                              0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f};
@@ -670,7 +679,8 @@ void WbDistanceSensor::createWrenObjects() {
                                         0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
   const unsigned int indices[12] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
 
-  mLaserBeamMesh = wr_static_mesh_new(12, 12, vertices, normals, textureCoordinates, textureCoordinates, indices, false);
+  mLaserBeamMesh =
+      wr_static_mesh_new(12, 12, vertices, normals, textureCoordinates, textureCoordinates, indices, false);
 
   const float red[3] = {1.0f, 0.0f, 0.0f};
   mLaserBeamMaterial = wr_phong_material_new();
@@ -719,8 +729,7 @@ void WbDistanceSensor::updateOptionalRendering(int option) {
 }
 
 void WbDistanceSensor::applyOptionalRenderingToWren() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   wr_dynamic_mesh_clear(mMesh);
 

@@ -18,24 +18,24 @@
 #include <webots/Device.hpp>
 
 namespace webots {
-  class DistanceSensor : public Device {
-  public:
-    typedef enum { GENERIC = 0, INFRA_RED, SONAR, LASER } Type;
+class DistanceSensor : public Device {
+public:
+  typedef enum { GENERIC = 0, INFRA_RED, SONAR, LASER } Type;
 
-    explicit DistanceSensor(const std::string &name) : Device(name) {}  // Use Robot::getDistanceSensor() instead
-    explicit DistanceSensor(WbDeviceTag tag) : Device(tag) {}
-    virtual ~DistanceSensor() {}
-    virtual void enable(int samplingPeriod);
-    virtual void disable();
-    int getSamplingPeriod() const;
-    double getValue() const;
-    double getMaxValue() const;
-    double getMinValue() const;
-    double getAperture() const;
-    int getLookupTableSize() const;
-    const double *getLookupTable() const;
-    Type getType() const;
-  };
+  explicit DistanceSensor(const std::string &name) : Device(name) {}  // Use Robot::getDistanceSensor() instead
+  explicit DistanceSensor(WbDeviceTag tag) : Device(tag) {}
+  virtual ~DistanceSensor() {}
+  virtual void enable(int samplingPeriod);
+  virtual void disable();
+  int getSamplingPeriod() const;
+  double getValue() const;
+  double getMaxValue() const;
+  double getMinValue() const;
+  double getAperture() const;
+  int getLookupTableSize() const;
+  const double *getLookupTable() const;
+  Type getType() const;
+};
 }  // namespace webots
 
 #endif  // DISTANCESENSOR_HPP

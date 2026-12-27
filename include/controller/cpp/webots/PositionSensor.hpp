@@ -18,40 +18,38 @@
 #include <webots/Device.hpp>
 
 namespace webots {
-  class Brake;
-  class Motor;
+class Brake;
+class Motor;
 
-  class PositionSensor : public Device {
-  public:
-    typedef enum { ROTATIONAL = 0, LINEAR } Type;
+class PositionSensor : public Device {
+public:
+  typedef enum { ROTATIONAL = 0, LINEAR } Type;
 
-    explicit PositionSensor(const std::string &name) :
-      Device(name),
-      brake(NULL),
-      motor(NULL) {}  // Use Robot::getPositionSensor() instead
-    explicit PositionSensor(WbDeviceTag tag) : Device(tag), brake(NULL), motor(NULL) {}
-    virtual ~PositionSensor() {}
-    virtual void enable(int samplingPeriod);  // milliseconds
-    virtual void disable();
-    int getSamplingPeriod() const;
-    double getValue() const;  // rad or meters
-    Type getType() const;
+  explicit PositionSensor(const std::string &name)
+      : Device(name), brake(NULL), motor(NULL) {}  // Use Robot::getPositionSensor() instead
+  explicit PositionSensor(WbDeviceTag tag) : Device(tag), brake(NULL), motor(NULL) {}
+  virtual ~PositionSensor() {}
+  virtual void enable(int samplingPeriod);  // milliseconds
+  virtual void disable();
+  int getSamplingPeriod() const;
+  double getValue() const;  // rad or meters
+  Type getType() const;
 
-    Brake *getBrake();
-    Motor *getMotor();
+  Brake *getBrake();
+  Motor *getMotor();
 
-    // internal functions
-    int getBrakeTag() const;
-    int getMotorTag() const;
+  // internal functions
+  int getBrakeTag() const;
+  int getMotorTag() const;
 
-    enum {  // kept for backward compatibility R2018b
-      ANGULAR = 0
-    };
-
-  private:
-    Brake *brake;
-    Motor *motor;
+  enum {  // kept for backward compatibility R2018b
+    ANGULAR = 0
   };
+
+private:
+  Brake *brake;
+  Motor *motor;
+};
 }  // namespace webots
 
 #endif  // POSITION_SENSOR_HPP

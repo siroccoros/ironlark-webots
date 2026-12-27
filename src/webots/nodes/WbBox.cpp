@@ -44,8 +44,7 @@ void WbBox::init() {
 
 WbBox::WbBox(WbTokenizer *tokenizer) : WbGeometry("Box", tokenizer) {
   init();
-  if (tokenizer == NULL)
-    mSize->setValueNoSignal(0.1, 0.1, 0.1);
+  if (tokenizer == NULL) mSize->setValueNoSignal(0.1, 0.1, 0.1);
 }
 
 WbBox::WbBox(const WbBox &other) : WbGeometry(other) {
@@ -84,7 +83,8 @@ void WbBox::createWrenObjects() {
   updateSize();
 
   if (createOutlineMesh)
-    connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this, &WbBox::updateLineScale);
+    connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this,
+            &WbBox::updateLineScale);
 
   emit wrenObjectsCreated();
 }
@@ -92,11 +92,9 @@ void WbBox::createWrenObjects() {
 void WbBox::setResizeManipulatorDimensions() {
   WbVector3 scale = size().abs();
   const WbTransform *const transform = upperTransform();
-  if (transform)
-    scale *= transform->absoluteScale();
+  if (transform) scale *= transform->absoluteScale();
 
-  if (isAValidBoundingObject())
-    scale *= 1.0f + (wr_config_get_line_scale() / LINE_SCALE_FACTOR);
+  if (isAValidBoundingObject()) scale *= 1.0f + (wr_config_get_line_scale() / LINE_SCALE_FACTOR);
 
   resizeManipulator()->updateHandleScale(scale.ptr());
   updateResizeHandlesSize();
@@ -138,36 +136,30 @@ void WbBox::rescale(const WbVector3 &scale) {
 }
 
 bool WbBox::sanitizeFields() {
-  if (WbFieldChecker::resetVector3IfNonPositive(this, mSize, WbVector3(1.0, 1.0, 1.0)))
-    return false;
+  if (WbFieldChecker::resetVector3IfNonPositive(this, mSize, WbVector3(1.0, 1.0, 1.0))) return false;
 
   return true;
 }
 
 void WbBox::updateSize() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   if (isInBoundingObject())
     updateLineScale();
   else
     updateScale();
 
-  if (isAValidBoundingObject())
-    applyToOdeData();
+  if (isAValidBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbBox::updateLineScale() {
-  if (!isAValidBoundingObject())
-    return;
+  if (!isAValidBoundingObject()) return;
 
   const float x = static_cast<float>(mSize->value().x());
   const float y = static_cast<float>(mSize->value().y());
@@ -203,9 +195,10 @@ void WbBox::checkFluidBoundingObjectOrientation() {
 
   if (fabs(alpha) >= BOX_THRESHOLD)
     parsingWarn(
-      "The normal to the immersion plane defined by this Box has a large defect angle with the gravity vector."
-      "This may yield unexpected behaviors when immersing solids. (Please consult the Reference Manual for the definition "
-      "of immersion planes.)");
+        "The normal to the immersion plane defined by this Box has a large defect angle with the gravity vector."
+        "This may yield unexpected behaviors when immersing solids. (Please consult the Reference Manual for the "
+        "definition "
+        "of immersion planes.)");
 }
 
 dGeomID WbBox::createOdeGeom(dSpaceID space) {
@@ -215,16 +208,14 @@ dGeomID WbBox::createOdeGeom(dSpaceID space) {
     return NULL;
   }
 
-  if (WbNodeUtilities::findUpperMatter(this)->nodeType() == WB_NODE_FLUID)
-    checkFluidBoundingObjectOrientation();
+  if (WbNodeUtilities::findUpperMatter(this)->nodeType() == WB_NODE_FLUID) checkFluidBoundingObjectOrientation();
 
   const WbVector3 s2 = scaledSize();
   return dCreateBox(space, s2.x(), s2.y(), s2.z());
 }
 
 void WbBox::applyToOdeData(bool correctSolidMass) {
-  if (mOdeGeom == NULL)
-    return;
+  if (mOdeGeom == NULL) return;
 
   WbVector3 s = mSize->value();
   s *= absoluteScale().abs();
@@ -235,8 +226,7 @@ void WbBox::applyToOdeData(bool correctSolidMass) {
   assert(odeGeomData);
   odeGeomData->setLastChangeTime(WbSimulationState::instance()->time());
 
-  if (correctSolidMass)
-    applyToOdeMass();
+  if (correctSolidMass) applyToOdeMass();
 }
 
 const WbVector3 WbBox::scaledSize() const {
@@ -261,7 +251,8 @@ bool WbBox::isAValidBoundingObject(bool checkOde, bool warning) const {
 /////////////////
 enum IntersectedFace { FRONT_FACE, BACK_FACE, LEFT_FACE, RIGHT_FACE, TOP_FACE, BOTTOM_FACE };
 
-int WbBox::findIntersectedFace(const WbVector3 &minBound, const WbVector3 &maxBound, const WbVector3 &intersectionPoint) {
+int WbBox::findIntersectedFace(const WbVector3 &minBound, const WbVector3 &maxBound,
+                               const WbVector3 &intersectionPoint) {
   static const double TOLERANCE = 1e-9;
 
   // determine intersected face
@@ -284,8 +275,7 @@ int WbBox::findIntersectedFace(const WbVector3 &minBound, const WbVector3 &maxBo
 WbVector2 WbBox::computeTextureCoordinate(const WbVector3 &minBound, const WbVector3 &maxBound, const WbVector3 &point,
                                           bool nonRecursive, int intersectedFace) {
   double u, v;
-  if (intersectedFace < 0)
-    intersectedFace = findIntersectedFace(minBound, maxBound, point);
+  if (intersectedFace < 0) intersectedFace = findIntersectedFace(minBound, maxBound, point);
 
   WbVector3 vertex = point - minBound;
   WbVector3 s = maxBound - minBound;

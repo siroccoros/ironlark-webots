@@ -159,10 +159,10 @@ public:
   // text conversion
   QString toString(WbPrecision::Level level = WbPrecision::DOUBLE_MAX) const {
     return QString("%1 %2 %3 %4")
-      .arg(WbPrecision::doubleToString(mX, level))
-      .arg(WbPrecision::doubleToString(mY, level))
-      .arg(WbPrecision::doubleToString(mZ, level))
-      .arg(WbPrecision::doubleToString(mW, level));
+        .arg(WbPrecision::doubleToString(mX, level))
+        .arg(WbPrecision::doubleToString(mY, level))
+        .arg(WbPrecision::doubleToString(mZ, level))
+        .arg(WbPrecision::doubleToString(mW, level));
   }
   friend QTextStream &operator<<(QTextStream &stream, const WbVector4 &v);
 

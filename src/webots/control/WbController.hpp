@@ -43,14 +43,11 @@ public:
 
   void writeAnswer(bool immediateAnswer = false);
   void writePendingImmediateAnswer() {
-    if (mHasPendingImmediateAnswer)
-      writeImmediateAnswer();
+    if (mHasPendingImmediateAnswer) writeImmediateAnswer();
   }
   void flushBuffers() {
-    if (mStderrNeedsFlush)
-      flushBuffer(&mStderrBuffer);
-    if (mStdoutNeedsFlush)
-      flushBuffer(&mStdoutBuffer);
+    if (mStderrNeedsFlush) flushBuffer(&mStderrBuffer);
+    if (mStdoutNeedsFlush) flushBuffer(&mStdoutBuffer);
   }
   bool setTcpSocket(QTcpSocket *socket);
   void addRemoteControllerConnection();
@@ -115,7 +112,8 @@ private:
   bool startInprocPlugin(const QString &pluginPath);
   void cleanupInproc();
 
-  template<class T> void sendTerminationPacket(const T &socket, const QByteArray &buffer, const int size);
+  template <class T>
+  void sendTerminationPacket(const T &socket, const QByteArray &buffer, const int size);
 
   void addToPathEnvironmentVariable(QProcessEnvironment &env, const QString &key, const QString &value, bool override,
                                     bool shouldPrepend = false);

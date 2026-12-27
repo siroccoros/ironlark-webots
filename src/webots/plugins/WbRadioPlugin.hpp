@@ -32,8 +32,12 @@ public:
   void cleanup() { (*(reinterpret_cast<void (*)()>(mFunctions[1])))(); }
   int newRadio() { return (*(reinterpret_cast<int (*)()>(mFunctions[2])))(); }
   void deleteRadio(int id) { (*(reinterpret_cast<void (*)(int)>(mFunctions[3])))(id); }
-  void setProtocol(int id, const char *prot) { (*(reinterpret_cast<void (*)(int, const char *)>(mFunctions[4])))(id, prot); }
-  void setAddress(int id, const char *addr) { (*(reinterpret_cast<void (*)(int, const char *)>(mFunctions[5])))(id, addr); }
+  void setProtocol(int id, const char *prot) {
+    (*(reinterpret_cast<void (*)(int, const char *)>(mFunctions[4])))(id, prot);
+  }
+  void setAddress(int id, const char *addr) {
+    (*(reinterpret_cast<void (*)(int, const char *)>(mFunctions[5])))(id, addr);
+  }
   void setFrequency(int id, double hz) { (*(reinterpret_cast<void (*)(int, double)>(mFunctions[6])))(id, hz); }
   void setChannel(int id, int channel) { (*(reinterpret_cast<void (*)(int, int)>(mFunctions[7])))(id, channel); }
   void setBitrate(int id, double baud) { (*(reinterpret_cast<void (*)(int, double)>(mFunctions[8])))(id, baud); }
@@ -43,11 +47,12 @@ public:
     (*(reinterpret_cast<void (*)(int, double, double, double)>(mFunctions[11])))(id, x, y, z);
   }
   void send(int id, const char *dest, const void *data, int size, double delay) {
-    (*(reinterpret_cast<void (*)(int, const char *, const void *, int, double)>(mFunctions[12])))(id, dest, data, size, delay);
+    (*(reinterpret_cast<void (*)(int, const char *, const void *, int, double)>(mFunctions[12])))(id, dest, data, size,
+                                                                                                  delay);
   }
   void setCallback(int id, void *userData, void (*callback)(int, const struct WebotsRadioEvent *)) {
-    (*(reinterpret_cast<void (*)(int, void *, void (*)(int, const struct WebotsRadioEvent *))>(mFunctions[13])))(id, userData,
-                                                                                                                 callback);
+    (*(reinterpret_cast<void (*)(int, void *, void (*)(int, const struct WebotsRadioEvent *))>(mFunctions[13])))(
+        id, userData, callback);
   }
   void run(double sec) { (*(reinterpret_cast<void (*)(double)>(mFunctions[14])))(sec); }
 

@@ -58,7 +58,8 @@ public:
 // Scale Box
 class WbRescaleBoxEvent : public WbResizeBoxEvent {
 public:
-  WbRescaleBoxEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber, WbGeometry *selectedGeometry);
+  WbRescaleBoxEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
+                    WbGeometry *selectedGeometry);
   void apply(const QPoint &currentMousePosition) override;
   void addActionInUndoStack() override;
 };

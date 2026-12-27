@@ -20,39 +20,37 @@
 
 namespace wren {
 
-  std::vector<std::pair<GlUser *, GlUser::GlAction>> GlUser::cUsersRequiringAction;
+std::vector<std::pair<GlUser *, GlUser::GlAction>> GlUser::cUsersRequiringAction;
 
-  void GlUser::setRequireAction(GlAction action) {
-    assert(std::find_if(cUsersRequiringAction.cbegin(), cUsersRequiringAction.cend(),
-                        [&](const std::pair<GlUser *, GlAction> &p) { return p.first == this && p.second == action; }) ==
-           cUsersRequiringAction.cend());
-    cUsersRequiringAction.push_back(std::make_pair(this, action));
-  }
+void GlUser::setRequireAction(GlAction action) {
+  assert(std::find_if(cUsersRequiringAction.cbegin(), cUsersRequiringAction.cend(),
+                      [&](const std::pair<GlUser *, GlAction> &p) { return p.first == this && p.second == action; }) ==
+         cUsersRequiringAction.cend());
+  cUsersRequiringAction.push_back(std::make_pair(this, action));
+}
 
-  void GlUser::applyGl() {
-    for (size_t i = 0; i < cUsersRequiringAction.size(); ++i) {
-      if (cUsersRequiringAction[i].second == GL_ACTION_CLEANUP)
-        cUsersRequiringAction[i].first->cleanupGl();
-      else if (cUsersRequiringAction[i].second == GL_ACTION_DELETE) {
-        cUsersRequiringAction[i].first->cleanupGl();
+void GlUser::applyGl() {
+  for (size_t i = 0; i < cUsersRequiringAction.size(); ++i) {
+    if (cUsersRequiringAction[i].second == GL_ACTION_CLEANUP)
+      cUsersRequiringAction[i].first->cleanupGl();
+    else if (cUsersRequiringAction[i].second == GL_ACTION_DELETE) {
+      cUsersRequiringAction[i].first->cleanupGl();
 
-        // make sure prepareGl doesn't get called on deleted users
-        auto it =
-          std::find_if(cUsersRequiringAction.begin(), cUsersRequiringAction.end(), [&](const std::pair<GlUser *, GlAction> &p) {
-            return p.first == cUsersRequiringAction[i].first && p.second == GL_ACTION_PREPARE;
-          });
+      // make sure prepareGl doesn't get called on deleted users
+      auto it = std::find_if(cUsersRequiringAction.begin(), cUsersRequiringAction.end(),
+                             [&](const std::pair<GlUser *, GlAction> &p) {
+                               return p.first == cUsersRequiringAction[i].first && p.second == GL_ACTION_PREPARE;
+                             });
 
-        if (it != cUsersRequiringAction.end())
-          it->first = NULL;
+      if (it != cUsersRequiringAction.end()) it->first = NULL;
 
-        delete cUsersRequiringAction[i].first;
-      } else if (cUsersRequiringAction[i].second == GL_ACTION_PREPARE) {
-        if (cUsersRequiringAction[i].first)
-          cUsersRequiringAction[i].first->prepareGl();
-      }
+      delete cUsersRequiringAction[i].first;
+    } else if (cUsersRequiringAction[i].second == GL_ACTION_PREPARE) {
+      if (cUsersRequiringAction[i].first) cUsersRequiringAction[i].first->prepareGl();
     }
-
-    cUsersRequiringAction.clear();
   }
+
+  cUsersRequiringAction.clear();
+}
 
 }  // namespace wren

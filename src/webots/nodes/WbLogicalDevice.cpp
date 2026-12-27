@@ -18,9 +18,8 @@ void WbLogicalDevice::init() {
   mDeviceName = findSFString("name");
 }
 
-WbLogicalDevice::WbLogicalDevice(const QString &modelName, WbTokenizer *tokenizer) :
-  WbBaseNode(modelName, tokenizer),
-  WbDevice() {
+WbLogicalDevice::WbLogicalDevice(const QString &modelName, WbTokenizer *tokenizer)
+    : WbBaseNode(modelName, tokenizer), WbDevice() {
   init();
 }
 
@@ -32,11 +31,9 @@ WbLogicalDevice::WbLogicalDevice(const WbNode &other) : WbBaseNode(other), WbDev
   init();
 }
 
-WbLogicalDevice::~WbLogicalDevice() {
-}
+WbLogicalDevice::~WbLogicalDevice() {}
 
 bool WbLogicalDevice::exportNodeHeader(WbWriter &writer) const {
-  if (writer.isUrdf())
-    return true;
+  if (writer.isUrdf()) return true;
   return WbBaseNode::exportNodeHeader(writer);
 }

@@ -97,8 +97,7 @@ static Motor *motor_create() {
 // Static functions
 static Motor *motor_get_struct(WbDeviceTag t) {
   WbDevice *d = robot_get_device_with_node(t, WB_NODE_ROTATIONAL_MOTOR, false);
-  if (d == NULL)
-    d = robot_get_device_with_node(t, WB_NODE_LINEAR_MOTOR, true);
+  if (d == NULL) d = robot_get_device_with_node(t, WB_NODE_LINEAR_MOTOR, true);
   return d ? d->pdata : NULL;
 }
 
@@ -106,8 +105,7 @@ static void motor_write_request(WbDevice *d, WbRequest *r) {
   Motor *m = (Motor *)d->pdata;
   int i;
   for (i = 0; i < sizeof(m->requests); ++i) {
-    if (m->requests[i] == 0)
-      continue;
+    if (m->requests[i] == 0) continue;
 
     request_write_uint16(r, i);
     switch (i) {
@@ -167,10 +165,8 @@ static void motor_read_answer(WbDevice *d, WbRequest *r) {
           m->previous_available_force = m->max_force;
           m->available_force = m->max_force;
         } else {
-          if (m->previous_available_force > m->max_force)
-            m->previous_available_force = m->max_force;
-          if (m->available_force > m->max_force)
-            m->available_force = m->max_force;
+          if (m->previous_available_force > m->max_force) m->previous_available_force = m->max_force;
+          if (m->available_force > m->max_force) m->available_force = m->max_force;
         }
       }
       m->previous_control_p = request_read_double(r);
@@ -213,13 +209,11 @@ static void motor_toggle_remote(WbDevice *d, WbRequest *r) {
   m->requests[C_MOTOR_FEEDBACK] = 1;
 
   // setup motor if changed by user
-  if (m->velocity != m->previous_velocity)
-    m->requests[C_MOTOR_SET_VELOCITY] = 1;
-  if (m->acceleration != m->previous_acceleration)
-    m->requests[C_MOTOR_SET_ACCELERATION] = 1;
-  if (m->available_force != m->previous_available_force)
-    m->requests[C_MOTOR_SET_AVAILABLE_FORCE] = 1;
-  if (m->control_p != m->previous_control_p || m->control_i != m->previous_control_i || m->control_d != m->previous_control_d)
+  if (m->velocity != m->previous_velocity) m->requests[C_MOTOR_SET_VELOCITY] = 1;
+  if (m->acceleration != m->previous_acceleration) m->requests[C_MOTOR_SET_ACCELERATION] = 1;
+  if (m->available_force != m->previous_available_force) m->requests[C_MOTOR_SET_AVAILABLE_FORCE] = 1;
+  if (m->control_p != m->previous_control_p || m->control_i != m->previous_control_i ||
+      m->control_d != m->previous_control_d)
     m->requests[C_MOTOR_SET_CONTROL_PID] = 1;
 }
 
@@ -281,8 +275,8 @@ void wb_motor_set_velocity(WbDeviceTag tag, double velocity) {
   if (m) {
     if (velocity < 0.0) {
       if (!isinf(m->position)) {
-        fprintf(stderr, "Error: %s() called with negative 'velocity' argument in position control mode (%g).\n", __FUNCTION__,
-                m->position);
+        fprintf(stderr, "Error: %s() called with negative 'velocity' argument in position control mode (%g).\n",
+                __FUNCTION__, m->position);
         robot_mutex_unlock();
         return;
       }
@@ -568,8 +562,7 @@ void wb_motor_set_available_torque(WbDeviceTag tag, double torque) {
 
 double wb_motor_get_available_torque(WbDeviceTag tag) {
   const Motor *m = motor_get_struct(tag);
-  if (m)
-    return wb_motor_get_available_force(tag);
+  if (m) return wb_motor_get_available_force(tag);
 
   fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return NAN;
@@ -591,8 +584,7 @@ double wb_motor_get_multiplier(WbDeviceTag tag) {
 
 double wb_motor_get_max_torque(WbDeviceTag tag) {
   const Motor *m = motor_get_struct(tag);
-  if (m)
-    return wb_motor_get_max_force(tag);
+  if (m) return wb_motor_get_max_force(tag);
 
   fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return NAN;
@@ -624,8 +616,7 @@ void wb_motor_disable_torque_feedback(WbDeviceTag tag) {
 
 int wb_motor_get_torque_feedback_sampling_period(WbDeviceTag tag) {
   const Motor *m = motor_get_struct(tag);
-  if (m)
-    return wb_motor_get_force_feedback_sampling_period(tag);
+  if (m) return wb_motor_get_force_feedback_sampling_period(tag);
 
   fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return 0;
@@ -633,8 +624,7 @@ int wb_motor_get_torque_feedback_sampling_period(WbDeviceTag tag) {
 
 double wb_motor_get_torque_feedback(WbDeviceTag tag) {
   const Motor *m = motor_get_struct(tag);
-  if (m)
-    return wb_motor_get_force_feedback(tag);
+  if (m) return wb_motor_get_force_feedback(tag);
 
   fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return NAN;

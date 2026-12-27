@@ -48,7 +48,9 @@ public:
   // Others
   int coordinate(int handleNumber) const override { return STANDARD_COORDINATES[handleNumber]; }
   int coordinateToHandleNumber(int coord) override { return coord; };
-  const WbVector3 &coordinateVector(int handleNumber) const override { return STANDARD_COORDINATE_VECTORS[handleNumber]; }
+  const WbVector3 &coordinateVector(int handleNumber) const override {
+    return STANDARD_COORDINATE_VECTORS[handleNumber];
+  }
   WbVector3 relativeHandlePosition(int handleNumber) const override {
     return mScale * STANDARD_COORDINATE_VECTORS[coordinate(handleNumber)];
   }

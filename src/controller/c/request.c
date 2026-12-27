@@ -52,8 +52,7 @@ void request_realloc(WbRequest *r, int additional_size) {
 }
 
 void request_write_char(WbRequest *r, char c) {
-  if (r->pointer + sizeof(char) > r->size)
-    request_realloc(r, REQUEST_REALLOC_SIZE);
+  if (r->pointer + sizeof(char) > r->size) request_realloc(r, REQUEST_REALLOC_SIZE);
   r->data[r->pointer++] = c;
 }
 
@@ -62,57 +61,49 @@ void request_write_uchar(WbRequest *r, unsigned char c) {
 }
 
 void request_write_int16(WbRequest *r, short int i) {
-  if (r->pointer + sizeof(i) > r->size)
-    request_realloc(r, REQUEST_REALLOC_SIZE);
+  if (r->pointer + sizeof(i) > r->size) request_realloc(r, REQUEST_REALLOC_SIZE);
   *((short int *)(r->data + r->pointer)) = i;
   r->pointer += sizeof(i);
 }
 
 void request_write_uint16(WbRequest *r, unsigned short int i) {
-  if (r->pointer + sizeof(i) > r->size)
-    request_realloc(r, REQUEST_REALLOC_SIZE);
+  if (r->pointer + sizeof(i) > r->size) request_realloc(r, REQUEST_REALLOC_SIZE);
   *((unsigned short int *)(r->data + r->pointer)) = i;
   r->pointer += sizeof(i);
 }
 
 void request_write_int32(WbRequest *r, int i) {
-  if (r->pointer + sizeof(i) > r->size)
-    request_realloc(r, REQUEST_REALLOC_SIZE);
+  if (r->pointer + sizeof(i) > r->size) request_realloc(r, REQUEST_REALLOC_SIZE);
   *((int *)(r->data + r->pointer)) = i;
   r->pointer += sizeof(i);
 }
 
 void request_write_uint32(WbRequest *r, unsigned int i) {
-  if (r->pointer + sizeof(i) > r->size)
-    request_realloc(r, REQUEST_REALLOC_SIZE);
+  if (r->pointer + sizeof(i) > r->size) request_realloc(r, REQUEST_REALLOC_SIZE);
   *((unsigned int *)(r->data + r->pointer)) = i;
   r->pointer += sizeof(i);
 }
 
 void request_write_uint64(WbRequest *r, unsigned long long i) {
-  if (r->pointer + sizeof(i) > r->size)
-    request_realloc(r, REQUEST_REALLOC_SIZE);
+  if (r->pointer + sizeof(i) > r->size) request_realloc(r, REQUEST_REALLOC_SIZE);
   *((unsigned long long *)(r->data + r->pointer)) = i;
   r->pointer += sizeof(i);
 }
 
 void request_write_float(WbRequest *r, float f) {
-  if (r->pointer + sizeof(f) > r->size)
-    request_realloc(r, REQUEST_REALLOC_SIZE);
+  if (r->pointer + sizeof(f) > r->size) request_realloc(r, REQUEST_REALLOC_SIZE);
   *((float *)(void *)(r->data + r->pointer)) = f;
   r->pointer += sizeof(f);
 }
 
 void request_write_double(WbRequest *r, double d) {
-  if (r->pointer + sizeof(double) > r->size)
-    request_realloc(r, REQUEST_REALLOC_SIZE);
+  if (r->pointer + sizeof(double) > r->size) request_realloc(r, REQUEST_REALLOC_SIZE);
   *((double *)(void *)(r->data + r->pointer)) = d;
   r->pointer += sizeof(d);
 }
 
 void request_write_data(WbRequest *r, const void *data, int size) {
-  if (r->pointer + size > r->size)
-    request_realloc(r, size + REQUEST_REALLOC_SIZE);
+  if (r->pointer + size > r->size) request_realloc(r, size + REQUEST_REALLOC_SIZE);
   memcpy(r->data + r->pointer, data, size);
   r->pointer += size;
 }

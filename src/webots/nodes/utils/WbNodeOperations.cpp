@@ -51,8 +51,7 @@ static bool isRegionOccupied(const WbVector3 &pos) {
   const QList<WbSolid *> &l = world->topSolids();
   foreach (const WbSolid *const solid, l) {
     const WbVector3 &dist = solid->translation() - pos;
-    if (dist.length() < ls)
-      return true;
+    if (dist.length() < ls) return true;
   }
 
   return false;
@@ -74,8 +73,7 @@ static void tryToAvoidIntersections(WbNode *node) {
 WbNodeOperations *WbNodeOperations::cInstance = NULL;
 
 WbNodeOperations *WbNodeOperations::instance() {
-  if (!cInstance)
-    cInstance = new WbNodeOperations();
+  if (!cInstance) cInstance = new WbNodeOperations();
   return cInstance;
 }
 
@@ -84,8 +82,7 @@ void WbNodeOperations::cleanup() {
   cInstance = NULL;
 }
 
-WbNodeOperations::WbNodeOperations() : mNodesAreAboutToBeInserted(false), mSkipUpdates(false), mFromSupervisor(false) {
-}
+WbNodeOperations::WbNodeOperations() : mNodesAreAboutToBeInserted(false), mSkipUpdates(false), mFromSupervisor(false) {}
 
 void WbNodeOperations::enableSolidNameClashCheckOnNodeRegeneration(bool enabled) const {
   if (enabled)
@@ -96,8 +93,8 @@ void WbNodeOperations::enableSolidNameClashCheckOnNodeRegeneration(bool enabled)
                &WbNodeOperations::resolveSolidNameClashIfNeeded);
 }
 
-WbNodeOperations::OperationResult WbNodeOperations::importNode(int nodeId, int fieldId, int itemIndex, ImportType origin,
-                                                               const QString &nodeString) {
+WbNodeOperations::OperationResult WbNodeOperations::importNode(int nodeId, int fieldId, int itemIndex,
+                                                               ImportType origin, const QString &nodeString) {
   WbBaseNode *parentNode = static_cast<WbBaseNode *>(WbNode::findNode(nodeId));
   assert(parentNode);
 
@@ -144,7 +141,8 @@ WbNodeOperations::OperationResult WbNodeOperations::importNode(WbNode *parentNod
     // ensure the node was declared as EXTERNPROTO prior to import it using a supervisor
     if (mFromSupervisor && !WbProtoManager::instance()->isImportableExternProtoDeclared(protoName)) {
       WbLog::error(
-        tr("In order to import the PROTO '%1', first it must be declared in the IMPORTABLE EXTERNPROTO list.").arg(protoName));
+          tr("In order to import the PROTO '%1', first it must be declared in the IMPORTABLE EXTERNPROTO list.")
+              .arg(protoName));
       setFromSupervisor(false);
       return FAILURE;
     }
@@ -172,7 +170,7 @@ WbNodeOperations::OperationResult WbNodeOperations::importNode(WbNode *parentNod
   if (sfnode && nodes.size() > 1)
     WbLog::warning(tr("Trying to import multiple nodes in the '%1' SFNode field. "
                       "Only the first node will be inserted")
-                     .arg(field->name()),
+                       .arg(field->name()),
                    false, WbLog::PARSING);
 
   const WbNode::NodeUse nodeUse = dynamic_cast<WbBaseNode *>(parentNode)->nodeUse();
@@ -182,18 +180,16 @@ WbNodeOperations::OperationResult WbNodeOperations::importNode(WbNode *parentNod
   foreach (WbNode *node, nodes) {
     childNode = static_cast<WbBaseNode *>(node);
     QString errorMessage;
-    if (WbNodeUtilities::isAllowedToInsert(field, parentNode, errorMessage, nodeUse, WbNodeUtilities::slotType(childNode),
-                                           childNode, false)) {
-      if (avoidIntersections)
-        tryToAvoidIntersections(childNode);
+    if (WbNodeUtilities::isAllowedToInsert(field, parentNode, errorMessage, nodeUse,
+                                           WbNodeUtilities::slotType(childNode), childNode, false)) {
+      if (avoidIntersections) tryToAvoidIntersections(childNode);
       const OperationResult result = initNewNode(childNode, parentNode, field, nodeIndex, true);
       if (result == FAILURE)
         continue;
       else if (result == REGENERATION_REQUIRED)
         isNodeRegenerated = true;
       ++nodeIndex;
-      if (!field->isTemplateRegenerator() && !isNodeRegenerated)
-        emit nodeAdded(childNode);
+      if (!field->isTemplateRegenerator() && !isNodeRegenerated) emit nodeAdded(childNode);
       // we need to emit this signal after finalize so that the mass properties are displayed properly
       // in the scene tree.
       // FIXME: this should be removed as the emit massPropertiesChanged() should be called from within
@@ -206,8 +202,7 @@ WbNodeOperations::OperationResult WbNodeOperations::importNode(WbNode *parentNod
       WbLog::error(errorMessage, false, WbLog::PARSING);
     }
 
-    if (sfnode)
-      break;
+    if (sfnode) break;
   }
 
   setFromSupervisor(false);
@@ -255,11 +250,9 @@ WbNodeOperations::OperationResult WbNodeOperations::initNewNode(WbNode *newNode,
   // in case of template the newNode/baseNode pointers are no more available here
   // because the template node was regenerated, the node was finalized,
   // and the scene tree was updated
-  if (isInsideATemplateRegenerator)
-    return REGENERATION_REQUIRED;
+  if (isInsideATemplateRegenerator) return REGENERATION_REQUIRED;
 
-  if (parentNode && parentNode->isProtoInstance())
-    parentNode->redirectInternalFields(field);
+  if (parentNode && parentNode->isProtoInstance()) parentNode->redirectInternalFields(field);
 
   // update flag for PROTO nodes and their instances if any
   baseNode->updateNestedProtoFlag();
@@ -297,19 +290,17 @@ void WbNodeOperations::resolveSolidNameClashIfNeeded(WbNode *node) const {
     const WbBaseNode *const parentBaseNode = dynamic_cast<WbBaseNode *>(s->parentNode());
     const WbSolid *parentSolidNode = dynamic_cast<const WbSolid *>(parentBaseNode);
     const WbSolid *upperSolid = parentSolidNode ? parentSolidNode : parentBaseNode->upperSolid();
-    s->resolveNameClashIfNeeded(true, true,
-                                upperSolid ? upperSolid->solidChildren().toList() : WbWorld::instance()->topSolids(), NULL);
+    s->resolveNameClashIfNeeded(
+        true, true, upperSolid ? upperSolid->solidChildren().toList() : WbWorld::instance()->topSolids(), NULL);
   }
 }
 
 bool WbNodeOperations::deleteNode(WbNode *node, bool fromSupervisor) {
-  if (node == NULL)
-    return false;
+  if (node == NULL) return false;
 
   setFromSupervisor(fromSupervisor);
 
-  if (dynamic_cast<WbSolid *>(node))
-    WbWorld::instance()->awake();
+  if (dynamic_cast<WbSolid *>(node)) WbWorld::instance()->awake();
 
   const bool dictionaryNeedsUpdate = WbVrmlNodeUtilities::hasAreferredDefNodeDescendant(node);
   WbField *parentField = node->parentField();
@@ -328,8 +319,7 @@ bool WbNodeOperations::deleteNode(WbNode *node, bool fromSupervisor) {
     delete node;
   }
 
-  if (success && dictionaryNeedsUpdate)
-    updateDictionary(false, NULL);
+  if (success && dictionaryNeedsUpdate) updateDictionary(false, NULL);
 
   setFromSupervisor(false);
 
@@ -347,8 +337,7 @@ bool WbNodeOperations::updateDictionary(bool load, WbBaseNode *protoRoot) {
   WbNode::setDictionaryUpdateFlag(true);
   WbDictionary *dictionary = WbDictionary::instance();
   const bool regenerationRequired = dictionary->update(load);  // update all DEF-USE dependencies
-  if (protoRoot && !protoRoot->isUseNode())
-    dictionary->updateProtosPrivateDef(protoRoot);
+  if (protoRoot && !protoRoot->isUseNode()) dictionary->updateProtosPrivateDef(protoRoot);
   WbNode::setDictionaryUpdateFlag(false);
   mSkipUpdates = false;
   return regenerationRequired;
@@ -384,33 +373,30 @@ void WbNodeOperations::purgeUnusedExternProtoDeclarations() {
 }
 
 void WbNodeOperations::updateExternProtoDeclarations(WbField *modifiedField) {
-  if (modifiedField->isDefault())
-    return;  // WbNodeOperations::purgeUnusedExternProtoDeclarations() will be called
+  if (modifiedField->isDefault()) return;  // WbNodeOperations::purgeUnusedExternProtoDeclarations() will be called
 
   WbNode *modifiedNode = static_cast<WbNode *>(sender());
-  if (modifiedNode == NULL || modifiedNode->isWorldRoot())
-    return;
+  if (modifiedNode == NULL || modifiedNode->isWorldRoot()) return;
 
   const WbNode *topProto = modifiedNode->isProtoInstance() ? modifiedNode : NULL;
   WbNode *n = modifiedNode->parentNode();
   while (n) {
-    if (n->isProtoInstance())
-      topProto = n;
+    if (n->isProtoInstance()) topProto = n;
     n = n->parentNode();
   }
-  if (!topProto)
-    return;
+  if (!topProto) return;
 
   QList<const WbNode *> protoList(WbVrmlNodeUtilities::protoNodesInWorldFile(topProto));
   foreach (const WbNode *proto, protoList) {
     const QString previousUrl(
-      WbProtoManager::instance()->declareExternProto(proto->modelName(), proto->proto()->url(), false, false));
+        WbProtoManager::instance()->declareExternProto(proto->modelName(), proto->proto()->url(), false, false));
     if (!previousUrl.isEmpty())
-      WbLog::warning(tr("Conflicting declarations for '%1' are provided: \"%2\" and \"%3\", the first one will be used after "
-                        "saving and reverting the world. "
-                        "To use the other instead you will need to change it manually in the world file.")
-                       .arg(proto->modelName())
-                       .arg(previousUrl)
-                       .arg(proto->proto()->url()));
+      WbLog::warning(
+          tr("Conflicting declarations for '%1' are provided: \"%2\" and \"%3\", the first one will be used after "
+             "saving and reverting the world. "
+             "To use the other instead you will need to change it manually in the world file.")
+              .arg(proto->modelName())
+              .arg(previousUrl)
+              .arg(proto->proto()->url()));
   }
 }

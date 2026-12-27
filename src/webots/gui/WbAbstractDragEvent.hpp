@@ -65,7 +65,8 @@ protected:
   float mViewDistanceUnscaling;
 };
 
-// Abstract class for drag events involving kinematic changes only: camera moves, non-physical solid or fluid displacement //
+// Abstract class for drag events involving kinematic changes only: camera moves, non-physical solid or fluid
+// displacement //
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 // WbDragKinematicsEvent class (abstract)

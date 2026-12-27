@@ -87,8 +87,7 @@ static QHash<int, int> gSpecialKeys = createSpecialKeys();
 enum { CURRENT_ENERGY, MAX_ENERGY, ENERGY_UPLOAD_SPEED };
 
 int WbRobot::mapSpecialKey(int qtKey) {
-  if (gSpecialKeys.contains(qtKey))
-    return gSpecialKeys.value(qtKey);
+  if (gSpecialKeys.contains(qtKey)) return gSpecialKeys.value(qtKey);
 
   return 0;
 }
@@ -151,8 +150,7 @@ void WbRobot::init() {
   WbSFString *data = findSFString("data");
   if (data->value() != "") {  // Introduced in Webots 2018a
     parsingWarn("Deprecated 'data' field, please use the 'customData' field instead.");
-    if (mCustomData->value() == "")
-      mCustomData->setValue(data->value());
+    if (mCustomData->value() == "") mCustomData->setValue(data->value());
     data->setValue("");
   }
 
@@ -184,8 +182,7 @@ WbRobot::~WbRobot() {
   delete mJoystickTimer;
   delete mUserInputEventTimer;
   delete mJoyStickLastValue;
-  if (mMouse)
-    WbMouse::destroy(mMouse);
+  if (mMouse) WbMouse::destroy(mMouse);
   delete mSupervisorUtilities;
   mPressedKeys.clear();
   WbWorld::instance()->removeRobotIfPresent(this);
@@ -201,7 +198,8 @@ void WbRobot::preFinalize() {
        (proto() && proto()->fileVersion() < WbVersion(2020, 1, 0))) &&
       mControllerArgs->value().size() == 1 && mControllerArgs->value()[0].contains(' ')) {
     // we need to split the controllerArgs[0] at space boundaries into a list of strings
-    // taking into account quotes and double quotes to avoid splitting in the middle of a quoted (or double quoted) string
+    // taking into account quotes and double quotes to avoid splitting in the middle of a quoted (or double quoted)
+    // string
     QStringList arguments;
     const QString args = mControllerArgs->value()[0].trimmed();
     const int l = args.length();
@@ -214,21 +212,21 @@ void WbRobot::preFinalize() {
       else if (!insideDoubleQuote && args[i] == '\'' && ((i == 0) || args[i - 1] != '\\'))
         insideSingleQuote = !insideSingleQuote;
       else if (args[i] == ' ' && !(insideSingleQuote || insideDoubleQuote)) {
-        if (args[i - 1] != ' ')
-          arguments << args.mid(previous, i - previous).remove('"').remove('\'');
+        if (args[i - 1] != ' ') arguments << args.mid(previous, i - previous).remove('"').remove('\'');
         previous = i + 1;
       }
     }
     arguments << args.mid(previous).remove('"').remove('\'');
     QString message;
     if (WbNodeUtilities::isTemplateRegeneratorField(
-          findField("controllerArgs", true)))  // it would crash to change controllerArgs from here
+            findField("controllerArgs", true)))  // it would crash to change controllerArgs from here
       message = tr("Unable to split arguments automatically, please update your world file manually.");
     else {
       mControllerArgs->setValue(arguments);
       message = tr("Splitting arguments at space boundaries.");
     }
-    parsingWarn(tr("Robot.controllerArgs data type changed from SFString to MFString in Webots R2020b. %1").arg(message));
+    parsingWarn(
+        tr("Robot.controllerArgs data type changed from SFString to MFString in Webots R2020b. %1").arg(message));
   }
   updateSupervisor();
   updateWindow();
@@ -257,8 +255,7 @@ void WbRobot::reset(const QString &id) {
   WbSolid::reset(id);
   mPreviousTime = -1.0;
   // restore battery level
-  if (mBatteryInitialValues[id] > 0)
-    mBattery->setItem(CURRENT_ENERGY, mBatteryInitialValues[id]);
+  if (mBatteryInitialValues[id] > 0) mBattery->setItem(CURRENT_ENERGY, mBatteryInitialValues[id]);
   emit wasReset();
 }
 
@@ -268,8 +265,7 @@ void WbRobot::save(const QString &id) {
 }
 
 void WbRobot::addDevices(WbNode *node) {
-  if (!node)
-    return;
+  if (!node) return;
 
   if (node != this && dynamic_cast<const WbRobot *>(node))
     return;  // do not recurse through child robots, their devices are hidden
@@ -285,13 +281,13 @@ void WbRobot::addDevices(WbNode *node) {
 
       WbRenderingDevice *renderingDevice = dynamic_cast<WbRenderingDevice *>(node);
       if (renderingDevice) {
-        connect(renderingDevice, &WbBaseNode::isBeingDestroyed, this, &WbRobot::removeRenderingDevice, Qt::UniqueConnection);
+        connect(renderingDevice, &WbBaseNode::isBeingDestroyed, this, &WbRobot::removeRenderingDevice,
+                Qt::UniqueConnection);
         mRenderingDevices.append(renderingDevice);
         WbAbstractCamera *camera = dynamic_cast<WbAbstractCamera *>(renderingDevice);
         if (camera) {
           connect(camera, &WbAbstractCamera::enabled, this, &WbRobot::updateActiveCameras, Qt::UniqueConnection);
-          if (camera->isEnabled())
-            mActiveCameras.append(camera);
+          if (camera->isEnabled()) mActiveCameras.append(camera);
         }
       }
     }
@@ -332,15 +328,13 @@ void WbRobot::addDevices(WbNode *node) {
     if (joint) {
       const QVector<WbLogicalDevice *> &jointDevices = joint->devices();
       foreach (WbLogicalDevice *const jointDevice, jointDevices) {
-        if (jointDevice == NULL)
-          continue;
+        if (jointDevice == NULL) continue;
         mDevices.append(jointDevice);
-        connect(static_cast<WbBaseNode *>(jointDevice), &WbBaseNode::destroyed, this, &WbRobot::updateDevicesAfterDestruction,
-                Qt::UniqueConnection);
+        connect(static_cast<WbBaseNode *>(jointDevice), &WbBaseNode::destroyed, this,
+                &WbRobot::updateDevicesAfterDestruction, Qt::UniqueConnection);
       }
     }
-    if (basicJoint->solidReference() == NULL)
-      addDevices(basicJoint->solidEndPoint());
+    if (basicJoint->solidReference() == NULL) addDevices(basicJoint->solidEndPoint());
     return;
   }
 
@@ -349,8 +343,8 @@ void WbRobot::addDevices(WbNode *node) {
     WbLogicalDevice *const propellerDevice = propeller->device();
     if (propellerDevice) {
       mDevices.append(propellerDevice);
-      connect(static_cast<WbBaseNode *>(propellerDevice), &WbBaseNode::destroyed, this, &WbRobot::updateDevicesAfterDestruction,
-              Qt::UniqueConnection);
+      connect(static_cast<WbBaseNode *>(propellerDevice), &WbBaseNode::destroyed, this,
+              &WbRobot::updateDevicesAfterDestruction, Qt::UniqueConnection);
     }
     return;
   }
@@ -363,7 +357,7 @@ void WbRobot::addDevices(WbNode *node) {
         if (deviceA != deviceB && deviceA->deviceName() == deviceB->deviceName() &&
             !displayedWarnings.contains(deviceA->deviceName())) {
           parsingWarn(tr("At least two devices are sharing the same name (\"%1\") while unique names are required.")
-                        .arg(deviceA->deviceName()));
+                          .arg(deviceA->deviceName()));
           displayedWarnings << deviceA->deviceName();
         }
       }
@@ -378,15 +372,13 @@ void WbRobot::clearDevices() {
 }
 
 void WbRobot::updateControllerStatusInDevices() {
-  if (isBeingDeleted())
-    return;
+  if (isBeingDeleted()) return;
   foreach (WbDevice *const d, mDevices)
     d->setIsControllerRunning(mControllerStarted && !mControllerTerminated);
 }
 
 void WbRobot::updateDevicesAfterDestruction() {
-  if (isBeingDeleted())
-    return;
+  if (isBeingDeleted()) return;
   clearDevices();
   addDevices(this);
   updateControllerStatusInDevices();
@@ -414,8 +406,7 @@ void WbRobot::pinToStaticEnvironment(bool pin) {
 }
 
 QString WbRobot::protoModelProjectPath() const {
-  if (isProtoInstance())
-    return proto()->projectPath();
+  if (isProtoInstance()) return proto()->projectPath();
 
   return QString();
 }
@@ -425,12 +416,11 @@ QString WbRobot::searchDynamicLibraryAbsolutePath(const QString &key, const QStr
 
   if (!key.isEmpty()) {
     QString regularPath =
-      WbProject::current()->pluginsPath() + pluginSubdirectory + "/" + key + "/build/release/" + libBasename;
+        WbProject::current()->pluginsPath() + pluginSubdirectory + "/" + key + "/build/release/" + libBasename;
     QString buildPath = regularPath;
     regularPath.remove("build/release/");
 
-    if (QFile::exists(buildPath) || QFile::exists(regularPath))
-      return regularPath;
+    if (QFile::exists(buildPath) || QFile::exists(regularPath)) return regularPath;
 
     if (isProtoInstance()) {
       // search in project folder associated with PROTO instance
@@ -462,8 +452,7 @@ QString WbRobot::searchDynamicLibraryAbsolutePath(const QString &key, const QStr
     const QStringList &list = WbControllerPlugin::defaultList(t);
 
     foreach (const QString &item, list) {
-      if (item.endsWith(libBasename))
-        return item;
+      if (item.endsWith(libBasename)) return item;
     }
   }
 
@@ -488,18 +477,17 @@ void WbRobot::updateWindow() {
   } else
     warn(tr("The robot window will not be connected until the controller is initialized or restarted."));
 
-  if (!mWindow->value().isEmpty() && mWindow->value() != "<generic>")
-    return;  // HTML robot window without plugin case.
+  if (!mWindow->value().isEmpty() && mWindow->value() != "<generic>") return;  // HTML robot window without plugin case.
 
   if (mAbsoluteWindowFilename.isEmpty()) {
     mAbsoluteWindowFilename = WbStandardPaths::resourcesRobotWindowsPluginsPath() + "generic/" +
-                              WbStandardPaths::dynamicLibraryPrefix() + "generic" + WbStandardPaths::dynamicLibraryExtension();
+                              WbStandardPaths::dynamicLibraryPrefix() + "generic" +
+                              WbStandardPaths::dynamicLibraryExtension();
     if (!QFile::exists(mAbsoluteWindowFilename))
       warn(tr("The <generic> robot window is not found. Please check your Webots installation."));
   }
 
-  if (!mAbsoluteWindowFilename.isEmpty())
-    WbBinaryIncubator::copyBinaryAndDependencies(mAbsoluteWindowFilename);
+  if (!mAbsoluteWindowFilename.isEmpty()) WbBinaryIncubator::copyBinaryAndDependencies(mAbsoluteWindowFilename);
 }
 
 void WbRobot::updateRemoteControl() {
@@ -531,8 +519,7 @@ void WbRobot::updateControllerDir() {
     QStringList path;
     path << WbProject::current()->controllersPath() + controllerName() + '/';
     const WbProtoModel *const protoModel = proto();
-    if (protoModel)
-      path << QDir::cleanPath(protoModelProjectPath() + "/controllers/" + controllerName()) + '/';
+    if (protoModel) path << QDir::cleanPath(protoModelProjectPath() + "/controllers/" + controllerName()) + '/';
     foreach (const WbProject *extraProject, *WbProject::extraProjects())
       path << extraProject->controllersPath() + controllerName() + '/';
     path << WbProject::defaultProject()->controllersPath() + controllerName() + '/';
@@ -542,8 +529,7 @@ void WbRobot::updateControllerDir() {
     mControllerDir = "";
     const int size = path.size();
     for (int i = 0; i < size; ++i) {
-      if (!QDir(path[i]).exists())
-        continue;
+      if (!QDir(path[i]).exists()) continue;
       mControllerDir = path[i];
       break;
     }
@@ -562,16 +548,14 @@ void WbRobot::updateControllerDir() {
     if (controllerName() != "<none>") {
       foreach (WbRenderingDevice *renderingDevice, mRenderingDevices) {
         WbAbstractCamera *ac = dynamic_cast<WbAbstractCamera *>(renderingDevice);
-        if (ac)
-          ac->resetMemoryMappedFile();  // memory mapped file is automatically deleted at new controller start
+        if (ac) ac->resetMemoryMappedFile();  // memory mapped file is automatically deleted at new controller start
       }
     }
   }
 }
 
 const QString &WbRobot::controllerDir() {
-  if (!isPreFinalizedCalled())
-    updateControllerDir();
+  if (!isPreFinalizedCalled()) updateControllerDir();
 
   return mControllerDir;
 }
@@ -582,11 +566,9 @@ void WbRobot::restartController() {
 
   foreach (WbDevice *deviceObject, mDevices) {
     WbAbstractCamera *ac = dynamic_cast<WbAbstractCamera *>(deviceObject);
-    if (ac)
-      ac->resetMemoryMappedFile();  // memory mapped file is automatically deleted at new controller restart
+    if (ac) ac->resetMemoryMappedFile();  // memory mapped file is automatically deleted at new controller restart
   }
-  if (mSupervisorUtilities)
-    mSupervisorUtilities->reset();
+  if (mSupervisorUtilities) mSupervisorUtilities->reset();
 }
 
 bool WbRobot::isWaitingForUserInputEvent() const {
@@ -594,11 +576,9 @@ bool WbRobot::isWaitingForUserInputEvent() const {
 }
 
 void WbRobot::setWaitingForWindow(bool waiting) {
-  if (mWaitingForWindow == waiting)
-    return;
+  if (mWaitingForWindow == waiting) return;
   mWaitingForWindow = waiting;
-  if (!waiting)
-    emit windowReady();
+  if (!waiting) emit windowReady();
 }
 
 void WbRobot::updateData() {
@@ -621,14 +601,12 @@ void WbRobot::updateModel() {
 void WbRobot::updateBattery(bool itemInserted) {
   if (mBattery->size() > (ENERGY_UPLOAD_SPEED + 1))
     warn(tr("'battery' field can only contain three values. Remaining values are ignored."));
-  if (!itemInserted || mBattery->isEmpty())
-    return;
+  if (!itemInserted || mBattery->isEmpty()) return;
 
   foreach (WbDevice *const d, mDevices) {
     // setup motor joint feedback needed to compute energy consumption
     WbMotor *motor = dynamic_cast<WbMotor *>(d);
-    if (motor)
-      motor->setupJointFeedback();
+    if (motor) motor->setupJointFeedback();
   }
 }
 
@@ -641,8 +619,7 @@ void WbRobot::assignDeviceTags(bool reset) {
   foreach (WbDevice *const d, mDevices) {
     if (reset || !d->hasTag()) {
       d->setTag(i++);
-      if (!reset)
-        mNewlyAddedDevices << d;
+      if (!reset) mNewlyAddedDevices << d;
     }
   }
   mNextTag = i;
@@ -659,8 +636,7 @@ void WbRobot::setCurrentEnergy(double e) {
   else if (e == 0 && mPowerOn)
     powerOn(false);
 
-  if (mBattery->size() > CURRENT_ENERGY)
-    mBattery->setItem(CURRENT_ENERGY, e);
+  if (mBattery->size() > CURRENT_ENERGY) mBattery->setItem(CURRENT_ENERGY, e);
 }
 
 double WbRobot::maxEnergy() const {
@@ -680,8 +656,7 @@ double WbRobot::energyConsumption() const {
 
 void WbRobot::prePhysicsStep(double ms) {
   WbSolid::prePhysicsStep(ms);
-  if (mKinematicDifferentialWheels)
-    mKinematicDifferentialWheels->applyKinematicMotion(ms);
+  if (mKinematicDifferentialWheels) mKinematicDifferentialWheels->applyKinematicMotion(ms);
 }
 
 void WbRobot::postPhysicsStep() {
@@ -706,14 +681,12 @@ void WbRobot::postPhysicsStep() {
     restartController();
     mNeedToRestartController = false;
   }
-  if (mSupervisorUtilities)
-    mSupervisorUtilities->postPhysicsStep();
+  if (mSupervisorUtilities) mSupervisorUtilities->postPhysicsStep();
 }
 
 WbDevice *WbRobot::findDevice(WbDeviceTag tag) const {
   foreach (WbDevice *const d, mDevices)
-    if (d->tag() == tag)
-      return d;
+    if (d->tag() == tag) return d;
 
   return NULL;  // not found
 }
@@ -725,13 +698,11 @@ void WbRobot::powerOn(bool e) {
 }
 
 void WbRobot::inprocEnableKeyboard(int periodMs) {
-  if (mKeyboardSensor)
-    mKeyboardSensor->setRefreshRate(periodMs);
+  if (mKeyboardSensor) mKeyboardSensor->setRefreshRate(periodMs);
 }
 
 int WbRobot::inprocPopKeyboardKey() {
-  if (mInprocKeyCursor < mPressedKeys.size())
-    return mPressedKeys.at(mInprocKeyCursor++);
+  if (mInprocKeyCursor < mPressedKeys.size()) return mPressedKeys.at(mInprocKeyCursor++);
   return -1;
 }
 
@@ -740,8 +711,7 @@ void WbRobot::inprocEnableMouse(int periodMs) {
     WbMouse::destroy(mMouse);
     mMouse = NULL;
   } else if (periodMs > 0) {
-    if (mMouse == NULL)
-      mMouse = WbMouse::create();
+    if (mMouse == NULL) mMouse = WbMouse::create();
     mMouse->setRefreshRate(periodMs);
     mMouse->setTracked(true);
   }
@@ -773,8 +743,7 @@ void WbRobot::keyReleased(int key) {
     }
   }
 
-  if (resetKey)
-    mPressedKeys.clear();
+  if (resetKey) mPressedKeys.clear();
 
   mKeyboardHasChanged = true;
   emit keyboardChanged();
@@ -816,8 +785,7 @@ void WbRobot::writeConfigure(WbDataStream &stream) {
 
   QString projectPath = WbProject::current()->path();
   // remove the last trailing space if any
-  if (projectPath.endsWith('/'))
-    projectPath.remove(-1, 1);
+  if (projectPath.endsWith('/')) projectPath.remove(-1, 1);
   n = projectPath.toUtf8();
   stream.writeRawData(n.constData(), n.size() + 1);
 
@@ -845,8 +813,7 @@ void WbRobot::writeConfigure(WbDataStream &stream) {
   mUpdateWindowMessage = false;
   mShowWindowCalled = true;
   mConfigureRequest = false;
-  if (mSupervisorUtilities)
-    mSupervisorUtilities->writeConfigure(stream);
+  if (mSupervisorUtilities) mSupervisorUtilities->writeConfigure(stream);
 }
 
 void WbRobot::dispatchMessage(QDataStream &stream) {
@@ -910,8 +877,7 @@ void WbRobot::handleMessage(QDataStream &stream) {
       short rate;
       stream >> rate;
       mBatterySensor->setRefreshRate(rate);
-      if (mBattery->isEmpty())
-        warn(tr("'wb_robot_battery_sensor_enable' called while the 'battery' field is empty."));
+      if (mBattery->isEmpty()) warn(tr("'wb_robot_battery_sensor_enable' called while the 'battery' field is empty."));
       return;
     }
     case C_ROBOT_SET_DATA: {
@@ -964,8 +930,7 @@ void WbRobot::handleMessage(QDataStream &stream) {
         WbMouse::destroy(mMouse);
         mMouse = NULL;
       } else if (rate > 0) {
-        if (mMouse == NULL)
-          mMouse = WbMouse::create();
+        if (mMouse == NULL) mMouse = WbMouse::create();
         mMouse->setRefreshRate(rate);
       }
       return;
@@ -973,15 +938,13 @@ void WbRobot::handleMessage(QDataStream &stream) {
     case C_ROBOT_MOUSE_ENABLE_3D_POSITION: {
       unsigned char enable;
       stream >> enable;
-      if (mMouse)
-        mMouse->set3dPositionEnabled(enable);
+      if (mMouse) mMouse->set3dPositionEnabled(enable);
       return;
     }
     case C_ROBOT_SET_JOYSTICK_FORCE_FEEDBACK: {
       short level;
       stream >> level;
-      if (mJoystickInterface && mJoystickInterface->isCorrectlyInitialized())
-        mJoystickInterface->addForce(level);
+      if (mJoystickInterface && mJoystickInterface->isCorrectlyInitialized()) mJoystickInterface->addForce(level);
       return;
     }
     case C_ROBOT_SET_JOYSTICK_FORCE_FEEDBACK_DURATION: {
@@ -1008,8 +971,7 @@ void WbRobot::handleMessage(QDataStream &stream) {
     case C_ROBOT_SET_JOYSTICK_FORCE_AXIS: {
       int axis;
       stream >> axis;
-      if (mJoystickInterface && mJoystickInterface->isCorrectlyInitialized())
-        mJoystickInterface->setForceAxis(axis);
+      if (mJoystickInterface && mJoystickInterface->isCorrectlyInitialized()) mJoystickInterface->setForceAxis(axis);
     }
     case C_ROBOT_CLIENT_EXIT_NOTIFY:
       emit controllerExited();
@@ -1035,8 +997,7 @@ void WbRobot::handleMessage(QDataStream &stream) {
       char nativeMessage[size];
       stream.readRawData(nativeMessage, size);
       QString message(nativeMessage);
-      if (!message.endsWith('\n'))
-        message += '\n';
+      if (!message.endsWith('\n')) message += '\n';
       // cppcheck-suppress knownConditionTrueFalse
       emit appendMessageToConsole(message, streamChannel == 1);  // 1 is stdout
       return;
@@ -1071,7 +1032,8 @@ void WbRobot::handleMessage(QDataStream &stream) {
           mKeyboardHasChanged = false;
           connect(this, &WbRobot::keyboardChanged, this, &WbRobot::userInputEventNeedUpdate);
         }
-        if (((WB_EVENT_JOYSTICK_BUTTON | WB_EVENT_JOYSTICK_AXIS | WB_EVENT_JOYSTICK_POV) & mMonitoredUserInputEventTypes) &&
+        if (((WB_EVENT_JOYSTICK_BUTTON | WB_EVENT_JOYSTICK_AXIS | WB_EVENT_JOYSTICK_POV) &
+             mMonitoredUserInputEventTypes) &&
             mJoystickInterface && mJoystickInterface->isCorrectlyInitialized()) {
           mJoystickInterface->resetButtonHasChanged();
           mJoystickInterface->resetPovHasChanged();
@@ -1088,8 +1050,7 @@ void WbRobot::handleMessage(QDataStream &stream) {
       // we must rewind 1 byte so the Supervisor can read the command
       deviceObject->ungetChar(byte);
   }
-  if (mSupervisorUtilities)
-    mSupervisorUtilities->handleMessage(stream);
+  if (mSupervisorUtilities) mSupervisorUtilities->handleMessage(stream);
 }
 
 void WbRobot::dispatchAnswer(WbDataStream &stream, bool includeDevices) {
@@ -1218,8 +1179,7 @@ void WbRobot::writeAnswer(WbDataStream &stream) {
       disconnect(mMouse, &WbMouse::changed, this, &WbRobot::handleMouseChange);
     }
     if (mMonitoredUserInputEventTypes & WB_EVENT_KEYBOARD) {
-      if (mKeyboardHasChanged)
-        userInputEvents |= WB_EVENT_KEYBOARD;
+      if (mKeyboardHasChanged) userInputEvents |= WB_EVENT_KEYBOARD;
       disconnect(this, &WbRobot::keyboardChanged, this, &WbRobot::userInputEventNeedUpdate);
     }
     if (mJoystickInterface &&
@@ -1288,8 +1248,7 @@ void WbRobot::writeAnswer(WbDataStream &stream) {
     stream << (double)mMouse->x();
     stream << (double)mMouse->y();
     stream << (double)mMouse->z();
-    if (!mMouse->isTracked())
-      mMouse->reset();
+    if (!mMouse->isTracked()) mMouse->reset();
   }
 
   if (mMonitoredUserInputEventTypes >= 0 && mNeedToWriteUserInputEventAnswer) {
@@ -1300,8 +1259,7 @@ void WbRobot::writeAnswer(WbDataStream &stream) {
     mNeedToWriteUserInputEventAnswer = false;
   }
 
-  if (mSupervisorUtilities)
-    mSupervisorUtilities->writeAnswer(stream);
+  if (mSupervisorUtilities) mSupervisorUtilities->writeAnswer(stream);
 
   if (mNeedToWriteUrdf) {
     stream << (short unsigned int)0;
@@ -1321,14 +1279,12 @@ void WbRobot::writeAnswer(WbDataStream &stream) {
 }
 
 bool WbRobot::hasImmediateAnswer() const {
-  if (mConfigureRequest)
-    return false;
+  if (mConfigureRequest) return false;
   return mShowWindowMessage || mUpdateWindowMessage || mMessageFromWwi;
 }
 
 void WbRobot::writeImmediateAnswer(WbDataStream &stream) {
-  if (mConfigureRequest)
-    return;
+  if (mConfigureRequest) return;
   if (mShowWindowMessage) {
     stream << (short unsigned int)0;
     stream << (unsigned char)C_ROBOT_WINDOW_SHOW;
@@ -1403,22 +1359,19 @@ QString WbRobot::windowFile(const QString &extension) const {
   const QString fileName = window() + "/" + window() + "." + extension;
   QString path = WbProject::current()->robotWindowPluginsPath() + fileName;
   QFileInfo file(path);
-  if (file.exists() && file.isFile() && file.isReadable())
-    return path;
+  if (file.exists() && file.isFile() && file.isReadable()) return path;
   if (isProtoInstance()) {
     // search in project folder associated with PROTO instance
     path = protoModelProjectPath() + "/plugins/robot_windows/" + fileName;
     file = QFileInfo(path);
-    if (file.exists() && file.isFile() && file.isReadable())
-      return path;
+    if (file.exists() && file.isFile() && file.isReadable()) return path;
     // search in project folder associated with parent PROTO models
     const WbProtoModel *protoModel = proto();
     while (protoModel) {
       if (!protoModel->projectPath().isEmpty()) {
         path = protoModel->projectPath() + "/plugins/robot_windows/" + fileName;
         file = QFileInfo(path);
-        if (file.exists() && file.isFile() && file.isReadable())
-          return path;
+        if (file.exists() && file.isFile() && file.isReadable()) return path;
       }
       protoModel = WbProtoManager::instance()->findModel(protoModel->ancestorProtoName(), "", protoModel->diskPath());
     }
@@ -1429,8 +1382,7 @@ QString WbRobot::windowFile(const QString &extension) const {
 
 void WbRobot::showWindow() {  // show the Qt-based controller robot window (to be deprecated)
   mShowWindowMessage = true;
-  if (!isControllerStarted())
-    startController();
+  if (!isControllerStarted()) startController();
   emit immediateMessageAdded();
 }
 
@@ -1440,8 +1392,7 @@ void WbRobot::updateControllerWindow() {  // run a html window step with duratio
 }
 
 void WbRobot::processImmediateMessages() {
-  if (mSupervisorUtilities)
-    mSupervisorUtilities->processImmediateMessages();
+  if (mSupervisorUtilities) mSupervisorUtilities->processImmediateMessages();
 }
 
 void WbRobot::startController() {
@@ -1465,14 +1416,12 @@ void WbRobot::updateSimulationMode() {
 }
 
 void WbRobot::descendantNodeInserted(WbBaseNode *decendant) {
-  if (isPreFinalizedCalled())
-    updateDevicesAfterInsertion();
+  if (isPreFinalizedCalled()) updateDevicesAfterInsertion();
 }
 
 void WbRobot::updateActiveCameras(WbAbstractCamera *camera, bool isActive) {
   if (isActive) {
-    if (!mActiveCameras.contains(camera))
-      mActiveCameras.append(camera);
+    if (!mActiveCameras.contains(camera)) mActiveCameras.append(camera);
     return;
   }
 
@@ -1489,8 +1438,7 @@ void WbRobot::updateSensors() {
   refreshKeyboardSensorIfNeeded();
   refreshJoyStickSensorIfNeeded();
 
-  if (mDevices.isEmpty())
-    return;
+  if (mDevices.isEmpty()) return;
 
   foreach (WbDevice *const d, mDevices)
     d->refreshSensorIfNeeded();
@@ -1521,10 +1469,8 @@ bool WbRobot::refreshJoyStickSensorIfNeeded() {
        ((WB_EVENT_JOYSTICK_BUTTON & mMonitoredUserInputEventTypes) && mJoystickInterface->buttonHasChanged()) ||
        ((WB_EVENT_JOYSTICK_POV & mMonitoredUserInputEventTypes) && mJoystickInterface->povHasChanged()) ||
        ((WB_EVENT_JOYSTICK_AXIS & mMonitoredUserInputEventTypes) && mJoystickInterface->axisHasChanged()))) {
-    if (mJoyStickLastValue == NULL)
-      mJoyStickLastValue = new JoyStickLastValue;
-    if (WB_EVENT_JOYSTICK_BUTTON & mMonitoredUserInputEventTypes)
-      mJoystickInterface->releaseButtons();
+    if (mJoyStickLastValue == NULL) mJoyStickLastValue = new JoyStickLastValue;
+    if (WB_EVENT_JOYSTICK_BUTTON & mMonitoredUserInputEventTypes) mJoystickInterface->releaseButtons();
     mJoyStickLastValue->pressedButtonsIndices.clear();
     mJoyStickLastValue->axesValues.clear();
     mJoyStickLastValue->povsValues.clear();
@@ -1532,8 +1478,7 @@ bool WbRobot::refreshJoyStickSensorIfNeeded() {
     int numberOfButttons = mJoystickInterface->numberOfButtons();
     mJoyStickLastValue->numberOfPressedButtons = mJoystickInterface->numberOfPressedButtons();
     for (int i = 0; i < numberOfButttons; ++i) {
-      if (mJoystickInterface->isButtonPressed(i))
-        mJoyStickLastValue->pressedButtonsIndices.append(i);
+      if (mJoystickInterface->isButtonPressed(i)) mJoyStickLastValue->pressedButtonsIndices.append(i);
     }
     mJoyStickLastValue->numberOfAxes = mJoystickInterface->numberOfAxes();
     for (int i = 0; i < mJoyStickLastValue->numberOfAxes; ++i)
@@ -1549,7 +1494,8 @@ bool WbRobot::refreshJoyStickSensorIfNeeded() {
 }
 
 void WbRobot::fixMissingResources() const {
-  if (controllerName()[0] != '<' && mControllerDir != (WbProject::current()->controllersPath() + controllerName() + "/")) {
+  if (controllerName()[0] != '<' &&
+      mControllerDir != (WbProject::current()->controllersPath() + controllerName() + "/")) {
     mController->setValue("<generic>");
     WbLog::info(tr("The 'controller' field of the robot has been changed to \"<generic>\"."));
   }
@@ -1582,8 +1528,7 @@ int WbRobot::computeSimulationMode() {
 void WbRobot::notifyExternControllerChanged() {
   foreach (WbRenderingDevice *renderingDevice, mRenderingDevices) {
     WbAbstractCamera *ac = dynamic_cast<WbAbstractCamera *>(renderingDevice);
-    if (ac)
-      ac->externControllerChanged();  // memory mapped file should be sent to new extern controller
+    if (ac) ac->externControllerChanged();  // memory mapped file should be sent to new extern controller
   }
 
   if (WbSimulationState::instance()->hasStarted())
@@ -1594,15 +1539,13 @@ void WbRobot::notifyExternControllerChanged() {
 void WbRobot::newRemoteExternController() {
   foreach (WbRenderingDevice *renderingDevice, mRenderingDevices) {
     WbAbstractCamera *ac = dynamic_cast<WbAbstractCamera *>(renderingDevice);
-    if (ac)
-      ac->newRemoteExternController();  // data should be serialized and sent in the data stream (no mapped file)
+    if (ac) ac->newRemoteExternController();  // data should be serialized and sent in the data stream (no mapped file)
   }
 }
 
 void WbRobot::removeRemoteExternController() {
   foreach (WbRenderingDevice *renderingDevice, mRenderingDevices) {
     WbAbstractCamera *ac = dynamic_cast<WbAbstractCamera *>(renderingDevice);
-    if (ac)
-      ac->removeRemoteExternController();
+    if (ac) ac->removeRemoteExternController();
   }
 }

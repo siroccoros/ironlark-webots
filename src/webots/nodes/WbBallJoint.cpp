@@ -63,8 +63,7 @@ WbBallJoint::WbBallJoint(const WbNode &other) : WbHinge2Joint(other) {
 }
 
 WbBallJoint::~WbBallJoint() {
-  if (mControlMotor)
-    dJointDestroy(mControlMotor);
+  if (mControlMotor) dJointDestroy(mControlMotor);
   mControlMotor = NULL;
 }
 
@@ -80,8 +79,7 @@ WbMotor *WbBallJoint::motor3() const {
   WbMotor *motor = NULL;
   for (int i = 0; i < mDevice3->size(); ++i) {
     motor = dynamic_cast<WbMotor *>(mDevice3->item(i));
-    if (motor)
-      return motor;
+    if (motor) return motor;
   }
   return NULL;
 }
@@ -90,8 +88,7 @@ WbPositionSensor *WbBallJoint::positionSensor3() const {
   WbPositionSensor *sensor = NULL;
   for (int i = 0; i < mDevice3->size(); ++i) {
     sensor = dynamic_cast<WbPositionSensor *>(mDevice3->item(i));
-    if (sensor)
-      return sensor;
+    if (sensor) return sensor;
   }
   return NULL;
 }
@@ -100,8 +97,7 @@ WbBrake *WbBallJoint::brake3() const {
   WbBrake *brake = NULL;
   for (int i = 0; i < mDevice3->size(); ++i) {
     brake = dynamic_cast<WbBrake *>(mDevice3->item(i));
-    if (brake)
-      return brake;
+    if (brake) return brake;
   }
   return NULL;
 }
@@ -110,15 +106,13 @@ WbRotationalMotor *WbBallJoint::rotationalMotor3() const {
   WbRotationalMotor *motor = NULL;
   for (int i = 0; i < mDevice3->size(); ++i) {
     motor = dynamic_cast<WbRotationalMotor *>(mDevice3->item(i));
-    if (motor)
-      return motor;
+    if (motor) return motor;
   }
   return NULL;
 }
 
 WbJointDevice *WbBallJoint::device3(int index) const {
-  if (index >= 0 && mDevice3->size() > index)
-    return dynamic_cast<WbJointDevice *>(mDevice3->item(index));
+  if (index >= 0 && mDevice3->size() > index) return dynamic_cast<WbJointDevice *>(mDevice3->item(index));
   return NULL;
 }
 
@@ -178,8 +172,7 @@ WbVector3 WbBallJoint::axis3() const {
 }
 
 void WbBallJoint::updateEndPointZeroTranslationAndRotation() {
-  if (solidEndPoint() == NULL)
-    return;
+  if (solidEndPoint() == NULL) return;
 
   WbRotation ir;
   WbVector3 it;
@@ -188,7 +181,8 @@ void WbBallJoint::updateEndPointZeroTranslationAndRotation() {
   WbQuaternion qp;
   if (WbMathsUtilities::isZeroAngle(mPosition) && WbMathsUtilities::isZeroAngle(mPosition2) &&
       WbMathsUtilities::isZeroAngle(mPosition3))
-    mEndPointZeroRotation = ir;  // Keeps track of the original axis if the angle is zero as it defines the second DoF axis
+    mEndPointZeroRotation =
+        ir;  // Keeps track of the original axis if the angle is zero as it defines the second DoF axis
   else {
     const WbQuaternion q(axis(), -mPosition);
     const WbQuaternion q2(axis2(), -mPosition2);
@@ -238,12 +232,9 @@ void WbBallJoint::updatePositions(double position, double position2, double posi
   WbMotor *m1 = motor();
   WbMotor *m2 = motor2();
   WbMotor *m3 = motor3();
-  if (m1 && !m1->isConfigureDone())
-    m1->setTargetPosition(position);
-  if (m2 && !m2->isConfigureDone())
-    m2->setTargetPosition(position2);
-  if (m3 && !m3->isConfigureDone())
-    m3->setTargetPosition(position3);
+  if (m1 && !m1->isConfigureDone()) m1->setTargetPosition(position);
+  if (m2 && !m2->isConfigureDone()) m2->setTargetPosition(position2);
+  if (m3 && !m3->isConfigureDone()) m3->setTargetPosition(position3);
   WbVector3 translation;
   WbRotation rotation;
   computeEndPointSolidPositionFromParameters(translation, rotation);
@@ -270,8 +261,7 @@ void WbBallJoint::updateParameters() {
 void WbBallJoint::checkMotorLimit() {
   WbMotor *motor = motor2();
 
-  if (!motor)
-    return;
+  if (!motor) return;
 
   if (motor->minPosition() == 0.0 && motor->maxPosition() == 0.0) {
     motor->setMinPosition(-M_PI_2);
@@ -316,20 +306,19 @@ void WbBallJoint::updateParameters3() {
   if (p3) {
     mOdePositionOffset3 = p3->position();
     mPosition3 = mOdePositionOffset3;
-    connect(p3, &WbJointParameters::minAndMaxStopChanged, this, &WbBallJoint::updateMinAndMaxStop, Qt::UniqueConnection);
-    connect(p3, &WbJointParameters::springAndDampingConstantsChanged, this, &WbBallJoint::updateSpringAndDampingConstants,
+    connect(p3, &WbJointParameters::minAndMaxStopChanged, this, &WbBallJoint::updateMinAndMaxStop,
             Qt::UniqueConnection);
+    connect(p3, &WbJointParameters::springAndDampingConstantsChanged, this,
+            &WbBallJoint::updateSpringAndDampingConstants, Qt::UniqueConnection);
     connect(p3, &WbJointParameters::axisChanged, this, &WbBallJoint::updateAxis, Qt::UniqueConnection);
     connect(p3, SIGNAL(positionChanged()), this, SLOT(updatePosition()), Qt::UniqueConnection);
   }
 }
 
 bool WbBallJoint::setJoint() {
-  if (!WbBasicJoint::setJoint())
-    return false;
+  if (!WbBasicJoint::setJoint()) return false;
 
-  if (mJoint == NULL)
-    mJoint = dJointCreateBall(WbOdeContext::instance()->world(), 0);
+  if (mJoint == NULL) mJoint = dJointCreateBall(WbOdeContext::instance()->world(), 0);
 
   if (mControlMotor == NULL) {
     mControlMotor = dJointCreateAMotor(WbOdeContext::instance()->world(), 0);
@@ -382,18 +371,15 @@ double WbBallJoint::initialPosition(int index) const {
 void WbBallJoint::setPosition(double position, int index) {
   WbHinge2Joint::setPosition(position, index);
 
-  if (index != 3)
-    return;
+  if (index != 3) return;
 
   mPosition3 = position;
   mOdePositionOffset3 = position;
   WbJointParameters *const p3 = parameters3();
-  if (p3)
-    p3->setPosition(mPosition3);
+  if (p3) p3->setPosition(mPosition3);
 
   WbMotor *const m3 = motor3();
-  if (m3)
-    m3->setTargetPosition(position);
+  if (m3) m3->setTargetPosition(position);
 }
 
 bool WbBallJoint::resetJointPositions() {
@@ -410,17 +396,14 @@ void WbBallJoint::preFinalize() {
   WbHinge2Joint::preFinalize();
 
   WbBallJointParameters *const p = ballJointParameters();
-  if (p && !p->isPreFinalizedCalled())
-    p->preFinalize();
+  if (p && !p->isPreFinalizedCalled()) p->preFinalize();
 
   for (int i = 0; i < devices3Number(); ++i) {
-    if (device3(i) && !device3(i)->isPreFinalizedCalled())
-      device3(i)->preFinalize();
+    if (device3(i) && !device3(i)->isPreFinalizedCalled()) device3(i)->preFinalize();
   }
 
   WbBaseNode *const p3 = dynamic_cast<WbBaseNode *>(mParameters3->value());
-  if (p3 && !p3->isPreFinalizedCalled())
-    p3->preFinalize();
+  if (p3 && !p3->isPreFinalizedCalled()) p3->preFinalize();
 
   updateParameters3();
   checkMotorLimit();
@@ -433,24 +416,21 @@ void WbBallJoint::postFinalize() {
 
   WbBallJointParameters *const p = ballJointParameters();
 
-  if (p && !p->isPostFinalizedCalled())
-    p->postFinalize();
+  if (p && !p->isPostFinalizedCalled()) p->postFinalize();
   for (int i = 0; i < devices3Number(); ++i) {
-    if (device3(i) && !device3(i)->isPostFinalizedCalled())
-      device3(i)->postFinalize();
+    if (device3(i) && !device3(i)->isPostFinalizedCalled()) device3(i)->postFinalize();
   }
 
   WbBaseNode *const p3 = dynamic_cast<WbBaseNode *>(mParameters3->value());
-  if (p3 && !p3->isPostFinalizedCalled())
-    p3->postFinalize();
+  if (p3 && !p3->isPostFinalizedCalled()) p3->postFinalize();
 
   connect(mDevice3, &WbMFNode::itemChanged, this, &WbBallJoint::addDevice3);
   connect(mDevice3, &WbMFNode::itemInserted, this, &WbBallJoint::addDevice3);
   connect(mParameters3, &WbSFNode::changed, this, &WbBallJoint::updateParameters);
-  if (p)
-    connect(p, &WbBallJointParameters::anchorChanged, this, &WbBallJoint::updateAnchor, Qt::UniqueConnection);
+  if (p) connect(p, &WbBallJointParameters::anchorChanged, this, &WbBallJoint::updateAnchor, Qt::UniqueConnection);
   if (brake3())
-    connect(brake3(), &WbBrake::brakingChanged, this, &WbBallJoint::updateSpringAndDampingConstants, Qt::UniqueConnection);
+    connect(brake3(), &WbBrake::brakingChanged, this, &WbBallJoint::updateSpringAndDampingConstants,
+            Qt::UniqueConnection);
   if (motor2()) {
     connect(motor2(), &WbMotor::minPositionChanged, this, &WbBallJoint::checkMotorLimit, Qt::UniqueConnection);
     connect(motor2(), &WbMotor::maxPositionChanged, this, &WbBallJoint::checkMotorLimit, Qt::UniqueConnection);
@@ -514,8 +494,7 @@ void WbBallJoint::applyToOdeSpringAndDampingConstants(dBodyID body, dBodyID pare
   WbOdeUtilities::convertSpringAndDampingConstants(s3, d3, wi->basicTimeStep() * 0.001, cfm3, erp3);
 
   const dWorldID world = parentBody ? dBodyGetWorld(parentBody) : dBodyGetWorld(body);
-  if (mSpringAndDamperMotor == NULL)
-    mSpringAndDamperMotor = dJointCreateAMotor(world, 0);
+  if (mSpringAndDamperMotor == NULL) mSpringAndDamperMotor = dJointCreateAMotor(world, 0);
 
   dJointAttach(mSpringAndDamperMotor, parentBody, body);
   dJointSetAMotorMode(mSpringAndDamperMotor, dAMotorEuler);
@@ -599,19 +578,15 @@ void WbBallJoint::prePhysicsStep(double ms) {
     }
   } else {
     const bool run1 = rm && rm->runKinematicControl(ms, mPosition);
-    if (run1 && p)
-      p->setPosition(mPosition);
+    if (run1 && p) p->setPosition(mPosition);
 
     const bool run2 = rm2 && rm2->runKinematicControl(ms, mPosition2);
-    if (run2 && p2)
-      p2->setPosition(mPosition2);
+    if (run2 && p2) p2->setPosition(mPosition2);
 
     const bool run3 = rm3 && rm3->runKinematicControl(ms, mPosition3);
-    if (run3 && p3)
-      p3->setPosition(mPosition3);
+    if (run3 && p3) p3->setPosition(mPosition3);
 
-    if (run1 || run2 || run3)
-      updatePositions(mPosition, mPosition2, mPosition3);
+    if (run1 || run2 || run3) updatePositions(mPosition, mPosition2, mPosition3);
   }
   mTimeStep = ms;
 }
@@ -623,24 +598,23 @@ void WbBallJoint::postPhysicsStep() {
   // ...then refine the update to correspond to the actual measured angle (which is normalized to [-pi,pi])
   mPosition = WbMathsUtilities::normalizeAngle(-dJointGetAMotorAngle(mControlMotor, 0) + mOdePositionOffset, mPosition);
   WbJointParameters *const p = parameters();
-  if (p)
-    p->setPositionFromOde(mPosition);
+  if (p) p->setPositionFromOde(mPosition);
 
   // First update the position roughly based on the angular rate of the joint so that it is within pi radians...
   mPosition2 -= dJointGetAMotorAngleRate(mControlMotor, 1) * mTimeStep / 1000.0;
   // ...then refine the update to correspond to the actual measured angle (which is normalized to [-pi,pi])
-  mPosition2 = WbMathsUtilities::normalizeAngle(-dJointGetAMotorAngle(mControlMotor, 1) + mOdePositionOffset2, mPosition2);
+  mPosition2 =
+      WbMathsUtilities::normalizeAngle(-dJointGetAMotorAngle(mControlMotor, 1) + mOdePositionOffset2, mPosition2);
   WbJointParameters *const p2 = parameters2();
-  if (p2)
-    p2->setPositionFromOde(mPosition2);
+  if (p2) p2->setPositionFromOde(mPosition2);
 
   // First update the position roughly based on the angular rate of the joint so that it is within pi radians...
   mPosition3 -= dJointGetAMotorAngleRate(mControlMotor, 2) * mTimeStep / 1000.0;
   // ...then refine the update to correspond to the actual measured angle (which is normalized to [-pi,pi])
-  mPosition3 = WbMathsUtilities::normalizeAngle(-dJointGetAMotorAngle(mControlMotor, 2) + mOdePositionOffset3, mPosition3);
+  mPosition3 =
+      WbMathsUtilities::normalizeAngle(-dJointGetAMotorAngle(mControlMotor, 2) + mOdePositionOffset3, mPosition3);
   WbJointParameters *const p3 = parameters3();
-  if (p3)
-    p3->setPositionFromOde(mPosition3);
+  if (p3) p3->setPositionFromOde(mPosition3);
 }
 
 void WbBallJoint::reset(const QString &id) {
@@ -650,8 +624,7 @@ void WbBallJoint::reset(const QString &id) {
     mDevice3->item(i)->reset(id);
 
   WbNode *const p = mParameters3->value();
-  if (p)
-    p->reset(id);
+  if (p) p->reset(id);
 
   setPosition(mSavedPositions3[id], 3);
 }
@@ -660,8 +633,7 @@ void WbBallJoint::resetPhysics() {
   WbHinge2Joint::resetPhysics();
 
   WbMotor *const m = motor3();
-  if (m)
-    m->resetPhysics();
+  if (m) m->resetPhysics();
 }
 
 void WbBallJoint::save(const QString &id) {
@@ -671,8 +643,7 @@ void WbBallJoint::save(const QString &id) {
     mDevice3->item(i)->save(id);
 
   WbNode *const p = mParameters3->value();
-  if (p)
-    p->save(id);
+  if (p) p->save(id);
 
   mSavedPositions3[id] = mPosition3;
 }
@@ -689,17 +660,17 @@ void WbBallJoint::applyToOdeAxis() {
     referenceAxis3 = WbVector3(0.0, 0.0, 1.0);
   }
 
-  if (mIsReverseJoint)
-    referenceAxis = -referenceAxis;
+  if (mIsReverseJoint) referenceAxis = -referenceAxis;
 
-  dJointSetAMotorAxis(mControlMotor, 0, mIsReverseJoint ? 2 : 1, referenceAxis.x(), referenceAxis.y(), referenceAxis.z());
+  dJointSetAMotorAxis(mControlMotor, 0, mIsReverseJoint ? 2 : 1, referenceAxis.x(), referenceAxis.y(),
+                      referenceAxis.z());
   // axis 1 is computed by ODE
-  dJointSetAMotorAxis(mControlMotor, 2, mIsReverseJoint ? 1 : 2, referenceAxis3.x(), referenceAxis3.y(), referenceAxis3.z());
+  dJointSetAMotorAxis(mControlMotor, 2, mIsReverseJoint ? 1 : 2, referenceAxis3.x(), referenceAxis3.y(),
+                      referenceAxis3.z());
 
   updateOdePositionOffset();
 
-  if (!mSpringAndDamperMotor)
-    return;
+  if (!mSpringAndDamperMotor) return;
 
   const WbMatrix4 &m4 = upperPose()->matrix();
   const WbVector3 &a1 = m4.sub3x3MatrixDot(axis());
@@ -767,8 +738,7 @@ void WbBallJoint::createWrenObjects() {
 }
 
 void WbBallJoint::updateJointAxisRepresentation() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   wr_static_mesh_delete(mMesh);
 

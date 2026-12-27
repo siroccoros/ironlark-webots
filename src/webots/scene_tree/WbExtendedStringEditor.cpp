@@ -62,19 +62,20 @@ protected:
 };
 
 const QStringList WbExtendedStringEditor::ITEM_LIST_INFO[N_STRING_TYPE_INFO] = {
-  QStringList() << "controllers/" << tr("Controller choice")
-                << tr("Please select a controller from the list\n(it will start at the next time step)"),
-  QStringList() << "" << tr("Fluid choice") << tr("Please select a fluid from the list\n"),
-  QStringList() << "plugins/physics/" << tr("Physics plugins choice")
-                << tr("Please select a plugin from the list\n(takes effect only after you save and reload the world)"),
-  QStringList() << "" << tr("Reference area choice") << tr("Please select a reference area from the list\n"),
-  QStringList()
-    << "plugins/remote_controls/" << tr("Remote control plugins choice")
-    << tr("Please select a remote control plugin from the list\n(takes effect only after you save and reload the world)"),
-  QStringList() << "plugins/robot_windows/" << tr("Robot window plugins choice")
-                << tr("Please select a robot window plugin from the list\n(takes effect only after you reset the "
-                      "simulation\nand show the new robot window)"),
-  QStringList() << "" << tr("Solid choice") << tr("Please select a solid from the list\n")};
+    QStringList() << "controllers/" << tr("Controller choice")
+                  << tr("Please select a controller from the list\n(it will start at the next time step)"),
+    QStringList() << "" << tr("Fluid choice") << tr("Please select a fluid from the list\n"),
+    QStringList()
+        << "plugins/physics/" << tr("Physics plugins choice")
+        << tr("Please select a plugin from the list\n(takes effect only after you save and reload the world)"),
+    QStringList() << "" << tr("Reference area choice") << tr("Please select a reference area from the list\n"),
+    QStringList() << "plugins/remote_controls/" << tr("Remote control plugins choice")
+                  << tr("Please select a remote control plugin from the list\n(takes effect only after you save and "
+                        "reload the world)"),
+    QStringList() << "plugins/robot_windows/" << tr("Robot window plugins choice")
+                  << tr("Please select a robot window plugin from the list\n(takes effect only after you reset the "
+                        "simulation\nand show the new robot window)"),
+    QStringList() << "" << tr("Solid choice") << tr("Please select a solid from the list\n")};
 
 const QStringList WbExtendedStringEditor::REFERENCE_AREA_ITEMS = QStringList() << "immersed area"
                                                                                << "xyz-projection";
@@ -100,8 +101,7 @@ WbExtendedStringEditor::WbExtendedStringEditor(QWidget *parent) : WbStringEditor
   mLayout->addLayout(horizontalLayout, 2, 1);
 }
 
-WbExtendedStringEditor::~WbExtendedStringEditor() {
-}
+WbExtendedStringEditor::~WbExtendedStringEditor() {}
 
 void WbExtendedStringEditor::recursiveBlockSignals(bool block) {
   WbStringEditor::recursiveBlockSignals(block);
@@ -198,7 +198,8 @@ void WbExtendedStringEditor::editInTextEditor() {
 
   QStringList matchingSourceFiles;
   // Searches into the current projects plugins directory or controllers directory
-  // We look first for a perfect match of the file name (deprived of extension) with the plugin or controller directory name
+  // We look first for a perfect match of the file name (deprived of extension) with the plugin or controller directory
+  // name
   if (WbProject::current()) {
     const QString &projectDirPath = WbProject::current()->path() + fileType + stringValue();
     QDir projectDir(projectDirPath);
@@ -336,8 +337,7 @@ void WbExtendedStringEditor::editInTextEditor() {
 }
 
 void WbExtendedStringEditor::select() {
-  if (selectItem())
-    return;
+  if (selectItem()) return;
 
   QStringList items;
 
@@ -372,8 +372,7 @@ void WbExtendedStringEditor::select() {
   items += defaultEntryList();
   items.sort();
 
-  if (mStringType == CONTROLLER)
-    items.prepend("<extern>");
+  if (mStringType == CONTROLLER) items.prepend("<extern>");
   if (mStringType == CONTROLLER || mStringType == ROBOT_WINDOW_PLUGIN || mStringType == PHYSICS_PLUGIN)
     items.prepend("<none>");
 
@@ -386,8 +385,7 @@ void WbExtendedStringEditor::select() {
   dialog.setComboBoxItems(items);
   dialog.setOption(QInputDialog::UseListViewForComboBoxItems, true);
   int result = dialog.exec();
-  if (result == QDialog::Rejected)
-    return;
+  if (result == QDialog::Rejected) return;
   lineEdit()->setText(dialog.textValue());
   apply();
 }
@@ -408,14 +406,11 @@ WbExtendedStringEditor::StringType WbExtendedStringEditor::fieldNameToStringType
     return HDR_TEXTURE_URL;
   else if (fieldName.endsWith("url", Qt::CaseSensitive) || fieldName.endsWith("Url", Qt::CaseSensitive)) {
     const WbMesh *mesh = dynamic_cast<const WbMesh *>(parentNode);
-    if (mesh)
-      return MESH_URL;
+    if (mesh) return MESH_URL;
     const WbSkin *skin = dynamic_cast<const WbSkin *>(parentNode);
-    if (skin)
-      return SKIN_URL;
+    if (skin) return SKIN_URL;
     const WbCadShape *cadShape = dynamic_cast<const WbCadShape *>(parentNode);
-    if (cadShape)
-      return CAD_URL;
+    if (cadShape) return CAD_URL;
     return TEXTURE_URL;
   } else if (fieldName == "solidName")
     return SOLID_REFERENCE;
@@ -440,7 +435,8 @@ void WbExtendedStringEditor::updateWidgets() {
                               (fluidName && protoParameter) || (referenceArea && protoParameter);
   const bool showSelectButton = mesh || sound || texture || !regular || (solidReference && !protoParameter) ||
                                 (fluidName && !protoParameter) || (referenceArea && !protoParameter);
-  const bool showEditButton = !regular && !mesh && !sound && !texture && !solidReference && !fluidName && !referenceArea;
+  const bool showEditButton =
+      !regular && !mesh && !sound && !texture && !solidReference && !fluidName && !referenceArea;
 
   // show/hide widgets
   lineEdit()->setReadOnly(!enableLineEdit);
@@ -453,8 +449,7 @@ void WbExtendedStringEditor::edit(bool copyOriginalValue) {
 
   if (copyOriginalValue) {
     const WbField *effectiveField = field();
-    if (!effectiveField->internalFields().isEmpty())
-      effectiveField = effectiveField->internalFields().at(0);
+    if (!effectiveField->internalFields().isEmpty()) effectiveField = effectiveField->internalFields().at(0);
 
     mStringType = fieldNameToStringType(effectiveField->name(), effectiveField->parentNode());
   }
@@ -475,17 +470,14 @@ void WbExtendedStringEditor::selectFile(const QString &folder, const QString &ti
 
   if (!stringValue().isEmpty()) {
     QDir dir(QDir::cleanPath(worldPath.absoluteFilePath(stringValue())));
-    if (dir.cdUp())
-      path = dir.absolutePath();
+    if (dir.cdUp()) path = dir.absolutePath();
   } else {
-    if (worldPath.exists(folder))
-      path += folder + '/';
+    if (worldPath.exists(folder)) path += folder + '/';
   }
 
   const QString fileName =
-    QFileDialog::getOpenFileName(this, tr("Open %1").arg(title), path, tr("%1 files (%2)").arg(title, types));
-  if (fileName.isEmpty())
-    return;
+      QFileDialog::getOpenFileName(this, tr("Open %1").arg(title), path, tr("%1 files (%2)").arg(title, types));
+  if (fileName.isEmpty()) return;
 
   lineEdit()->setText(worldPath.relativeFilePath(fileName));
   apply();
@@ -508,8 +500,7 @@ bool WbExtendedStringEditor::populateItems(QStringList &items) {
       const int size = children.size();
       for (int i = 0; i < size; ++i) {
         const WbFluid *const fluid = dynamic_cast<WbFluid *>(children.item(i));
-        if (fluid)
-          items << fluid->name();
+        if (fluid) items << fluid->name();
       }
       break;
     }
@@ -543,11 +534,9 @@ bool WbExtendedStringEditor::populateItems(QStringList &items) {
 
 bool WbExtendedStringEditor::selectItem() {
   QStringList items;
-  if (!populateItems(items))
-    return false;
+  if (!populateItems(items)) return false;
 
-  if (mStringType >= N_STRING_TYPE_INFO)
-    return true;
+  if (mStringType >= N_STRING_TYPE_INFO) return true;
 
   // let the user choose from an item list
   DoubleClickInputDialog dialog(this);
@@ -555,8 +544,7 @@ bool WbExtendedStringEditor::selectItem() {
   dialog.setLabelText(ITEM_LIST_INFO[mStringType].at(2));
   dialog.setComboBoxItems(items);
   dialog.setOption(QInputDialog::UseListViewForComboBoxItems, true);
-  if (dialog.exec() == QDialog::Rejected)
-    return true;
+  if (dialog.exec() == QDialog::Rejected) return true;
   lineEdit()->setText(dialog.textValue());
   apply();
 

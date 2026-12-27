@@ -25,10 +25,10 @@
 #include <QtGui/QImage>
 
 namespace WbWrenPostProcessingEffects {
-  static WrTexture2d *lensFlareLenTexture = NULL;
-  static WrTexture2d *smaaAreaTexture = NULL;
-  static WrTexture2d *smaaSearchTexture = NULL;
-  static WrTexture2d *gtaoNoiseTexture = NULL;
+static WrTexture2d *lensFlareLenTexture = NULL;
+static WrTexture2d *smaaAreaTexture = NULL;
+static WrTexture2d *smaaSearchTexture = NULL;
+static WrTexture2d *gtaoNoiseTexture = NULL;
 }  // namespace WbWrenPostProcessingEffects
 
 WrTexture2d *loadReadOnlyTexture(const QString &path) {
@@ -72,8 +72,7 @@ void WbWrenPostProcessingEffects::clearResources() {
 }
 
 WrPostProcessingEffect *WbWrenPostProcessingEffects::lensFlare(float width, float height, int blurIterations) {
-  if (!lensFlareLenTexture)
-    lensFlareLenTexture = loadReadOnlyTexture("gl:textures/lens_flare.png");
+  if (!lensFlareLenTexture) lensFlareLenTexture = loadReadOnlyTexture("gl:textures/lens_flare.png");
   WrPostProcessingEffect *lensFlareEffect = wr_post_processing_effect_new();
 
   wr_post_processing_effect_set_drawing_index(lensFlareEffect, WbWrenRenderingContext::PP_LENS_FLARE);
@@ -171,7 +170,8 @@ WrPostProcessingEffect *WbWrenPostProcessingEffects::lensDistortion(float width,
   return lensDistortion;
 }
 
-WrPostProcessingEffect *WbWrenPostProcessingEffects::depthOfField(float width, float height, float depthOfFieldTextureWidth,
+WrPostProcessingEffect *WbWrenPostProcessingEffects::depthOfField(float width, float height,
+                                                                  float depthOfFieldTextureWidth,
                                                                   float depthOfFieldTextureHeight,
                                                                   WrTextureInternalFormat textureFormat,
                                                                   WrTexture *colorTexture, WrTexture *depthTexture) {
@@ -297,7 +297,8 @@ WrPostProcessingEffect *WbWrenPostProcessingEffects::depthResolution(float width
   return depthResolution;
 }
 
-WrPostProcessingEffect *WbWrenPostProcessingEffects::noiseMask(float width, float height, WrTextureInternalFormat textureFormat,
+WrPostProcessingEffect *WbWrenPostProcessingEffects::noiseMask(float width, float height,
+                                                               WrTextureInternalFormat textureFormat,
                                                                WrTexture *noiseMaskTexture) {
   WrPostProcessingEffect *noiseMask = wr_post_processing_effect_new();
   wr_post_processing_effect_set_drawing_index(noiseMask, WbWrenRenderingContext::PP_NOISE_MASK);
@@ -317,11 +318,10 @@ WrPostProcessingEffect *WbWrenPostProcessingEffects::noiseMask(float width, floa
   return noiseMask;
 }
 
-WrPostProcessingEffect *WbWrenPostProcessingEffects::smaa(float width, float height, WrTextureInternalFormat textureFormat) {
-  if (!smaaAreaTexture)
-    smaaAreaTexture = loadReadOnlyTexture("gl:textures/smaa_area_texture.png");
-  if (!smaaSearchTexture)
-    smaaSearchTexture = loadReadOnlyTexture("gl:textures/smaa_search_texture.png");
+WrPostProcessingEffect *WbWrenPostProcessingEffects::smaa(float width, float height,
+                                                          WrTextureInternalFormat textureFormat) {
+  if (!smaaAreaTexture) smaaAreaTexture = loadReadOnlyTexture("gl:textures/smaa_area_texture.png");
+  if (!smaaSearchTexture) smaaSearchTexture = loadReadOnlyTexture("gl:textures/smaa_search_texture.png");
   WrPostProcessingEffect *smaaEffect = wr_post_processing_effect_new();
   wr_post_processing_effect_set_drawing_index(smaaEffect, WbWrenRenderingContext::PP_SMAA);
 
@@ -384,10 +384,11 @@ WrPostProcessingEffect *WbWrenPostProcessingEffects::smaa(float width, float hei
   return smaaEffect;
 }
 
-WrPostProcessingEffect *WbWrenPostProcessingEffects::gtao(float width, float height, WrTextureInternalFormat textureFormat,
-                                                          WrTexture *depthTexture, WrTexture *normalTexture, bool halfRes) {
-  if (!gtaoNoiseTexture)
-    gtaoNoiseTexture = loadReadOnlyTexture("gl:textures/gtao_noise_texture.png");
+WrPostProcessingEffect *WbWrenPostProcessingEffects::gtao(float width, float height,
+                                                          WrTextureInternalFormat textureFormat,
+                                                          WrTexture *depthTexture, WrTexture *normalTexture,
+                                                          bool halfRes) {
+  if (!gtaoNoiseTexture) gtaoNoiseTexture = loadReadOnlyTexture("gl:textures/gtao_noise_texture.png");
   WrPostProcessingEffect *gtaoEffect = wr_post_processing_effect_new();
   wr_post_processing_effect_set_drawing_index(gtaoEffect, WbWrenRenderingContext::PP_GTAO);
 
@@ -413,7 +414,8 @@ WrPostProcessingEffect *WbWrenPostProcessingEffects::gtao(float width, float hei
     wr_post_processing_effect_pass_set_input_texture(depthDownsamplePassThrough, 0, WR_TEXTURE(depthTexture));
     wr_post_processing_effect_pass_set_input_texture_interpolation(depthDownsamplePassThrough, 0, false);
     wr_post_processing_effect_pass_set_output_texture_count(depthDownsamplePassThrough, 1);
-    wr_post_processing_effect_pass_set_output_texture_format(depthDownsamplePassThrough, 0, WR_TEXTURE_INTERNAL_FORMAT_R32F);
+    wr_post_processing_effect_pass_set_output_texture_format(depthDownsamplePassThrough, 0,
+                                                             WR_TEXTURE_INTERNAL_FORMAT_R32F);
     wr_post_processing_effect_append_pass(gtaoEffect, depthDownsamplePassThrough);
 
     normalDownsamplePassThrough = wr_post_processing_effect_pass_new();
@@ -538,7 +540,8 @@ WrPostProcessingEffect *WbWrenPostProcessingEffects::gtao(float width, float hei
   return gtaoEffect;
 }
 
-WrPostProcessingEffect *WbWrenPostProcessingEffects::bloom(float width, float height, WrTextureInternalFormat textureFormat) {
+WrPostProcessingEffect *WbWrenPostProcessingEffects::bloom(float width, float height,
+                                                           WrTextureInternalFormat textureFormat) {
   WrPostProcessingEffect *bloomEffect = wr_post_processing_effect_new();
   wr_post_processing_effect_set_drawing_index(bloomEffect, WbWrenRenderingContext::PP_BLOOM);
 

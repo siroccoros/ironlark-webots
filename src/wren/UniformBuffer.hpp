@@ -19,27 +19,27 @@
 
 namespace wren {
 
-  class UniformBuffer : public GlUser {
-  public:
-    UniformBuffer(unsigned int binding, int size);
-    ~UniformBuffer() override;
+class UniformBuffer : public GlUser {
+public:
+  UniformBuffer(unsigned int binding, int size);
+  ~UniformBuffer() override;
 
-    unsigned int glName() const { return mGlName; }
-    unsigned int binding() const { return mBinding; }
+  unsigned int glName() const { return mGlName; }
+  unsigned int binding() const { return mBinding; }
 
-    void writeValue(const void *data) const;
+  void writeValue(const void *data) const;
 
-    void bind() const;
-    void release() const;
+  void bind() const;
+  void release() const;
 
-  protected:
-    void prepareGl() override;
-    void cleanupGl() override;
+protected:
+  void prepareGl() override;
+  void cleanupGl() override;
 
-    unsigned int mGlName;
-    unsigned int mBinding;
-    int mSize;
-  };
+  unsigned int mGlName;
+  unsigned int mBinding;
+  int mSize;
+};
 
 }  // namespace wren
 

@@ -25,15 +25,12 @@
 
 // WbWheelEvent functions
 
-WbWheelEvent::WbWheelEvent() {
-}
+WbWheelEvent::WbWheelEvent() {}
 
 // WbWheelLiftSolidEvent functions
 
-WbWheelLiftSolidEvent::WbWheelLiftSolidEvent(WbViewpoint *viewpoint, WbSolid *selectedSolid) :
-  mViewpoint(viewpoint),
-  mSelectedSolid(selectedSolid),
-  mInitialTranslation(selectedSolid->translation()) {
+WbWheelLiftSolidEvent::WbWheelLiftSolidEvent(WbViewpoint *viewpoint, WbSolid *selectedSolid)
+    : mViewpoint(viewpoint), mSelectedSolid(selectedSolid), mInitialTranslation(selectedSolid->translation()) {
   mScaleFactor = WbWorld::instance()->worldInfo()->lineScale();
   mUpWorldVector = WbWorld::instance()->worldInfo()->upVector();
   mViewpoint->lock();
@@ -42,9 +39,9 @@ WbWheelLiftSolidEvent::WbWheelLiftSolidEvent(WbViewpoint *viewpoint, WbSolid *se
 
 WbWheelLiftSolidEvent::~WbWheelLiftSolidEvent() {
   mViewpoint->unlock();
-  if (mInitialTranslation != mSelectedSolid->translation())
-    WbWorld::instance()->setModified();
-  WbUndoStack::instance()->push(new WbEditCommand(mSelectedSolid->translationFieldValue(), WbVariant(mInitialTranslation),
+  if (mInitialTranslation != mSelectedSolid->translation()) WbWorld::instance()->setModified();
+  WbUndoStack::instance()->push(new WbEditCommand(mSelectedSolid->translationFieldValue(),
+                                                  WbVariant(mInitialTranslation),
                                                   WbVariant(mSelectedSolid->translationFieldValue()->variantValue())));
   mSelectedSolid->resumePhysics();
 }

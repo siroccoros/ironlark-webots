@@ -31,8 +31,7 @@ void WbTextureTransform::init() {
 }
 
 void WbTextureTransform::destroyWrenObjects() {
-  if (mWrenTextureTransform)
-    wr_texture_transform_delete(mWrenTextureTransform);
+  if (mWrenTextureTransform) wr_texture_transform_delete(mWrenTextureTransform);
 }
 
 WbTextureTransform::WbTextureTransform(WbTokenizer *tokenizer) : WbBaseNode("TextureTransform", tokenizer) {
@@ -68,28 +67,23 @@ void WbTextureTransform::postFinalize() {
   connect(mScale, &WbSFVector2::changed, this, &WbTextureTransform::updateScale);
   connect(mTranslation, &WbSFVector2::changed, this, &WbTextureTransform::updateTranslation);
 
-  if (!WbWorld::instance()->isLoading())
-    emit changed();
+  if (!WbWorld::instance()->isLoading()) emit changed();
 }
 
 void WbTextureTransform::updateCenter() {
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbTextureTransform::updateRotation() {
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbTextureTransform::updateScale() {
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbTextureTransform::updateTranslation() {
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbTextureTransform::modifyWrenMaterial(WrMaterial *wrenMaterial) {

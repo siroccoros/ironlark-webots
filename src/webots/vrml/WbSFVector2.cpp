@@ -19,14 +19,16 @@
 void WbSFVector2::readSFVector2(WbTokenizer *tokenizer, const QString &worldPath) {
   const WbToken *tx = tokenizer->nextToken();
   if (!tx->isNumeric()) {
-    tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
+    tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()),
+                           tokenizer->lastToken());
     tokenizer->ungetToken();
     tokenizer->setError();
     return;
   }
   const WbToken *ty = tokenizer->nextToken();
   if (!ty->isNumeric()) {
-    tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
+    tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()),
+                           tokenizer->lastToken());
     tokenizer->ungetToken();
     tokenizer->setError();
     return;
@@ -36,56 +38,49 @@ void WbSFVector2::readSFVector2(WbTokenizer *tokenizer, const QString &worldPath
 }
 
 void WbSFVector2::setValue(const WbVector2 &v) {
-  if (mValue == v)
-    return;
+  if (mValue == v) return;
 
   mValue = v;
   emit changed();
 }
 
 void WbSFVector2::setValue(double x, double y) {
-  if (mValue == WbVector2(x, y))
-    return;
+  if (mValue == WbVector2(x, y)) return;
 
   mValue.setXy(x, y);
   emit changed();
 }
 
 void WbSFVector2::setValue(const double xy[2]) {
-  if (mValue == WbVector2(xy))
-    return;
+  if (mValue == WbVector2(xy)) return;
 
   mValue.setXy(xy);
   emit changed();
 }
 
 void WbSFVector2::setValueFromWebots(const WbVector2 &v) {
-  if (mValue == v)
-    return;
+  if (mValue == v) return;
 
   mValue = v;
   emit changedByWebots();
 }
 
 void WbSFVector2::mult(double factor) {
-  if (factor == 1.0)
-    return;
+  if (factor == 1.0) return;
 
   mValue *= factor;
   emit changed();
 }
 
 void WbSFVector2::setComponent(int index, double d) {
-  if (component(index) == d)
-    return;
+  if (component(index) == d) return;
 
   mValue[index] = d;
   emit changed();
 }
 
 WbSFVector2 &WbSFVector2::operator=(const WbSFVector2 &other) {
-  if (mValue == other.mValue)
-    return *this;
+  if (mValue == other.mValue) return *this;
 
   mValue = other.mValue;
   emit changed();

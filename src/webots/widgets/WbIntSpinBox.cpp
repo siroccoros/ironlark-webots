@@ -26,8 +26,7 @@ WbIntSpinBox::WbIntSpinBox(QWidget *parent) : QSpinBox(parent), mClipboard(WbCli
   setMinimumHeight(sizeHint().height());
 }
 
-WbIntSpinBox::~WbIntSpinBox() {
-}
+WbIntSpinBox::~WbIntSpinBox() {}
 
 void WbIntSpinBox::keyPressEvent(QKeyEvent *event) {
   if (event->matches(QKeySequence::Cut))
@@ -59,8 +58,7 @@ void WbIntSpinBox::copy() const {
 }
 
 void WbIntSpinBox::paste() {
-  if (mClipboard->isEmpty())
-    return;
+  if (mClipboard->isEmpty()) return;
 
   QLineEdit *le = lineEdit();
 
@@ -76,6 +74,5 @@ void WbIntSpinBox::paste() {
   // cppcheck-suppress ignoredReturnValue
   newText.toInt(&ok);
 
-  if (ok)
-    le->insert(pastedText);
+  if (ok) le->insert(pastedText);
 }

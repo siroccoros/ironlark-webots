@@ -29,5 +29,4 @@ WbDevice::WbDevice(const WbDevice &other) {
   init();
 }
 
-WbDevice::~WbDevice() {
-}
+WbDevice::~WbDevice() {}

@@ -20,71 +20,64 @@
 
 namespace wren {
 
-  void Node::deleteNode(Node *node) {
-    if (!node)
-      return;
+void Node::deleteNode(Node *node) {
+  if (!node) return;
 
-    if (node->mParent)
-      node->mParent->detachChild(node);
+  if (node->mParent) node->mParent->detachChild(node);
 
-    delete node;
+  delete node;
+}
+
+const primitive::Aabb &Node::aabb() {
+  if (mIsAabbDirty) {
+    recomputeAabb();
+    mIsAabbDirty = false;
   }
 
-  const primitive::Aabb &Node::aabb() {
-    if (mIsAabbDirty) {
-      recomputeAabb();
-      mIsAabbDirty = false;
-    }
+  return mAabb;
+}
 
-    return mAabb;
+const primitive::Sphere &Node::boundingSphere() const {
+  if (mIsBoundingSphereDirty) {
+    recomputeBoundingSphere();
+    mIsBoundingSphereDirty = false;
   }
 
-  const primitive::Sphere &Node::boundingSphere() const {
-    if (mIsBoundingSphereDirty) {
-      recomputeBoundingSphere();
-      mIsBoundingSphereDirty = false;
-    }
+  return mBoundingSphere;
+}
 
-    return mBoundingSphere;
+void Node::setBoundingVolumeDirty() const {
+  if (mIsAabbDirty && mIsBoundingSphereDirty) return;
+  mIsAabbDirty = true;
+  mIsBoundingSphereDirty = true;
+
+  if (mParent) mParent->setBoundingVolumeDirty();
+}
+
+Node::Node() : mIsVisible(true), mIsAabbDirty(true), mIsBoundingSphereDirty(true), mParent(NULL) {}
+
+Node::Node(Node *source)
+    : mIsVisible(source->mIsVisible),
+      mIsAabbDirty(source->mIsAabbDirty),
+      mIsBoundingSphereDirty(source->mIsBoundingSphereDirty),
+      mAabb(source->mAabb),
+      mBoundingSphere(source->mBoundingSphere),
+      mParent(source->mParent) {}
+
+void Node::recomputeAabb() const {
+  mAabb = primitive::Aabb(glm::vec3(0.0f), glm::vec3(0.0f));
+
+  if (mParent) {
+    mAabb.mBounds[0] += mParent->position();
+    mAabb.mBounds[1] += mParent->position();
   }
+}
 
-  void Node::setBoundingVolumeDirty() const {
-    if (mIsAabbDirty && mIsBoundingSphereDirty)
-      return;
-    mIsAabbDirty = true;
-    mIsBoundingSphereDirty = true;
+void Node::recomputeBoundingSphere() const {
+  mBoundingSphere = primitive::Sphere(glm::vec3(0.0f), 0.0f);
 
-    if (mParent)
-      mParent->setBoundingVolumeDirty();
-  }
-
-  Node::Node() : mIsVisible(true), mIsAabbDirty(true), mIsBoundingSphereDirty(true), mParent(NULL) {
-  }
-
-  Node::Node(Node *source) :
-    mIsVisible(source->mIsVisible),
-    mIsAabbDirty(source->mIsAabbDirty),
-    mIsBoundingSphereDirty(source->mIsBoundingSphereDirty),
-    mAabb(source->mAabb),
-    mBoundingSphere(source->mBoundingSphere),
-    mParent(source->mParent) {
-  }
-
-  void Node::recomputeAabb() const {
-    mAabb = primitive::Aabb(glm::vec3(0.0f), glm::vec3(0.0f));
-
-    if (mParent) {
-      mAabb.mBounds[0] += mParent->position();
-      mAabb.mBounds[1] += mParent->position();
-    }
-  }
-
-  void Node::recomputeBoundingSphere() const {
-    mBoundingSphere = primitive::Sphere(glm::vec3(0.0f), 0.0f);
-
-    if (mParent)
-      mBoundingSphere.mCenter += mParent->position();
-  }
+  if (mParent) mBoundingSphere.mCenter += mParent->position();
+}
 
 }  // namespace wren
 

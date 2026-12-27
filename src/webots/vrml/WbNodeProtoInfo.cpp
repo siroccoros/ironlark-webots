@@ -27,24 +27,21 @@ WbNodeProtoInfo::WbNodeProtoInfo(const QString &modelName, const QList<WbField *
   }
 }
 
-WbNodeProtoInfo::WbNodeProtoInfo(const WbNodeProtoInfo &other) : mModelName(other.mModelName), mParameters(other.mParameters) {
-}
+WbNodeProtoInfo::WbNodeProtoInfo(const WbNodeProtoInfo &other)
+    : mModelName(other.mModelName), mParameters(other.mParameters) {}
 
 const WbFieldReference &WbNodeProtoInfo::findFieldByIndex(int index) const {
-  if (index < 0 || index >= mParameters.size())
-    return INVALID_FIELD_REFERENCE;
+  if (index < 0 || index >= mParameters.size()) return INVALID_FIELD_REFERENCE;
   return mParameters.at(index);
 }
 
 int WbNodeProtoInfo::findFieldIndex(const QString &name) const {
   for (int i = 0; i < mParameters.size(); ++i)
-    if (mParameters.at(i).name == name)
-      return i;
+    if (mParameters.at(i).name == name) return i;
   return -1;
 }
 
 void WbNodeProtoInfo::redirectFields(const WbField *oldField, WbField *newField) {
   for (WbFieldReference &ref : mParameters)
-    if (ref.actualField == oldField)
-      ref.actualField = newField;
+    if (ref.actualField == oldField) ref.actualField = newField;
 }

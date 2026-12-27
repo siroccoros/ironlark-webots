@@ -33,10 +33,8 @@ WbSimulationState::~WbSimulationState() {
 }
 
 void WbSimulationState::setMode(Mode mode) {
-  if (mode == mMode)
-    return;
-  if (mEnabled == false)
-    return;
+  if (mode == mMode) return;
+  if (mEnabled == false) return;
   mPreviousMode = mMode;
   mMode = mode;
   emit modeChanged();
@@ -72,8 +70,7 @@ void WbSimulationState::increaseTime(double dt) {
 }
 
 void WbSimulationState::setEnabled(bool enabled) {
-  if (mEnabled == enabled)
-    return;
+  if (mEnabled == enabled) return;
   mEnabled = enabled;
   emit modeChanged();
   emit enabledChanged(mEnabled);
@@ -82,8 +79,7 @@ void WbSimulationState::setEnabled(bool enabled) {
 void WbSimulationState::subscribeToRayTracing() {
   assert(mRayTracingSubscribersCount >= 0);
   mRayTracingSubscribersCount++;
-  if (mRayTracingSubscribersCount == 1)
-    emit rayTracingEnabled();
+  if (mRayTracingSubscribersCount == 1) emit rayTracingEnabled();
 }
 
 void WbSimulationState::unsubscribeToRayTracing() {

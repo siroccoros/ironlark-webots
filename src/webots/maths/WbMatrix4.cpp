@@ -43,13 +43,13 @@ WbMatrix4::WbMatrix4(double tx, double ty, double tz, double rx, double ry, doub
   mM[15] = 1.0;
 }
 
-WbMatrix4::WbMatrix4(double tx, double ty, double tz, double rx, double ry, double rz, double angle, double sx, double sy,
-                     double sz) {
+WbMatrix4::WbMatrix4(double tx, double ty, double tz, double rx, double ry, double rz, double angle, double sx,
+                     double sy, double sz) {
   fromVrml(tx, ty, tz, rx, ry, rz, angle, sx, sy, sz);
 }
 
-WbMatrix4::WbMatrix4(double m00, double m01, double m02, double m03, double m10, double m11, double m12, double m13, double m20,
-                     double m21, double m22, double m23, double m30, double m31, double m32, double m33) {
+WbMatrix4::WbMatrix4(double m00, double m01, double m02, double m03, double m10, double m11, double m12, double m13,
+                     double m20, double m21, double m22, double m23, double m30, double m31, double m32, double m33) {
   mM[0] = m00;
   mM[1] = m01;
   mM[2] = m02;
@@ -133,7 +133,8 @@ WbVector4 WbMatrix4::operator*(const WbVector4 &v) const {
 // is always [0 0 0 1] and the last value in the vector is always 1
 // for explanations see book: "Game Physics Engine Development"
 WbVector3 WbMatrix4::operator*(const WbVector3 &v) const {
-  return WbVector3(mM[0] * v.x() + mM[1] * v.y() + mM[2] * v.z() + mM[3], mM[4] * v.x() + mM[5] * v.y() + mM[6] * v.z() + mM[7],
+  return WbVector3(mM[0] * v.x() + mM[1] * v.y() + mM[2] * v.z() + mM[3],
+                   mM[4] * v.x() + mM[5] * v.y() + mM[6] * v.z() + mM[7],
                    mM[8] * v.x() + mM[9] * v.y() + mM[10] * v.z() + mM[11]);
 }
 
@@ -178,8 +179,8 @@ void WbMatrix4::transpose() {
 }
 
 WbMatrix4 WbMatrix4::transposed() const {
-  return WbMatrix4(mM[0], mM[4], mM[8], mM[12], mM[1], mM[5], mM[9], mM[13], mM[2], mM[6], mM[10], mM[14], mM[3], mM[7], mM[11],
-                   mM[15]);
+  return WbMatrix4(mM[0], mM[4], mM[8], mM[12], mM[1], mM[5], mM[9], mM[13], mM[2], mM[6], mM[10], mM[14], mM[3], mM[7],
+                   mM[11], mM[15]);
 }
 
 // Source: https://stackoverflow.com/questions/1148309/inverting-a-4x4-matrix
@@ -236,8 +237,7 @@ bool WbMatrix4::inverse() {
 
   det = mM[0] * inv[0] + mM[1] * inv[4] + mM[2] * inv[8] + mM[3] * inv[12];
 
-  if (det == 0)
-    return false;
+  if (det == 0) return false;
 
   det = 1.0 / det;
 
@@ -247,8 +247,8 @@ bool WbMatrix4::inverse() {
   return true;
 }
 
-// These methods compute the inverse matrix provided that the original 4-by-4 matrix corresponds to a scale-free transform
-// matrix
+// These methods compute the inverse matrix provided that the original 4-by-4 matrix corresponds to a scale-free
+// transform matrix
 void WbMatrix4::pseudoInverse() {
   double t[16];
   memcpy(t, mM, sizeof(t));

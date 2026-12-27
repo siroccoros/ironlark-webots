@@ -56,19 +56,17 @@ static Lidar *lidar_get_struct(WbDeviceTag t) {
 
 static void wb_lidar_cleanup(WbDevice *d) {
   AbstractCamera *ac = d->pdata;
-  if (ac == NULL)
-    return;
+  if (ac == NULL) return;
   Lidar *l = ac->pdata;
-  if (l == NULL)
-    return;
+  if (l == NULL) return;
   free(l);
   ac->pdata = NULL;
   wb_abstract_camera_cleanup(d);
 }
 
-static void wb_lidar_new(WbDevice *d, unsigned int id, int w, int h, double fov, double camnear, double max_range, bool planar,
-                         int number_of_layers, double frequency, double min_frequency, double max_frequency,
-                         double vertical_fov, int horizontal_resolution) {
+static void wb_lidar_new(WbDevice *d, unsigned int id, int w, int h, double fov, double camnear, double max_range,
+                         bool planar, int number_of_layers, double frequency, double min_frequency,
+                         double max_frequency, double vertical_fov, int horizontal_resolution) {
   Lidar *l;
   wb_lidar_cleanup(d);
   wb_abstract_camera_new(d, id, w, h, fov, camnear, planar);
@@ -111,8 +109,7 @@ static void wb_lidar_write_request(WbDevice *d, WbRequest *r) {
 
 static void wb_lidar_read_answer(WbDevice *d, WbRequest *r) {
   unsigned char command = request_read_uchar(r);
-  if (wb_abstract_camera_handle_command(d, r, command))
-    return;
+  if (wb_abstract_camera_handle_command(d, r, command)) return;
   unsigned int uid;
   int width, height, number_of_layers, horizontal_resolution;
   double fov, camnear, max_range, frequency, min_frequency, max_frequency, vertical_fov;
@@ -167,8 +164,7 @@ static void lidar_toggle_remote(WbDevice *d, WbRequest *r) {
   Lidar *l = ac->pdata;
   if (ac->sampling_period != 0) {
     ac->enable = true;
-    if (remote_control_is_function_defined("wbr_lidar_set_frequency"))
-      l->set_frequency = true;
+    if (remote_control_is_function_defined("wbr_lidar_set_frequency")) l->set_frequency = true;
   }
 }
 
@@ -198,8 +194,7 @@ void wbr_lidar_set_image(WbDeviceTag t, const unsigned char *image) {
 
 unsigned char *wbr_lidar_get_image_buffer(WbDeviceTag t) {
   WbDevice *d = lidar_get_device(t);
-  if (d)
-    return wbr_abstract_camera_get_image_buffer(d);
+  if (d) return wbr_abstract_camera_get_image_buffer(d);
 
   fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return (unsigned char *)"";  // don't return NULL, swig can't create string objects from NULL
@@ -255,8 +250,7 @@ void wb_lidar_disable_point_cloud(WbDeviceTag tag) {
 
 int wb_lidar_get_sampling_period(WbDeviceTag tag) {
   const Lidar *l = lidar_get_struct(tag);
-  if (!l)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!l) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
 
   return wb_abstract_camera_get_sampling_period(lidar_get_device(tag));
 }
@@ -328,7 +322,8 @@ void wb_lidar_set_frequency(WbDeviceTag tag, double frequency) {
     fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   else {
     if (frequency < l->min_frequency || frequency > l->max_frequency)
-      fprintf(stderr, "Error: %s() out of frequency range [%f, %f].\n", __FUNCTION__, l->min_frequency, l->max_frequency);
+      fprintf(stderr, "Error: %s() out of frequency range [%f, %f].\n", __FUNCTION__, l->min_frequency,
+              l->max_frequency);
     else {
       l->frequency = frequency;
       l->set_frequency = true;
@@ -351,8 +346,7 @@ int wb_lidar_get_horizontal_resolution(WbDeviceTag tag) {
 
 double wb_lidar_get_fov(WbDeviceTag tag) {
   const WbDevice *d = lidar_get_device(tag);
-  if (!d)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!d) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return wb_abstract_camera_get_fov(d);
 }
 
@@ -370,8 +364,7 @@ double wb_lidar_get_vertical_fov(WbDeviceTag tag) {
 
 double wb_lidar_get_min_range(WbDeviceTag tag) {
   const WbDevice *d = lidar_get_device(tag);
-  if (!d)
-    fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
+  if (!d) fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return wb_abstract_camera_get_near(d);
 }
 
@@ -423,17 +416,17 @@ const float *wb_lidar_get_layer_range_image(WbDeviceTag tag, int layer) {
   }
 
   if (layer >= l->number_of_layers) {
-    fprintf(stderr,
-            "Error: %s() called with a 'layer' argument (%d) bigger or equal to the number of layers of this lidar (%d).\n",
-            __FUNCTION__, layer, l->number_of_layers);
+    fprintf(
+        stderr,
+        "Error: %s() called with a 'layer' argument (%d) bigger or equal to the number of layers of this lidar (%d).\n",
+        __FUNCTION__, layer, l->number_of_layers);
     return NULL;
   } else if (layer < 0) {
     fprintf(stderr, "Error: %s() called with a negative 'layer' argument.\n", __FUNCTION__);
     return NULL;
   }
   const float *image = wb_lidar_get_range_image(tag);
-  if (image == NULL)
-    return NULL;
+  if (image == NULL) return NULL;
   return image + layer * l->horizontal_resolution;
 }
 
@@ -444,7 +437,8 @@ const WbLidarPoint *wb_lidar_get_point_cloud(WbDeviceTag tag) {
     return NULL;
   }
   if (!l->point_cloud_enabled) {
-    fprintf(stderr, "Error: %s() called for a lidar with point cloud disabled. Please use: wb_lidar_enable_point_cloud().\n",
+    fprintf(stderr,
+            "Error: %s() called for a lidar with point cloud disabled. Please use: wb_lidar_enable_point_cloud().\n",
             __FUNCTION__);
     return NULL;
   }
@@ -453,8 +447,7 @@ const WbLidarPoint *wb_lidar_get_point_cloud(WbDeviceTag tag) {
     return NULL;
   }
   const float *image = wb_lidar_get_range_image(tag);
-  if (image == NULL)
-    return NULL;
+  if (image == NULL) return NULL;
   return (WbLidarPoint *)(image + l->number_of_layers * l->horizontal_resolution);
 }
 
@@ -465,7 +458,8 @@ const WbLidarPoint *wb_lidar_get_layer_point_cloud(WbDeviceTag tag, int layer) {
     return NULL;
   }
   if (!l->point_cloud_enabled) {
-    fprintf(stderr, "Error: %s() called for a lidar with point cloud disabled. Please use: wb_lidar_enable_point_cloud().\n",
+    fprintf(stderr,
+            "Error: %s() called for a lidar with point cloud disabled. Please use: wb_lidar_enable_point_cloud().\n",
             __FUNCTION__);
     return NULL;
   }
@@ -474,17 +468,17 @@ const WbLidarPoint *wb_lidar_get_layer_point_cloud(WbDeviceTag tag, int layer) {
     return 0;
   }
   if (layer >= l->number_of_layers) {
-    fprintf(stderr,
-            "Error: %s() called with a 'layer' argument (%d) bigger or equal to the number of layers of this lidar (%d).\n",
-            __FUNCTION__, layer, l->number_of_layers);
+    fprintf(
+        stderr,
+        "Error: %s() called with a 'layer' argument (%d) bigger or equal to the number of layers of this lidar (%d).\n",
+        __FUNCTION__, layer, l->number_of_layers);
     return NULL;
   } else if (layer < 0) {
     fprintf(stderr, "Error: %s() called with a negative 'layer' argument.\n", __FUNCTION__);
     return NULL;
   }
   const WbLidarPoint *point_cloud = wb_lidar_get_point_cloud(tag);
-  if (point_cloud == NULL)
-    return NULL;
+  if (point_cloud == NULL) return NULL;
   return point_cloud + layer * l->horizontal_resolution;
 }
 
@@ -495,7 +489,8 @@ int wb_lidar_get_number_of_points(WbDeviceTag tag) {
     return 0;
   }
   if (!l->point_cloud_enabled) {
-    fprintf(stderr, "Error: %s() called for a lidar with point cloud disabled! Please use: wb_lidar_enable_point_cloud().\n",
+    fprintf(stderr,
+            "Error: %s() called for a lidar with point cloud disabled! Please use: wb_lidar_enable_point_cloud().\n",
             __FUNCTION__);
     return 0;
   }
@@ -508,8 +503,7 @@ int wb_lidar_get_number_of_points(WbDeviceTag tag) {
 
 const WbLidarPoint *wb_lidar_get_point(WbDeviceTag tag, int index) {
   const Lidar *l = lidar_get_struct(tag);
-  if (l)
-    return (wb_lidar_get_point_cloud(tag) + index);
+  if (l) return (wb_lidar_get_point_cloud(tag) + index);
 
   fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return NULL;

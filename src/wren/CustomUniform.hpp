@@ -21,45 +21,46 @@
 
 namespace wren {
 
-  class CustomUniformBase {
-  public:
-    CustomUniformBase(const std::string &name);
-    virtual ~CustomUniformBase() {}
+class CustomUniformBase {
+public:
+  CustomUniformBase(const std::string &name);
+  virtual ~CustomUniformBase() {}
 
-    void setLocation(int location) { mLocation = location; }
+  void setLocation(int location) { mLocation = location; }
 
-    const std::string &name() const { return mName; }
+  const std::string &name() const { return mName; }
 
-    virtual void setValue(const char *value) = 0;
-    virtual void uploadValue() const = 0;
+  virtual void setValue(const char *value) = 0;
+  virtual void uploadValue() const = 0;
 
-  protected:
-    void upload(bool value) const;
-    void upload(int value) const;
-    void upload(float value) const;
-    void upload(const glm::vec2 &value) const;
-    void upload(const glm::vec3 &value) const;
-    void upload(const glm::vec4 &value) const;
-    void upload(const glm::mat4 &value) const;
+protected:
+  void upload(bool value) const;
+  void upload(int value) const;
+  void upload(float value) const;
+  void upload(const glm::vec2 &value) const;
+  void upload(const glm::vec3 &value) const;
+  void upload(const glm::vec4 &value) const;
+  void upload(const glm::mat4 &value) const;
 
-    std::string mName;
-    int mLocation;
-  };
+  std::string mName;
+  int mLocation;
+};
 
-  template<class T> class CustomUniform : public CustomUniformBase {
-  public:
-    CustomUniform(const std::string &name, const T &initialValue) : CustomUniformBase(name), mValue(initialValue) {}
-    virtual ~CustomUniform() override {}
+template <class T>
+class CustomUniform : public CustomUniformBase {
+public:
+  CustomUniform(const std::string &name, const T &initialValue) : CustomUniformBase(name), mValue(initialValue) {}
+  virtual ~CustomUniform() override {}
 
-    void setValue(const char *value) override { mValue = *(reinterpret_cast<const T *>(value)); }
-    void uploadValue() const override {
-      assert(mLocation >= 0);
-      CustomUniformBase::upload(mValue);
-    }
+  void setValue(const char *value) override { mValue = *(reinterpret_cast<const T *>(value)); }
+  void uploadValue() const override {
+    assert(mLocation >= 0);
+    CustomUniformBase::upload(mValue);
+  }
 
-  private:
-    T mValue;
-  };
+private:
+  T mValue;
+};
 
 }  // namespace wren
 

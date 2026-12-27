@@ -32,8 +32,7 @@ QString WbTesselator::tesselate(const QList<QVector<int>> &indexes, const QList<
   results.clear();
   const int n = indexes.size();
   assert(n == vertices.size());
-  if (n < 3)
-    return QString();
+  if (n < 3) return QString();
 
   results.reserve(3 * (n - 2));
   if (n == 3) {
@@ -113,13 +112,11 @@ QString WbTesselator::tesselate(const QList<QVector<int>> &indexes, const QList<
       const Pt2 a = {pts[ia].x, pts[ia].y * sign};
       const Pt2 b = {pts[ib].x, pts[ib].y * sign};
       const Pt2 c = {pts[ic].x, pts[ic].y * sign};
-      if (cross2(a, b, c) <= 1e-12)
-        continue;
+      if (cross2(a, b, c) <= 1e-12) continue;
       bool contains = false;
       for (int j = 0; j < m; ++j) {
         const int idx = poly[j];
-        if (idx == ia || idx == ib || idx == ic)
-          continue;
+        if (idx == ia || idx == ib || idx == ic) continue;
         const Pt2 p = {pts[idx].x, pts[idx].y * sign};
         if (pointInTri(p, a, b, c)) {
           contains = true;

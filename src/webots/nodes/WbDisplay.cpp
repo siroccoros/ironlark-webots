@@ -48,17 +48,10 @@
 
 class WbDisplayImage {
 public:
-  WbDisplayImage(int id, int width, int height, unsigned int *image, bool isTransparent) :
-    mId(id),
-    mWidth(width),
-    mHeight(height),
-    mImage(image),
-    mIsTransparent(isTransparent) {}
-  WbDisplayImage(const WbDisplayImage &d) :
-    mId(d.id()),
-    mWidth(d.width()),
-    mHeight(d.height()),
-    mIsTransparent(d.isTransparent()) {
+  WbDisplayImage(int id, int width, int height, unsigned int *image, bool isTransparent)
+      : mId(id), mWidth(width), mHeight(height), mImage(image), mIsTransparent(isTransparent) {}
+  WbDisplayImage(const WbDisplayImage &d)
+      : mId(d.id()), mWidth(d.width()), mHeight(d.height()), mIsTransparent(d.isTransparent()) {
     mImage = new unsigned int[mWidth * mHeight];
     memcpy(mImage, d.image(), mWidth * mHeight * sizeof(unsigned int));
   }
@@ -97,8 +90,7 @@ void WbDisplay::init() {
 
   mDisplayFont = new WbDisplayFont();
   QString error = mDisplayFont->error();
-  if (!error.isEmpty())
-    warn(error);
+  if (!error.isEmpty()) warn(error);
   setFont(const_cast<char *>("Lucida Console"), 8);
 }
 
@@ -163,8 +155,7 @@ void WbDisplay::findImageTextures() {
 
   clearImageTextures();
 
-  if (children().size() < 1)
-    return;
+  if (children().size() < 1) return;
 
   WbNode *firstChild = children().item(0);
   const WbShape *shape = dynamic_cast<WbShape *>(firstChild);
@@ -174,21 +165,17 @@ void WbDisplay::findImageTextures() {
     if (appearance) {
       // cppcheck-suppress constVariablePointer
       WbImageTexture *theTexture = appearance->texture();
-      if (theTexture)
-        mImageTextures.push_back(theTexture);
+      if (theTexture) mImageTextures.push_back(theTexture);
     } else if (pbrAppearance) {
       // cppcheck-suppress constVariablePointer
       WbImageTexture *theTexture = pbrAppearance->baseColorMap();
-      if (theTexture)
-        mImageTextures.push_back(theTexture);
+      if (theTexture) mImageTextures.push_back(theTexture);
       theTexture = pbrAppearance->emissiveColorMap();
-      if (theTexture)
-        mImageTextures.push_back(theTexture);
+      if (theTexture) mImageTextures.push_back(theTexture);
     }
   } else {
     WbGroup *group = dynamic_cast<WbGroup *>(firstChild);
-    if (group)
-      findImageTextures(group);
+    if (group) findImageTextures(group);
   }
 
   for (int i = 0; i < mImageTextures.size(); ++i)
@@ -219,21 +206,17 @@ void WbDisplay::findImageTextures(WbGroup *group) {
       if (appearance) {
         // cppcheck-suppress constVariablePointer
         WbImageTexture *theTexture = appearance->texture();
-        if (theTexture)
-          mImageTextures.push_back(theTexture);
+        if (theTexture) mImageTextures.push_back(theTexture);
       } else if (pbrAppearance) {
         // cppcheck-suppress constVariablePointer
         WbImageTexture *theTexture = pbrAppearance->baseColorMap();
-        if (theTexture)
-          mImageTextures.push_back(theTexture);
+        if (theTexture) mImageTextures.push_back(theTexture);
         theTexture = pbrAppearance->emissiveColorMap();
-        if (theTexture)
-          mImageTextures.push_back(theTexture);
+        if (theTexture) mImageTextures.push_back(theTexture);
       }
     } else {
       WbGroup *g = dynamic_cast<WbGroup *>(node);
-      if (g)
-        findImageTextures(g);
+      if (g) findImageTextures(g);
     }
   }
 }
@@ -341,8 +324,7 @@ void WbDisplay::handleMessage(QDataStream &stream) {
       stream >> h;
       // get copied data and clipped width and height
       unsigned int *data = imageCopy(x, y, w, h);
-      if (data != NULL)
-        mImages.push_back(new WbDisplayImage(id, w, h, data, mIsTextureTransparent));
+      if (data != NULL) mImages.push_back(new WbDisplayImage(id, w, h, data, mIsTextureTransparent));
       break;
     }
     case C_DISPLAY_IMAGE_PASTE:
@@ -376,8 +358,7 @@ void WbDisplay::handleMessage(QDataStream &stream) {
         break;
       }
       const WbDisplayImage *di = imageFind(id);
-      if (di)
-        mSaveOrders.push_back(new WbDisplayImage(*di));
+      if (di) mSaveOrders.push_back(new WbDisplayImage(*di));
       break;
     }
     case C_DISPLAY_IMAGE_DELETE:
@@ -474,8 +455,7 @@ void WbDisplay::drawPixel(int x, int y) {
 
 // same than 'drawPixel' but without check and with the offset instead of x and y
 void WbDisplay::fastDrawPixel(int offset) {
-  if (mAlpha != 0xFF)
-    setTransparentTextureIfNeeded();
+  if (mAlpha != 0xFF) setTransparentTextureIfNeeded();
   unsigned int opacityB = 0xFF - mOpacity;
   mImage[offset] = (((opacityB * SHIFT(mImage[offset], 24) + mOpacity * mAlpha) / 0xFF) << 24) +             // a
                    (((opacityB * SHIFT(mImage[offset], 16) + mOpacity * SHIFT(mColor, 16)) / 0xFF) << 16) +  // r
@@ -535,8 +515,7 @@ void WbDisplay::drawLine(int x0, int y0, int x1, int y1) {
 
 // Only the visible pixels are drawn
 void WbDisplay::drawRectangle(int x, int y, int w, int h, bool fill) {
-  if (mAlpha != 0xFF)
-    setTransparentTextureIfNeeded();
+  if (mAlpha != 0xFF) setTransparentTextureIfNeeded();
   int displayWidth = width();
   int displayHeight = height();
 #ifndef NDEBUG
@@ -544,14 +523,10 @@ void WbDisplay::drawRectangle(int x, int y, int w, int h, bool fill) {
   int size = displayWidth * displayHeight;
 #endif
   if (fill) {
-    if (x < 0)
-      x = 0;
-    if (y < 0)
-      y = 0;
-    if (x + w > displayWidth)
-      w = displayWidth - x;
-    if (y + h > displayHeight)
-      h = displayHeight - y;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x + w > displayWidth) w = displayWidth - x;
+    if (y + h > displayHeight) h = displayHeight - y;
     int nw = x + w;
     int nh = y + h;
     if (mOpacity != 0xFF)
@@ -580,17 +555,13 @@ void WbDisplay::drawRectangle(int x, int y, int w, int h, bool fill) {
     if (mOpacity != 0xFF) {
       int min = qMin(nw + 1, displayWidth);
       for (int i = qMax(0, x); i < min; i++) {
-        if (y >= 0 && y < displayHeight)
-          fastDrawPixel(y * displayWidth + i);
-        if (nh >= 0 && nh < displayHeight)
-          fastDrawPixel(nh * displayWidth + i);
+        if (y >= 0 && y < displayHeight) fastDrawPixel(y * displayWidth + i);
+        if (nh >= 0 && nh < displayHeight) fastDrawPixel(nh * displayWidth + i);
       }
       min = qMin(nh, displayHeight);
       for (int i = qMax(0, y + 1); i < min; i++) {
-        if (x >= 0 && x < displayWidth)
-          fastDrawPixel(i * displayWidth + x);
-        if (nw >= 0 && nw < displayWidth)
-          fastDrawPixel(i * displayWidth + nw);
+        if (x >= 0 && x < displayWidth) fastDrawPixel(i * displayWidth + x);
+        if (nw >= 0 && nw < displayWidth) fastDrawPixel(i * displayWidth + nw);
       }
     } else {
       unsigned int color = (mAlpha << 24) + mColor;
@@ -656,8 +627,7 @@ void WbDisplay::drawRectangle(int x, int y, int w, int h, bool fill) {
 
 // Bresenham's midpoint circle algorithm
 void WbDisplay::drawOval(int cx, int cy, int a, int b, bool fill) {
-  if (a < 1 || b < 1 || cx + a < 0 || cx - a >= width() || cy + b < 0 || cy - b >= height())
-    return;  // out of bounds
+  if (a < 1 || b < 1 || cx + a < 0 || cx - a >= width() || cy + b < 0 || cy - b >= height()) return;  // out of bounds
 
   // use the qint64 type here:
   //   Some values (notably r) can increase quickly the regular
@@ -717,8 +687,7 @@ void WbDisplay::drawOval(int cx, int cy, int a, int b, bool fill) {
 }
 
 void WbDisplay::drawText(const char *txt, int x, int y) {
-  if (x >= width() || y >= height())
-    return;  // out of the uppest bounds
+  if (x >= width() || y >= height()) return;  // out of the uppest bounds
   int cx = x;
   int cy = y;
   int l = strlen(txt);
@@ -747,10 +716,10 @@ void WbDisplay::drawText(const char *txt, int x, int y) {
 
 int WbDisplay::drawChar(unsigned long c, int x, int y) {
   int characterWidth, characterHeight, verticalOffset, horizontalOffset, transparencyFactor, horizontalAdvance, pitch;
-  unsigned char *buffer = mDisplayFont->generateCharBuffer(c, mAntiAliasing, &characterWidth, &characterHeight, &verticalOffset,
-                                                           &horizontalOffset, &transparencyFactor, &horizontalAdvance, &pitch);
-  if (c == ' ')
-    return horizontalAdvance;
+  unsigned char *buffer =
+      mDisplayFont->generateCharBuffer(c, mAntiAliasing, &characterWidth, &characterHeight, &verticalOffset,
+                                       &horizontalOffset, &transparencyFactor, &horizontalAdvance, &pitch);
+  if (c == ' ') return horizontalAdvance;
   if (!buffer) {
     warn(tr("Error while generating character '%1'.").arg(c));
     return 0;
@@ -770,10 +739,8 @@ int WbDisplay::drawChar(unsigned long c, int x, int y) {
     int t = offset + j * w;
     const int bufferOffset = j * characterWidth;
     for (int i = 0; i < boundedCharacterWidth; ++i, ++t) {
-      if (t < 0)
-        continue;
-      if (t >= max)
-        break;
+      if (t < 0) continue;
+      if (t >= max) break;
 
       if (mAntiAliasing) {
         const unsigned char pixelValue = buffer[bufferOffset + i];
@@ -785,8 +752,7 @@ int WbDisplay::drawChar(unsigned long c, int x, int y) {
         // get bit from current byte corresponding to current pixel
         const unsigned char *row = &buffer[pitch * j];
         const unsigned char cValue = row[i >> 3];
-        if ((cValue & (128 >> (i & 7))) != 0)
-          fastDrawPixel(t);
+        if ((cValue & (128 >> (i & 7))) != 0) fastDrawPixel(t);
       }
     }
   }
@@ -801,14 +767,12 @@ void WbDisplay::setFont(char *font, unsigned int size) {
     fileFound = true;
   else {
     filename = WbProject::current()->path() + "fonts/" + QString(font) + ".ttf";
-    if (QFile::exists(filename))
-      fileFound = true;
+    if (QFile::exists(filename)) fileFound = true;
   }
 
   if (fileFound) {
     mDisplayFont->setFont(filename, size);
-    if (!mDisplayFont->error().isEmpty())
-      warn(mDisplayFont->error());
+    if (!mDisplayFont->error().isEmpty()) warn(mDisplayFont->error());
   } else
     warn(tr("Invalid '%1' font.").arg(font));
 }
@@ -816,17 +780,12 @@ void WbDisplay::setFont(char *font, unsigned int size) {
 void WbDisplay::drawPolygon(const int *px, const int *py, int size, bool fill) {
   int minX = INT_MAX, minY = INT_MAX, maxX = INT_MIN, maxY = INT_MIN, i;
   for (i = 0; i < size; i++) {
-    if (minX > px[i])
-      minX = px[i];
-    if (minY > py[i])
-      minY = py[i];
-    if (maxX < px[i])
-      maxX = px[i];
-    if (maxY < py[i])
-      maxY = py[i];
+    if (minX > px[i]) minX = px[i];
+    if (minY > py[i]) minY = py[i];
+    if (maxX < px[i]) maxX = px[i];
+    if (maxY < py[i]) maxY = py[i];
   }
-  if (minX >= width() || minY >= height() || maxX < 0 || maxY < 0)
-    return;  // out of bounds
+  if (minX >= width() || minY >= height() || maxX < 0 || maxY < 0) return;  // out of bounds
 
   int nodeX[size], pixelY, swap;
   int horizontalEdgesCounter = 0, horizontalEdges[3 * size];
@@ -837,7 +796,8 @@ void WbDisplay::drawPolygon(const int *px, const int *py, int size, bool fill) {
     int nodes = 0;
     int j = size - 1;
     for (i = 0; i < size; i++) {
-      const bool edgeCrossesTheHorizontalLine = (py[i] < pixelY && py[j] >= pixelY) || (py[j] < pixelY && py[i] >= pixelY);
+      const bool edgeCrossesTheHorizontalLine =
+          (py[i] < pixelY && py[j] >= pixelY) || (py[j] < pixelY && py[i] >= pixelY);
       if (edgeCrossesTheHorizontalLine)
         nodeX[nodes++] = px[i] + (pixelY - py[i]) * (px[j] - px[i]) / (py[j] - py[i]);
       else if (py[i] == pixelY && py[j] == pixelY) {  // the edge i->j is horizontal
@@ -855,8 +815,7 @@ void WbDisplay::drawPolygon(const int *px, const int *py, int size, bool fill) {
         swap = nodeX[i];
         nodeX[i] = nodeX[i + 1];
         nodeX[i + 1] = swap;
-        if (i)
-          i--;
+        if (i) i--;
       } else
         i++;
     }
@@ -865,8 +824,7 @@ void WbDisplay::drawPolygon(const int *px, const int *py, int size, bool fill) {
     if (nodes > 2) {
       i = 2;
       do {
-        if (nodeX[i - 1] == nodeX[i])
-          nodeX[i]++;
+        if (nodeX[i - 1] == nodeX[i]) nodeX[i]++;
         i += 2;
       } while (i < nodes);
     }
@@ -877,8 +835,7 @@ void WbDisplay::drawPolygon(const int *px, const int *py, int size, bool fill) {
         drawRectangle(nodeX[i], pixelY, nodeX[i + 1] - nodeX[i] + 1, 1, true);
       else {
         drawPixel(nodeX[i], pixelY);
-        if (nodeX[i] != nodeX[i + 1])
-          drawPixel(nodeX[i + 1], pixelY);
+        if (nodeX[i] != nodeX[i + 1]) drawPixel(nodeX[i + 1], pixelY);
       }
   }
   // Draws the horizontal edges
@@ -898,8 +855,7 @@ unsigned int *WbDisplay::imageCopy(short int x, short int y, short int &w, short
   int clippedY = qMax((short int)0, y);
   w = qMin(width() - clippedX, w - (clippedX - x));
   h = qMin(height() - clippedY, h - (clippedY - y));
-  if (clippedX >= width() || clippedY >= height() || w < 1 || h < 1)
-    return NULL;
+  if (clippedX >= width() || clippedY >= height() || w < 1 || h < 1) return NULL;
   const int size = w * h * sizeof(unsigned int);
   unsigned int *clippedImage = new unsigned int[w * h];
   if (mAttachedCamera) {
@@ -918,14 +874,14 @@ unsigned int *WbDisplay::imageCopy(short int x, short int y, short int &w, short
         clippedImage[srcPixelIndex] = 0xFF000000;
         for (int k = 0; k < 3; k++)
           clippedImage[srcPixelIndex] +=
-            (((oneMinusDisplayAlpha * SHIFT(cameraPixel, 8 * k) + displayAlpha * SHIFT(displayPixel, 8 * k)) / 0xFF) << 8 * k);
+              (((oneMinusDisplayAlpha * SHIFT(cameraPixel, 8 * k) + displayAlpha * SHIFT(displayPixel, 8 * k)) / 0xFF)
+               << 8 * k);
       }
     }
   } else if (clippedX == 0 && w == width()) {
     // special case: strict copy
     const unsigned int *srcImage = mImage;
-    if (clippedY > 0)
-      srcImage += clippedY * width();
+    if (clippedY > 0) srcImage += clippedY * width();
     memcpy(clippedImage, srcImage, size);
   } else {
     for (int j = 0; j < h; j++) {
@@ -937,26 +893,22 @@ unsigned int *WbDisplay::imageCopy(short int x, short int y, short int &w, short
 }
 
 void WbDisplay::imagePaste(int id, int x, int y, bool blend) {
-  if (x >= width() || y >= height())
-    return;
+  if (x >= width() || y >= height()) return;
   const WbDisplayImage *subImage = NULL;
   for (int i = 0; i < mImages.size(); i++)
     if (mImages.at(i)->id() == id) {
       subImage = mImages.at(i);
       break;
     }
-  if (!subImage || !subImage->image())
-    return;
+  if (!subImage || !subImage->image()) return;
 
-  if (subImage->isTransparent())
-    setTransparentTextureIfNeeded();
+  if (subImage->isTransparent()) setTransparentTextureIfNeeded();
 
   int clippedX = qMax(0, x);
   int clippedY = qMax(0, y);
   int clippedWidth = qMin(width() - clippedX, subImage->width() - (clippedX - x));
   int clippedHeight = qMin(height() - clippedY, subImage->height() - (clippedY - y));
-  if (clippedX >= width() || clippedY >= height() || clippedWidth < 1 || clippedHeight < 1)
-    return;
+  if (clippedX >= width() || clippedY >= height() || clippedWidth < 1 || clippedHeight < 1) return;
 
   int offsetMainImage, offsetNewImage;
   unsigned int *subImageValues = subImage->image();
@@ -977,7 +929,7 @@ void WbDisplay::imagePaste(int id, int x, int y, bool blend) {
         mImage[offsetMainImage] = alphaValue << 24;
         for (int k = 0; k < 3; k++)
           mImage[offsetMainImage] +=
-            (((oneMinusNewAlpha * SHIFT(oldPixel, 8 * k) + newAlpha * SHIFT(newPixel, 8 * k)) / 0xFF) << 8 * k);
+              (((oneMinusNewAlpha * SHIFT(oldPixel, 8 * k) + newAlpha * SHIFT(newPixel, 8 * k)) / 0xFF) << 8 * k);
       }
     }
   } else {
@@ -1015,7 +967,8 @@ void WbDisplay::imageLoad(int id, int w, int h, void *data, int format) {
     for (int i = 0; i < nbPixel; i++) {
       const int offset = 4 * i;
       isTransparent = (dataUC[offset] & 0XFF) != 0xFF;
-      clippedImage[i] = (dataUC[offset] << 24) | (dataUC[offset + 1] << 16) | (dataUC[offset + 2] << 8) | dataUC[offset + 3];
+      clippedImage[i] =
+          (dataUC[offset] << 24) | (dataUC[offset + 1] << 16) | (dataUC[offset + 2] << 8) | dataUC[offset + 3];
     }
   } else if (format == WB_IMAGE_RGB) {
     const unsigned char *dataUC = static_cast<unsigned char *>(data);
@@ -1028,14 +981,16 @@ void WbDisplay::imageLoad(int id, int w, int h, void *data, int format) {
     for (int i = 0; i < nbPixel; i++) {
       const int offset = 4 * i;
       isTransparent = (dataUC[offset + 3] & 0xFF) != 0xFF;
-      clippedImage[i] = (dataUC[offset + 3] << 24) | (dataUC[offset] << 16) | (dataUC[offset + 1] << 8) | dataUC[offset + 2];
+      clippedImage[i] =
+          (dataUC[offset + 3] << 24) | (dataUC[offset] << 16) | (dataUC[offset + 1] << 8) | dataUC[offset + 2];
     }
   } else if (format == WB_IMAGE_ABGR) {
     const unsigned char *dataUC = static_cast<unsigned char *>(data);
     for (int i = 0; i < nbPixel; i++) {
       const int offset = 4 * i;
       isTransparent = (dataUC[offset] & 0xFF) != 0xFF;
-      clippedImage[i] = (dataUC[offset] << 24) | (dataUC[offset + 3] << 16) | (dataUC[offset + 2] << 8) | dataUC[offset + 1];
+      clippedImage[i] =
+          (dataUC[offset] << 24) | (dataUC[offset + 3] << 16) | (dataUC[offset + 2] << 8) | dataUC[offset + 1];
     }
   } else
     assert(0);
@@ -1057,8 +1012,7 @@ void WbDisplay::imageDelete(int id) {
 
 WbDisplayImage *WbDisplay::imageFind(int id) {
   for (int i = 0; i < mImages.size(); i++)
-    if (mImages.at(i)->id() == id)
-      return mImages.at(i);
+    if (mImages.at(i)->id() == id) return mImages.at(i);
   return NULL;
 }
 
@@ -1071,13 +1025,13 @@ void WbDisplay::createWrenOverlay() {
   WbWrenOpenGlContext::makeWrenCurrent();
 
   QStringList previousSettings;
-  if (mOverlay)
-    previousSettings = mOverlay->perspective();
+  if (mOverlay) previousSettings = mOverlay->perspective();
   delete mOverlay;
 
   mNeedToSetExternalTextures = true;
-  mOverlay = new WbWrenTextureOverlay(mImage, width(), height(), WbWrenTextureOverlay::TEXTURE_TYPE_BGRA,
-                                      WbWrenTextureOverlay::OVERLAY_TYPE_DISPLAY, NULL, 1.0, false, mIsTextureTransparent);
+  mOverlay =
+      new WbWrenTextureOverlay(mImage, width(), height(), WbWrenTextureOverlay::TEXTURE_TYPE_BGRA,
+                               WbWrenTextureOverlay::OVERLAY_TYPE_DISPLAY, NULL, 1.0, false, mIsTextureTransparent);
   connect(mOverlay, &WbWrenTextureOverlay::textureUpdated, this, &WbRenderingDevice::textureUpdated);
   connect(mOverlay, &QObject::destroyed, this, &WbDisplay::removeExternalTextures);
 
@@ -1104,8 +1058,7 @@ void WbDisplay::removeExternalTextures() {
 void WbDisplay::setTransparentTextureIfNeeded() {
   if (!mIsTextureTransparent) {
     mIsTextureTransparent = true;
-    if (areWrenObjectsInitialized())
-      createWrenOverlay();
+    if (areWrenObjectsInitialized()) createWrenOverlay();
   }
 }
 
@@ -1117,8 +1070,7 @@ void WbDisplay::attachCamera(WbDeviceTag cameraTag) {
   WrTexture *texture = camera->getWrenTexture();
   if (texture != NULL && mAttachedCamera != camera) {
     if (isWindowActive()) {
-      if (mAttachedCamera)
-        mAttachedCamera->enableExternalWindowForAttachedCamera(false);
+      if (mAttachedCamera) mAttachedCamera->enableExternalWindowForAttachedCamera(false);
       camera->enableExternalWindowForAttachedCamera(true);
     }
     emit attachedCameraChanged(mAttachedCamera, camera);
@@ -1158,8 +1110,7 @@ void WbDisplay::detachCamera() {
 }
 
 void WbDisplay::enableExternalWindow(bool enabled) {
-  if (mAttachedCamera)
-    mAttachedCamera->enableExternalWindowForAttachedCamera(enabled);
+  if (mAttachedCamera) mAttachedCamera->enableExternalWindowForAttachedCamera(enabled);
   WbRenderingDevice::enableExternalWindow(enabled);
 }
 
@@ -1174,12 +1125,10 @@ int WbDisplay::shiftedChannel(int x, int y, int shift) const {
 void WbDisplay::postPhysicsStep() {
   WbSolidDevice::postPhysicsStep();
 
-  if (!hasBeenSetup() || !mUpdateRequired)
-    return;
+  if (!hasBeenSetup() || !mUpdateRequired) return;
 
   WbPerformanceLog *log = WbPerformanceLog::instance();
-  if (log)
-    log->startMeasure(WbPerformanceLog::DEVICE_RENDERING, deviceName());
+  if (log) log->startMeasure(WbPerformanceLog::DEVICE_RENDERING, deviceName());
 
   mOverlay->requestUpdateTexture();
 
@@ -1187,8 +1136,7 @@ void WbDisplay::postPhysicsStep() {
   // copy should be done at this moment.
   // for example, camera should see the texture modifications,
   // even in fast mode
-  if (mImageTextures.size() > 0)
-    mOverlay->updateTexture();
+  if (mImageTextures.size() > 0) mOverlay->updateTexture();
 
   if (mNeedToSetExternalTextures) {
     mNeedToSetExternalTextures = false;
@@ -1198,8 +1146,7 @@ void WbDisplay::postPhysicsStep() {
                                   static_cast<double>(height()) / wr_texture_get_height(mOverlay->texture()));
   }
 
-  if (log)
-    log->stopMeasure(WbPerformanceLog::DEVICE_RENDERING, deviceName());
+  if (log) log->stopMeasure(WbPerformanceLog::DEVICE_RENDERING, deviceName());
 
   mUpdateRequired = false;
 }

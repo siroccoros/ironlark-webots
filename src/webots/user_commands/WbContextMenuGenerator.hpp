@@ -26,12 +26,12 @@ class QWidget;
 class WbNode;
 
 namespace WbContextMenuGenerator {
-  void generateContextMenu(const QPoint &position, const WbNode *selectedNode, QWidget *parentWidget);
-  void enableNodeActions(bool enabled);
-  void enableProtoActions(bool enabled);
-  void enableExternProtoActions(bool enabled);
-  void enableRobotActions(bool enabled);
-  void setOverlaysMenu(QMenu *menu);
+void generateContextMenu(const QPoint &position, const WbNode *selectedNode, QWidget *parentWidget);
+void enableNodeActions(bool enabled);
+void enableProtoActions(bool enabled);
+void enableExternProtoActions(bool enabled);
+void enableRobotActions(bool enabled);
+void setOverlaysMenu(QMenu *menu);
 };  // namespace WbContextMenuGenerator
 
 #endif

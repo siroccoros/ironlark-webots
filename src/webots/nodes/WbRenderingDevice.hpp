@@ -111,8 +111,9 @@ private:
   bool mIsExternalWindowEnabled;
 
   // static variables
-  static QList<WbRenderingDevice *> cRenderingDevices;  // list of the current devices rendering in the 3D-view; used by
-                                                        // WbView3D after each resize event to reset texture overlays positions
+  static QList<WbRenderingDevice *>
+      cRenderingDevices;  // list of the current devices rendering in the 3D-view; used by
+                          // WbView3D after each resize event to reset texture overlays positions
 };
 
 #endif

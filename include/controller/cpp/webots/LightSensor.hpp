@@ -18,18 +18,18 @@
 #include <webots/Device.hpp>
 
 namespace webots {
-  class LightSensor : public Device {
-  public:
-    explicit LightSensor(const std::string &name) : Device(name) {}  // Use Robot::getLightSensor() instead
-    explicit LightSensor(WbDeviceTag tag) : Device(tag) {}
-    virtual ~LightSensor() {}
-    virtual void enable(int samplingPeriod);
-    virtual void disable();
-    int getSamplingPeriod() const;
-    double getValue() const;
-    int getLookupTableSize() const;
-    const double *getLookupTable() const;
-  };
+class LightSensor : public Device {
+public:
+  explicit LightSensor(const std::string &name) : Device(name) {}  // Use Robot::getLightSensor() instead
+  explicit LightSensor(WbDeviceTag tag) : Device(tag) {}
+  virtual ~LightSensor() {}
+  virtual void enable(int samplingPeriod);
+  virtual void disable();
+  int getSamplingPeriod() const;
+  double getValue() const;
+  int getLookupTableSize() const;
+  const double *getLookupTable() const;
+};
 }  // namespace webots
 
 #endif  // LIGHTSENSOR_HPP

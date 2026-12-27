@@ -26,34 +26,34 @@
 #include <QtCore/QVector>
 
 namespace {
-  void buildShader(WrShaderProgram *shader, const QFileInfo &vertexShader, const QFileInfo &fragmentShader) {
-    QByteArray vertexPathBytes = vertexShader.absoluteFilePath().toUtf8();
-    QByteArray fragmentPathBytes = fragmentShader.absoluteFilePath().toUtf8();
+void buildShader(WrShaderProgram *shader, const QFileInfo &vertexShader, const QFileInfo &fragmentShader) {
+  QByteArray vertexPathBytes = vertexShader.absoluteFilePath().toUtf8();
+  QByteArray fragmentPathBytes = fragmentShader.absoluteFilePath().toUtf8();
 
-    WbWrenOpenGlContext::makeWrenCurrent();
-    wr_shader_program_set_vertex_shader_path(shader, vertexPathBytes.constData());
-    wr_shader_program_set_fragment_shader_path(shader, fragmentPathBytes.constData());
-    wr_shader_program_setup(shader);
-    WbWrenOpenGlContext::doneWren();
+  WbWrenOpenGlContext::makeWrenCurrent();
+  wr_shader_program_set_vertex_shader_path(shader, vertexPathBytes.constData());
+  wr_shader_program_set_fragment_shader_path(shader, fragmentPathBytes.constData());
+  wr_shader_program_setup(shader);
+  WbWrenOpenGlContext::doneWren();
 
-    if (!wr_shader_program_get_gl_name(shader)) {
-      QString msg("Shader compilation failed!");
+  if (!wr_shader_program_get_gl_name(shader)) {
+    QString msg("Shader compilation failed!");
 
-      if (wr_shader_program_has_vertex_shader_compilation_failed(shader))
-        msg += " Filename: " + vertexShader.fileName();
-      else if (wr_shader_program_has_fragment_shader_compilation_failed(shader))
-        msg += " Filename: " + fragmentShader.fileName();
-      else
-        msg += " Unable to link shader objects. Vertex shader: " + vertexShader.fileName() +
-               ", fragment shader: " + fragmentShader.fileName();
+    if (wr_shader_program_has_vertex_shader_compilation_failed(shader))
+      msg += " Filename: " + vertexShader.fileName();
+    else if (wr_shader_program_has_fragment_shader_compilation_failed(shader))
+      msg += " Filename: " + fragmentShader.fileName();
+    else
+      msg += " Unable to link shader objects. Vertex shader: " + vertexShader.fileName() +
+             ", fragment shader: " + fragmentShader.fileName();
 
-      msg += "\n";
-      msg += wr_shader_program_get_compilation_log(shader);
-      msg += "\n";
+    msg += "\n";
+    msg += wr_shader_program_get_compilation_log(shader);
+    msg += "\n";
 
-      WbLog::instance()->error(msg);
-    }
+    WbLog::instance()->error(msg);
   }
+}
 };  // namespace
 
 enum SHADER {
@@ -130,7 +130,8 @@ WrShaderProgram *WbWrenShaders::brightPassShader() {
     wr_shader_program_use_uniform(gShaders[SHADER_BRIGHT_PASS], WR_GLSL_LAYOUT_UNIFORM_TEXTURE0);
 
     const float defaultThreshold = 10.0f;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_BRIGHT_PASS], "threshold", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_BRIGHT_PASS], "threshold",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&defaultThreshold));
 
     ::buildShader(gShaders[SHADER_BRIGHT_PASS], QFileInfo("gl:shaders/pass_through.vert"),
@@ -165,7 +166,8 @@ WrShaderProgram *WbWrenShaders::boundingVolumeShader() {
 
     wr_shader_program_use_uniform(gShaders[SHADER_BOUNDING_VOLUME], WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM);
 
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_BOUNDING_VOLUME], WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
+    wr_shader_program_use_uniform_buffer(gShaders[SHADER_BOUNDING_VOLUME],
+                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
 
     ::buildShader(gShaders[SHADER_BOUNDING_VOLUME], QFileInfo("gl:shaders/bounding_volume.vert"),
                   QFileInfo("gl:shaders/bounding_volume.frag"));
@@ -185,7 +187,8 @@ WrShaderProgram *WbWrenShaders::colorNoiseShader() {
                                             reinterpret_cast<const char *>(&time));
 
     float intensity = 0.0f;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_COLOR_NOISE], "intensity", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_COLOR_NOISE], "intensity",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&intensity));
 
     ::buildShader(gShaders[SHADER_COLOR_NOISE], QFileInfo("gl:shaders/color_noise.vert"),
@@ -201,15 +204,18 @@ WrShaderProgram *WbWrenShaders::coordinateSystemShader() {
 
     wr_shader_program_use_uniform(gShaders[SHADER_COORDINATE_SYSTEM], WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM);
 
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_COORDINATE_SYSTEM], WR_GLSL_LAYOUT_UNIFORM_BUFFER_MATERIAL_PHONG);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_COORDINATE_SYSTEM], WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
+    wr_shader_program_use_uniform_buffer(gShaders[SHADER_COORDINATE_SYSTEM],
+                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_MATERIAL_PHONG);
+    wr_shader_program_use_uniform_buffer(gShaders[SHADER_COORDINATE_SYSTEM],
+                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
 
     const float defaultPositionOnScreen[2] = {0.0f, 0.0f};
     wr_shader_program_create_custom_uniform(gShaders[SHADER_COORDINATE_SYSTEM], "screenPosition",
                                             WR_SHADER_PROGRAM_UNIFORM_TYPE_VEC2F,
                                             reinterpret_cast<const char *>(&defaultPositionOnScreen));
     const float defaultSize = 1.0f;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_COORDINATE_SYSTEM], "size", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_COORDINATE_SYSTEM], "size",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&defaultSize));
 
     ::buildShader(gShaders[SHADER_COORDINATE_SYSTEM], QFileInfo("gl:shaders/coordinate_system.vert"),
@@ -248,7 +254,8 @@ WrShaderProgram *WbWrenShaders::depthOfFieldShader() {
     wr_shader_program_use_uniform(gShaders[SHADER_DEPTH_OF_FIELD], WR_GLSL_LAYOUT_UNIFORM_VIEWPORT_SIZE);
 
     float dofParams[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_DEPTH_OF_FIELD], "dofParams", WR_SHADER_PROGRAM_UNIFORM_TYPE_VEC4F,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_DEPTH_OF_FIELD], "dofParams",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_VEC4F,
                                             reinterpret_cast<const char *>(&dofParams));
 
     float cameraParams[2] = {0.0f, 0.0f};
@@ -276,7 +283,8 @@ WrShaderProgram *WbWrenShaders::depthResolutionShader() {
 
     float resolution = 0.0f;
     wr_shader_program_create_custom_uniform(gShaders[SHADER_DEPTH_RESOLUTION], "resolution",
-                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT, reinterpret_cast<const char *>(&resolution));
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+                                            reinterpret_cast<const char *>(&resolution));
 
     ::buildShader(gShaders[SHADER_DEPTH_RESOLUTION], QFileInfo("gl:shaders/pass_through.vert"),
                   QFileInfo("gl:shaders/depth_resolution.frag"));
@@ -291,13 +299,16 @@ WrShaderProgram *WbWrenShaders::encodeDepthShader() {
 
     wr_shader_program_use_uniform(gShaders[SHADER_ENCODE_DEPTH], WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM);
 
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_ENCODE_DEPTH], WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
+    wr_shader_program_use_uniform_buffer(gShaders[SHADER_ENCODE_DEPTH],
+                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
 
     float minRange = 0.0f;
     float maxRange = 1.0f;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_ENCODE_DEPTH], "minRange", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_ENCODE_DEPTH], "minRange",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&minRange));
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_ENCODE_DEPTH], "maxRange", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_ENCODE_DEPTH], "maxRange",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&maxRange));
 
     ::buildShader(gShaders[SHADER_ENCODE_DEPTH], QFileInfo("gl:shaders/encode_depth.vert"),
@@ -454,7 +465,8 @@ WrShaderProgram *WbWrenShaders::handlesShader() {
     wr_shader_program_use_uniform_buffer(gShaders[SHADER_HANDLES], WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
 
     const float defaultScaleOnScreen = 1.0f;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_HANDLES], "screenScale", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_HANDLES], "screenScale",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&defaultScaleOnScreen));
 
     ::buildShader(gShaders[SHADER_HANDLES], QFileInfo("gl:shaders/handles.vert"), QFileInfo("gl:shaders/handles.frag"));
@@ -469,15 +481,18 @@ WrShaderProgram *WbWrenShaders::handlesPickingShader() {
 
     wr_shader_program_use_uniform(gShaders[SHADER_HANDLES_PICKING], WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM);
 
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_HANDLES_PICKING], WR_GLSL_LAYOUT_UNIFORM_BUFFER_MATERIAL_PHONG);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_HANDLES_PICKING], WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
+    wr_shader_program_use_uniform_buffer(gShaders[SHADER_HANDLES_PICKING],
+                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_MATERIAL_PHONG);
+    wr_shader_program_use_uniform_buffer(gShaders[SHADER_HANDLES_PICKING],
+                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
 
     const float defaultScaleOnScreen = 1.0f;
     wr_shader_program_create_custom_uniform(gShaders[SHADER_HANDLES_PICKING], "screenScale",
                                             WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&defaultScaleOnScreen));
 
-    ::buildShader(gShaders[SHADER_HANDLES_PICKING], QFileInfo("gl:shaders/handles.vert"), QFileInfo("gl:shaders/picking.frag"));
+    ::buildShader(gShaders[SHADER_HANDLES_PICKING], QFileInfo("gl:shaders/handles.vert"),
+                  QFileInfo("gl:shaders/picking.frag"));
   }
 
   return gShaders[SHADER_HANDLES_PICKING];
@@ -489,7 +504,8 @@ WrShaderProgram *WbWrenShaders::hdrClearShader() {
 
     wr_shader_program_use_uniform_buffer(gShaders[SHADER_HDR_CLEAR], WR_GLSL_LAYOUT_UNIFORM_BUFFER_MATERIAL_PHONG);
 
-    buildShader(gShaders[SHADER_HDR_CLEAR], QFileInfo("gl:shaders/pass_through.vert"), QFileInfo("gl:shaders/hdr_clear.frag"));
+    buildShader(gShaders[SHADER_HDR_CLEAR], QFileInfo("gl:shaders/pass_through.vert"),
+                QFileInfo("gl:shaders/hdr_clear.frag"));
   }
 
   return gShaders[SHADER_HDR_CLEAR];
@@ -502,7 +518,8 @@ WrShaderProgram *WbWrenShaders::hdrResolveShader() {
     wr_shader_program_use_uniform(gShaders[SHADER_HDR_RESOLVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE0);
 
     const float defaultExposureValue = 1.0f;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_HDR_RESOLVE], "exposure", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_HDR_RESOLVE], "exposure",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&defaultExposureValue));
 
     buildShader(gShaders[SHADER_HDR_RESOLVE], QFileInfo("gl:shaders/pass_through.vert"),
@@ -530,7 +547,8 @@ WrShaderProgram *WbWrenShaders::iblSpecularIrradianceBakingShader() {
                                             reinterpret_cast<const char *>(&projectionAndViewDefaults));
 
     wr_shader_program_create_custom_uniform(gShaders[SHADER_IBL_SPECULAR_IRRADIANCE_BAKE], "roughness",
-                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT, reinterpret_cast<const char *>(&roughness));
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+                                            reinterpret_cast<const char *>(&roughness));
 
     wr_shader_program_use_uniform(gShaders[SHADER_IBL_SPECULAR_IRRADIANCE_BAKE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE_CUBE0);
 
@@ -559,7 +577,8 @@ WrShaderProgram *WbWrenShaders::lensDistortionShader() {
     wr_shader_program_use_uniform(gShaders[SHADER_LENS_DISTORTION], WR_GLSL_LAYOUT_UNIFORM_TEXTURE0);
 
     float center[2] = {0.5f, 0.5f};
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_LENS_DISTORTION], "center", WR_SHADER_PROGRAM_UNIFORM_TYPE_VEC2F,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_LENS_DISTORTION], "center",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_VEC2F,
                                             reinterpret_cast<const char *>(&center));
 
     float radialDistortionCoeffs[2] = {0.0f, 0.0f};
@@ -611,7 +630,8 @@ WrShaderProgram *WbWrenShaders::lineSetShader() {
     wr_shader_program_use_uniform_buffer(gShaders[SHADER_LINE_SET], WR_GLSL_LAYOUT_UNIFORM_BUFFER_MATERIAL_PHONG);
     wr_shader_program_use_uniform_buffer(gShaders[SHADER_LINE_SET], WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
 
-    ::buildShader(gShaders[SHADER_LINE_SET], QFileInfo("gl:shaders/line_set.vert"), QFileInfo("gl:shaders/line_set.frag"));
+    ::buildShader(gShaders[SHADER_LINE_SET], QFileInfo("gl:shaders/line_set.vert"),
+                  QFileInfo("gl:shaders/line_set.frag"));
   }
 
   return gShaders[SHADER_LINE_SET];
@@ -628,7 +648,8 @@ WrShaderProgram *WbWrenShaders::pointSetShader() {
     wr_shader_program_use_uniform_buffer(gShaders[SHADER_POINT_SET], WR_GLSL_LAYOUT_UNIFORM_BUFFER_MATERIAL_PHONG);
     wr_shader_program_use_uniform_buffer(gShaders[SHADER_POINT_SET], WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
 
-    ::buildShader(gShaders[SHADER_POINT_SET], QFileInfo("gl:shaders/point_set.vert"), QFileInfo("gl:shaders/point_set.frag"));
+    ::buildShader(gShaders[SHADER_POINT_SET], QFileInfo("gl:shaders/point_set.vert"),
+                  QFileInfo("gl:shaders/point_set.frag"));
   }
 
   return gShaders[SHADER_POINT_SET];
@@ -647,18 +668,24 @@ WrShaderProgram *WbWrenShaders::mergeSphericalShader() {
 
     const bool defaultBool = false;
     wr_shader_program_create_custom_uniform(gShaders[SHADER_MERGE_SPHERICAL], "rangeCamera",
-                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_BOOL, reinterpret_cast<const char *>(&defaultBool));
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_BOOL,
+                                            reinterpret_cast<const char *>(&defaultBool));
     wr_shader_program_create_custom_uniform(gShaders[SHADER_MERGE_SPHERICAL], "cylindrical",
-                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_BOOL, reinterpret_cast<const char *>(&defaultBool));
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_BOOL,
+                                            reinterpret_cast<const char *>(&defaultBool));
 
     const float defaultFloat = 0.0f;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_MERGE_SPHERICAL], "minRange", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_MERGE_SPHERICAL], "minRange",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&defaultFloat));
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_MERGE_SPHERICAL], "maxRange", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_MERGE_SPHERICAL], "maxRange",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&defaultFloat));
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_MERGE_SPHERICAL], "fovX", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_MERGE_SPHERICAL], "fovX",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&defaultFloat));
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_MERGE_SPHERICAL], "fovY", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_MERGE_SPHERICAL], "fovY",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&defaultFloat));
     wr_shader_program_create_custom_uniform(gShaders[SHADER_MERGE_SPHERICAL], "fovYCorrectionCoefficient",
                                             WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
@@ -679,11 +706,13 @@ WrShaderProgram *WbWrenShaders::motionBlurShader() {
     wr_shader_program_use_uniform(gShaders[SHADER_MOTION_BLUR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE1);
 
     const float intensity = 0.0f;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_MOTION_BLUR], "intensity", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_MOTION_BLUR], "intensity",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&intensity));
 
     const bool firstRender = true;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_MOTION_BLUR], "firstRender", WR_SHADER_PROGRAM_UNIFORM_TYPE_BOOL,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_MOTION_BLUR], "firstRender",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_BOOL,
                                             reinterpret_cast<const char *>(&firstRender));
 
     ::buildShader(gShaders[SHADER_MOTION_BLUR], QFileInfo("gl:shaders/pass_through.vert"),
@@ -697,13 +726,14 @@ WrShaderProgram *WbWrenShaders::overlayShader() {
   if (!gShaders[SHADER_OVERLAY]) {
     gShaders[SHADER_OVERLAY] = wr_shader_program_new();
 
-    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_TEXTURE0);       // background
-    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_TEXTURE1);       // main
-    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_TEXTURE2);       // mask
-    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_TEXTURE3);       // foreground
-    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_TEXTURE4);       // close button
-    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_TEXTURE5);       // resize button
-    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_CHANNEL_COUNT);  // color channel count
+    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_TEXTURE0);  // background
+    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_TEXTURE1);  // main
+    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_TEXTURE2);  // mask
+    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_TEXTURE3);  // foreground
+    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_TEXTURE4);  // close button
+    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_TEXTURE5);  // resize button
+    wr_shader_program_use_uniform(gShaders[SHADER_OVERLAY],
+                                  WR_GLSL_LAYOUT_UNIFORM_CHANNEL_COUNT);  // color channel count
 
     wr_shader_program_use_uniform_buffer(gShaders[SHADER_OVERLAY], WR_GLSL_LAYOUT_UNIFORM_BUFFER_OVERLAY);
 
@@ -737,8 +767,9 @@ WrShaderProgram *WbWrenShaders::pbrShader() {
     wr_shader_program_use_uniform(gShaders[SHADER_PBR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE4);  // normal map
     wr_shader_program_use_uniform(gShaders[SHADER_PBR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE5);  // BRDF LUT
     wr_shader_program_use_uniform(gShaders[SHADER_PBR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE6);  // emissive texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE7);  // background texture (for displays)
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE8);  // pen texture
+    wr_shader_program_use_uniform(gShaders[SHADER_PBR],
+                                  WR_GLSL_LAYOUT_UNIFORM_TEXTURE7);  // background texture (for displays)
+    wr_shader_program_use_uniform(gShaders[SHADER_PBR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE8);       // pen texture
     wr_shader_program_use_uniform(gShaders[SHADER_PBR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE_CUBE0);  // irradiance cubemap
     wr_shader_program_use_uniform(gShaders[SHADER_PBR], WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM);
     wr_shader_program_use_uniform(gShaders[SHADER_PBR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE_TRANSFORM);
@@ -774,7 +805,8 @@ WrShaderProgram *WbWrenShaders::phongShader() {
     wr_shader_program_use_uniform_buffer(gShaders[SHADER_PHONG], WR_GLSL_LAYOUT_UNIFORM_BUFFER_FOG);
 
     const bool defaultBoolValue = false;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_PHONG], "reverseNormals", WR_SHADER_PROGRAM_UNIFORM_TYPE_BOOL,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_PHONG], "reverseNormals",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_BOOL,
                                             reinterpret_cast<const char *>(&defaultBoolValue));
 
     ::buildShader(gShaders[SHADER_PHONG], QFileInfo("gl:shaders/phong.vert"), QFileInfo("gl:shaders/phong.frag"));
@@ -809,15 +841,18 @@ WrShaderProgram *WbWrenShaders::rangeNoiseShader() {
                                             reinterpret_cast<const char *>(&time));
 
     float intensity = 0.0f;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_RANGE_NOISE], "intensity", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_RANGE_NOISE], "intensity",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&intensity));
 
     float minRange = 0.0f;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_RANGE_NOISE], "minRange", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_RANGE_NOISE], "minRange",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&minRange));
 
     float maxRange = 0.0f;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_RANGE_NOISE], "maxRange", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_RANGE_NOISE], "maxRange",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&maxRange));
 
     ::buildShader(gShaders[SHADER_RANGE_NOISE], QFileInfo("gl:shaders/range_noise.vert"),
@@ -834,7 +869,8 @@ WrShaderProgram *WbWrenShaders::segmentationShader() {
     wr_shader_program_use_uniform(gShaders[SHADER_SEGMENTATION], WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM);
 
     wr_shader_program_use_uniform_buffer(gShaders[SHADER_SEGMENTATION], WR_GLSL_LAYOUT_UNIFORM_BUFFER_MATERIAL_PHONG);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_SEGMENTATION], WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
+    wr_shader_program_use_uniform_buffer(gShaders[SHADER_SEGMENTATION],
+                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
 
     ::buildShader(gShaders[SHADER_SEGMENTATION], QFileInfo("gl:shaders/segmentation.vert"),
                   QFileInfo("gl:shaders/segmentation.frag"));
@@ -892,12 +928,17 @@ WrShaderProgram *WbWrenShaders::smaaBlendingWeightCalculationShader() {
   if (!gShaders[SHADER_SMAA_BLENDING_WEIGHT_CALCULATION_PASS]) {
     gShaders[SHADER_SMAA_BLENDING_WEIGHT_CALCULATION_PASS] = wr_shader_program_new();
 
-    wr_shader_program_use_uniform(gShaders[SHADER_SMAA_BLENDING_WEIGHT_CALCULATION_PASS], WR_GLSL_LAYOUT_UNIFORM_TEXTURE0);
-    wr_shader_program_use_uniform(gShaders[SHADER_SMAA_BLENDING_WEIGHT_CALCULATION_PASS], WR_GLSL_LAYOUT_UNIFORM_TEXTURE1);
-    wr_shader_program_use_uniform(gShaders[SHADER_SMAA_BLENDING_WEIGHT_CALCULATION_PASS], WR_GLSL_LAYOUT_UNIFORM_TEXTURE2);
-    wr_shader_program_use_uniform(gShaders[SHADER_SMAA_BLENDING_WEIGHT_CALCULATION_PASS], WR_GLSL_LAYOUT_UNIFORM_VIEWPORT_SIZE);
+    wr_shader_program_use_uniform(gShaders[SHADER_SMAA_BLENDING_WEIGHT_CALCULATION_PASS],
+                                  WR_GLSL_LAYOUT_UNIFORM_TEXTURE0);
+    wr_shader_program_use_uniform(gShaders[SHADER_SMAA_BLENDING_WEIGHT_CALCULATION_PASS],
+                                  WR_GLSL_LAYOUT_UNIFORM_TEXTURE1);
+    wr_shader_program_use_uniform(gShaders[SHADER_SMAA_BLENDING_WEIGHT_CALCULATION_PASS],
+                                  WR_GLSL_LAYOUT_UNIFORM_TEXTURE2);
+    wr_shader_program_use_uniform(gShaders[SHADER_SMAA_BLENDING_WEIGHT_CALCULATION_PASS],
+                                  WR_GLSL_LAYOUT_UNIFORM_VIEWPORT_SIZE);
 
-    ::buildShader(gShaders[SHADER_SMAA_BLENDING_WEIGHT_CALCULATION_PASS], QFileInfo("gl:shaders/smaa_blending_weights.vert"),
+    ::buildShader(gShaders[SHADER_SMAA_BLENDING_WEIGHT_CALCULATION_PASS],
+                  QFileInfo("gl:shaders/smaa_blending_weights.vert"),
                   QFileInfo("gl:shaders/smaa_blending_weights.frag"));
   }
 
@@ -927,10 +968,12 @@ WrShaderProgram *WbWrenShaders::noiseMaskShader() {
     wr_shader_program_use_uniform(gShaders[SHADER_NOISE_MASK], WR_GLSL_LAYOUT_UNIFORM_TEXTURE1);
 
     float offset[2] = {0.0f, 0.0f};
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_NOISE_MASK], "textureOffset", WR_SHADER_PROGRAM_UNIFORM_TYPE_VEC2F,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_NOISE_MASK], "textureOffset",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_VEC2F,
                                             reinterpret_cast<const char *>(offset));
     float factor[2] = {1.0f, 1.0f};
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_NOISE_MASK], "textureFactor", WR_SHADER_PROGRAM_UNIFORM_TYPE_VEC2F,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_NOISE_MASK], "textureFactor",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_VEC2F,
                                             reinterpret_cast<const char *>(factor));
 
     ::buildShader(gShaders[SHADER_NOISE_MASK], QFileInfo("gl:shaders/pass_through.vert"),
@@ -956,9 +999,11 @@ WrShaderProgram *WbWrenShaders::lensFlareShader() {
     wr_shader_program_create_custom_uniform(gShaders[SHADER_LENS_FLARE], "uGhostDispersal",
                                             WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&defaultFloatValue));
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_LENS_FLARE], "uHaloWidth", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_LENS_FLARE], "uHaloWidth",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&defaultFloatValue));
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_LENS_FLARE], "uDistortion", WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+    wr_shader_program_create_custom_uniform(gShaders[SHADER_LENS_FLARE], "uDistortion",
+                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
                                             reinterpret_cast<const char *>(&defaultFloatValue));
     wr_shader_program_create_custom_uniform(gShaders[SHADER_LENS_FLARE], "uSamples", WR_SHADER_PROGRAM_UNIFORM_TYPE_INT,
                                             reinterpret_cast<const char *>(&defaultIntValue));

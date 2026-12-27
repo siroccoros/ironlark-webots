@@ -18,19 +18,19 @@
 #include <webots/Device.hpp>
 
 namespace webots {
-  class VacuumGripper : public Device {
-  public:
-    explicit VacuumGripper(const std::string &name) : Device(name) {}  // Use Robot::getVacuumGripper() instead
-    explicit VacuumGripper(WbDeviceTag tag) : Device(tag) {}
-    virtual ~VacuumGripper() {}
-    virtual void enablePresence(int samplingPeriod);
-    virtual void disablePresence();
-    int getPresenceSamplingPeriod() const;
-    bool getPresence() const;
-    bool isOn() const;
-    virtual void turnOn();
-    virtual void turnOff();
-  };
+class VacuumGripper : public Device {
+public:
+  explicit VacuumGripper(const std::string &name) : Device(name) {}  // Use Robot::getVacuumGripper() instead
+  explicit VacuumGripper(WbDeviceTag tag) : Device(tag) {}
+  virtual ~VacuumGripper() {}
+  virtual void enablePresence(int samplingPeriod);
+  virtual void disablePresence();
+  int getPresenceSamplingPeriod() const;
+  bool getPresence() const;
+  bool isOn() const;
+  virtual void turnOn();
+  virtual void turnOff();
+};
 }  // namespace webots
 
 #endif  // VACUUM_GRIPPER_HPP

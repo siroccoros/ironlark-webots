@@ -24,8 +24,7 @@ WbDoubleSpinBox::WbDoubleSpinBox(QWidget *parent) : QDoubleSpinBox(parent), mCli
   setMinimumHeight(sizeHint().height());
 }
 
-WbDoubleSpinBox::~WbDoubleSpinBox() {
-}
+WbDoubleSpinBox::~WbDoubleSpinBox() {}
 
 void WbDoubleSpinBox::keyPressEvent(QKeyEvent *event) {
   if (event->matches(QKeySequence::Cut))
@@ -57,8 +56,7 @@ void WbDoubleSpinBox::copy() const {
 }
 
 void WbDoubleSpinBox::paste() {
-  if (mClipboard->isEmpty())
-    return;
+  if (mClipboard->isEmpty()) return;
 
   QLineEdit *le = lineEdit();
   const QString pastedText = mClipboard->stringValue();
@@ -74,6 +72,5 @@ void WbDoubleSpinBox::paste() {
   // cppcheck-suppress ignoredReturnValue
   newText.toDouble(&ok);
 
-  if (ok)
-    le->insert(pastedText);
+  if (ok) le->insert(pastedText);
 }

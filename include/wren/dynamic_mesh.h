@@ -12,7 +12,8 @@ WrDynamicMesh *wr_dynamic_mesh_new(bool normals, bool texture_coordinates, bool 
 void wr_dynamic_mesh_delete(WrDynamicMesh *mesh);
 
 void wr_dynamic_mesh_clear(WrDynamicMesh *mesh);
-void wr_dynamic_mesh_clear_selected(WrDynamicMesh *mesh, bool vertices, bool normals, bool texture_coordinates, bool colors);
+void wr_dynamic_mesh_clear_selected(WrDynamicMesh *mesh, bool vertices, bool normals, bool texture_coordinates,
+                                    bool colors);
 void wr_dynamic_mesh_add_vertex(WrDynamicMesh *mesh, const float *vertex);
 void wr_dynamic_mesh_add_normal(WrDynamicMesh *mesh, const float *normal);
 void wr_dynamic_mesh_add_texture_coordinate(WrDynamicMesh *mesh, const float *texture_coordinate);

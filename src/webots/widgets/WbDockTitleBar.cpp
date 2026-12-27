@@ -30,8 +30,7 @@ static QPushButton *createSmallPushButton(QIcon icon, QWidget *parent) {
 }
 
 WbDockTitleBar::WbDockTitleBar(bool hasFloatButton, QWidget *parent) : QFrame(parent) {
-  if (hasFloatButton)
-    setObjectName("floatableDockTitleFrame");
+  if (hasFloatButton) setObjectName("floatableDockTitleFrame");
 
   mMaximized = false;
 
@@ -75,8 +74,7 @@ WbDockTitleBar::WbDockTitleBar(bool hasFloatButton, QWidget *parent) : QFrame(pa
 #ifdef __APPLE__  // respect the Mac standard layout
   // from left to right
   layout->addWidget(mCloseButton);
-  if (mFloatButton)
-    layout->addWidget(mFloatButton);
+  if (mFloatButton) layout->addWidget(mFloatButton);
   layout->addWidget(mToggleButton);
 
   layout->addWidget(mTitleLabel);
@@ -88,8 +86,7 @@ WbDockTitleBar::WbDockTitleBar(bool hasFloatButton, QWidget *parent) : QFrame(pa
   layout->addStretch();
 
   layout->addWidget(mToggleButton);
-  if (mFloatButton)
-    layout->addWidget(mFloatButton);
+  if (mFloatButton) layout->addWidget(mFloatButton);
   layout->addWidget(mCloseButton);
 #endif
 
@@ -97,8 +94,7 @@ WbDockTitleBar::WbDockTitleBar(bool hasFloatButton, QWidget *parent) : QFrame(pa
   connect(mToggleButton, &QPushButton::clicked, this, &WbDockTitleBar::toggle);
 }
 
-WbDockTitleBar::~WbDockTitleBar() {
-}
+WbDockTitleBar::~WbDockTitleBar() {}
 
 void WbDockTitleBar::setTitle(const QString &title) {
   mTitle = title;
@@ -115,8 +111,7 @@ void WbDockTitleBar::setMaximized(bool maximized) {
     mToggleButton->setIcon(mMaximizeIcon);
     mToggleButton->setToolTip(tr("Maximize the panel."));
   }
-  if (mFloatButton)
-    mFloatButton->setVisible(!maximized);
+  if (mFloatButton) mFloatButton->setVisible(!maximized);
 
   mCloseButton->setVisible(!maximized);
   updateTitle();
@@ -140,12 +135,9 @@ void WbDockTitleBar::resizeEvent(QResizeEvent *event) {
 
 int WbDockTitleBar::computeNumberOfButtons() {
   int buttons = 0;
-  if (mToggleButton && mToggleButton->isVisible())
-    buttons++;
-  if (mCloseButton && mCloseButton->isVisible())
-    buttons++;
-  if (mFloatButton && mFloatButton->isVisible())
-    buttons++;
+  if (mToggleButton && mToggleButton->isVisible()) buttons++;
+  if (mCloseButton && mCloseButton->isVisible()) buttons++;
+  if (mFloatButton && mFloatButton->isVisible()) buttons++;
   return buttons;
 }
 

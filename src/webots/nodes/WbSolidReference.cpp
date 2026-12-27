@@ -40,8 +40,7 @@ WbSolidReference::WbSolidReference(const WbNode &other) : WbBaseNode(other) {
 }
 
 // Destructor
-WbSolidReference::~WbSolidReference() {
-}
+WbSolidReference::~WbSolidReference() {}
 
 void WbSolidReference::postFinalize() {
   WbBaseNode::postFinalize();
@@ -58,19 +57,17 @@ void WbSolidReference::updateName() {
   else
     mSolid.clear();
   if (!nameString.isEmpty() && !linkToStaticEnvironment && mSolid.isNull())
-    parsingWarn(
-      tr("SolidReference has an invalid '%1' name or refers to its closest upper solid, which is prohibited.").arg(nameString));
+    parsingWarn(tr("SolidReference has an invalid '%1' name or refers to its closest upper solid, which is prohibited.")
+                    .arg(nameString));
 }
 
 QList<const WbBaseNode *> WbSolidReference::findClosestDescendantNodesWithDedicatedWrenNode() const {
   QList<const WbBaseNode *> list;
-  if (mSolid)
-    list << mSolid;
+  if (mSolid) list << mSolid;
   return list;
 }
 
 QString WbSolidReference::endPointName() const {
-  if (mSolid)
-    return "\"" + mName->value() + "\"";
+  if (mSolid) return "\"" + mName->value() + "\"";
   return QString();
 }

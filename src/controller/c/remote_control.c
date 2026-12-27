@@ -41,8 +41,7 @@ static WbrInterface remoteInterface = {};
 static DYNAMIC_LIBRARY_HANDLE library_handle = NULL;
 static bool initialized = false;
 
-static inline void foo(int useless, ...) {
-}
+static inline void foo(int useless, ...) {}
 // do-while(true): C trick to make a statement.
 // foo(0, __VA_ARGS__): force arg evaluation for side effect.
 #define CALL_INTERFACE_FUNCTION(f, ...)                \
@@ -66,8 +65,7 @@ static bool check_remote_interface(void) {
 
   for (i = 0; i < sizeof(remoteInterface.mandatory) / sizeof(void *); i++) {
     // cppcheck-suppress objectIndex
-    if (ptr[i] == NULL)
-      return false;
+    if (ptr[i] == NULL) return false;
   }
   return true;
 }
@@ -131,8 +129,7 @@ bool remote_control_is_function_defined(const char *function_name) {
 }
 
 void remote_control_cleanup() {
-  if (_wbr_cleanup)
-    _wbr_cleanup();
+  if (_wbr_cleanup) _wbr_cleanup();
 
   dynamic_library_cleanup(library_handle);
   library_handle = NULL;
@@ -186,8 +183,7 @@ WbRequest *remote_control_handle_messages(WbRequest *r) {
     // copy the request for all device types we still want to send to webots.
     bool robot_wwi_message = false;
     if (tag == 0) {
-      if (request_read_uchar(r) == C_ROBOT_WWI_MESSAGE)
-        robot_wwi_message = true;
+      if (request_read_uchar(r) == C_ROBOT_WWI_MESSAGE) robot_wwi_message = true;
       r->pointer -= sizeof(unsigned char);  // rewind
     }
     if (robot_wwi_message || type == WB_NODE_DISPLAY || type == WB_NODE_EMITTER || type == WB_NODE_RECEIVER) {
@@ -370,8 +366,7 @@ static void handleRobotMessage(WbRequest *r, unsigned char c) {
 }
 
 static void handleDisplayMessage(WbRequest *r, WbDeviceTag tag, unsigned char c) {
-  if (c == 0)
-    return;
+  if (c == 0) return;
   switch (c) {
     case C_DISPLAY_SET_COLOR:
       CALL_INTERFACE_FUNCTION(wbr_display_set_color, tag, request_read_int32(r));
@@ -484,7 +479,6 @@ static void handleDisplayMessage(WbRequest *r, WbDeviceTag tag, unsigned char c)
 }
 
 void *wb_remote_control_custom_function(void *arg) {
-  if (remoteInterface.wbr_custom_function == NULL)
-    return NULL;
+  if (remoteInterface.wbr_custom_function == NULL) return NULL;
   return remoteInterface.wbr_custom_function(arg);
 }

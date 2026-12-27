@@ -76,8 +76,7 @@ WbElevationGrid::WbElevationGrid(const WbNode &other) : WbGeometry(other) {
 }
 
 WbElevationGrid::~WbElevationGrid() {
-  if (mHeightfieldData)
-    dGeomHeightfieldDataDestroy(mHeightfieldData);
+  if (mHeightfieldData) dGeomHeightfieldDataDestroy(mHeightfieldData);
 
   delete[] mData;
 
@@ -91,7 +90,8 @@ void WbElevationGrid::preFinalize() {
 
   if (isInBoundingObject()) {
     if (WbNodeUtilities::findUpperMatter(this)->nodeType() == WB_NODE_FLUID) {
-      parsingWarn("The ElevationGrid geometry cannot be used as a Fluid boundingObject. Immersions will have not effect.\n");
+      parsingWarn(
+          "The ElevationGrid geometry cannot be used as a Fluid boundingObject. Immersions will have not effect.\n");
       // TODO: enable dHeightField for immersion detection in src/ode/ode/fluid_dynamics
     }
     isSuitableForInsertionInBoundingObject(true);  // boundingObject specific warnings
@@ -126,19 +126,16 @@ void WbElevationGrid::buildWrenMesh() {
   wr_static_mesh_delete(mWrenMesh);
   mWrenMesh = NULL;
 
-  if (xDimension() < 2 || yDimension() < 2)
-    return;
+  if (xDimension() < 2 || yDimension() < 2) return;
 
-  if (xSpacing() == 0.0 || ySpacing() == 0.0)
-    return;
+  if (xSpacing() == 0.0 || ySpacing() == 0.0) return;
 
   WbGeometry::computeWrenRenderable();
 
   // Reattach resize manipulator
   if (mResizeManipulator) {
     mResizeManipulator->attachTo(mWrenScaleTransform);
-    if (resizeManipulator)
-      mResizeManipulator->show();
+    if (resizeManipulator) mResizeManipulator->show();
   }
 
   // Restore pickable state
@@ -157,8 +154,8 @@ void WbElevationGrid::buildWrenMesh() {
 
   const bool createOutlineMesh = isInBoundingObject();
 
-  mWrenMesh =
-    wr_static_mesh_unit_elevation_grid_new(xDimension(), yDimension(), heightData, mThickness->value(), createOutlineMesh);
+  mWrenMesh = wr_static_mesh_unit_elevation_grid_new(xDimension(), yDimension(), heightData, mThickness->value(),
+                                                     createOutlineMesh);
 
   delete[] heightData;
 
@@ -190,20 +187,15 @@ void WbElevationGrid::rescale(const WbVector3 &scale) {
 }
 
 bool WbElevationGrid::sanitizeFields() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mThickness, 0.0))
-    return false;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mThickness, 0.0)) return false;
 
-  if (WbFieldChecker::resetIntIfNegative(this, mXDimension, 0))
-    return false;
+  if (WbFieldChecker::resetIntIfNegative(this, mXDimension, 0)) return false;
 
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mXSpacing, 1.0))
-    return false;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mXSpacing, 1.0)) return false;
 
-  if (WbFieldChecker::resetIntIfNegative(this, mYDimension, 0))
-    return false;
+  if (WbFieldChecker::resetIntIfNegative(this, mYDimension, 0)) return false;
 
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mYSpacing, 1.0))
-    return false;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mYSpacing, 1.0)) return false;
 
   checkHeight();
 
@@ -216,8 +208,7 @@ void WbElevationGrid::checkHeight() {
   const int xdyd = xd * yd;
 
   const int extra = mHeight->size() - xdyd;
-  if (extra > 0)
-    parsingWarn(tr("'height' contains %1 ignored extra value(s).").arg(extra));
+  if (extra > 0) parsingWarn(tr("'height' contains %1 ignored extra value(s).").arg(extra));
 
   // find min/max height
   mMinHeight = 0;
@@ -226,129 +217,102 @@ void WbElevationGrid::checkHeight() {
 
   // adjust min/max height if height field is not complete
   if (mHeight->size() < xdyd) {
-    if (mMinHeight > 0.0)
-      mMinHeight = 0.0;
-    if (mMaxHeight < 0.0)
-      mMaxHeight = 0.0;
+    if (mMinHeight > 0.0) mMinHeight = 0.0;
+    if (mMaxHeight < 0.0) mMaxHeight = 0.0;
   }
 }
 
 void WbElevationGrid::updateHeight() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (isAValidBoundingObject())
-    applyToOdeData();
+  if (isAValidBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
   emit changed();
 }
 
 void WbElevationGrid::updateThickness() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (isAValidBoundingObject())
-    applyToOdeData();
+  if (isAValidBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbElevationGrid::updateXDimension() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (isAValidBoundingObject())
-    applyToOdeData();
+  if (isAValidBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbElevationGrid::updateXSpacing() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   if (isInBoundingObject())
     updateLineScale();
   else
     updateScale();
 
-  if (isAValidBoundingObject())
-    applyToOdeData();
+  if (isAValidBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbElevationGrid::updateYDimension() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (isAValidBoundingObject())
-    applyToOdeData();
+  if (isAValidBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbElevationGrid::updateYSpacing() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   if (isInBoundingObject())
     updateLineScale();
   else
     updateScale();
 
-  if (isAValidBoundingObject())
-    applyToOdeData();
+  if (isAValidBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbElevationGrid::updateLineScale() {
-  if (!isAValidBoundingObject())
-    return;
+  if (!isAValidBoundingObject()) return;
 
   const float offset = wr_config_get_line_scale() / LINE_SCALE_FACTOR;
 
@@ -364,18 +328,16 @@ void WbElevationGrid::updateScale() {
 
 void WbElevationGrid::createResizeManipulator() {
   mResizeManipulator =
-    new WbRegularResizeManipulator(uniqueId(), WbWrenAbstractResizeManipulator::ResizeConstraint::NO_CONSTRAINT);
+      new WbRegularResizeManipulator(uniqueId(), WbWrenAbstractResizeManipulator::ResizeConstraint::NO_CONSTRAINT);
 }
 
 void WbElevationGrid::setResizeManipulatorDimensions() {
   WbVector3 scale(xSpacing(), ySpacing(), 1.0f);
 
   const WbTransform *const up = upperTransform();
-  if (up)
-    scale *= up->absoluteScale();
+  if (up) scale *= up->absoluteScale();
 
-  if (isAValidBoundingObject())
-    scale *= WbVector3(1.0f, 1.0f, 1.0f + (wr_config_get_line_scale() / LINE_SCALE_FACTOR));
+  if (isAValidBoundingObject()) scale *= WbVector3(1.0f, 1.0f, 1.0f + (wr_config_get_line_scale() / LINE_SCALE_FACTOR));
 
   resizeManipulator()->updateHandleScale(scale.ptr());
   updateResizeHandlesSize();
@@ -405,8 +367,7 @@ QStringList WbElevationGrid::fieldsToSynchronizeWithW3d() const {
 /////////////////
 
 dGeomID WbElevationGrid::createOdeGeom(dSpaceID space) {
-  if (setOdeHeightfieldData() == false)
-    return NULL;
+  if (setOdeHeightfieldData() == false) return NULL;
 
   // Creates a height field with without dSpace.
   // We need to translate the height field because in VRML the coordinate center is located in
@@ -416,8 +377,7 @@ dGeomID WbElevationGrid::createOdeGeom(dSpaceID space) {
 }
 
 bool WbElevationGrid::setOdeHeightfieldData() {
-  if (isAValidBoundingObject(false, false) == false)
-    return false;
+  if (isAValidBoundingObject(false, false) == false) return false;
 
   const int xd = mXDimension->value();
   const int yd = mYDimension->value();
@@ -437,10 +397,9 @@ bool WbElevationGrid::setOdeHeightfieldData() {
     }
   }
 
-  if (mHeightfieldData == NULL)
-    mHeightfieldData = dGeomHeightfieldDataCreate();
-  dGeomHeightfieldDataBuildDouble(mHeightfieldData, mData, false, scaledWidth(), scaledDepth(), xd, yd, heightScaleFactor(),
-                                  0.0, mThickness->value(), false);
+  if (mHeightfieldData == NULL) mHeightfieldData = dGeomHeightfieldDataCreate();
+  dGeomHeightfieldDataBuildDouble(mHeightfieldData, mData, false, scaledWidth(), scaledDepth(), xd, yd,
+                                  heightScaleFactor(), 0.0, mThickness->value(), false);
 
   // This should improve performance and allow the heightmap to be rotated
   dGeomHeightfieldDataSetBounds(mHeightfieldData, mMinHeight, mMaxHeight);
@@ -448,12 +407,10 @@ bool WbElevationGrid::setOdeHeightfieldData() {
 }
 
 void WbElevationGrid::applyToOdeData(bool correctSolidMass) {
-  if (setOdeHeightfieldData() == false)
-    return;
+  if (setOdeHeightfieldData() == false) return;
 
   if (mOdeGeom == NULL) {
-    if (areOdeObjectsCreated())
-      emit validElevationGridInserted();
+    if (areOdeObjectsCreated()) emit validElevationGridInserted();
     return;
   }
 
@@ -486,11 +443,9 @@ bool WbElevationGrid::isSuitableForInsertionInBoundingObject(bool warning) const
     if (mYDimension->value() < 2)
       parsingWarn(tr("Invalid 'yDimension' (should be greater than 1) for use in boundingObject."));
 
-    if (invalidSpacings)
-      parsingWarn(tr("'height' must be positive when used in a 'boundingObject'."));
+    if (invalidSpacings) parsingWarn(tr("'height' must be positive when used in a 'boundingObject'."));
 
-    if (invalid)
-      parsingWarn(tr("Cannot create the associated physics object."));
+    if (invalid) parsingWarn(tr("Cannot create the associated physics object."));
   }
 
   return !invalid;
@@ -508,8 +463,7 @@ bool WbElevationGrid::isAValidBoundingObject(bool checkOde, bool warning) const 
 bool WbElevationGrid::pickUVCoordinate(WbVector2 &uv, const WbRay &ray, int textureCoordSet) const {
   WbVector3 localCollisionPoint;
   const double collisionDistance = computeLocalCollisionPoint(ray, localCollisionPoint);
-  if (collisionDistance < 0)
-    return false;
+  if (collisionDistance < 0) return false;
 
   const double sizeX = scaledWidth();
   const double sizeY = scaledDepth();
@@ -585,8 +539,7 @@ double WbElevationGrid::computeLocalCollisionPoint(const WbRay &ray, WbVector3 &
 
   delete[] data;
 
-  if (minDistance == std::numeric_limits<double>::infinity())
-    return -1;
+  if (minDistance == std::numeric_limits<double>::infinity()) return -1;
 
   return minDistance;
 }
@@ -645,7 +598,8 @@ void WbElevationGrid::recomputeBoundingSphere() const {
 ////////////////////////
 
 WbVector3 WbElevationGrid::computeFrictionDirection(const WbVector3 &normal) const {
-  parsingWarn(tr("A ElevationGrid is used in a Bounding object using an asymmetric friction. ElevationGrid does not support "
-                 "asymmetric friction"));
+  parsingWarn(
+      tr("A ElevationGrid is used in a Bounding object using an asymmetric friction. ElevationGrid does not support "
+         "asymmetric friction"));
   return WbVector3(0, 0, 0);
 }

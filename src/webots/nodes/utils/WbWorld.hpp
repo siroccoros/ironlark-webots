@@ -140,13 +140,13 @@ public:
   void appendOdeContact(const WbOdeContact &odeContact);
   void appendOdeImmersionGeom(const dImmersionGeom &immersionGeom);
 
-  void retrieveNodeNamesWithOptionalRendering(QStringList &centerOfMassNodeNames, QStringList &centerOfBuoyancyNodeNames,
+  void retrieveNodeNamesWithOptionalRendering(QStringList &centerOfMassNodeNames,
+                                              QStringList &centerOfBuoyancyNodeNames,
                                               QStringList &supportPolygonNodeNames) const;
 
   void setResetRequested(bool restartControllers) {
     mResetRequested = true;
-    if (!mRestartControllers)
-      mRestartControllers = restartControllers;
+    if (!mRestartControllers) mRestartControllers = restartControllers;
   }
   virtual void reset(bool restartControllers) {
     mResetRequested = false;
@@ -207,7 +207,7 @@ private:
   void checkPresenceOfMandatoryNodes();
   WbNode *findTopLevelNode(const QString &modelName, int preferredPosition) const;
 
-  virtual void storeLastSaveTime(){};
+  virtual void storeLastSaveTime() {};
 
   static bool cW3dStreaming;
   static bool cPrintExternUrls;

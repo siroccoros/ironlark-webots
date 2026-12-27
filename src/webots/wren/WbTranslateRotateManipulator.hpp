@@ -48,10 +48,13 @@ public:
   void adjustHandleOrientation(int handleNumber);
 
   // Others
-  void updateRotationLine(const WbVector3 &begin, const WbVector3 &end, const WbRotation &orientation, float arrowScale);
+  void updateRotationLine(const WbVector3 &begin, const WbVector3 &end, const WbRotation &orientation,
+                          float arrowScale);
   int coordinate(int handleNumber) const override { return handleNumber % 3; }
   int coordinateToHandleNumber(int coord) override { return coord; };
-  const WbVector3 &coordinateVector(int handleNumber) const override { return STANDARD_COORDINATE_VECTORS[handleNumber % 3]; }
+  const WbVector3 &coordinateVector(int handleNumber) const override {
+    return STANDARD_COORDINATE_VECTORS[handleNumber % 3];
+  }
   WbVector3 relativeHandlePosition(int handleNumber) const override;
 
 private:

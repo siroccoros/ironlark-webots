@@ -77,14 +77,14 @@ protected:
 
   void setOdeJoint(dBodyID body, dBodyID parentBody) override;
   virtual WbVector3 axis()
-    const;  // return the axis of the joint with coordinates relative to the parent Solid; defaults to z-axis
+      const;  // return the axis of the joint with coordinates relative to the parent Solid; defaults to z-axis
   virtual void updatePosition(double position) = 0;  // position change caused by the jerk of a statically based robot
 
   WbMFNode *mDevice;  // JointDevices: logical position sensor device, a motor and brake, only one per type is allowed
   double mPosition;   // Keeps track of the joint position if JointParameters doesn't exist.
   QMap<QString, double> mSavedPositions;  // position loaded from a .wbt file
-  double mTimeStep;  // keep track of the argument of the last call of 'prePhysicsStep' (wich is then used in 'postPhysicsStep'
-                     // to update the mPosition
+  double mTimeStep;  // keep track of the argument of the last call of 'prePhysicsStep' (wich is then used in
+                     // 'postPhysicsStep' to update the mPosition
 
   // Joint position offset between ODE and Webots
   // ODE automatically resets the joint offset to 0 when setting the axis and anchor values

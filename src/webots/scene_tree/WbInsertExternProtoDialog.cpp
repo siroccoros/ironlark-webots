@@ -77,17 +77,17 @@ void WbInsertExternProtoDialog::updateProtoTree() {
   mTree->clear();
 
   QTreeWidgetItem *const worldFileProtosItem =
-    new QTreeWidgetItem(QStringList("PROTO nodes (Current World File)"), WbProtoManager::PROTO_WORLD);
+      new QTreeWidgetItem(QStringList("PROTO nodes (Current World File)"), WbProtoManager::PROTO_WORLD);
   QTreeWidgetItem *const projectProtosItem =
-    new QTreeWidgetItem(QStringList("PROTO nodes (Current Project)"), WbProtoManager::PROTO_PROJECT);
+      new QTreeWidgetItem(QStringList("PROTO nodes (Current Project)"), WbProtoManager::PROTO_PROJECT);
   QTreeWidgetItem *const extraProtosItem =
-    new QTreeWidgetItem(QStringList(tr("PROTO nodes (Extra Projects)")), WbProtoManager::PROTO_EXTRA);
+      new QTreeWidgetItem(QStringList(tr("PROTO nodes (Extra Projects)")), WbProtoManager::PROTO_EXTRA);
   QTreeWidgetItem *const webotsProtosItem =
-    new QTreeWidgetItem(QStringList("PROTO nodes (Webots Projects)"), WbProtoManager::PROTO_WEBOTS);
+      new QTreeWidgetItem(QStringList("PROTO nodes (Webots Projects)"), WbProtoManager::PROTO_WEBOTS);
 
-  const QRegularExpression regexp(
-    QRegularExpression::wildcardToRegularExpression(mSearchBar->text(), QRegularExpression::UnanchoredWildcardConversion),
-    QRegularExpression::CaseInsensitiveOption);
+  const QRegularExpression regexp(QRegularExpression::wildcardToRegularExpression(
+                                      mSearchBar->text(), QRegularExpression::UnanchoredWildcardConversion),
+                                  QRegularExpression::CaseInsensitiveOption);
 
   const int categories[4] = {WbProtoManager::PROTO_WORLD, WbProtoManager::PROTO_PROJECT, WbProtoManager::PROTO_EXTRA,
                              WbProtoManager::PROTO_WEBOTS};
@@ -110,8 +110,7 @@ void WbInsertExternProtoDialog::updateProtoTree() {
       const QString &protoUrl = it.value()->url();
 
       // list only items that aren't in the panel already
-      if (existingImportableExternProto.contains(protoName))
-        continue;
+      if (existingImportableExternProto.contains(protoName)) continue;
 
       // don't display items that have the same name and a different URL as an instantiated PROTO
       bool conflictingInstantiated = false;
@@ -123,35 +122,26 @@ void WbInsertExternProtoDialog::updateProtoTree() {
         conflictingInstantiated = true;
         break;
       }
-      if (conflictingInstantiated)
-        continue;
+      if (conflictingInstantiated) continue;
 
       // don't display PROTOs which contain a "hidden" or a "deprecated" tag
       const QStringList tags = it.value()->tags();
-      if (tags.contains("deprecated", Qt::CaseInsensitive) || tags.contains("hidden", Qt::CaseInsensitive))
-        continue;
+      if (tags.contains("deprecated", Qt::CaseInsensitive) || tags.contains("hidden", Qt::CaseInsensitive)) continue;
 
-      if (protoName.contains(regexp))
-        items[i]->addChild(new QTreeWidgetItem(items[i], QStringList(protoName)));
+      if (protoName.contains(regexp)) items[i]->addChild(new QTreeWidgetItem(items[i], QStringList(protoName)));
     }
   }
 
-  if (worldFileProtosItem->childCount() > 0)
-    mTree->addTopLevelItem(worldFileProtosItem);
-  if (projectProtosItem->childCount() > 0)
-    mTree->addTopLevelItem(projectProtosItem);
-  if (extraProtosItem->childCount() > 0)
-    mTree->addTopLevelItem(extraProtosItem);
-  if (webotsProtosItem->childCount() > 0)
-    mTree->addTopLevelItem(webotsProtosItem);
+  if (worldFileProtosItem->childCount() > 0) mTree->addTopLevelItem(worldFileProtosItem);
+  if (projectProtosItem->childCount() > 0) mTree->addTopLevelItem(projectProtosItem);
+  if (extraProtosItem->childCount() > 0) mTree->addTopLevelItem(extraProtosItem);
+  if (webotsProtosItem->childCount() > 0) mTree->addTopLevelItem(webotsProtosItem);
 
-  if (mSearchBar->text().length() > 0)
-    mTree->expandAll();
+  if (mSearchBar->text().length() > 0) mTree->expandAll();
 }
 
 void WbInsertExternProtoDialog::accept() {
-  if (mTree->selectedItems().size() == 0 || !mInsertButton->isEnabled())
-    return;
+  if (mTree->selectedItems().size() == 0 || !mInsertButton->isEnabled()) return;
 
   const QList<WbExternProto *> &clipboardBuffer = WbProtoManager::instance()->externProtoClipboardBuffer();
   bool conflict = false;
@@ -164,9 +154,10 @@ void WbInsertExternProtoDialog::accept() {
 
   if (conflict) {
     const QMessageBox::StandardButton clipboardBufferWarningDialog = WbMessageBox::warning(
-      "One or more PROTO nodes with the same name as the one you are about to insert is contained in the clipboard. Do "
-      "you want to continue? This operation will clear the clipboard.",
-      this, "Warning", QMessageBox::Cancel, QMessageBox::Ok | QMessageBox::Cancel);
+        "One or more PROTO nodes with the same name as the one you are about to insert is contained in the clipboard. "
+        "Do "
+        "you want to continue? This operation will clear the clipboard.",
+        this, "Warning", QMessageBox::Cancel, QMessageBox::Ok | QMessageBox::Cancel);
 
     if (clipboardBufferWarningDialog == QMessageBox::Ok) {
       WbProtoManager::instance()->clearExternProtoClipboardBuffer();
@@ -175,9 +166,9 @@ void WbInsertExternProtoDialog::accept() {
       return;
   }
 
-  // When declaring an EXTERNPROTO, the associated node and all the sub-proto it depends on are downloaded. Since a-priori is
-  // unknown which among them is already available, it must be assumed that none is and therefore this function is called twice,
-  // the second time by the retriever, and only then the dialog can be accepted
+  // When declaring an EXTERNPROTO, the associated node and all the sub-proto it depends on are downloaded. Since
+  // a-priori is unknown which among them is already available, it must be assumed that none is and therefore this
+  // function is called twice, the second time by the retriever, and only then the dialog can be accepted
   if (!mRetrievalTriggered) {
     const QTreeWidgetItem *topLevel = mTree->selectedItems().at(0);
     while (topLevel->parent())
@@ -197,7 +188,8 @@ void WbInsertExternProtoDialog::accept() {
     return;
   }
 
-  // this point should only be reached after the retrieval and therefore from this point the PROTO must be available locally
+  // this point should only be reached after the retrieval and therefore from this point the PROTO must be available
+  // locally
   if (WbUrl::isWeb(mPath) && !WbNetwork::instance()->isCachedWithMapUpdate(mPath)) {
     WbLog::error(tr("Retrieval of PROTO '%1' was unsuccessful, the asset should be cached but it is not.").arg(mProto));
     QDialog::reject();
@@ -210,8 +202,7 @@ void WbInsertExternProtoDialog::accept() {
 }
 
 void WbInsertExternProtoDialog::updateSelection() {
-  if (mTree->selectedItems().size() == 0)
-    return;
+  if (mTree->selectedItems().size() == 0) return;
 
   const QTreeWidgetItem *const selectedItem = mTree->selectedItems().at(0);
   const QTreeWidgetItem *topLevel = selectedItem;

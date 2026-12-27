@@ -34,8 +34,7 @@ void WbSFString::setValue(const QString &s) {
 }
 
 WbSFString &WbSFString::operator=(const WbSFString &other) {
-  if (mValue == other.mValue)
-    return *this;
+  if (mValue == other.mValue) return *this;
 
   mValue = other.mValue;
   emit changed();

@@ -116,8 +116,7 @@ void WbGyro::writeAnswer(WbDataStream &stream) {
     mSensor->resetPendingValue();
   }
 
-  if (mNeedToReconfigure)
-    addConfigure(stream);
+  if (mNeedToReconfigure) addConfigure(stream);
 }
 
 void WbGyro::writeConfigure(WbDataStream &stream) {
@@ -131,8 +130,7 @@ void WbGyro::configureInproc() {
 }
 
 void WbGyro::stepInproc() {
-  if (refreshSensorIfNeeded() || mSensor->hasPendingValue())
-    mSensor->resetPendingValue();
+  if (refreshSensorIfNeeded() || mSensor->hasPendingValue()) mSensor->resetPendingValue();
   mNeedToReconfigure = false;
 }
 
@@ -164,8 +162,7 @@ bool WbGyro::refreshSensorIfNeeded() {
 
 void WbGyro::computeValue() {
   dBodyID bodyID = body();
-  if (!bodyID)
-    bodyID = upperSolidBody();
+  if (!bodyID) bodyID = upperSolidBody();
 
   if (bodyID) {
     // get angular velocity in global coordinate system
@@ -182,12 +179,9 @@ void WbGyro::computeValue() {
 
     // apply resolution if needed
     if (mResolution->value() != -1.0) {
-      if (mXAxis->isTrue())
-        mValues[0] = WbMathsUtilities::discretize(mValues[0], mResolution->value());
-      if (mYAxis->isTrue())
-        mValues[1] = WbMathsUtilities::discretize(mValues[1], mResolution->value());
-      if (mZAxis->isTrue())
-        mValues[2] = WbMathsUtilities::discretize(mValues[2], mResolution->value());
+      if (mXAxis->isTrue()) mValues[0] = WbMathsUtilities::discretize(mValues[0], mResolution->value());
+      if (mYAxis->isTrue()) mValues[1] = WbMathsUtilities::discretize(mValues[1], mResolution->value());
+      if (mZAxis->isTrue()) mValues[2] = WbMathsUtilities::discretize(mValues[2], mResolution->value());
     }
   } else
     parsingWarn(tr("this node or its parents requires a 'physics' field to be functional."));

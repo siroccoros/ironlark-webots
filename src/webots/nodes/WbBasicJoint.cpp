@@ -62,15 +62,12 @@ WbBasicJoint::WbBasicJoint(const WbNode &other) : WbBaseNode(other) {
 
 WbBasicJoint::~WbBasicJoint() {
   WbSolid *const s = solidEndPoint();
-  if (s && !s->isBeingDeleted())
-    s->removeJointParent(this);
+  if (s && !s->isBeingDeleted()) s->removeJointParent(this);
 
-  if (mJoint)
-    dJointDestroy(mJoint);
+  if (mJoint) dJointDestroy(mJoint);
   mJoint = NULL;
 
-  if (mSpringAndDamperMotor)
-    dJointDestroy(mSpringAndDamperMotor);
+  if (mSpringAndDamperMotor) dJointDestroy(mSpringAndDamperMotor);
   mSpringAndDamperMotor = NULL;
 
   if (areWrenObjectsInitialized()) {
@@ -83,8 +80,7 @@ WbBasicJoint::~WbBasicJoint() {
 
 void WbBasicJoint::downloadAssets() {
   WbBaseNode *const e = dynamic_cast<WbBaseNode *>(mEndPoint->value());
-  if (e)
-    e->downloadAssets();
+  if (e) e->downloadAssets();
 }
 
 void WbBasicJoint::preFinalize() {
@@ -96,16 +92,13 @@ void WbBasicJoint::preFinalize() {
 
   WbBaseNode *const p = dynamic_cast<WbBaseNode *>(mParameters->value());
   WbBaseNode *const e = dynamic_cast<WbBaseNode *>(mEndPoint->value());
-  if (p && !p->isPreFinalizedCalled())
-    p->preFinalize();
-  if (e && !e->isPreFinalizedCalled())
-    e->preFinalize();
+  if (p && !p->isPreFinalizedCalled()) p->preFinalize();
+  if (e && !e->isPreFinalizedCalled()) e->preFinalize();
 }
 
 void WbBasicJoint::setMatrixNeedUpdate() {
   WbSolid *const s = solidEndPoint();
-  if (s && solidReference() == NULL)
-    s->setMatrixNeedUpdate();
+  if (s && solidReference() == NULL) s->setMatrixNeedUpdate();
 }
 
 void WbBasicJoint::postFinalize() {
@@ -113,10 +106,8 @@ void WbBasicJoint::postFinalize() {
 
   WbBaseNode *const p = dynamic_cast<WbBaseNode *>(mParameters->value());
   WbBaseNode *const e = dynamic_cast<WbBaseNode *>(mEndPoint->value());
-  if (p && !p->isPostFinalizedCalled())
-    p->postFinalize();
-  if (e && !e->isPostFinalizedCalled())
-    e->postFinalize();
+  if (p && !p->isPostFinalizedCalled()) p->postFinalize();
+  if (e && !e->isPostFinalizedCalled()) e->postFinalize();
 
   connect(mEndPoint, &WbSFNode::changed, this, &WbBasicJoint::updateEndPoint);
   const WbGroup *pg = dynamic_cast<WbGroup *>(parentNode());
@@ -124,8 +115,7 @@ void WbBasicJoint::postFinalize() {
     connect(this, &WbBasicJoint::endPointChanged, pg, &WbGroup::insertChildFromSlotOrJoint);
   else {
     const WbSlot *slot = dynamic_cast<WbSlot *>(parentNode());
-    if (slot)
-      connect(this, &WbBasicJoint::endPointChanged, slot, &WbSlot::endPointInserted);
+    if (slot) connect(this, &WbBasicJoint::endPointChanged, slot, &WbSlot::endPointInserted);
   }
   connect(mParameters, &WbSFNode::changed, this, &WbBasicJoint::updateParameters);
 
@@ -138,22 +128,21 @@ void WbBasicJoint::postFinalize() {
   if (protoParameterNode()) {
     const QVector<WbNode *> nodes = protoParameterNode()->protoParameterNodeInstances();
     if (nodes.size() > 1 && nodes.at(0) == this)
-      parsingWarn(tr("Joint node defined in PROTO field is used multiple times. "
-                     "Webots doesn't fully support this because the multiple node instances cannot be identical."));
+      parsingWarn(
+          tr("Joint node defined in PROTO field is used multiple times. "
+             "Webots doesn't fully support this because the multiple node instances cannot be identical."));
   }
 }
 
 void WbBasicJoint::createOdeObjects() {
   WbBaseNode::createOdeObjects();
   WbSolid *const s = solidEndPoint();
-  if (s && solidReference() == NULL)
-    s->createOdeObjects();
+  if (s && solidReference() == NULL) s->createOdeObjects();
 }
 
 bool WbBasicJoint::setJoint() {
   WbSolidReference *const sr = solidReference();
-  if (sr)
-    sr->updateName();
+  if (sr) sr->updateName();
   const WbSolid *const s = solidEndPoint();
   const bool invalidEndPoint = s == NULL && (sr == NULL || !sr->pointsToStaticEnvironment());
   if (invalidEndPoint || upperSolid() == NULL || (s && s->physics() == NULL) || (s && s->solidMerger().isNull())) {
@@ -172,7 +161,8 @@ bool WbBasicJoint::setJoint() {
 }
 
 void WbBasicJoint::setOdeJoint(dBodyID body, dBodyID parentBody) {
-  assert(mJoint && upperSolid() && (solidEndPoint() || (solidReference() && solidReference()->pointsToStaticEnvironment())));
+  assert(mJoint && upperSolid() &&
+         (solidEndPoint() || (solidReference() && solidReference()->pointsToStaticEnvironment())));
   // linked to static environment: ODE internally requires the first body to be not NULL and switches the two bodies
   mIsReverseJoint = parentBody == NULL;
   dJointAttach(mJoint, parentBody, body);
@@ -188,26 +178,21 @@ void WbBasicJoint::reset(const QString &id) {
   WbBaseNode::reset(id);
   WbNode *const p = mParameters->value();
   WbNode *const e = mEndPoint->value();
-  if (p)
-    p->reset(id);
-  if (e)
-    e->reset(id);
+  if (p) p->reset(id);
+  if (e) e->reset(id);
 }
 
 void WbBasicJoint::save(const QString &id) {
   WbBaseNode::save(id);
   WbNode *const p = mParameters->value();
   WbNode *const e = mEndPoint->value();
-  if (p)
-    p->save(id);
-  if (e)
-    e->save(id);
+  if (p) p->save(id);
+  if (e) e->save(id);
 }
 
 void WbBasicJoint::updateSegmentationColor(const WbRgb &color) {
   WbBaseNode *const e = dynamic_cast<WbBaseNode *>(mEndPoint->value());
-  if (e)
-    e->updateSegmentationColor(color);
+  if (e) e->updateSegmentationColor(color);
 }
 
 // Update methods: they check validity and correct if necessary
@@ -216,31 +201,28 @@ void WbBasicJoint::updateAfterParentPhysicsChanged() {
   WbSolid *const s = solidEndPoint();
   if (s) {
     s->appendJointParent(this);
-    if (s->isKinematic())
-      updateEndPointZeroTranslationAndRotation();
+    if (s->isKinematic()) updateEndPointZeroTranslationAndRotation();
   }
 }
 
 void WbBasicJoint::updateEndPoint() {
   WbSolidReference *const r = solidReference();
-  if (r)
-    r->updateName();
+  if (r) r->updateName();
 
   WbSolid *const s = solidEndPoint();
   if (s) {
-    connect(s, &WbSolid::positionChangedArtificially, this, &WbBasicJoint::updateEndPointPosition, Qt::UniqueConnection);
+    connect(s, &WbSolid::positionChangedArtificially, this, &WbBasicJoint::updateEndPointPosition,
+            Qt::UniqueConnection);
     s->appendJointParent(this);
   }
 
   updateEndPointPosition();
 
-  if (r)
-    connect(r, &WbSolidReference::changed, this, &WbBasicJoint::setJoint, Qt::UniqueConnection);
+  if (r) connect(r, &WbSolidReference::changed, this, &WbBasicJoint::setJoint, Qt::UniqueConnection);
 
   if (s == NULL || s->isPostFinalizedCalled()) {
     emit endPointChanged(s);
-    if (s != NULL && isPostFinalizedCalled())
-      WbBoundingSphere::addSubBoundingSphereToParentNode(this);
+    if (s != NULL && isPostFinalizedCalled()) WbBoundingSphere::addSubBoundingSphereToParentNode(this);
   } else {
     connect(s, &WbBaseNode::finalizationCompleted, this, &WbBasicJoint::endPointChanged, Qt::UniqueConnection);
     connect(s, &WbBaseNode::finalizationCompleted, this, &WbBasicJoint::updateBoundingSphere, Qt::UniqueConnection);
@@ -253,22 +235,18 @@ void WbBasicJoint::updateBoundingSphere(WbBaseNode *subNode) {
 }
 
 void WbBasicJoint::updateEndPointPosition() {
-  if (mIsEndPointPositionChangedByJoint)
-    return;
+  if (mIsEndPointPositionChangedByJoint) return;
 
   const WbSolid *const s = solidEndPoint();
-  if (s)
-    updateEndPointZeroTranslationAndRotation();
+  if (s) updateEndPointZeroTranslationAndRotation();
 
-  if (areOdeObjectsCreated())
-    setJoint();
+  if (areOdeObjectsCreated()) setJoint();
 }
 
 void WbBasicJoint::updateSpringAndDampingConstants() {
   const WbSolid *const s = solidEndPoint();
   const WbSolid *const us = upperSolid();
-  if (areOdeObjectsCreated() && s && us)
-    applyToOdeSpringAndDampingConstants(s->body(), us->bodyMerger());
+  if (areOdeObjectsCreated() && s && us) applyToOdeSpringAndDampingConstants(s->body(), us->bodyMerger());
 }
 
 // Utility functions
@@ -297,21 +275,17 @@ WbSolid *WbBasicJoint::solidEndPoint() const {
     const WbSlot *childrenSlot = slot->slotEndPoint();
     if (childrenSlot) {
       WbSolid *solid = childrenSlot->solidEndPoint();
-      if (solid)
-        return solid;
+      if (solid) return solid;
 
       const WbSolidReference *s = childrenSlot->solidReferenceEndPoint();
-      if (s)
-        return s->solid();
+      if (s) return s->solid();
     }
   } else {
     WbSolid *solid = dynamic_cast<WbSolid *>(mEndPoint->value());
-    if (solid)
-      return solid;
+    if (solid) return solid;
 
     const WbSolidReference *const s = dynamic_cast<WbSolidReference *>(mEndPoint->value());
-    if (s)
-      return s->solid();
+    if (s) return s->solid();
   }
 
   return NULL;
@@ -379,8 +353,7 @@ void WbBasicJoint::createWrenObjects() {
   }
 
   WbSolid *const s = solidEndPoint();
-  if (s)
-    s->createWrenObjects();
+  if (s) s->createWrenObjects();
 }
 
 void WbBasicJoint::updateOptionalRendering(int option) {
@@ -398,8 +371,7 @@ void WbBasicJoint::updateOptionalRendering(int option) {
 
 bool WbBasicJoint::resetJointPositions() {
   WbSolid *const s = solidEndPoint();
-  if (s == NULL)
-    return false;
+  if (s == NULL) return false;
 
   const WbVector3 t(s->translation());
   const WbRotation r(s->rotation());
@@ -447,16 +419,12 @@ void WbBasicJoint::write(WbWriter &writer) const {
     WbVector3 computedTranslation;
     WbRotation computedRotation;
     const WbBasicJoint *instance = NULL;
-    if (isProtoParameterNode())
-      instance = dynamic_cast<WbBasicJoint *>(getFirstFinalizedProtoInstance());
-    if (instance == NULL)
-      instance = this;
+    if (isProtoParameterNode()) instance = dynamic_cast<WbBasicJoint *>(getFirstFinalizedProtoInstance());
+    if (instance == NULL) instance = this;
     instance->computeEndPointSolidPositionFromParameters(computedTranslation, computedRotation);
     s->blockSignals(true);
-    if (!translation.almostEquals(computedTranslation))
-      s->setTranslationFromOde(computedTranslation);
-    if (!rotation.almostEquals(computedRotation))
-      s->setRotationFromOde(computedRotation);
+    if (!translation.almostEquals(computedTranslation)) s->setTranslationFromOde(computedTranslation);
+    if (!rotation.almostEquals(computedRotation)) s->setRotationFromOde(computedRotation);
     s->blockSignals(false);
   }
 
@@ -475,8 +443,7 @@ void WbBasicJoint::write(WbWriter &writer) const {
         const WbSlot *childrenSlot = slot->slotEndPoint();
         if (childrenSlot) {
           const WbSolid *solidInSlot = childrenSlot->solidEndPoint();
-          if (solidInSlot)
-            solidInSlot->write(writer);
+          if (solidInSlot) solidInSlot->write(writer);
         }
       }
     }
@@ -492,11 +459,9 @@ void WbBasicJoint::write(WbWriter &writer) const {
 }
 
 WbBoundingSphere *WbBasicJoint::boundingSphere() const {
-  if (solidReference())
-    return NULL;
+  if (solidReference()) return NULL;
   const WbSolid *const solid = solidEndPoint();
-  if (solid)
-    return solid->boundingSphere();
+  if (solid) return solid->boundingSphere();
   return NULL;
 }
 
@@ -508,11 +473,9 @@ QList<const WbBaseNode *> WbBasicJoint::findClosestDescendantNodesWithDedicatedW
 }
 
 QString WbBasicJoint::endPointName() const {
-  if (!mEndPoint->value())
-    return QString();
+  if (!mEndPoint->value()) return QString();
 
   QString name = mEndPoint->value()->computeName();
-  if (name.isEmpty())
-    name = mEndPoint->value()->endPointName();
+  if (name.isEmpty()) name = mEndPoint->value()->endPointName();
   return name;
 }

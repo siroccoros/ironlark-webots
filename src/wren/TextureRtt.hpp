@@ -19,28 +19,28 @@
 
 namespace wren {
 
-  // Texture which can be used to back a framebuffer.
-  class TextureRtt : public Texture {
-  public:
-    // Encapsulate memory management
-    static TextureRtt *createTextureRtt() { return new TextureRtt(); }
-    static TextureRtt *copyTextureRtt(const TextureRtt *original);
+// Texture which can be used to back a framebuffer.
+class TextureRtt : public Texture {
+public:
+  // Encapsulate memory management
+  static TextureRtt *createTextureRtt() { return new TextureRtt(); }
+  static TextureRtt *copyTextureRtt(const TextureRtt *original);
 
-    WrTextureType type() const override { return WR_TEXTURE_TYPE_RTT; }
-    unsigned int glName() const override { return mGlName; }
-    // Needs to be called by the using framebuffer during prepareGl
-    void prepareGl() override;
+  WrTextureType type() const override { return WR_TEXTURE_TYPE_RTT; }
+  unsigned int glName() const override { return mGlName; }
+  // Needs to be called by the using framebuffer during prepareGl
+  void prepareGl() override;
 
-    void initializeData(bool enabled) { mInitializeData = enabled; }
-    void setGlName(unsigned int glName) override { mGlName = glName; }
+  void initializeData(bool enabled) { mInitializeData = enabled; }
+  void setGlName(unsigned int glName) override { mGlName = glName; }
 
-  protected:
-    TextureRtt();
-    virtual ~TextureRtt() override {}
+protected:
+  TextureRtt();
+  virtual ~TextureRtt() override {}
 
-    unsigned int mGlName;
-    bool mInitializeData;
-  };
+  unsigned int mGlName;
+  bool mInitializeData;
+};
 
 }  // namespace wren
 

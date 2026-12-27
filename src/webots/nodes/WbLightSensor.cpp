@@ -52,12 +52,8 @@
 class LightRay {
 public:
   LightRay(WbLightSensor *sensor, const WbVector3 &lightDirection, double distance, const WbLight *light, double direct,
-           double attenuation, dSpaceID spaceId) :
-    mLight(light),
-    mSensor(sensor),
-    mDirect(direct),
-    mAttenuation(attenuation),
-    mCollided(false) {
+           double attenuation, dSpaceID spaceId)
+      : mLight(light), mSensor(sensor), mDirect(direct), mAttenuation(attenuation), mCollided(false) {
     assert(spaceId && sensor && mLight);
 
     // setup ray geom for ODE collision detection
@@ -92,8 +88,7 @@ public:
     WbVector3 L;
     double distance = 0.0;
     mSensor->computeLightMeasurement(mLight, sensorDirection, sensorPos, L, distance, mDirect, mAttenuation);
-    if (mDirect <= 0.0)
-      return false;
+    if (mDirect <= 0.0) return false;
 
     // recompute ray length and direction
     dGeomRaySetLength(mGeom, distance);
@@ -194,8 +189,7 @@ void WbLightSensor::writeAnswer(WbDataStream &stream) {
     mSensor->resetPendingValue();
   }
 
-  if (mNeedToReconfigure)
-    addConfigure(stream);
+  if (mNeedToReconfigure) addConfigure(stream);
 }
 
 void WbLightSensor::addConfigure(WbDataStream &stream) {
@@ -269,13 +263,12 @@ void WbLightSensor::setupRaysAndComputeDirectContributions(bool finalSetup) {
       double distance, attenuation, direct;
       computeLightMeasurement(light, sensorAxis, sensorPos, lightDirection, distance, direct, attenuation);
       if (areOdeObjectsCreated() && mOcclusion->isTrue()) {
-        if (finalSetup && direct <= 0.0)
-          continue;
+        if (finalSetup && direct <= 0.0) continue;
 
         // we need collision detection if the light source is in front of the sensor plate
         // and if occlusion check is required by the user
-        mRayList.append(
-          new LightRay(this, lightDirection, distance, light, direct, attenuation, WbOdeContext::instance()->space()));
+        mRayList.append(new LightRay(this, lightDirection, distance, light, direct, attenuation,
+                                     WbOdeContext::instance()->space()));
       } else
         // otherwise, this light's contribution can be added immediately
         addSingleLightContribution(light, direct, attenuation);
@@ -371,8 +364,7 @@ void WbLightSensor::computeValue() {
   mValue = mLut->lookup(finalIntensity);
 
   // apply resolution if needed
-  if (mResolution->value() != -1.0)
-    mValue = WbMathsUtilities::discretize(mValue, mResolution->value());
+  if (mResolution->value() != -1.0) mValue = WbMathsUtilities::discretize(mValue, mResolution->value());
 }
 
 void WbLightSensor::addSingleLightContribution(const WbLight *light, double direct, double attenuation) {
@@ -439,7 +431,8 @@ void WbLightSensor::createWrenObjects() {
 
   connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::optionalRenderingChanged, this,
           &WbLightSensor::updateOptionalRendering);
-  connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this, &WbLightSensor::updateLineScale);
+  connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this,
+          &WbLightSensor::updateLineScale);
 }
 
 void WbLightSensor::updateOptionalRendering(int option) {
@@ -452,13 +445,11 @@ void WbLightSensor::updateOptionalRendering(int option) {
 }
 
 void WbLightSensor::updateLineScale() {
-  if (areWrenObjectsInitialized())
-    applyOptionalRenderingToWren();
+  if (areWrenObjectsInitialized()) applyOptionalRenderingToWren();
 }
 
 void WbLightSensor::applyOptionalRenderingToWren() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   const float lineScale = wr_config_get_line_scale();
   const float scale[3] = {lineScale, lineScale, lineScale};

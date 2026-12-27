@@ -37,14 +37,12 @@ static bool gEnabled = false;
 WbVisualBoundingSphere *WbVisualBoundingSphere::cInstance = NULL;
 
 WbVisualBoundingSphere *WbVisualBoundingSphere::instance() {
-  if (!cInstance)
-    cInstance = new WbVisualBoundingSphere();
+  if (!cInstance) cInstance = new WbVisualBoundingSphere();
   return cInstance;
 }
 
 void WbVisualBoundingSphere::deleteInstance() {
-  if (!cInstance)
-    return;
+  if (!cInstance) return;
   cInstance->deleteWrenObjects();
   delete cInstance;
   cInstance = NULL;
@@ -52,8 +50,7 @@ void WbVisualBoundingSphere::deleteInstance() {
 
 void WbVisualBoundingSphere::enable(bool enabled, const WbBaseNode *node) {
   gEnabled = enabled;
-  if (node || cInstance)
-    cInstance->show(node);
+  if (node || cInstance) cInstance->show(node);
 }
 
 void WbVisualBoundingSphere::createSphere(const WbVector3 &center, float radius) {
@@ -93,16 +90,16 @@ WrMaterial *mWrenSegmentationMaterial;
 WrStaticMesh *mWrenMesh;
 WrRenderable *mWrenRenderable;
 
-WbVisualBoundingSphere::WbVisualBoundingSphere() :
-  QObject(),
-  mInitialized(false),
-  mWrenNode(NULL),
-  mWrenScaleTransform(NULL),
-  mWrenMaterial(NULL),
-  mWrenEncodeDepthMaterial(NULL),
-  mWrenSegmentationMaterial(NULL),
-  mWrenMesh(NULL),
-  mWrenRenderable(NULL) {
+WbVisualBoundingSphere::WbVisualBoundingSphere()
+    : QObject(),
+      mInitialized(false),
+      mWrenNode(NULL),
+      mWrenScaleTransform(NULL),
+      mWrenMaterial(NULL),
+      mWrenEncodeDepthMaterial(NULL),
+      mWrenSegmentationMaterial(NULL),
+      mWrenMesh(NULL),
+      mWrenRenderable(NULL) {
   // make sure the bounding spheres are updates when node's position and size changes
   WbSimulationState::instance()->subscribeToRayTracing();
 }
@@ -115,15 +112,13 @@ WbVisualBoundingSphere::~WbVisualBoundingSphere() {
 void WbVisualBoundingSphere::show(const WbBaseNode *node) {
   // The visual bounding sphere can be enabled from the optional rendering if WEBOTS_DEBUG is set.
   if (!gEnabled) {
-    if (mInitialized)
-      deleteWrenObjects();
+    if (mInitialized) deleteWrenObjects();
     return;
   }
 
   const WbBoundingSphere *boundingSphere = node ? node->boundingSphere() : NULL;
   if (!boundingSphere) {
-    if (mInitialized)
-      wr_node_set_visible(WR_NODE(mWrenScaleTransform), false);
+    if (mInitialized) wr_node_set_visible(WR_NODE(mWrenScaleTransform), false);
     return;
   }
 
@@ -138,15 +133,13 @@ void WbVisualBoundingSphere::show(const WbBaseNode *node) {
 }
 
 void WbVisualBoundingSphere::deleteWrenObjects() {
-  if (!mInitialized)
-    return;
+  if (!mInitialized) return;
 
   WbWrenOpenGlContext::makeWrenCurrent();
   wr_static_mesh_delete(mWrenMesh);
   mWrenMesh = NULL;
   if (mWrenRenderable) {
-    if (mWrenMaterial)
-      wr_renderable_set_material(mWrenRenderable, NULL, NULL);
+    if (mWrenMaterial) wr_renderable_set_material(mWrenRenderable, NULL, NULL);
     wr_material_delete(mWrenMaterial);
     mWrenMaterial = NULL;
     wr_material_delete(mWrenEncodeDepthMaterial);

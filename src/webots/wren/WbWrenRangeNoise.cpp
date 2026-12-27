@@ -22,19 +22,13 @@
 #include <wren/texture.h>
 #include <wren/viewport.h>
 
-WbWrenRangeNoise::WbWrenRangeNoise() :
-  WbWrenAbstractPostProcessingEffect(),
-  mTime(0.0f),
-  mIntensity(0.0f),
-  mMinRange(0.0f),
-  mMaxRange(0.0f) {
-}
+WbWrenRangeNoise::WbWrenRangeNoise()
+    : WbWrenAbstractPostProcessingEffect(), mTime(0.0f), mIntensity(0.0f), mMinRange(0.0f), mMaxRange(0.0f) {}
 
 void WbWrenRangeNoise::setup(WrViewport *viewport) {
   if (mWrenPostProcessingEffect) {
     // In case we want to update the viewport, the old postProcessingEffect has to be removed first
-    if (mWrenViewport == viewport)
-      wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
+    if (mWrenViewport == viewport) wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
 
     wr_post_processing_effect_delete(mWrenPostProcessingEffect);
   }
@@ -82,18 +76,21 @@ void WbWrenRangeNoise::setMaxRange(float maxRange) {
 }
 
 void WbWrenRangeNoise::applyParametersToWren() {
-  if (!mWrenPostProcessingEffect)
-    return;
+  if (!mWrenPostProcessingEffect) return;
 
-  wr_post_processing_effect_pass_set_program_parameter(wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect),
-                                                       "time", reinterpret_cast<const char *>(&mTime));
+  wr_post_processing_effect_pass_set_program_parameter(
+      wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect), "time",
+      reinterpret_cast<const char *>(&mTime));
 
-  wr_post_processing_effect_pass_set_program_parameter(wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect),
-                                                       "intensity", reinterpret_cast<const char *>(&mIntensity));
+  wr_post_processing_effect_pass_set_program_parameter(
+      wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect), "intensity",
+      reinterpret_cast<const char *>(&mIntensity));
 
-  wr_post_processing_effect_pass_set_program_parameter(wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect),
-                                                       "minRange", reinterpret_cast<const char *>(&mMinRange));
+  wr_post_processing_effect_pass_set_program_parameter(
+      wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect), "minRange",
+      reinterpret_cast<const char *>(&mMinRange));
 
-  wr_post_processing_effect_pass_set_program_parameter(wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect),
-                                                       "maxRange", reinterpret_cast<const char *>(&mMaxRange));
+  wr_post_processing_effect_pass_set_program_parameter(
+      wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect), "maxRange",
+      reinterpret_cast<const char *>(&mMaxRange));
 }

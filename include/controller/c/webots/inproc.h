@@ -85,10 +85,10 @@ typedef struct WbInprocApi {
   int (*sup_node_get_contact_points)(void *node, int include_descendants, double *out_xyz, int max_points);
 
   void (*sup_set_sim_mode)(void *robot, int mode);
-  void (*sup_set_label)(void *robot, int id, const char *text, double x, double y, double size, int color, double transparency,
-                        const char *font);
-  void (*sup_movie_start)(void *robot, const char *filename, int width, int height, int codec, int quality, int acceleration,
-                          int caption);
+  void (*sup_set_label)(void *robot, int id, const char *text, double x, double y, double size, int color,
+                        double transparency, const char *font);
+  void (*sup_movie_start)(void *robot, const char *filename, int width, int height, int codec, int quality,
+                          int acceleration, int caption);
   void (*sup_movie_stop)(void *robot);
   int (*sup_movie_get_status)(void *robot);
 } WbInprocApi;

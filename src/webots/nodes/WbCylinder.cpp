@@ -89,9 +89,11 @@ void WbCylinder::createWrenObjects() {
   WbGeometry::createWrenObjects();
 
   if (isInBoundingObject()) {
-    connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this, &WbCylinder::updateLineScale);
+    connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this,
+            &WbCylinder::updateLineScale);
 
-    if (mSubdivision->value() < MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION && !WbVrmlNodeUtilities::hasAUseNodeAncestor(this))
+    if (mSubdivision->value() < MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION &&
+        !WbVrmlNodeUtilities::hasAUseNodeAncestor(this))
       // silently reset the subdivision on node initialization
       mSubdivision->setValue(MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION);
   }
@@ -105,11 +107,9 @@ void WbCylinder::setResizeManipulatorDimensions() {
   WbVector3 scale(mRadius->value(), mRadius->value(), mHeight->value());
 
   const WbTransform *const up = upperTransform();
-  if (up)
-    scale *= up->absoluteScale();
+  if (up) scale *= up->absoluteScale();
 
-  if (isAValidBoundingObject())
-    scale *= 1.0f + (wr_config_get_line_scale() / LINE_SCALE_FACTOR);
+  if (isAValidBoundingObject()) scale *= 1.0f + (wr_config_get_line_scale() / LINE_SCALE_FACTOR);
 
   resizeManipulator()->updateHandleScale(scale.ptr());
   updateResizeHandlesSize();
@@ -117,33 +117,31 @@ void WbCylinder::setResizeManipulatorDimensions() {
 
 void WbCylinder::createResizeManipulator() {
   mResizeManipulator =
-    new WbRegularResizeManipulator(uniqueId(), (WbWrenAbstractResizeManipulator::ResizeConstraint)mResizeConstraint);
+      new WbRegularResizeManipulator(uniqueId(), (WbWrenAbstractResizeManipulator::ResizeConstraint)mResizeConstraint);
 }
 
 bool WbCylinder::areSizeFieldsVisibleAndNotRegenerator() const {
   const WbField *const heightField = findField("height", true);
   const WbField *const radiusField = findField("radius", true);
   return WbVrmlNodeUtilities::isVisible(heightField) && WbVrmlNodeUtilities::isVisible(radiusField) &&
-         !WbNodeUtilities::isTemplateRegeneratorField(heightField) && !WbNodeUtilities::isTemplateRegeneratorField(radiusField);
+         !WbNodeUtilities::isTemplateRegeneratorField(heightField) &&
+         !WbNodeUtilities::isTemplateRegeneratorField(radiusField);
 }
 
 bool WbCylinder::sanitizeFields() {
-  if (WbFieldChecker::resetIntIfNotInRangeWithIncludedBounds(this, mSubdivision, 3, 1000, 3))
-    return false;
+  if (WbFieldChecker::resetIntIfNotInRangeWithIncludedBounds(this, mSubdivision, 3, 1000, 3)) return false;
   if (mSubdivision->value() < MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION && isInBoundingObject() &&
       !WbVrmlNodeUtilities::hasAUseNodeAncestor(this)) {
     parsingWarn(tr("'subdivision' value has no effect to physical 'boundingObject' geometry. "
                    "A minimum value of %2 is used for the representation.")
-                  .arg(MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION));
+                    .arg(MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION));
     mSubdivision->setValue(MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION);
     return false;
   }
 
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mRadius, 1.0))
-    return false;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mRadius, 1.0)) return false;
 
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mHeight, 1.0))
-    return false;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mHeight, 1.0)) return false;
 
   return true;
 }
@@ -154,18 +152,17 @@ void WbCylinder::buildWrenMesh() {
   wr_static_mesh_delete(mWrenMesh);
   mWrenMesh = NULL;
 
-  if (mBottom->isFalse() && mSide->isFalse() && mTop->isFalse())
-    return;
+  if (mBottom->isFalse() && mSide->isFalse() && mTop->isFalse()) return;
 
   const bool createOutlineMesh = isInBoundingObject();
-  const int subdivision = (createOutlineMesh && mSubdivision->value() < MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION) ?
-                            MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION :
-                            mSubdivision->value();
+  const int subdivision = (createOutlineMesh && mSubdivision->value() < MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION)
+                              ? MIN_BOUNDING_OBJECT_CIRCLE_SUBDIVISION
+                              : mSubdivision->value();
 
   WbGeometry::computeWrenRenderable();
 
-  mWrenMesh =
-    wr_static_mesh_unit_cylinder_new(subdivision, mSide->isTrue(), mTop->isTrue(), mBottom->isTrue(), createOutlineMesh);
+  mWrenMesh = wr_static_mesh_unit_cylinder_new(subdivision, mSide->isTrue(), mTop->isTrue(), mBottom->isTrue(),
+                                               createOutlineMesh);
 
   // This must be done after WbGeometry::computeWrenRenderable() otherwise
   // the outline scaling is applied to the wrong WREN transform
@@ -186,42 +183,34 @@ void WbCylinder::rescale(const WbVector3 &scale) {
   else if (scale.z() != 1.0)
     setRadius(radius() * scale.z());
 
-  if (scale.y() != 1.0)
-    setHeight(height() * scale.y());
+  if (scale.y() != 1.0) setHeight(height() * scale.y());
 }
 
 void WbCylinder::updateBottom() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbCylinder::updateRadius() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   if (isInBoundingObject())
     updateLineScale();
   else
     updateScale();
 
-  if (isAValidBoundingObject())
-    applyToOdeData();
+  if (isAValidBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
@@ -234,51 +223,41 @@ void WbCylinder::updateHeight() {
       updateScale();
   }
 
-  if (isAValidBoundingObject())
-    applyToOdeData();
+  if (isAValidBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbCylinder::updateSide() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbCylinder::updateTop() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbCylinder::updateSubdivision() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
@@ -286,8 +265,7 @@ void WbCylinder::updateSubdivision() {
 }
 
 void WbCylinder::updateLineScale() {
-  if (!isAValidBoundingObject())
-    return;
+  if (!isAValidBoundingObject()) return;
 
   float offset = wr_config_get_line_scale() / LINE_SCALE_FACTOR;
 
@@ -329,15 +307,13 @@ dGeomID WbCylinder::createOdeGeom(dSpaceID space) {
     return NULL;
   }
 
-  if (WbNodeUtilities::findUpperMatter(this)->nodeType() == WB_NODE_FLUID)
-    checkFluidBoundingObjectOrientation();
+  if (WbNodeUtilities::findUpperMatter(this)->nodeType() == WB_NODE_FLUID) checkFluidBoundingObjectOrientation();
 
   return dCreateCylinder(space, scaledRadius(), scaledHeight());
 }
 
 void WbCylinder::applyToOdeData(bool correctSolidMass) {
-  if (mOdeGeom == NULL)
-    return;
+  if (mOdeGeom == NULL) return;
 
   assert(dGeomGetClass(mOdeGeom) == dCylinderClass);
   dGeomCylinderSetParams(mOdeGeom, scaledRadius(), scaledHeight());
@@ -346,8 +322,7 @@ void WbCylinder::applyToOdeData(bool correctSolidMass) {
   assert(odeGeomData);
   odeGeomData->setLastChangeTime(WbSimulationState::instance()->time());
 
-  if (correctSolidMass)
-    applyToOdeMass();
+  if (correctSolidMass) applyToOdeMass();
 }
 
 double WbCylinder::scaledRadius() const {
@@ -363,11 +338,9 @@ bool WbCylinder::isSuitableForInsertionInBoundingObject(bool warning) const {
   const bool invalidRadius = mRadius->value() <= 0.0;
   const bool invalidHeight = mHeight->value() <= 0.0;
   if (warning) {
-    if (invalidRadius)
-      parsingWarn(tr("'radius' must be positive when used in a 'boundingObject'."));
+    if (invalidRadius) parsingWarn(tr("'radius' must be positive when used in a 'boundingObject'."));
 
-    if (invalidHeight)
-      parsingWarn(tr("'height' must be positive when used in a 'boundingObject'."));
+    if (invalidHeight) parsingWarn(tr("'height' must be positive when used in a 'boundingObject'."));
   }
 
   return (!invalidHeight && !invalidRadius);
@@ -385,8 +358,7 @@ bool WbCylinder::pickUVCoordinate(WbVector2 &uv, const WbRay &ray, int textureCo
   WbVector3 collisionPoint;
   int faceIndex;
   double collisionDistance = computeLocalCollisionPoint(collisionPoint, faceIndex, ray);
-  if (collisionDistance < 0)
-    return false;
+  if (collisionDistance < 0) return false;
 
   // cppcheck-suppress variableScope
   double h = scaledHeight();
@@ -395,8 +367,7 @@ bool WbCylinder::pickUVCoordinate(WbVector2 &uv, const WbRay &ray, int textureCo
   double u, v;
   if (faceIndex > 0) {
     // top face or bottom face
-    if (collisionPoint.x() * collisionPoint.x() + collisionPoint.y() * collisionPoint.y() > r * r)
-      return false;
+    if (collisionPoint.x() * collisionPoint.x() + collisionPoint.y() * collisionPoint.y() > r * r) return false;
 
     u = (collisionPoint.x() + r) / (2 * r);
     v = (-collisionPoint.y() + r) / (2 * r);
@@ -417,8 +388,7 @@ bool WbCylinder::pickUVCoordinate(WbVector2 &uv, const WbRay &ray, int textureCo
     // body
     double theta = WbMathsUtilities::clampedAsin(-collisionPoint.x() / r);
     assert(!std::isnan(theta));
-    if (-collisionPoint.y() > 0)
-      theta = M_PI - theta;
+    if (-collisionPoint.y() > 0) theta = M_PI - theta;
 
     theta = theta - floor(theta / (2 * M_PI)) * 2 * M_PI;
     u = theta / (2 * M_PI);
@@ -485,7 +455,7 @@ double WbCylinder::computeLocalCollisionPoint(WbVector3 &point, int &faceIndex, 
   // distance from top face
   if (mTop->value()) {
     std::pair<bool, double> intersection =
-      WbRay(origin, direction).intersects(WbAffinePlane(WbVector3(0, 0, 1), WbVector3(0, 0, h / 2)), true);
+        WbRay(origin, direction).intersects(WbAffinePlane(WbVector3(0, 0, 1), WbVector3(0, 0, h / 2)), true);
     if (intersection.first && intersection.second > 0 && intersection.second < d) {
       WbVector3 p = origin + intersection.second * direction;
       if (p.x() * p.x() + p.y() * p.y() <= r2) {
@@ -498,7 +468,7 @@ double WbCylinder::computeLocalCollisionPoint(WbVector3 &point, int &faceIndex, 
   // distance from bottom face
   if (mBottom->value()) {
     std::pair<bool, double> intersection =
-      WbRay(origin, direction).intersects(WbAffinePlane(WbVector3(0, 0, -1), WbVector3(0, 0, -h / 2)), true);
+        WbRay(origin, direction).intersects(WbAffinePlane(WbVector3(0, 0, -1), WbVector3(0, 0, -h / 2)), true);
     if (intersection.first && intersection.second > 0 && intersection.second < d) {
       WbVector3 p = origin + intersection.second * direction;
       if (p.x() * p.x() + p.y() * p.y() <= r2) {
@@ -508,8 +478,7 @@ double WbCylinder::computeLocalCollisionPoint(WbVector3 &point, int &faceIndex, 
     }
   }
 
-  if (d == std::numeric_limits<double>::infinity())
-    return -1;
+  if (d == std::numeric_limits<double>::infinity()) return -1;
 
   point = origin + d * direction;
   return d;
@@ -539,7 +508,8 @@ void WbCylinder::recomputeBoundingSphere() const {
 WbVector3 WbCylinder::computeFrictionDirection(const WbVector3 &normal) const {
   WbVector3 localNormal = normal * matrix().extracted3x3Matrix();
   // Find most probable face and return first friction direction in the local coordinate system
-  if ((fabs(localNormal[2]) > fabs(localNormal[0])) && (fabs(localNormal[2]) > fabs(localNormal[1])))  // top or bottom face
+  if ((fabs(localNormal[2]) > fabs(localNormal[0])) &&
+      (fabs(localNormal[2]) > fabs(localNormal[1])))  // top or bottom face
     return WbVector3(1, 0, 0);
   else  // side
     return WbVector3(0, 0, 1);

@@ -92,8 +92,7 @@ void debugStep(dWorldID world) {
 
 void WbSimulationCluster::handleInitialCollisions() {
   WbPhysicsPlugin *const physicsPlugin = WbPhysicsPlugin::instance();
-  if (physicsPlugin)
-    physicsPlugin->setCurrentContactJointGroup(physicsPluginContactJointGroup());
+  if (physicsPlugin) physicsPlugin->setCurrentContactJointGroup(physicsPluginContactJointGroup());
 
   dSpaceCollide(mContext->space(), this, odeNearCallback);
   swapBuffer();
@@ -103,8 +102,7 @@ void WbSimulationCluster::swapBuffer() {
   mSwapJointContactBuffer = !mSwapJointContactBuffer;
 
   WbPhysicsPlugin *const physicsPlugin = WbPhysicsPlugin::instance();
-  if (physicsPlugin)
-    physicsPlugin->setCurrentContactJointGroup(physicsPluginContactJointGroup());
+  if (physicsPlugin) physicsPlugin->setCurrentContactJointGroup(physicsPluginContactJointGroup());
 }
 
 void WbSimulationCluster::step() {
@@ -131,10 +129,11 @@ void WbSimulationCluster::step() {
 
   WbSolidDevice::clearDirtySensorsList();
 
-  // qDebug() << "number of physics plugin contacts 1:" << dJointGroupGetCount(mContext->physicsPluginContactJointGroup1());
-  // qDebug() << "number of physics plugin contacts 2:" << dJointGroupGetCount(mContext->physicsPluginContactJointGroup2());
-  // qDebug() << "number of contacts 1:" << dJointGroupGetCount(mContext->contactJointGroup1());
-  // qDebug() << "number of contacts 2:" << dJointGroupGetCount(mContext->contactJointGroup2());
+  // qDebug() << "number of physics plugin contacts 1:" <<
+  // dJointGroupGetCount(mContext->physicsPluginContactJointGroup1()); qDebug() << "number of physics plugin contacts
+  // 2:" << dJointGroupGetCount(mContext->physicsPluginContactJointGroup2()); qDebug() << "number of contacts 1:" <<
+  // dJointGroupGetCount(mContext->contactJointGroup1()); qDebug() << "number of contacts 2:" <<
+  // dJointGroupGetCount(mContext->contactJointGroup2());
 }
 
 dSpaceID WbSimulationCluster::space() const {
@@ -150,7 +149,8 @@ dImmersionLinkGroupID WbSimulationCluster::immersionLinkGroup() const {
 }
 
 dJointGroupID WbSimulationCluster::physicsPluginContactJointGroup() const {
-  return mSwapJointContactBuffer ? mContext->physicsPluginContactJointGroup1() : mContext->physicsPluginContactJointGroup2();
+  return mSwapJointContactBuffer ? mContext->physicsPluginContactJointGroup1()
+                                 : mContext->physicsPluginContactJointGroup2();
 }
 
 dJointGroupID WbSimulationCluster::bodyContactJointGroup(dBodyID b) {
@@ -178,8 +178,7 @@ void WbSimulationCluster::collideKinematicRobots(WbKinematicDifferentialWheels *
 
   // move robots to prevent robots beeing one inside the other
   WbVector2 displacement = WbVector2(normal2D[0] * depth, normal2D[1] * depth);
-  if (collideWithOtherRobot)
-    displacement /= 2;
+  if (collideWithOtherRobot) displacement /= 2;
   if (body1)
     robot->addKinematicDisplacement(-displacement);
   else
@@ -233,8 +232,7 @@ void WbSimulationCluster::fillSurfaceParameters(const WbContactProperties *cp, c
   bool inversed = false;
   WbVector2 frictionRotation(0, 0);
   if (cp) {
-    if (cp->material2() == s1->contactMaterial())
-      inversed = true;
+    if (cp->material2() == s1->contactMaterial()) inversed = true;
     frictionSize = cp->coulombFrictionSize();
     bounce = cp->bounce();
     bounce_vel = cp->bounceVelocity();
@@ -243,8 +241,7 @@ void WbSimulationCluster::fillSurfaceParameters(const WbContactProperties *cp, c
     soft_erp = cp->softERP();
     for (int j = 0; (j < frictionSize) && (j < 4); ++j) {
       mu[j] = cp->coulombFriction(j);
-      if (mu[j] == -1.0)
-        mu[j] = dInfinity;
+      if (mu[j] == -1.0) mu[j] = dInfinity;
     }
     const WbVector3 rf = cp->rollingFriction();
     for (int j = 0; j < 3; ++j)
@@ -270,21 +267,24 @@ void WbSimulationCluster::fillSurfaceParameters(const WbContactProperties *cp, c
 
     // check if both geometries support asymmetric friction
     if (globalFdirS1.isNull() || globalFdirS2.isNull()) {
-      contact->surface.mode = (bounce != 0.0 ? dContactBounce : 0) | dContactApprox1 | dContactSoftCFM | dContactSoftERP;
+      contact->surface.mode =
+          (bounce != 0.0 ? dContactBounce : 0) | dContactApprox1 | dContactSoftCFM | dContactSoftERP;
       frictionSize = 1;
       fdsSize = 1;
     } else {
       // Apply friction direction rotation if set
       if (!frictionRotation.isNull()) {
         globalFdirS1 =
-          WbRotation(contactNormal[0], contactNormal[1], contactNormal[2], -frictionRotation[0]).toMatrix3() * globalFdirS1;
+            WbRotation(contactNormal[0], contactNormal[1], contactNormal[2], -frictionRotation[0]).toMatrix3() *
+            globalFdirS1;
         globalFdirS2 =
-          WbRotation(contactNormal[0], contactNormal[1], contactNormal[2], -frictionRotation[1]).toMatrix3() * globalFdirS2;
+            WbRotation(contactNormal[0], contactNormal[1], contactNormal[2], -frictionRotation[1]).toMatrix3() *
+            globalFdirS2;
       }
 
       // Apply friction direction to the contact joint parameters
       contact->surface.mode =
-        dContactFDir1 | (bounce != 0.0 ? dContactBounce : 0) | dContactApprox1 | dContactSoftCFM | dContactSoftERP;
+          dContactFDir1 | (bounce != 0.0 ? dContactBounce : 0) | dContactApprox1 | dContactSoftCFM | dContactSoftERP;
       contact->fdir1[0] = globalFdirS1[0];
       contact->fdir1[1] = globalFdirS1[1];
       contact->fdir1[2] = globalFdirS1[2];
@@ -326,8 +326,7 @@ void WbSimulationCluster::fillSurfaceParameters(const WbContactProperties *cp, c
       // == dContactMu2), so we need to make sure mu2 is set. If it wasn't already set above, we
       // want symmetric sliding friction which means setting mu2 = mu (like ODE would do if
       // dContactMu2 was not set.)
-      if (!(contact->surface.mode & dContactMu2))
-        contact->surface.mu2 = contact->surface.mu;
+      if (!(contact->surface.mode & dContactMu2)) contact->surface.mu2 = contact->surface.mu;
       contact->surface.mode = contact->surface.mode | dContactAxisDep;
     }
 
@@ -350,7 +349,8 @@ void WbSimulationCluster::fillSurfaceParameters(const WbContactProperties *cp, c
     if (fdsSize == 3) {  // second solid has symmetric slip
       slip1 = fds[0] + fds[2];
       slip2 = fds[1] + fds[2];
-      contact->surface.mode = contact->surface.mode | (slip1 != 0.0 ? dContactSlip1 : 0) | (slip2 != 0.0 ? dContactSlip2 : 0);
+      contact->surface.mode =
+          contact->surface.mode | (slip1 != 0.0 ? dContactSlip1 : 0) | (slip2 != 0.0 ? dContactSlip2 : 0);
     } else if (fdsSize == 2) {  // both solids have asymetric slip (with same coefficients)
       if (fds[1] == 0.0) {      // only Slip1 is activated
         slip1 = fds[0];
@@ -361,12 +361,14 @@ void WbSimulationCluster::fillSurfaceParameters(const WbContactProperties *cp, c
       } else {
         slip1 = fds[0] + fds[0] * ratio1 + fds[1] * ratio2;
         slip2 = fds[1] + fds[0] * ratio2 + fds[1] * ratio1;
-        contact->surface.mode = contact->surface.mode | (slip1 != 0.0 ? dContactSlip1 : 0) | (slip2 != 0.0 ? dContactSlip2 : 0);
+        contact->surface.mode =
+            contact->surface.mode | (slip1 != 0.0 ? dContactSlip1 : 0) | (slip2 != 0.0 ? dContactSlip2 : 0);
       }
     } else {  // both solids have asymetric slip (with independent coefficient)
       slip1 = fds[0] + fds[2] * ratio1 + fds[3] * ratio2;
       slip2 = fds[1] + fds[2] * ratio2 + fds[3] * ratio1;
-      contact->surface.mode = contact->surface.mode | (slip1 != 0.0 ? dContactSlip1 : 0) | (slip2 != 0.0 ? dContactSlip2 : 0);
+      contact->surface.mode =
+          contact->surface.mode | (slip1 != 0.0 ? dContactSlip1 : 0) | (slip2 != 0.0 ? dContactSlip2 : 0);
     }
 
     // apply slip contact joint parameters
@@ -450,8 +452,7 @@ void WbSimulationCluster::fillImmersionSurfaceParameters(const WbSolid *s, const
 static bool needCollisionDetection(const WbSolid *solid, bool isOtherRayGeom) {
   switch (solid->nodeType()) {
     case WB_NODE_TOUCH_SENSOR:
-      if (isOtherRayGeom)
-        return false;
+      if (isOtherRayGeom) return false;
     case WB_NODE_CAMERA:
     case WB_NODE_DISTANCE_SENSOR:
     case WB_NODE_LIGHT_SENSOR:
@@ -477,38 +478,35 @@ void WbSimulationCluster::handleCollisionIfSpace(void *data, dGeomID o1, dGeomID
   if (dGeomIsSpace(o1) || dGeomIsSpace(o2)) {
     const bool s1 = dGeomIsStaticEnvironment(o1) != 0;
     const bool s2 = dGeomIsStaticEnvironment(o2) != 0;
-    if (!(s1 && s2))
-      dSpaceCollide2(o1, o2, data, odeNearCallback);
+    if (!(s1 && s2)) dSpaceCollide2(o1, o2, data, odeNearCallback);
     // collide all geoms internal to non-static space(s)
-    if (dGeomIsSpace(o1) && !s1)
-      dSpaceCollide(reinterpret_cast<dSpaceID>(o1), data, odeNearCallback);
-    if (dGeomIsSpace(o2) && !s2)
-      dSpaceCollide(reinterpret_cast<dSpaceID>(o2), data, odeNearCallback);
+    if (dGeomIsSpace(o1) && !s1) dSpaceCollide(reinterpret_cast<dSpaceID>(o1), data, odeNearCallback);
+    if (dGeomIsSpace(o2) && !s2) dSpaceCollide(reinterpret_cast<dSpaceID>(o2), data, odeNearCallback);
   }
 }
 
-void WbSimulationCluster::warnMoreContactPointsThanContactJoints(const QString &material1, const QString &material2, int max,
-                                                                 int n) {
+void WbSimulationCluster::warnMoreContactPointsThanContactJoints(const QString &material1, const QString &material2,
+                                                                 int max, int n) {
   static QMutex mutex;
   QMutexLocker<QMutex> lock(&mutex);
   static double lastWarningTime = -INFINITY;
   const double currentSimulationTime = WbSimulationState::instance()->time();
   if (currentSimulationTime > lastWarningTime + 1000.0) {
-    WbLog::warning(QObject::tr("Contact joints between materials '%1' and '%2' will only be created for the %3 deepest contact "
-                               "points instead of all the %4 contact points.")
-                     .arg(material1)
-                     .arg(material2)
-                     .arg(max)
-                     .arg(n),
-                   false, WbLog::ODE);
+    WbLog::warning(
+        QObject::tr("Contact joints between materials '%1' and '%2' will only be created for the %3 deepest contact "
+                    "points instead of all the %4 contact points.")
+            .arg(material1)
+            .arg(material2)
+            .arg(max)
+            .arg(n),
+        false, WbLog::ODE);
     lastWarningTime = currentSimulationTime;
   }
 }
 
 void WbSimulationCluster::odeNearCallback(void *data, dGeomID o1, dGeomID o2) {
   WbIronlarkProf &prof = WbIronlarkProf::instance();
-  if (prof.enabled)
-    prof.near_cb_calls++;
+  if (prof.enabled) prof.near_cb_calls++;
   // retrieve data
   WbOdeGeomData *const odeGeomData1 = static_cast<WbOdeGeomData *>(dGeomGetData(o1));
   WbOdeGeomData *const odeGeomData2 = static_cast<WbOdeGeomData *>(dGeomGetData(o2));
@@ -524,8 +522,7 @@ void WbSimulationCluster::odeNearCallback(void *data, dGeomID o1, dGeomID o2) {
 
     const int pluginContacts = physicsPlugin->collide(o1, o2);
 
-    if (pluginContacts == 0)
-      handleCollisionIfSpace(data, o1, o2);
+    if (pluginContacts == 0) handleCollisionIfSpace(data, o1, o2);
     if (pluginContacts == 2) {  // Webots will change the boundingObject color to notify collision
       if (webotsGeom1) {
         s1 = odeGeomData1->solid();
@@ -535,25 +532,22 @@ void WbSimulationCluster::odeNearCallback(void *data, dGeomID o1, dGeomID o2) {
         s2 = odeGeomData2->solid();
         wg2 = odeGeomData2->geometry();
       }
-      if (s1)
-        wg1->setColliding();
-      if (s2)
-        wg2->setColliding();
+      if (s1) wg1->setColliding();
+      if (s2) wg2->setColliding();
       return;
-    } else if (pluginContacts == 1 || !webotsGeom1 || !webotsGeom2)  // Webots won't attempt to manipulate user-defined dGeoms
+    } else if (pluginContacts == 1 || !webotsGeom1 ||
+               !webotsGeom2)  // Webots won't attempt to manipulate user-defined dGeoms
       return;
   } else
     handleCollisionIfSpace(data, o1, o2);
 
-  if (dGeomIsSpace(o1) || dGeomIsSpace(o2))
-    return;
+  if (dGeomIsSpace(o1) || dGeomIsSpace(o2)) return;
 
   // yvan: we are never interested in the collision between 2 ray geoms
   // (rays geoms can be either distance sensor, emitter-receiver or light sensor rays)
   const bool isRayGeom1 = dGeomGetClass(o1) == dRayClass;
   const bool isRayGeom2 = dGeomGetClass(o2) == dRayClass;
-  if (isRayGeom1 && isRayGeom2)
-    return;
+  if (isRayGeom1 && isRayGeom2) return;
 
   // don't reach this point if handled by physics plugin
   assert(odeGeomData1 && odeGeomData2 && odeGeomData1->magicNumber() == WEBOTS_MAGIC_NUMBER &&
@@ -568,11 +562,9 @@ void WbSimulationCluster::odeNearCallback(void *data, dGeomID o1, dGeomID o2) {
   WbSimulationCluster *const cl = static_cast<WbSimulationCluster *>(data);
 
   if (!s1 || !s2) {
-    if (isRayGeom1 || isRayGeom2)
-      return;
+    if (isRayGeom1 || isRayGeom2) return;
 
-    if ((s1 && !b1) || (s2 && !b2))
-      return;
+    if ((s1 && !b1) || (s2 && !b2)) return;
 
     WbFluid *const f1 = odeGeomData1->fluid();
     WbFluid *const f2 = odeGeomData2->fluid();
@@ -586,12 +578,10 @@ void WbSimulationCluster::odeNearCallback(void *data, dGeomID o1, dGeomID o2) {
       const int size = imp.size();
       for (int i = 0; i < size; ++i) {
         const WbImmersionProperties *const ip = static_cast<WbImmersionProperties *>(imp.item(i));
-        if (ip->fluidName() == fluid->name())
-          immersionProperties = ip;
+        if (ip->fluidName() == fluid->name()) immersionProperties = ip;
       }
 
-      if (immersionProperties == NULL)
-        return;
+      if (immersionProperties == NULL) return;
 
       dImmersion immersion;
       dImmersionOutlineID io = dImmersionOutlineCreate();
@@ -632,14 +622,12 @@ void WbSimulationCluster::odeNearCallback(void *data, dGeomID o1, dGeomID o2) {
   // No collision detection onboard the same robot unless Robot.selfCollision is true
   const WbRobot *const r1 = s1->robot();
   const WbRobot *const r2 = s2->robot();
-  if (r1 && r1 == r2 && !r1->selfCollision())
-    return;
+  if (r1 && r1 == r2 && !r1->selfCollision()) return;
 
   // exit if two part of static environment collide
   // but continue for a collision that involves a sensor
   if (b1 == NULL && b2 == NULL && !needCollisionDetection(s1, isRayGeom2) && !needCollisionDetection(s2, isRayGeom1)) {
-    if (prof.enabled)
-      prof.near_cb_static_skips++;
+    if (prof.enabled) prof.near_cb_static_skips++;
     return;
   }
 
@@ -669,7 +657,8 @@ void WbSimulationCluster::odeNearCallback(void *data, dGeomID o1, dGeomID o2) {
     while (n && n->level() >= 1) {
       const WbSolid *s = dynamic_cast<WbSolid *>(n);
       if (s && s->body() == b && !firstAnchor.isNan())
-        return;  // one intermediary joint is mandatory to ignore collisions at this level, otherwise it's taken care elsewhere
+        return;  // one intermediary joint is mandatory to ignore collisions at this level, otherwise it's taken care
+                 // elsewhere
 
       const WbHingeJoint *joint = dynamic_cast<WbHingeJoint *>(n);
       if (joint) {
@@ -699,13 +688,12 @@ void WbSimulationCluster::odeNearCallback(void *data, dGeomID o1, dGeomID o2) {
       maxContactPoints *= 10;
   }
 
-  if (n == 0)
-    return;
+  if (n == 0) return;
 
   bool areContactPointsSorted = false;
   if (n > maxContactJoints) {
-    WbSimulationCluster::warnMoreContactPointsThanContactJoints(s1->contactMaterial(), s2->contactMaterial(), maxContactJoints,
-                                                                n);
+    WbSimulationCluster::warnMoreContactPointsThanContactJoints(s1->contactMaterial(), s2->contactMaterial(),
+                                                                maxContactJoints, n);
     std::nth_element(contact, contact + maxContactJoints, contact + n,
                      [](const dContact &c1, const dContact &c2) { return (c1.geom.depth > c2.geom.depth); });
     areContactPointsSorted = true;
@@ -713,12 +701,10 @@ void WbSimulationCluster::odeNearCallback(void *data, dGeomID o1, dGeomID o2) {
   }
 
   WbTouchSensor *const ts1 = dynamic_cast<WbTouchSensor *>(s1);
-  if (ts1 && !isRayGeom2)
-    ts1->setTouching(true);
+  if (ts1 && !isRayGeom2) ts1->setTouching(true);
 
   WbTouchSensor *const ts2 = dynamic_cast<WbTouchSensor *>(s2);
-  if (ts2 && !isRayGeom1)
-    ts2->setTouching(true);
+  if (ts2 && !isRayGeom1) ts2->setTouching(true);
 
   WbVacuumGripper *vg = dynamic_cast<WbVacuumGripper *>(s1);
   WbSolid *vgSolid;
@@ -772,8 +758,7 @@ void WbSimulationCluster::odeNearCallback(void *data, dGeomID o1, dGeomID o2) {
     if (ds) {
       int ix = 0;  // index of the closest contact
       for (int i = 1; i < n; ++i)
-        if (contact[i].geom.depth < contact[ix].geom.depth)
-          ix = i;
+        if (contact[i].geom.depth < contact[ix].geom.depth) ix = i;
       // Luc : contact[0].geom.g1 and contact[0].geom.g2 may not coincide with o1 and o2 in an oddly defined dCollide
       // call-back function of ODE. Should we be worried?
       assert(o1 == contact[ix].geom.g1 && o2 == contact[ix].geom.g2);
@@ -837,8 +822,7 @@ void WbSimulationCluster::odeNearCallback(void *data, dGeomID o1, dGeomID o2) {
     }
   }
 
-  if (b1 == NULL && b2 == NULL)
-    return;
+  if (b1 == NULL && b2 == NULL) return;
 
   // A physical collision occurs between bodies from different robots
 
@@ -849,30 +833,25 @@ void WbSimulationCluster::odeNearCallback(void *data, dGeomID o1, dGeomID o2) {
   // (otherwise if the changed geometry is kinematic the other body will not move)
   if (odeGeomData1->lastChangeTime() > 0.0) {
     if (odeGeomData1->lastChangeTime() >= WbSimulationState::instance()->time()) {
-      if (b2)
-        dBodyEnable(b2);
+      if (b2) dBodyEnable(b2);
     } else
       odeGeomData1->setLastChangeTime(0.0);
   }
 
   if (odeGeomData2->lastChangeTime() > 0.0) {
     if (odeGeomData2->lastChangeTime() >= WbSimulationState::instance()->time()) {
-      if (b1)
-        dBodyEnable(b1);
+      if (b1) dBodyEnable(b1);
     } else
       odeGeomData2->setLastChangeTime(0.0);
   }
 
-  if (b1 && odeGeomData1->enableForContactPoint())
-    dBodyEnable(b1);
+  if (b1 && odeGeomData1->enableForContactPoint()) dBodyEnable(b1);
 
-  if (b2 && odeGeomData2->enableForContactPoint())
-    dBodyEnable(b2);
+  if (b2 && odeGeomData2->enableForContactPoint()) dBodyEnable(b2);
   // no need to create contact joints for contacts between disable bodies and kinematic solids
   const bool b1Disabled = b1 && !dBodyIsEnabled(b1);
   const bool b2Disabled = b2 && !dBodyIsEnabled(b2);
-  if ((s1->isKinematic() && b2Disabled) || (s2->isKinematic() && b1Disabled) || (b1Disabled && b2Disabled))
-    return;
+  if ((s1->isKinematic() && b2Disabled) || (s2->isKinematic() && b1Disabled) || (b1Disabled && b2Disabled)) return;
 
   // From now on, solids have a non-null body
   // So, we can fill the contact surface parameters.

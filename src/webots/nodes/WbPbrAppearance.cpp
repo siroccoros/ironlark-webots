@@ -42,8 +42,7 @@ static WrTextureRtt *cBrdfTexture = NULL;
 static QList<WbPbrAppearance *> cPbrInstances;
 
 static void bakeBrdfLutNow() {
-  if (cBrdfTexture)
-    return;
+  if (cBrdfTexture) return;
   WbWrenOpenGlContext::makeWrenCurrent();
   const int quality = WbPreferences::instance()->value("OpenGL/textureQuality", 4).toInt() / 2;
   const int resolution = pow(2, 6 + quality);  // 0: 64, 1: 128, 2: 256
@@ -52,12 +51,10 @@ static void bakeBrdfLutNow() {
 }
 
 void WbPbrAppearance::flushBrdfTexture() {
-  if (cBrdfTexture || cPbrInstances.isEmpty())
-    return;
+  if (cBrdfTexture || cPbrInstances.isEmpty()) return;
   bakeBrdfLutNow();
   for (WbPbrAppearance *app : cPbrInstances) {
-    if (app->isPostFinalizedCalled())
-      emit app->changed();
+    if (app->isPostFinalizedCalled()) emit app->changed();
   }
 }
 
@@ -91,8 +88,8 @@ WbPbrAppearance::WbPbrAppearance(const WbNode &other) : WbAbstractAppearance(oth
   init();
 }
 
-WbPbrAppearance::WbPbrAppearance(const aiMaterial *material, const QString &filePath) :
-  WbAbstractAppearance("PBRAppearance", material) {
+WbPbrAppearance::WbPbrAppearance(const aiMaterial *material, const QString &filePath)
+    : WbAbstractAppearance("PBRAppearance", material) {
   aiColor3D baseColorCode(1.0f, 1.0f, 1.0f);
   material->Get(AI_MATKEY_COLOR_DIFFUSE, baseColorCode);
   mBaseColor = new WbSFColor(baseColorCode[0], baseColorCode[1], baseColorCode[2]);
@@ -196,45 +193,33 @@ WbPbrAppearance::~WbPbrAppearance() {
 
 void WbPbrAppearance::downloadAssets() {
   WbBaseNode::downloadAssets();
-  if (baseColorMap())
-    baseColorMap()->downloadAssets();
+  if (baseColorMap()) baseColorMap()->downloadAssets();
 
-  if (roughnessMap())
-    roughnessMap()->downloadAssets();
+  if (roughnessMap()) roughnessMap()->downloadAssets();
 
-  if (metalnessMap())
-    metalnessMap()->downloadAssets();
+  if (metalnessMap()) metalnessMap()->downloadAssets();
 
-  if (normalMap())
-    normalMap()->downloadAssets();
+  if (normalMap()) normalMap()->downloadAssets();
 
-  if (occlusionMap())
-    occlusionMap()->downloadAssets();
+  if (occlusionMap()) occlusionMap()->downloadAssets();
 
-  if (emissiveColorMap())
-    emissiveColorMap()->downloadAssets();
+  if (emissiveColorMap()) emissiveColorMap()->downloadAssets();
 }
 
 void WbPbrAppearance::preFinalize() {
   WbAbstractAppearance::preFinalize();
 
-  if (baseColorMap())
-    baseColorMap()->preFinalize();
+  if (baseColorMap()) baseColorMap()->preFinalize();
 
-  if (roughnessMap())
-    roughnessMap()->preFinalize();
+  if (roughnessMap()) roughnessMap()->preFinalize();
 
-  if (metalnessMap())
-    metalnessMap()->preFinalize();
+  if (metalnessMap()) metalnessMap()->preFinalize();
 
-  if (normalMap())
-    normalMap()->preFinalize();
+  if (normalMap()) normalMap()->preFinalize();
 
-  if (occlusionMap())
-    occlusionMap()->preFinalize();
+  if (occlusionMap()) occlusionMap()->preFinalize();
 
-  if (emissiveColorMap())
-    emissiveColorMap()->preFinalize();
+  if (emissiveColorMap()) emissiveColorMap()->preFinalize();
 
   updateBaseColorMap();
   updateRoughnessMap();
@@ -243,8 +228,7 @@ void WbPbrAppearance::preFinalize() {
   updateOcclusionMap();
   updateEmissiveColorMap();
 
-  if (!cPbrInstances.contains(this))
-    cPbrInstances.append(this);
+  if (!cPbrInstances.contains(this)) cPbrInstances.append(this);
   if (!cBrdfTexture && (WbSimulationState::instance()->isRendering() || !WbImageTexture::isDeferringLoads()))
     bakeBrdfLutNow();
 
@@ -254,23 +238,17 @@ void WbPbrAppearance::preFinalize() {
 void WbPbrAppearance::postFinalize() {
   WbAbstractAppearance::postFinalize();
 
-  if (baseColorMap())
-    baseColorMap()->postFinalize();
+  if (baseColorMap()) baseColorMap()->postFinalize();
 
-  if (roughnessMap())
-    roughnessMap()->postFinalize();
+  if (roughnessMap()) roughnessMap()->postFinalize();
 
-  if (metalnessMap())
-    metalnessMap()->postFinalize();
+  if (metalnessMap()) metalnessMap()->postFinalize();
 
-  if (normalMap())
-    normalMap()->postFinalize();
+  if (normalMap()) normalMap()->postFinalize();
 
-  if (occlusionMap())
-    occlusionMap()->postFinalize();
+  if (occlusionMap()) occlusionMap()->postFinalize();
 
-  if (emissiveColorMap())
-    emissiveColorMap()->postFinalize();
+  if (emissiveColorMap()) emissiveColorMap()->postFinalize();
 
   connect(mBaseColor, &WbSFColor::changed, this, &WbPbrAppearance::updateBaseColor);
   connect(mBaseColorMap, &WbSFNode::changed, this, &WbPbrAppearance::updateBaseColorMap);
@@ -294,30 +272,23 @@ void WbPbrAppearance::postFinalize() {
   // we need to do one more background probe if there is no local cubemap
   updateCubeMap();
 
-  if (!WbWorld::instance()->isLoading())
-    emit changed();
+  if (!WbWorld::instance()->isLoading()) emit changed();
 }
 
 void WbPbrAppearance::reset(const QString &id) {
   WbAbstractAppearance::reset(id);
 
-  if (baseColorMap())
-    baseColorMap()->reset(id);
+  if (baseColorMap()) baseColorMap()->reset(id);
 
-  if (roughnessMap())
-    roughnessMap()->reset(id);
+  if (roughnessMap()) roughnessMap()->reset(id);
 
-  if (metalnessMap())
-    metalnessMap()->reset(id);
+  if (metalnessMap()) metalnessMap()->reset(id);
 
-  if (normalMap())
-    normalMap()->reset(id);
+  if (normalMap()) normalMap()->reset(id);
 
-  if (occlusionMap())
-    occlusionMap()->reset(id);
+  if (occlusionMap()) occlusionMap()->reset(id);
 
-  if (emissiveColorMap())
-    emissiveColorMap()->reset(id);
+  if (emissiveColorMap()) emissiveColorMap()->reset(id);
 }
 
 void WbPbrAppearance::setEmissiveColor(const WbRgb &color) {
@@ -329,23 +300,17 @@ void WbPbrAppearance::createWrenObjects() {
 
   sanitizeFields();
 
-  if (baseColorMap())
-    baseColorMap()->createWrenObjects();
+  if (baseColorMap()) baseColorMap()->createWrenObjects();
 
-  if (roughnessMap())
-    roughnessMap()->createWrenObjects();
+  if (roughnessMap()) roughnessMap()->createWrenObjects();
 
-  if (metalnessMap())
-    metalnessMap()->createWrenObjects();
+  if (metalnessMap()) metalnessMap()->createWrenObjects();
 
-  if (normalMap())
-    normalMap()->createWrenObjects();
+  if (normalMap()) normalMap()->createWrenObjects();
 
-  if (occlusionMap())
-    occlusionMap()->createWrenObjects();
+  if (occlusionMap()) occlusionMap()->createWrenObjects();
 
-  if (emissiveColorMap())
-    emissiveColorMap()->createWrenObjects();
+  if (emissiveColorMap()) emissiveColorMap()->createWrenObjects();
 }
 
 WrMaterial *WbPbrAppearance::modifyWrenMaterial(WrMaterial *wrenMaterial) {
@@ -358,14 +323,11 @@ WrMaterial *WbPbrAppearance::modifyWrenMaterial(WrMaterial *wrenMaterial) {
   wr_material_set_default_program(wrenMaterial, WbWrenShaders::pbrShader());
 
   // apply textures
-  if (baseColorMap())
-    baseColorMap()->modifyWrenMaterial(wrenMaterial, 0, 7);
+  if (baseColorMap()) baseColorMap()->modifyWrenMaterial(wrenMaterial, 0, 7);
 
-  if (roughnessMap())
-    roughnessMap()->modifyWrenMaterial(wrenMaterial, 1, 7);
+  if (roughnessMap()) roughnessMap()->modifyWrenMaterial(wrenMaterial, 1, 7);
 
-  if (metalnessMap())
-    metalnessMap()->modifyWrenMaterial(wrenMaterial, 2, 7);
+  if (metalnessMap()) metalnessMap()->modifyWrenMaterial(wrenMaterial, 2, 7);
 
   WbBackground *background = WbBackground::firstInstance();
   float backgroundLuminosity = 1.0;
@@ -390,14 +352,11 @@ WrMaterial *WbPbrAppearance::modifyWrenMaterial(WrMaterial *wrenMaterial) {
   } else
     wr_material_set_texture_cubemap(wrenMaterial, NULL, 0);
 
-  if (normalMap())
-    normalMap()->modifyWrenMaterial(wrenMaterial, 4, 7);
+  if (normalMap()) normalMap()->modifyWrenMaterial(wrenMaterial, 4, 7);
 
-  if (occlusionMap())
-    occlusionMap()->modifyWrenMaterial(wrenMaterial, 3, 7);
+  if (occlusionMap()) occlusionMap()->modifyWrenMaterial(wrenMaterial, 3, 7);
 
-  if (emissiveColorMap())
-    emissiveColorMap()->modifyWrenMaterial(wrenMaterial, 6, 7);
+  if (emissiveColorMap()) emissiveColorMap()->modifyWrenMaterial(wrenMaterial, 6, 7);
 
   if (textureTransform())
     textureTransform()->modifyWrenMaterial(wrenMaterial);
@@ -411,7 +370,8 @@ WrMaterial *WbPbrAppearance::modifyWrenMaterial(WrMaterial *wrenMaterial) {
   const float newBaseColor[] = {static_cast<float>(mBaseColor->red()), static_cast<float>(mBaseColor->green()),
                                 static_cast<float>(mBaseColor->blue())};
 
-  const float newEmissiveColor[] = {static_cast<float>(mEmissiveColor->red()), static_cast<float>(mEmissiveColor->green()),
+  const float newEmissiveColor[] = {static_cast<float>(mEmissiveColor->red()),
+                                    static_cast<float>(mEmissiveColor->green()),
                                     static_cast<float>(mEmissiveColor->blue())};
 
   float backgroundColor[] = {0.0, 0.0, 0.0};
@@ -424,10 +384,10 @@ WrMaterial *WbPbrAppearance::modifyWrenMaterial(WrMaterial *wrenMaterial) {
   }
 
   // set material properties
-  wr_pbr_material_set_all_parameters(wrenMaterial, backgroundColor, newBaseColor, mTransparency->value(), mRoughness->value(),
-                                     mMetalness->value(), backgroundLuminosity * mIblStrength->value(),
-                                     mNormalMapFactor->value(), mOcclusionMapStrength->value(), newEmissiveColor,
-                                     mEmissiveIntensity->value());
+  wr_pbr_material_set_all_parameters(wrenMaterial, backgroundColor, newBaseColor, mTransparency->value(),
+                                     mRoughness->value(), mMetalness->value(),
+                                     backgroundLuminosity * mIblStrength->value(), mNormalMapFactor->value(),
+                                     mOcclusionMapStrength->value(), newEmissiveColor, mEmissiveIntensity->value());
 
   return wrenMaterial;
 }
@@ -508,116 +468,94 @@ double WbPbrAppearance::getRedValueInTexture(WbImageTexture *texture, const WbVe
 }
 
 void WbPbrAppearance::updateCubeMap() {
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateBaseColor() {
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateBackgroundColor() {
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateBaseColorMap() {
   if (baseColorMap())
     connect(baseColorMap(), &WbImageTexture::changed, this, &WbPbrAppearance::updateBaseColorMap, Qt::UniqueConnection);
 
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateTransparency() {
-  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mTransparency, 0.0, 1.0, 0.0))
-    return;
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mTransparency, 0.0, 1.0, 0.0)) return;
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateRoughness() {
-  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mRoughness, 0.0, 1.0, 0.0))
-    return;
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mRoughness, 0.0, 1.0, 0.0)) return;
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateRoughnessMap() {
   if (roughnessMap())
     connect(roughnessMap(), &WbImageTexture::changed, this, &WbPbrAppearance::updateRoughnessMap, Qt::UniqueConnection);
 
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateMetalness() {
-  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mMetalness, 0.0, 1.0, 0.0))
-    return;
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mMetalness, 0.0, 1.0, 0.0)) return;
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateMetalnessMap() {
   if (metalnessMap())
     connect(metalnessMap(), &WbImageTexture::changed, this, &WbPbrAppearance::updateMetalnessMap, Qt::UniqueConnection);
 
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateIblStrength() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mIblStrength, 1.0))
-    return;
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (WbFieldChecker::resetDoubleIfNegative(this, mIblStrength, 1.0)) return;
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateNormalMap() {
   if (normalMap())
     connect(normalMap(), &WbImageTexture::changed, this, &WbPbrAppearance::updateNormalMap, Qt::UniqueConnection);
 
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateNormalMapFactor() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mNormalMapFactor, 1.0))
-    return;
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (WbFieldChecker::resetDoubleIfNegative(this, mNormalMapFactor, 1.0)) return;
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateOcclusionMap() {
   if (occlusionMap())
     connect(occlusionMap(), &WbImageTexture::changed, this, &WbPbrAppearance::updateOcclusionMap, Qt::UniqueConnection);
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateOcclusionMapStrength() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mOcclusionMapStrength, 1.0))
-    return;
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (WbFieldChecker::resetDoubleIfNegative(this, mOcclusionMapStrength, 1.0)) return;
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateEmissiveColor() {
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateEmissiveColorMap() {
   if (emissiveColorMap())
-    connect(emissiveColorMap(), &WbImageTexture::changed, this, &WbPbrAppearance::updateEmissiveColorMap, Qt::UniqueConnection);
-  if (isPostFinalizedCalled())
-    emit changed();
+    connect(emissiveColorMap(), &WbImageTexture::changed, this, &WbPbrAppearance::updateEmissiveColorMap,
+            Qt::UniqueConnection);
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::updateEmissiveIntensity() {
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbPbrAppearance::exportNodeSubNodes(WbWriter &writer) const {
@@ -652,8 +590,7 @@ void WbPbrAppearance::exportNodeSubNodes(WbWriter &writer) const {
       emissiveColorMap()->write(writer);
     }
 
-    if (textureTransform())
-      textureTransform()->write(writer);
+    if (textureTransform()) textureTransform()->write(writer);
   }
 }
 
@@ -672,14 +609,12 @@ QStringList WbPbrAppearance::fieldsToSynchronizeWithW3d() const {
 }
 
 bool WbPbrAppearance::exportNodeHeader(WbWriter &writer) const {
-  if (writer.isUrdf())
-    return true;
+  if (writer.isUrdf()) return true;
   return WbAbstractAppearance::exportNodeHeader(writer);
 }
 
 void WbPbrAppearance::exportShallowNode(const WbWriter &writer) const {
-  if (!writer.isW3d())
-    return;
+  if (!writer.isW3d()) return;
 
   if (baseColorMap()) {
     baseColorMap()->exportShallowNode(writer);

@@ -29,15 +29,13 @@ void WbWrenVertexArrayFrameListener::resetLastUpdateTime() {
 
 static void processEvent() {
   const double currentTime = WbSimulationState::instance()->time();
-  if (currentTime == lastUpdateTime)
-    return;
+  if (currentTime == lastUpdateTime) return;
   lastUpdateTime = currentTime;
   WbWrenVertexArrayFrameListener::instance()->frameStarted();
 }
 
 WbWrenVertexArrayFrameListener *WbWrenVertexArrayFrameListener::instance() {
-  if (!cInstance)
-    cInstance = new WbWrenVertexArrayFrameListener();
+  if (!cInstance) cInstance = new WbWrenVertexArrayFrameListener();
 
   return cInstance;
 }
@@ -47,28 +45,24 @@ void WbWrenVertexArrayFrameListener::clear() {
   cInstance = NULL;
 }
 
-WbWrenVertexArrayFrameListener::WbWrenVertexArrayFrameListener() : mListening(false) {
-}
+WbWrenVertexArrayFrameListener::WbWrenVertexArrayFrameListener() : mListening(false) {}
 
 WbWrenVertexArrayFrameListener::~WbWrenVertexArrayFrameListener() {
   mTrackList.clear();
   mMuscleList.clear();
-  if (mListening)
-    wr_scene_remove_frame_listener(wr_scene_get_instance(), &processEvent);
+  if (mListening) wr_scene_remove_frame_listener(wr_scene_get_instance(), &processEvent);
 }
 
 // cppcheck-suppress constParameterPointer
 void WbWrenVertexArrayFrameListener::subscribeTrack(WbTrack *track) {
-  if (mTrackList.contains(track))
-    return;
+  if (mTrackList.contains(track)) return;
   mTrackList.append(track);
   updateListening();
 }
 
 // cppcheck-suppress constParameterPointer
 void WbWrenVertexArrayFrameListener::subscribeMuscle(WbMuscle *muscle) {
-  if (mMuscleList.contains(muscle))
-    return;
+  if (mMuscleList.contains(muscle)) return;
   mMuscleList.append(muscle);
   updateListening();
 }
