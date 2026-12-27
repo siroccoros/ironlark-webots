@@ -45,6 +45,9 @@ jobs:
 
       - name: ASan + UBSan custom fork units (LidarRaycaster, AABB, WbFastImageDecoder)
         run: |
+          if ! ls /usr/lib/llvm-*/lib/clang/*/lib/linux/libclang_rt.asan-x86_64.a >/dev/null 2>&1; then
+            apt-get update -qq && apt-get install -y -qq --no-install-recommends libclang-rt-18-dev >/dev/null
+          fi
           clang++ -std=c++17 -O1 -g -march=x86-64-v3 -DGLM_ENABLE_EXPERIMENTAL -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all \
             -Isrc/wren -Isrc/glm -Iinclude -Isrc/webots/nodes/utils \
             tests/sanitizer/test_fork_units.cpp src/wren/Primitive.cpp src/wren/Constants.cpp -lpng16 -ljpeg -lz -lpthread -o /tmp/test_fork_units
