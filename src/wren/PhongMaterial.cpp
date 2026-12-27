@@ -212,9 +212,9 @@ namespace wren {
   void PhongMaterial::updateUniforms() const {
     Material::updateUniforms();
 
-    const int colorPerVertexLocation = mEffectiveProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_COLOR_PER_VERTEX);
+    const int colorPerVertexLocation = mDefaultProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_COLOR_PER_VERTEX);
     if (colorPerVertexLocation >= 0)
-      glUniform1i(mEffectiveProgram->uniformLocation(WR_GLSL_LAYOUT_UNIFORM_COLOR_PER_VERTEX), mColorPerVertex);
+      glUniform1i(colorPerVertexLocation, mColorPerVertex);
   }
 
   void PhongMaterial::updateTranslucency() {

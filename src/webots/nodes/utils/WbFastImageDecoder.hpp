@@ -4,6 +4,8 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstdint>
+#include <cstdlib>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -19,6 +21,10 @@ class WbGroup;
 class WbImageTexture;
 class WbNode;
 
+struct WbFreeDeleter {
+  void operator()(uint8_t *p) const noexcept { std::free(p); }
+};
+
 struct WbDecodedImage {
   int width = 0;
   int height = 0;
@@ -26,13 +32,14 @@ struct WbDecodedImage {
   bool hasAlpha = false;
   uint8_t mode = 0;  // 0=color, 1=normal, 2=single-channel (roughness/metalness/occlusion)
   bool ok = false;
-  std::vector<uint8_t> pixels;
+  std::unique_ptr<uint8_t[], WbFreeDeleter> pixels;
+  size_t pixelBytes = 0;
 };
 
 namespace WbFastImageDecoder {
 
 #ifndef WB_FAST_IMAGE_DECODER_CORE_ONLY
-  uint8_t detectTextureMode(const WbImageTexture *tex, const QString &completeUrl);
+  uint8_t detectTextureMode(const WbImageTexture *tex);
 #endif
   bool decodeFile(const std::string &filePath, int quality, uint8_t mode, WbDecodedImage &out);
 
@@ -58,14 +65,15 @@ namespace WbFastImageDecoder {
       STATUS_READY = 2,
       STATUS_CONSUMED = 3,
     };
-    struct EntryState {
-      Status status;
+    struct WorkItem {
+      std::string path;
+      std::string key;
       uint8_t mode;
     };
     void workerLoop();
 
     int mQuality = 4;
-    std::vector<std::pair<std::string, uint8_t>> mFiles;
+    std::vector<WorkItem> mFiles;
     size_t mNextIdx = 0;
     bool mNoMoreWork = false;
     std::atomic<bool> mActive{false};
@@ -76,7 +84,7 @@ namespace WbFastImageDecoder {
     std::condition_variable mCvWork;
     size_t mInFlight = 0;
     size_t mReadyBytes = 0;
-    std::unordered_map<std::string, EntryState> mState;
+    std::unordered_map<std::string, Status> mState;
     std::unordered_map<std::string, WbDecodedImage> mReady;
     std::unordered_set<std::string> mSeenUrlKeys;
   };
@@ -103,7 +111,6 @@ namespace WbFastImageDecoder {
 #include "WbGroup.hpp"
 #include "WbImageTexture.hpp"
 #include "WbMFString.hpp"
-#include "WbMathsUtilities.hpp"
 #include "WbNetwork.hpp"
 #include "WbPreferences.hpp"
 #include "WbProtoModel.hpp"
@@ -127,7 +134,7 @@ namespace WbFastImageDecoder {
   }
 
 #ifndef WB_FAST_IMAGE_DECODER_CORE_ONLY
-  uint8_t detectTextureMode(const WbImageTexture *tex, const QString & /*completeUrl*/) {
+  uint8_t detectTextureMode(const WbImageTexture *tex) {
     for (int pass = 0; tex && pass < 2; ++pass) {
       const WbField *pf = tex->parentField(pass == 0);
       if (!pf)
@@ -145,8 +152,9 @@ namespace WbFastImageDecoder {
 #endif
 
   static inline void computeTargetSize(int srcW, int srcH, int quality, int &dstW, int &dstH) {
-    dstW = WbMathsUtilities::nextPowerOf2(srcW);
-    dstH = WbMathsUtilities::nextPowerOf2(srcH);
+    // Callers validate isPowerOfTwo(srcW) && isPowerOfTwo(srcH) before calling.
+    dstW = srcW;
+    dstH = srcH;
     const int multiplier = quality / 2;
     const int divider = (multiplier == 0) ? 4 : (multiplier == 1 ? 2 : 1);
     const int maxRes = 1 << (9 + multiplier);  // 512, 1024, 2048
@@ -158,11 +166,15 @@ namespace WbFastImageDecoder {
     }
   }
 
-  static inline void downsampleBox2x(const uint8_t *src, int sw, int sh, int ch, std::vector<uint8_t> &dst, int &dw, int &dh) {
+  static inline bool downsampleBox2x(const uint8_t *src, int sw, int sh, int ch,
+                                     std::unique_ptr<uint8_t[], WbFreeDeleter> &dst, size_t &dstBytes, int &dw, int &dh) {
     dw = sw >> 1;
     dh = sh >> 1;
-    dst.resize(static_cast<size_t>(dw) * dh * ch);
-    uint8_t *out = dst.data();
+    dstBytes = static_cast<size_t>(dw) * dh * ch;
+    uint8_t *out = static_cast<uint8_t *>(std::malloc(dstBytes));
+    if (!out)
+      return false;
+    dst.reset(out);
     const size_t stride = static_cast<size_t>(sw) * ch;
     for (int y = 0; y < dh; ++y) {
       const uint8_t *r0 = src + static_cast<size_t>(2 * y) * stride;
@@ -175,6 +187,7 @@ namespace WbFastImageDecoder {
           o[x * ch + c] = static_cast<uint8_t>((r0[i0 + c] + r0[i1 + c] + r1[i0 + c] + r1[i1 + c] + 2) >> 2);
       }
     }
+    return true;
   }
 
   struct PngDecodeState {
@@ -293,27 +306,30 @@ namespace WbFastImageDecoder {
     }
 
     int ch = st.ch;
-    std::vector<uint8_t> buf;
+    std::unique_ptr<uint8_t[], WbFreeDeleter> buf(st.rawBuf);
+    st.rawBuf = NULL;
+    size_t bufBytes = static_cast<size_t>(st.w) * st.h * ch;
     if (st.extractRed) {
       const size_t nPix = static_cast<size_t>(st.w) * st.h;
-      buf.resize(nPix);
-      const uint8_t *src = st.rawBuf;
-      uint8_t *dst = buf.data();
+      uint8_t *red = static_cast<uint8_t *>(std::malloc(nPix));
+      if (!red)
+        return false;
+      const uint8_t *src = buf.get();
       for (size_t i = 0; i < nPix; ++i)
-        dst[i] = src[i * 3];
+        red[i] = src[i * 3];
+      buf.reset(red);
+      bufBytes = nPix;
       ch = 1;
-    } else {
-      const size_t bytes = static_cast<size_t>(st.w) * st.h * ch;
-      buf.assign(st.rawBuf, st.rawBuf + bytes);
     }
-    std::free(st.rawBuf);
-    st.rawBuf = NULL;
 
     int curW = st.w, curH = st.h;
     while (curW > st.dstW && curH > st.dstH && (curW & 1) == 0 && (curH & 1) == 0) {
-      std::vector<uint8_t> half;
-      downsampleBox2x(buf.data(), curW, curH, ch, half, curW, curH);
-      buf.swap(half);
+      std::unique_ptr<uint8_t[], WbFreeDeleter> half;
+      size_t halfBytes = 0;
+      if (!downsampleBox2x(buf.get(), curW, curH, ch, half, halfBytes, curW, curH))
+        return false;
+      buf = std::move(half);
+      bufBytes = halfBytes;
     }
     if (curW != st.dstW || curH != st.dstH)
       return false;
@@ -323,7 +339,8 @@ namespace WbFastImageDecoder {
     out.hasAlpha = st.hasAlpha;
     out.mode = mode;
     out.channels = ch;
-    out.pixels.swap(buf);
+    out.pixels = std::move(buf);
+    out.pixelBytes = bufBytes;
     out.ok = true;
     return true;
   }
@@ -421,8 +438,7 @@ namespace WbFastImageDecoder {
     }
 
     const size_t bytes = static_cast<size_t>(st.w) * st.h * st.ch;
-    std::vector<uint8_t> buf(st.rawBuf, st.rawBuf + bytes);
-    std::free(st.rawBuf);
+    std::unique_ptr<uint8_t[], WbFreeDeleter> buf(st.rawBuf);
     st.rawBuf = NULL;
 
     out.width = st.w;
@@ -431,12 +447,14 @@ namespace WbFastImageDecoder {
     out.mode = mode;
 #ifndef JCS_EXTENSIONS
     if (st.ch == 3) {
+      uint8_t *p = buf.get();
       for (size_t i = 0; i < static_cast<size_t>(st.w) * st.h; ++i)
-        std::swap(buf[3 * i], buf[3 * i + 2]);
+        std::swap(p[3 * i], p[3 * i + 2]);
     }
 #endif
     out.channels = st.ch;
-    out.pixels.swap(buf);
+    out.pixels = std::move(buf);
+    out.pixelBytes = bytes;
     out.ok = true;
     return true;
   }
@@ -498,14 +516,14 @@ namespace WbFastImageDecoder {
   void PreloadPool::enqueue(const std::string &diskPath, uint8_t mode) {
     if (!mActive.load(std::memory_order_acquire) || diskPath.empty())
       return;
-    const std::string key = poolKey(diskPath, mode);
+    std::string key = poolKey(diskPath, mode);
     {
       std::lock_guard<std::mutex> lk(mMutex);
       auto it = mState.find(key);
       if (it != mState.end())
         return;
-      mState[key] = {STATUS_QUEUED, mode};
-      mFiles.emplace_back(diskPath, mode);
+      mState[key] = STATUS_QUEUED;
+      mFiles.push_back({diskPath, std::move(key), mode});
     }
     mCvWork.notify_one();
   }
@@ -519,7 +537,7 @@ namespace WbFastImageDecoder {
     const QString raw = url->item(0);
     if (raw.isEmpty())
       return;
-    const uint8_t mode = detectTextureMode(tex, QString());
+    const uint8_t mode = detectTextureMode(tex);
     const WbNode *protoNode = tex->containingProto(false);
     const QString scope = (protoNode && protoNode->proto()) ? protoNode->proto()->url() : QString();
     std::string rawKey;
@@ -582,18 +600,18 @@ namespace WbFastImageDecoder {
     auto st = mState.find(key);
     if (st == mState.end())
       return false;
-    if (st->second.status == STATUS_QUEUED) {
-      st->second.status = STATUS_CONSUMED;
+    if (st->second == STATUS_QUEUED) {
+      st->second = STATUS_CONSUMED;
       lk.unlock();
       return decodeFile(diskPath, mQuality, expectedMode, out);
     }
-    while (st->second.status == STATUS_DECODING && !mStop.load(std::memory_order_relaxed))
+    while (st->second == STATUS_DECODING && !mStop.load(std::memory_order_relaxed))
       mCvReady.wait(lk);
-    if (st->second.status == STATUS_READY) {
+    if (st->second == STATUS_READY) {
       auto it = mReady.find(key);
-      st->second.status = STATUS_CONSUMED;
+      st->second = STATUS_CONSUMED;
       if (it != mReady.end()) {
-        const size_t sz = it->second.pixels.size();
+        const size_t sz = it->second.pixelBytes;
         out = std::move(it->second);
         mReady.erase(it);
         mReadyBytes = (mReadyBytes >= sz) ? (mReadyBytes - sz) : 0;
@@ -636,6 +654,7 @@ namespace WbFastImageDecoder {
   void PreloadPool::workerLoop() {
     while (true) {
       std::string path;
+      std::string key;
       uint8_t mode = 0;
       {
         std::unique_lock<std::mutex> lk(mMutex);
@@ -649,14 +668,14 @@ namespace WbFastImageDecoder {
         if (mStop.load(std::memory_order_relaxed))
           break;
         while (mNextIdx < mFiles.size()) {
-          const size_t idx = mNextIdx++;
-          const std::string key = poolKey(mFiles[idx].first, mFiles[idx].second);
-          auto st = mState.find(key);
-          if (st != mState.end() && st->second.status == STATUS_QUEUED) {
-            st->second.status = STATUS_DECODING;
+          const WorkItem &item = mFiles[mNextIdx++];
+          auto st = mState.find(item.key);
+          if (st != mState.end() && st->second == STATUS_QUEUED) {
+            st->second = STATUS_DECODING;
             ++mInFlight;
-            path = mFiles[idx].first;
-            mode = mFiles[idx].second;
+            path = item.path;
+            key = item.key;
+            mode = item.mode;
             break;
           }
         }
@@ -668,19 +687,18 @@ namespace WbFastImageDecoder {
       }
       WbDecodedImage img;
       const bool ok = decodeFile(path, mQuality, mode, img);
-      const std::string key = poolKey(path, mode);
       {
         std::lock_guard<std::mutex> lk(mMutex);
         if (mInFlight > 0)
           --mInFlight;
         auto st = mState.find(key);
-        if (st != mState.end() && st->second.status == STATUS_DECODING) {
+        if (st != mState.end() && st->second == STATUS_DECODING) {
           if (ok) {
-            mReadyBytes += img.pixels.size();
+            mReadyBytes += img.pixelBytes;
             mReady.emplace(key, std::move(img));
-            st->second.status = STATUS_READY;
+            st->second = STATUS_READY;
           } else {
-            st->second.status = STATUS_CONSUMED;
+            st->second = STATUS_CONSUMED;
           }
         }
         mCvWork.notify_one();

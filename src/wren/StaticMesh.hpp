@@ -61,7 +61,7 @@ namespace wren {
     int vertexCount() const;
     int indexCount() const;
 
-    void setup();
+    void setup() override;
     void bind() override;
     void release() override;
     void render(unsigned int drawingMode) override;

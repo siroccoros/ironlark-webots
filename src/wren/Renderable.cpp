@@ -115,7 +115,7 @@ namespace wren {
     // Only bind material program if no override program has been specified
     mEffectiveMaterial->bind(!program);
 
-    const ShaderProgram *effectiveProgram = program ? program : mEffectiveMaterial->effectiveProgram();
+    const ShaderProgram *effectiveProgram = program ? program : mEffectiveMaterial->defaultProgram();
 
     setupAndRender(effectiveProgram);
   }

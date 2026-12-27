@@ -298,7 +298,7 @@ void WbSimulationWorld::step() {
 
   // update camera textures before main rendering
   const QList<WbRobot *> robotList = robots();
-  for (int i = 0; i < robots().size(); ++i) {
+  for (int i = 0; i < robotList.size(); ++i) {
     WbRobot *robot = robotList[i];
     if (robot->isControllerStarted())
       robot->renderCameras();

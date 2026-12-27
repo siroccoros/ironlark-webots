@@ -59,17 +59,6 @@ WrTexture2d *loadReadOnlyTexture(const QString &path) {
   return targetTexture;
 }
 
-void WbWrenPostProcessingEffects::loadResources() {
-  if (!lensFlareLenTexture)
-    lensFlareLenTexture = loadReadOnlyTexture("gl:textures/lens_flare.png");
-  if (!smaaAreaTexture)
-    smaaAreaTexture = loadReadOnlyTexture("gl:textures/smaa_area_texture.png");
-  if (!smaaSearchTexture)
-    smaaSearchTexture = loadReadOnlyTexture("gl:textures/smaa_search_texture.png");
-  if (!gtaoNoiseTexture)
-    gtaoNoiseTexture = loadReadOnlyTexture("gl:textures/gtao_noise_texture.png");
-}
-
 void WbWrenPostProcessingEffects::clearResources() {
   wr_texture_delete(WR_TEXTURE(lensFlareLenTexture));
   wr_texture_delete(WR_TEXTURE(smaaAreaTexture));

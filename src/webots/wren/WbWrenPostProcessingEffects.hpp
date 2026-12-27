@@ -20,7 +20,6 @@ struct WrPostProcessingEffect;
 #include <wren/texture.h>
 
 namespace WbWrenPostProcessingEffects {
-  void loadResources();
   void clearResources();
   WrPostProcessingEffect *lensFlare(float width, float height, int blurIterations);
   WrPostProcessingEffect *sphericalCameraMerge(float width, float height, int cameraCount,

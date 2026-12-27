@@ -64,12 +64,9 @@ enum SHADER {
   SHADER_COORDINATE_SYSTEM,
   SHADER_DEFAULT,
   SHADER_DEPTH_OF_FIELD,
-  SHADER_DEPTH_ONLY,
   SHADER_DEPTH_RESOLUTION,
   SHADER_ENCODE_DEPTH,
   SHADER_FOG,
-  SHADER_GAUSSIAN_BLUR,
-  SHADER_GAUSSIAN_BLUR_5_TAP,
   SHADER_GAUSSIAN_BLUR_9_TAP,
   SHADER_GAUSSIAN_BLUR_13_TAP,
   SHADER_GTAO,
@@ -80,7 +77,6 @@ enum SHADER {
   SHADER_HANDLES_PICKING,
   SHADER_HDR_CLEAR,
   SHADER_HDR_RESOLVE,
-  SHADER_IBL_DIFFUSE_IRRADIANCE_BAKE,
   SHADER_IBL_SPECULAR_IRRADIANCE_BAKE,
   SHADER_IBL_BRDF_BAKE,
   SHADER_LENS_DISTORTION,
@@ -99,7 +95,6 @@ enum SHADER {
   SHADER_POINT_SET,
   SHADER_RANGE_NOISE,
   SHADER_SEGMENTATION,
-  SHADER_SHADOW_VOLUME,
   SHADER_SIMPLE,
   SHADER_SKYBOX,
   SHADER_SMAA_EDGE_DETECT_PASS,
@@ -273,21 +268,6 @@ WrShaderProgram *WbWrenShaders::depthOfFieldShader() {
   return gShaders[SHADER_DEPTH_OF_FIELD];
 }
 
-WrShaderProgram *WbWrenShaders::depthOnlyShader() {
-  if (!gShaders[SHADER_DEPTH_ONLY]) {
-    gShaders[SHADER_DEPTH_ONLY] = wr_shader_program_new();
-
-    wr_shader_program_use_uniform(gShaders[SHADER_DEPTH_ONLY], WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM);
-
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_DEPTH_ONLY], WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
-
-    ::buildShader(gShaders[SHADER_DEPTH_ONLY], QFileInfo("gl:shaders/depth_only.vert"),
-                  QFileInfo("gl:shaders/depth_only.frag"));
-  }
-
-  return gShaders[SHADER_DEPTH_ONLY];
-}
-
 WrShaderProgram *WbWrenShaders::depthResolutionShader() {
   if (!gShaders[SHADER_DEPTH_RESOLUTION]) {
     gShaders[SHADER_DEPTH_RESOLUTION] = wr_shader_program_new();
@@ -340,48 +320,6 @@ WrShaderProgram *WbWrenShaders::fogShader() {
   }
 
   return gShaders[SHADER_FOG];
-}
-
-WrShaderProgram *WbWrenShaders::gaussianBlurShader() {
-  if (!gShaders[SHADER_GAUSSIAN_BLUR]) {
-    gShaders[SHADER_GAUSSIAN_BLUR] = wr_shader_program_new();
-
-    wr_shader_program_use_uniform(gShaders[SHADER_GAUSSIAN_BLUR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE0);
-    wr_shader_program_use_uniform(gShaders[SHADER_GAUSSIAN_BLUR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE1);
-    wr_shader_program_use_uniform(gShaders[SHADER_GAUSSIAN_BLUR], WR_GLSL_LAYOUT_UNIFORM_ITERATION_NUMBER);
-    wr_shader_program_use_uniform(gShaders[SHADER_GAUSSIAN_BLUR], WR_GLSL_LAYOUT_UNIFORM_VIEWPORT_SIZE);
-
-    // These values aren't initialized by default since the uniforms should be explicitly set before each shader invocation.
-    int taps;
-    float weights[4], offsets[4];
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_GAUSSIAN_BLUR], "taps", WR_SHADER_PROGRAM_UNIFORM_TYPE_INT,
-                                            reinterpret_cast<const char *>(&taps));
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_GAUSSIAN_BLUR], "weights", WR_SHADER_PROGRAM_UNIFORM_TYPE_VEC4F,
-                                            reinterpret_cast<const char *>(&weights));
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_GAUSSIAN_BLUR], "offsets", WR_SHADER_PROGRAM_UNIFORM_TYPE_VEC4F,
-                                            reinterpret_cast<const char *>(&offsets));
-
-    ::buildShader(gShaders[SHADER_GAUSSIAN_BLUR], QFileInfo("gl:shaders/pass_through.vert"),
-                  QFileInfo("gl:shaders/gaussian_blur.frag"));
-  }
-
-  return gShaders[SHADER_GAUSSIAN_BLUR];
-}
-
-WrShaderProgram *WbWrenShaders::gaussianBlur5TapShader() {
-  if (!gShaders[SHADER_GAUSSIAN_BLUR_5_TAP]) {
-    gShaders[SHADER_GAUSSIAN_BLUR_5_TAP] = wr_shader_program_new();
-
-    wr_shader_program_use_uniform(gShaders[SHADER_GAUSSIAN_BLUR_5_TAP], WR_GLSL_LAYOUT_UNIFORM_TEXTURE0);
-    wr_shader_program_use_uniform(gShaders[SHADER_GAUSSIAN_BLUR_5_TAP], WR_GLSL_LAYOUT_UNIFORM_TEXTURE1);
-    wr_shader_program_use_uniform(gShaders[SHADER_GAUSSIAN_BLUR_5_TAP], WR_GLSL_LAYOUT_UNIFORM_ITERATION_NUMBER);
-    wr_shader_program_use_uniform(gShaders[SHADER_GAUSSIAN_BLUR_5_TAP], WR_GLSL_LAYOUT_UNIFORM_VIEWPORT_SIZE);
-
-    ::buildShader(gShaders[SHADER_GAUSSIAN_BLUR_5_TAP], QFileInfo("gl:shaders/pass_through.vert"),
-                  QFileInfo("gl:shaders/gaussian_blur_5_tap.frag"));
-  }
-
-  return gShaders[SHADER_GAUSSIAN_BLUR_5_TAP];
 }
 
 WrShaderProgram *WbWrenShaders::gaussianBlur9TapShader() {
@@ -572,30 +510,6 @@ WrShaderProgram *WbWrenShaders::hdrResolveShader() {
   }
 
   return gShaders[SHADER_HDR_RESOLVE];
-}
-
-WrShaderProgram *WbWrenShaders::iblDiffuseIrradianceBakingShader() {
-  if (!gShaders[SHADER_IBL_DIFFUSE_IRRADIANCE_BAKE]) {
-    gShaders[SHADER_IBL_DIFFUSE_IRRADIANCE_BAKE] = wr_shader_program_new();
-
-    const float projectionAndViewDefaults[16] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-                                                 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_IBL_DIFFUSE_IRRADIANCE_BAKE], "projection",
-                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_MAT4F,
-                                            reinterpret_cast<const char *>(&projectionAndViewDefaults));
-
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_IBL_DIFFUSE_IRRADIANCE_BAKE], "view",
-                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_MAT4F,
-                                            reinterpret_cast<const char *>(&projectionAndViewDefaults));
-
-    wr_shader_program_use_uniform(gShaders[SHADER_IBL_DIFFUSE_IRRADIANCE_BAKE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE_CUBE0);
-
-    ::buildShader(gShaders[SHADER_IBL_DIFFUSE_IRRADIANCE_BAKE], QFileInfo("gl:shaders/bake_cubemap.vert"),
-                  QFileInfo("gl:shaders/bake_diffuse_cubemap.frag"));
-  }
-
-  return gShaders[SHADER_IBL_DIFFUSE_IRRADIANCE_BAKE];
 }
 
 WrShaderProgram *WbWrenShaders::iblSpecularIrradianceBakingShader() {
@@ -927,23 +841,6 @@ WrShaderProgram *WbWrenShaders::segmentationShader() {
   }
 
   return gShaders[SHADER_SEGMENTATION];
-}
-
-WrShaderProgram *WbWrenShaders::shadowVolumeShader() {
-  if (!gShaders[SHADER_SHADOW_VOLUME]) {
-    gShaders[SHADER_SHADOW_VOLUME] = wr_shader_program_new();
-
-    wr_shader_program_use_uniform(gShaders[SHADER_SHADOW_VOLUME], WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM);
-
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_SHADOW_VOLUME], WR_GLSL_LAYOUT_UNIFORM_BUFFER_LIGHTS);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_SHADOW_VOLUME], WR_GLSL_LAYOUT_UNIFORM_BUFFER_LIGHT_RENDERABLE);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_SHADOW_VOLUME], WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
-
-    ::buildShader(gShaders[SHADER_SHADOW_VOLUME], QFileInfo("gl:shaders/shadow_volume.vert"),
-                  QFileInfo("gl:shaders/shadow_volume.frag"));
-  }
-
-  return gShaders[SHADER_SHADOW_VOLUME];
 }
 
 WrShaderProgram *WbWrenShaders::simpleShader() {

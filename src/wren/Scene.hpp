@@ -19,6 +19,7 @@
 #include "LidarRaycaster.hpp"
 #include "Primitive.hpp"
 
+#include <deque>
 #include <vector>
 
 #include <wren/scene.h>
@@ -155,6 +156,8 @@ namespace wren {
     std::vector<Renderable *> mShadowCasters;
     std::vector<RenderQueue> mRenderQueues;
     LidarRaycaster mLidarRaycaster;
+    std::vector<StaticRecord> mCurStatic;
+    std::deque<FlatBvh> mDynBlases;
     Renderable *mSkybox;
     Renderable *mHdrClearQuad;
     ShaderProgram *mFogProgram;

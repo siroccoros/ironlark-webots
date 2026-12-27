@@ -292,7 +292,7 @@ void WbImageTexture::updateWrenTexture() {
     return;
 
   // Include PBR channel/format mode in WREN cache key so reusing one file in two roles never collides.
-  const uint8_t mode = WbFastImageDecoder::detectTextureMode(this, completeUrl);
+  const uint8_t mode = WbFastImageDecoder::detectTextureMode(this);
   const QByteArray cacheKey =
     (mode == 0) ? completeUrl.toUtf8() : (completeUrl + QStringLiteral("#m") + QChar('0' + mode)).toUtf8();
 
@@ -329,7 +329,7 @@ void WbImageTexture::updateWrenTexture() {
         fastImg.channels == 1 ? WR_TEXTURE_INTERNAL_FORMAT_RED :
                                 (fastImg.channels == 3 ? WR_TEXTURE_INTERNAL_FORMAT_RGB8 : WR_TEXTURE_INTERNAL_FORMAT_RGBA8);
       wr_texture_set_internal_format(WR_TEXTURE(texture), fmt);
-      wr_texture_2d_set_data(texture, reinterpret_cast<const char *>(fastImg.pixels.data()));
+      wr_texture_2d_set_data(texture, reinterpret_cast<const char *>(fastImg.pixels.get()));
       wr_texture_2d_set_file_path(texture, cacheKey.constData());
       wr_texture_setup(WR_TEXTURE(texture));
 
@@ -341,7 +341,7 @@ void WbImageTexture::updateWrenTexture() {
         if (fromPool)
           prof.load_tex_pool_hits++;
         prof.load_tex_count++;
-        prof.load_tex_bytes += fastImg.pixels.size();
+        prof.load_tex_bytes += fastImg.pixelBytes;
       }
       // fastImg buffers freed immediately on scope exit — 0 bytes retained in CPU RAM!
     } else if (loadTexture()) {

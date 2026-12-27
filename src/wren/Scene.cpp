@@ -205,18 +205,14 @@ namespace wren {
 
   void Scene::setSkybox(Renderable *renderable) {
     mSkybox = renderable;
-    if (mSkybox) {
-      mSkybox->defaultMaterial()->setEffectiveProgram(Material::MATERIAL_PROGRAM_DEFAULT);
+    if (mSkybox)
       mSkybox->setEffectiveMaterial(mSkybox->defaultMaterial());
-    }
   }
 
   void Scene::setHdrClearQuad(Renderable *renderable) {
     mHdrClearQuad = renderable;
-    if (mHdrClearQuad) {
-      mHdrClearQuad->defaultMaterial()->setEffectiveProgram(Material::MATERIAL_PROGRAM_DEFAULT);
+    if (mHdrClearQuad)
       mHdrClearQuad->setEffectiveMaterial(mHdrClearQuad->defaultMaterial());
-    }
   }
 
   int Scene::computeNodeCount() const {
@@ -308,12 +304,10 @@ namespace wren {
     if (glstate::isInitialized() && glstate::isContextActive())
       GlUser::applyGl();
 
-    Renderable::setUseMaterial("encodeDepth");
     for (RenderQueue &renderQueue : mRenderQueues)
       renderQueue.clear();
     mShadowCasters.clear();
     mRoot->updateFromParent();
-    Renderable::setUseMaterial(NULL);
 
     const glm::mat4 &sensorMat = sensorNode->matrix();
     const float origin[3] = {sensorMat[3][0], sensorMat[3][1], sensorMat[3][2]};
@@ -355,10 +349,11 @@ namespace wren {
     };
 
     mLidarRaycaster.clearDynamic();
-    std::deque<FlatBvh> dynBlases;
-    std::vector<StaticRecord> curStatic;
+    mDynBlases.clear();
+    mCurStatic.clear();
     const RenderQueue &mainQ = mRenderQueues[WR_RENDERABLE_DRAWING_ORDER_MAIN];
-    curStatic.reserve(mainQ.size());
+    if (mCurStatic.capacity() < mainQ.size())
+      mCurStatic.reserve(mainQ.size());
 
     auto addStaticAsDynamic = [&](Renderable *r, const StaticMesh *sm) {
       const primitive::Aabb &wb = r->aabb();
@@ -387,10 +382,10 @@ namespace wren {
         const auto &indices = mesh->indices();
         if (!inRange(wb) || coords.size() < 3 || indices.size() < 3)
           continue;
-        dynBlases.emplace_back();
-        dynBlases.back().buildSingleMesh(coords.data(), coords.size(), indices.data(), indices.size());
-        if (!dynBlases.back().empty())
-          mLidarRaycaster.addDynamic(&dynBlases.back(), r->parentMatrix(), wb, r->faceCulling(), r->invertFrontFace());
+        mDynBlases.emplace_back();
+        mDynBlases.back().buildSingleMesh(coords.data(), coords.size(), indices.data(), indices.size());
+        if (!mDynBlases.back().empty())
+          mLidarRaycaster.addDynamic(&mDynBlases.back(), r->parentMatrix(), wb, r->faceCulling(), r->invertFrontFace());
         continue;
       }
 
@@ -409,18 +404,18 @@ namespace wren {
         continue;
       }
       const uint8_t flags = static_cast<uint8_t>((r->faceCulling() ? 1 : 0) | (r->invertFrontFace() ? 2 : 0));
-      curStatic.push_back({r, sm->rayCoords().data(), r->parentMatrix(), flags});
+      mCurStatic.push_back({r, reinterpret_cast<const void *>(sm->sortingId()), r->parentMatrix(), flags});
     }
 
-    std::sort(curStatic.begin(), curStatic.end(),
+    std::sort(mCurStatic.begin(), mCurStatic.end(),
               [](const StaticRecord &a, const StaticRecord &b) { return a.renderable < b.renderable; });
 
-    if (!mLidarRaycaster.checkStaticValid(curStatic)) {
+    if (!mLidarRaycaster.checkStaticValid(mCurStatic)) {
       std::vector<StaticRecord> finalStatic;
       std::vector<FlatBvh::InputTri> worldTris;
-      finalStatic.reserve(curStatic.size());
-      worldTris.reserve(curStatic.size() * 12);
-      for (const StaticRecord &rec : curStatic) {
+      finalStatic.reserve(mCurStatic.size());
+      worldTris.reserve(mCurStatic.size() * 12);
+      for (const StaticRecord &rec : mCurStatic) {
         Renderable *r = static_cast<Renderable *>(const_cast<void *>(rec.renderable));
         const StaticMesh *sm = static_cast<const StaticMesh *>(r->mesh());
         if (mLidarRaycaster.isMarkedDynamic(r)) {
@@ -982,8 +977,6 @@ namespace wren {
 
     for (auto it = first; it < last; ++it) {
       assert((*it)->defaultMaterial());
-
-      (*it)->effectiveMaterial()->setEffectiveProgram(Material::MATERIAL_PROGRAM_DEFAULT);
       (*it)->render();
     }
   }
@@ -1010,7 +1003,6 @@ namespace wren {
         glstate::uniformBuffer(WR_GLSL_LAYOUT_UNIFORM_BUFFER_SHADOW_MAP)->writeValue(&mShadowMapData);
       }
 
-      (*it)->effectiveMaterial()->setEffectiveProgram(Material::MATERIAL_PROGRAM_DEFAULT);
       (*it)->render();
     }
   }
