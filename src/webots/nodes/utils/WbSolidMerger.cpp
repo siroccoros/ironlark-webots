@@ -360,8 +360,8 @@ void WbSolidMerger::setGeomAndBodyPositions(bool zeroVelocities, bool resetJoint
 void WbSolidMerger::setupOdeBody() {
   setOdeAutoDisable();
   removeExtraSpace();
-  mergeMasses();  // merges and attaches ODE dMasses collected from boundingObjects (and / or inertiaMatrices) to
-                  // collector's dBody
+  mergeMasses();    // merges and attaches ODE dMasses collected from boundingObjects (and / or inertiaMatrices) to
+                    // collector's dBody
   setOdeDamping();  // averages the damping on collected solids
   // Sets the positions and the orientations of the body and its ODE dGeoms (must be done before createJoint())
   setGeomAndBodyPositions();
