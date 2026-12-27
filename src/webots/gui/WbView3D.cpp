@@ -1314,7 +1314,6 @@ void WbView3D::checkRendererCapabilities() {
 
     message += '\n';
 
-    disableShadows = true;
     disableAntiAliasing = true;
     disableGTAO = true;
     reduceTextureQuality = 1;
@@ -1344,7 +1343,6 @@ void WbView3D::checkRendererCapabilities() {
     message += '\n';
     disableAntiAliasing = true;
     disableGTAO = true;
-    disableShadows = true;
     reduceTextureQuality = 1;
   }
 #endif
