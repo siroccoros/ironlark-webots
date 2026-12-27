@@ -24,7 +24,7 @@
 #include <assert.h>
 
 void WbHiddenKinematicParameters::createHiddenKinematicParameter(
-  const WbField *field, WbHiddenKinematicParameters::HiddenKinematicParametersMap &map) {
+    const WbField *field, WbHiddenKinematicParameters::HiddenKinematicParametersMap &map) {
   // Extract solid and joint indices
   static const QRegularExpression rx1("(_\\d+)+$");  // looks for a substring of the form _7 or _13_1 at the end of the
                                                      // parameter name, e.g. as in rotation_7, position2_13_1
@@ -57,13 +57,11 @@ void WbHiddenKinematicParameters::createHiddenKinematicParameter(
     const int jointIndex = indices[1].toInt();
     const int j = (parameterName.at(8) == QChar('3')) ? 2 : (parameterName.at(8) == QChar('2')) ? 1 : 0;
     WbVector3 *v = data->positions(jointIndex);
-    if (v == NULL)
-      v = new WbVector3(NAN, NAN, NAN);
+    if (v == NULL) v = new WbVector3(NAN, NAN, NAN);
     const WbSFDouble *const sfdouble = static_cast<WbSFDouble *>(field->value());
     (*v)[j] = sfdouble->value();
     data->insertPositions(jointIndex, v);
   }
 
-  if (hkp == NULL)
-    map.insert(solidIndex, data);
+  if (hkp == NULL) map.insert(solidIndex, data);
 }

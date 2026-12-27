@@ -47,7 +47,8 @@ void wr_viewport_sync_aspect_ratio_with_camera(WrViewport *viewport, bool enable
 
 void wr_viewport_attach_overlay(WrViewport *viewport, WrOverlay *overlay);
 void wr_viewport_detach_overlay(WrViewport *viewport, WrOverlay *overlay);
-/* Use these functions only if you are not re-rendering the viewport but you want to force the overlay(s) to be repainted */
+/* Use these functions only if you are not re-rendering the viewport but you want to force the overlay(s) to be
+ * repainted */
 void wr_viewport_render_overlay(WrViewport *viewport, WrOverlay *overlay);
 void wr_viewport_render_overlays(WrViewport *viewport);
 

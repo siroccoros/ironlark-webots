@@ -40,8 +40,7 @@ GPipe *g_pipe_new(const char *path) {
   p->fd[1] = 0;
   while (1) {
     p->handle = CreateFile(path, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
-    if (p->handle != INVALID_HANDLE_VALUE)
-      break;
+    if (p->handle != INVALID_HANDLE_VALUE) break;
     DWORD dwError = GetLastError();
     if (dwError != ERROR_PIPE_BUSY) {
       free(p);
@@ -75,8 +74,7 @@ GPipe *g_pipe_new(const char *path) {
 }
 
 void g_pipe_delete(GPipe *p) {
-  if (p == NULL)
-    return;
+  if (p == NULL) return;
   if (p->handle)
 #ifdef _WIN32
     CloseHandle(p->handle);
@@ -94,14 +92,11 @@ void g_pipe_send(GPipe *p, const char *data, int size) {
 #ifdef _WIN32
   assert(p->handle);
   DWORD m = 0;
-  if (WriteFile(p->handle, data, size, &m, NULL) == 0)
-    broken_pipe();
+  if (WriteFile(p->handle, data, size, &m, NULL) == 0) broken_pipe();
 #else
   int fd = p->handle;
-  if (!fd)
-    fd = p->fd[1];
-  if (write(fd, data, size) == -1)
-    broken_pipe();
+  if (!fd) fd = p->fd[1];
+  if (write(fd, data, size) == -1) broken_pipe();
 #endif
 }
 
@@ -115,34 +110,28 @@ int g_pipe_receive(GPipe *p, char *data, int size) {
     success = ReadFile(p->handle, data, size, &nb_read, NULL);
     if (!success) {
       e = GetLastError();
-      if (e != ERROR_MORE_DATA)
-        break;
+      if (e != ERROR_MORE_DATA) break;
       e = ERROR_SUCCESS;
     }
   } while (!success);  // repeat loop while ERROR_MORE_DATA
-  if (e != ERROR_SUCCESS)
-    broken_pipe();
+  if (e != ERROR_SUCCESS) broken_pipe();
   return (int)nb_read;
 #else
   int fd = p->handle;
-  if (!fd)
-    fd = p->fd[0];
+  if (!fd) fd = p->fd[0];
   int n = read(fd, data, size);
   // the read function returns -1 when a debugger
   // is trying to attach to the process.
   // (The controller is very frequently at this step,
   //  for example, when the simulator is paused)
   // A second try is required in this case
-  if (n == -1 && errno == EINTR)
-    n = read(fd, data, size);
-  if (n <= 0)
-    broken_pipe();
+  if (n == -1 && errno == EINTR) n = read(fd, data, size);
+  if (n <= 0) broken_pipe();
   return n;
 #endif
 }
 
 size_t g_pipe_get_handle(const GPipe *p) {
-  if (p)
-    return (size_t)p->handle;
+  if (p) return (size_t)p->handle;
   return 0;
 }

@@ -58,15 +58,13 @@ static int cleanup_done = 0;
 static int str_to_time(const char *token) {
   // check for illegal characters
   const char cset[] = "0123456789:";
-  if (strspn(token, cset) < strlen(token))
-    return UNDEFINED_TIME;
+  if (strspn(token, cset) < strlen(token)) return UNDEFINED_TIME;
 
   // count number of colons
   int k = 0;
   const char *p = token;
   while (*p) {
-    if (*p == ':')
-      k++;
+    if (*p == ':') k++;
     p++;
   }
 
@@ -87,8 +85,7 @@ static int str_to_time(const char *token) {
   }
 
   // unexpected number of items
-  if (r != k + 1)
-    return UNDEFINED_TIME;
+  if (r != k + 1) return UNDEFINED_TIME;
 
   return v[0] * 60000 + v[1] * 1000 + v[2];
 }
@@ -146,8 +143,7 @@ static bool motion_check_file(FILE *file, const char *filename, int *n_joints, i
     token = next_token(buffer);
 
     // empty line found
-    if (!token)
-      break;
+    if (!token) break;
 
     line++;
 
@@ -161,7 +157,8 @@ static bool motion_check_file(FILE *file, const char *filename, int *n_joints, i
 
     // verify increasing time sequence
     if (temp <= time) {
-      fprintf(stderr, "Error: wbu_motion_new(): illegal (non-increasing) time sequence detected in file '%s', line %d.\n",
+      fprintf(stderr,
+              "Error: wbu_motion_new(): illegal (non-increasing) time sequence detected in file '%s', line %d.\n",
               filename, line);
       return false;
     }
@@ -187,8 +184,8 @@ static bool motion_check_file(FILE *file, const char *filename, int *n_joints, i
       if (strcmp(token, "*") != 0) {
         double f;
         if (sscanf(token, "%lf", &f) != 1) {
-          fprintf(stderr, "Error: wbu_motion_new(): expected <double value>, but found '%s', in file '%s', line %d.\n", token,
-                  filename, line);
+          fprintf(stderr, "Error: wbu_motion_new(): expected <double value>, but found '%s', in file '%s', line %d.\n",
+                  token, filename, line);
           return false;
         }
       }
@@ -197,7 +194,8 @@ static bool motion_check_file(FILE *file, const char *filename, int *n_joints, i
     // check for extra tokens
     token = next_token(NULL);
     if (token) {
-      fprintf(stderr, "Error: wbu_motion_new(): unexpected extra data '%s', in file '%s', line %d.\n", token, filename, line);
+      fprintf(stderr, "Error: wbu_motion_new(): unexpected extra data '%s', in file '%s', line %d.\n", token, filename,
+              line);
       return false;
     }
   }
@@ -210,16 +208,15 @@ static bool motion_check_file(FILE *file, const char *filename, int *n_joints, i
 
 // load .motion file
 // warning: this function assumes a 100% correct file syntax!
-// prerequisite: the file syntax must have been verified with motion_check_file() and n_joints and n_poses must have been set
-// accordingly
+// prerequisite: the file syntax must have been verified with motion_check_file() and n_joints and n_poses must have
+// been set accordingly
 static void motion_load(WbMotionRef ref, FILE *file) {
   // back to beginning of file
   rewind(file);
 
   char buffer[MAX_LINE];
   const char *r = fgets(buffer, MAX_LINE, file);
-  if (r == NULL)
-    return;  // should never happen
+  if (r == NULL) return;  // should never happen
 
   // skip header and version number
   next_token(buffer);
@@ -234,8 +231,7 @@ static void motion_load(WbMotionRef ref, FILE *file) {
 
   for (i = 0; i < ref->n_poses; i++) {
     r = fgets(buffer, MAX_LINE, file);
-    if (r == NULL)
-      return;  // should never happen
+    if (r == NULL) return;  // should never happen
     const char *token = next_token(buffer);
     ref->times[i] = str_to_time(token);
     next_token(NULL);  // skip pose name
@@ -255,8 +251,7 @@ static WbDeviceTag motion_find_device_tag(const char *joint_name) {
 
   int tag;
   for (tag = 0; tag < n_devices; tag++) {
-    if (strcmp(robot_get_device_name(tag), joint_name) == 0)
-      return tag;
+    if (strcmp(robot_get_device_name(tag), joint_name) == 0) return tag;
   }
 
   return 0;
@@ -265,18 +260,15 @@ static WbDeviceTag motion_find_device_tag(const char *joint_name) {
 static double motion_compute_joint_pos(WbMotionRef ref, int joint) {
   ROBOT_ASSERT(ref && joint >= 0 && joint < ref->n_joints);
   // cppcheck-suppress nullPointerRedundantCheck
-  if (ref->n_poses == 0)
-    return UNDEFINED_POSITION;
+  if (ref->n_poses == 0) return UNDEFINED_POSITION;
 
   // shorter to write
   int elapsed = ref->elapsed;
   int last = ref->n_poses - 1;
 
-  if (elapsed <= ref->times[0])
-    return ref->pos[0][joint];
+  if (elapsed <= ref->times[0]) return ref->pos[0][joint];
 
-  if (elapsed >= ref->times[last])
-    return ref->pos[last][joint];
+  if (elapsed >= ref->times[last]) return ref->pos[last][joint];
 
   int a, b;
   for (a = 0, b = 1; b < ref->n_poses; a++, b++) {
@@ -285,8 +277,8 @@ static double motion_compute_joint_pos(WbMotionRef ref, int joint) {
         return UNDEFINED_POSITION;
       else
         // linear interpolation between the two joint positions
-        return ref->pos[a][joint] +
-               (ref->elapsed - ref->times[a]) * (ref->pos[b][joint] - ref->pos[a][joint]) / (ref->times[b] - ref->times[a]);
+        return ref->pos[a][joint] + (ref->elapsed - ref->times[a]) * (ref->pos[b][joint] - ref->pos[a][joint]) /
+                                        (ref->times[b] - ref->times[a]);
     }
   }
 
@@ -366,13 +358,11 @@ static bool motion_dequeue(WbMotionRef ref) {
 // functions called from robot.c below
 
 void motion_step_all(int millis) {
-  if (millis <= 0)
-    return;
+  if (millis <= 0) return;
 
   WbMotionRef ref = head;
   while (ref) {
-    if (ref->playing)
-      motion_play_step(ref, millis);
+    if (ref->playing) motion_play_step(ref, millis);
 
     ref = ref->next;
   }
@@ -402,8 +392,7 @@ WbMotionRef wbu_motion_new(const char *filename) {
 
   // check file headers and syntax
   int n_joints = 0, n_poses = 0;
-  if (!motion_check_file(file, filename, &n_joints, &n_poses))
-    return NULL;
+  if (!motion_check_file(file, filename, &n_joints, &n_poses)) return NULL;
 
   if (n_joints == 0 || n_poses == 0) {
     fprintf(stderr, "Error: %s(): file '%s' must contain at least one joint and one pose.\n", __FUNCTION__, filename);
@@ -451,8 +440,7 @@ WbMotionRef wbu_motion_new(const char *filename) {
 }
 
 void wbu_motion_delete(WbMotionRef motion) {
-  if (!motion)
-    return;
+  if (!motion) return;
   // dequeue self
   if (!motion_dequeue(motion)) {
     if (cleanup_done) {            // the Python API calls first motion_cleanup and then tries to delete motion files.
@@ -533,7 +521,8 @@ bool wbu_motion_is_over(WbMotionRef motion) {
   if (motion->loop)
     return false;
   else
-    return (motion->reverse && motion->elapsed <= 0) || (!motion->reverse && motion->elapsed >= motion_get_duration(motion));
+    return (motion->reverse && motion->elapsed <= 0) ||
+           (!motion->reverse && motion->elapsed >= motion_get_duration(motion));
 }
 
 void wbu_motion_stop(WbMotionRef motion) {

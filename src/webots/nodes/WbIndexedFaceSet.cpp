@@ -54,12 +54,10 @@ WbIndexedFaceSet::WbIndexedFaceSet(const WbNode &other) : WbTriangleMeshGeometry
   init();
 }
 
-WbIndexedFaceSet::~WbIndexedFaceSet() {
-}
+WbIndexedFaceSet::~WbIndexedFaceSet() {}
 
 void WbIndexedFaceSet::preFinalize() {
-  if (isPreFinalizedCalled())
-    return;
+  if (isPreFinalizedCalled()) return;
 
   WbTriangleMeshGeometry::preFinalize();
 
@@ -82,31 +80,28 @@ void WbIndexedFaceSet::postFinalize() {
   if (coord())
     connect(coord(), &WbCoordinate::fieldChanged, this, &WbIndexedFaceSet::updateCoord, Qt::UniqueConnection);
 
-  if (normal())
-    connect(normal(), &WbNormal::fieldChanged, this, &WbIndexedFaceSet::updateNormal, Qt::UniqueConnection);
+  if (normal()) connect(normal(), &WbNormal::fieldChanged, this, &WbIndexedFaceSet::updateNormal, Qt::UniqueConnection);
 
   if (texCoord())
-    connect(texCoord(), &WbTextureCoordinate::fieldChanged, this, &WbIndexedFaceSet::updateTexCoord, Qt::UniqueConnection);
+    connect(texCoord(), &WbTextureCoordinate::fieldChanged, this, &WbIndexedFaceSet::updateTexCoord,
+            Qt::UniqueConnection);
 }
 
 void WbIndexedFaceSet::reset(const QString &id) {
   WbTriangleMeshGeometry::reset(id);
 
   WbNode *const coordNode = mCoord->value();
-  if (coordNode)
-    coordNode->reset(id);
+  if (coordNode) coordNode->reset(id);
   WbNode *const normalNode = mNormal->value();
-  if (normalNode)
-    normalNode->reset(id);
+  if (normalNode) normalNode->reset(id);
   WbNode *const texCoordNode = mTexCoord->value();
-  if (texCoordNode)
-    texCoordNode->reset(id);
+  if (texCoordNode) texCoordNode->reset(id);
 }
 
 void WbIndexedFaceSet::updateTriangleMesh(bool issueWarnings) {
   mTriangleMeshError = mTriangleMesh->init(
-    coord() ? &(coord()->point()) : NULL, mCoordIndex, normal() ? &(normal()->vector()) : NULL, mNormalIndex,
-    texCoord() ? &(texCoord()->point()) : NULL, mTexCoordIndex, mCreaseAngle->value(), mNormalPerVertex->value());
+      coord() ? &(coord()->point()) : NULL, mCoordIndex, normal() ? &(normal()->vector()) : NULL, mNormalIndex,
+      texCoord() ? &(texCoord()->point()) : NULL, mTexCoordIndex, mCreaseAngle->value(), mNormalPerVertex->value());
 
   if (issueWarnings) {
     foreach (const QString &warning, mTriangleMesh->warnings())
@@ -174,7 +169,7 @@ WbTextureCoordinate *WbIndexedFaceSet::texCoord() const {
 
 void WbIndexedFaceSet::createResizeManipulator() {
   mResizeManipulator =
-    new WbRegularResizeManipulator(uniqueId(), WbWrenAbstractResizeManipulator::ResizeConstraint::NO_CONSTRAINT);
+      new WbRegularResizeManipulator(uniqueId(), WbWrenAbstractResizeManipulator::ResizeConstraint::NO_CONSTRAINT);
 }
 
 bool WbIndexedFaceSet::areSizeFieldsVisibleAndNotRegenerator() const {
@@ -183,8 +178,7 @@ bool WbIndexedFaceSet::areSizeFieldsVisibleAndNotRegenerator() const {
 }
 
 void WbIndexedFaceSet::attachResizeManipulator() {
-  if (coord())
-    WbTriangleMeshGeometry::attachResizeManipulator();
+  if (coord()) WbTriangleMeshGeometry::attachResizeManipulator();
 }
 
 void WbIndexedFaceSet::updateCoord() {
@@ -193,11 +187,9 @@ void WbIndexedFaceSet::updateCoord() {
 
   buildWrenMesh(true);
 
-  if (isAValidBoundingObject())
-    applyToOdeData();
+  if (isAValidBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
   if (resizeManipulator() && resizeManipulator()->isAttached())
     setResizeManipulatorDimensions();  // Must be called after updateTriangleMesh()
@@ -223,7 +215,8 @@ void WbIndexedFaceSet::updateNormal() {
 
 void WbIndexedFaceSet::updateTexCoord() {
   if (texCoord())
-    connect(texCoord(), &WbTextureCoordinate::fieldChanged, this, &WbIndexedFaceSet::updateTexCoord, Qt::UniqueConnection);
+    connect(texCoord(), &WbTextureCoordinate::fieldChanged, this, &WbIndexedFaceSet::updateTexCoord,
+            Qt::UniqueConnection);
 
   buildWrenMesh(true);
 
@@ -247,11 +240,9 @@ void WbIndexedFaceSet::updateNormalPerVertex() {
 void WbIndexedFaceSet::updateCoordIndex() {
   buildWrenMesh(true);
 
-  if (isAValidBoundingObject())
-    applyToOdeData();
+  if (isAValidBoundingObject()) applyToOdeData();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
   if (resizeManipulator() && resizeManipulator()->isAttached())
     setResizeManipulatorDimensions();  // Must be called after updateTriangleMesh()
@@ -272,8 +263,7 @@ void WbIndexedFaceSet::updateTexCoordIndex() {
 }
 
 void WbIndexedFaceSet::updateCreaseAngle() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mCreaseAngle, 0.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mCreaseAngle, 0.0)) return;
 
   buildWrenMesh(true);
 
@@ -315,8 +305,7 @@ void WbIndexedFaceSet::translate(const WbVector3 &v) {
 }
 
 bool WbIndexedFaceSet::exportNodeHeader(WbWriter &writer) const {
-  if (!writer.isW3d())
-    return WbGeometry::exportNodeHeader(writer);
+  if (!writer.isW3d()) return WbGeometry::exportNodeHeader(writer);
 
   // reduce the number of exported TriangleMeshGeometrys by automatically
   // using a def-use based on the mesh hash

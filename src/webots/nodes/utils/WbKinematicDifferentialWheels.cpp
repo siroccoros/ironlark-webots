@@ -20,10 +20,8 @@
 #include "WbRobot.hpp"
 
 WbKinematicDifferentialWheels::WbKinematicDifferentialWheels(WbRobot *robot, double wheelsRadius, double axleLength,
-                                                             WbHingeJoint *leftJoint, WbHingeJoint *rightJoint) :
-  mWheelsRadius(wheelsRadius),
-  mAxleLength(axleLength),
-  mRobot(robot) {
+                                                             WbHingeJoint *leftJoint, WbHingeJoint *rightJoint)
+    : mWheelsRadius(wheelsRadius), mAxleLength(axleLength), mRobot(robot) {
   mWheelJoints[0] = leftJoint;
   mWheelJoints[1] = rightJoint;
   mKinematicDisplacementNumber = 0;
@@ -44,8 +42,7 @@ void WbKinematicDifferentialWheels::applyKinematicMotion(double ms) {
 
   const double v = v0 * t;
   mRobot->setTranslation(mRobot->translation() + WbVector3(v * cos(a), v * sin(a), 0.0));
-  if (deltaDirection != 0.0)
-    mRobot->setRotationAngle(mRobot->rotation().angle() + 2.0 * deltaDirection);
+  if (deltaDirection != 0.0) mRobot->setRotationAngle(mRobot->rotation().angle() + 2.0 * deltaDirection);
 
   mRobot->updateOdeGeomPosition();
   mRobot->printKinematicWarningIfNeeded();
@@ -63,8 +60,7 @@ WbCylinder *WbKinematicDifferentialWheels::getRecursivelyBigestCylinder(WbBaseNo
   WbCylinder *wheelCylinder = NULL;
   if (node) {
     WbCylinder *cylinder = dynamic_cast<WbCylinder *>(node);
-    if (cylinder)
-      return cylinder;
+    if (cylinder) return cylinder;
     const WbGroup *group = dynamic_cast<WbGroup *>(node);
     if (group) {
       for (int i = 0; i < group->childCount(); ++i) {
@@ -80,16 +76,15 @@ WbCylinder *WbKinematicDifferentialWheels::getRecursivelyBigestCylinder(WbBaseNo
     const WbShape *shape = dynamic_cast<WbShape *>(node);
     if (shape) {
       cylinder = dynamic_cast<WbCylinder *>(shape->geometry());
-      if (cylinder)
-        return cylinder;
+      if (cylinder) return cylinder;
     }
   }
   return wheelCylinder;
 }
 
-WbKinematicDifferentialWheels *WbKinematicDifferentialWheels::createKinematicDifferentialWheelsIfNeeded(WbRobot *robot) {
-  if (robot->isDynamic())
-    return NULL;
+WbKinematicDifferentialWheels *WbKinematicDifferentialWheels::createKinematicDifferentialWheelsIfNeeded(
+    WbRobot *robot) {
+  if (robot->isDynamic()) return NULL;
   // check if the required joints and motors exist
   WbHingeJoint *leftJoint = NULL;
   WbHingeJoint *rightJoint = NULL;
@@ -98,52 +93,45 @@ WbKinematicDifferentialWheels *WbKinematicDifferentialWheels::createKinematicDif
   for (int i = 0; i < joints.size(); ++i) {
     // cppcheck-suppress constVariablePointer
     WbHingeJoint *joint = dynamic_cast<WbHingeJoint *>(joints.at(i));
-    if (!joint || !joint->motor() || !joint->solidEndPoint())
-      continue;
+    if (!joint || !joint->motor() || !joint->solidEndPoint()) continue;
     motorizedJoints << joint;
   }
-  if (motorizedJoints.size() < 2)
-    return NULL;
+  if (motorizedJoints.size() < 2) return NULL;
   // check all the possible pairs of joints
   for (int i = 0; i < motorizedJoints.size(); ++i) {
     leftJoint = motorizedJoints.at(i);
     const WbCylinder *leftWheelCylinder = getRecursivelyBigestCylinder(leftJoint->solidEndPoint()->boundingObject());
     // make sure this joint has a cylinder bounding object
-    if (!leftWheelCylinder || leftWheelCylinder->radius() <= 0.0)
-      continue;
+    if (!leftWheelCylinder || leftWheelCylinder->radius() <= 0.0) continue;
     double leftWheelRadius = leftWheelCylinder->radius();
     double leftWheelDistance = (robot->position() - leftWheelCylinder->upperPose()->position()).length();
     for (int j = i + 1; j < motorizedJoints.size(); ++j) {
       rightJoint = motorizedJoints.at(j);
       // make sure this joint has a cylinder bounding object
-      const WbCylinder *rightWheelCylinder = getRecursivelyBigestCylinder(rightJoint->solidEndPoint()->boundingObject());
-      if (!rightWheelCylinder || rightWheelCylinder->radius() <= 0.0)
-        continue;
+      const WbCylinder *rightWheelCylinder =
+          getRecursivelyBigestCylinder(rightJoint->solidEndPoint()->boundingObject());
+      if (!rightWheelCylinder || rightWheelCylinder->radius() <= 0.0) continue;
       // make sure both cylinders have the same size
       double rightWheelRadius = rightWheelCylinder->radius();
-      if (leftWheelRadius != rightWheelRadius)
-        continue;
+      if (leftWheelRadius != rightWheelRadius) continue;
       double rightWheelDistance = (robot->position() - rightWheelCylinder->upperPose()->position()).length();
       // make sure the wheels are equally centered
-      if (abs(leftWheelDistance - rightWheelDistance) > 1e-5)
-        continue;
+      if (abs(leftWheelDistance - rightWheelDistance) > 1e-5) continue;
       // make sure the joint axes are parallel
-      if (!leftJoint->axis().cross(rightJoint->axis()).isNull())
-        continue;
+      if (!leftJoint->axis().cross(rightJoint->axis()).isNull()) continue;
       // make sure the axis between the 2 anchors is parallel to the joints axes
       WbVector3 anchorAxis = rightJoint->anchor() - leftJoint->anchor();
-      if (!leftJoint->axis().cross(anchorAxis).isNull())
-        continue;
+      if (!leftJoint->axis().cross(anchorAxis).isNull()) continue;
       WbVector3 globalLeftAnchor =
-        robot->rotationMatrix().transposed() * (robot->position() - leftWheelCylinder->upperPose()->position());
+          robot->rotationMatrix().transposed() * (robot->position() - leftWheelCylinder->upperPose()->position());
       WbVector3 globalRightAnchor =
-        robot->rotationMatrix().transposed() * (robot->position() - rightWheelCylinder->upperPose()->position());
+          robot->rotationMatrix().transposed() * (robot->position() - rightWheelCylinder->upperPose()->position());
       if (globalLeftAnchor.y() < globalRightAnchor.y())  // make sure the joint are not inverted
-        return new WbKinematicDifferentialWheels(robot, leftWheelRadius, leftWheelDistance + rightWheelDistance, leftJoint,
-                                                 rightJoint);
+        return new WbKinematicDifferentialWheels(robot, leftWheelRadius, leftWheelDistance + rightWheelDistance,
+                                                 leftJoint, rightJoint);
       else
-        return new WbKinematicDifferentialWheels(robot, leftWheelRadius, leftWheelDistance + rightWheelDistance, rightJoint,
-                                                 leftJoint);
+        return new WbKinematicDifferentialWheels(robot, leftWheelRadius, leftWheelDistance + rightWheelDistance,
+                                                 rightJoint, leftJoint);
     }
   }
   return NULL;

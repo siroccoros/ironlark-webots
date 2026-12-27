@@ -76,10 +76,8 @@ static void pen_cleanup(WbDevice *d) {
 
 static void pen_toggle_remote(WbDevice *d, WbRequest *r) {
   Pen *pen = d->pdata;
-  if (pen->write)
-    pen->set_write = true;
-  if (pen->red != 0 || pen->green != 0 || pen->blue != 0)
-    pen->set_color = true;
+  if (pen->write) pen->set_write = true;
+  if (pen->red != 0 || pen->green != 0 || pen->blue != 0) pen->set_color = true;
 }
 
 // Exported functions

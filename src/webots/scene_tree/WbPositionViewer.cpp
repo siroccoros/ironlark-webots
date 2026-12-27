@@ -23,11 +23,8 @@
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QVBoxLayout>
 
-WbPositionViewer::WbPositionViewer(QWidget *parent) :
-  QWidget(parent),
-  mPose(NULL),
-  mIsSelected(false),
-  mRelativeToComboBox(new QComboBox(this)) {
+WbPositionViewer::WbPositionViewer(QWidget *parent)
+    : QWidget(parent), mPose(NULL), mIsSelected(false), mRelativeToComboBox(new QComboBox(this)) {
   QVBoxLayout *vBoxLayout = new QVBoxLayout(this);
 
   // Relative to combo box
@@ -70,8 +67,7 @@ WbPositionViewer::~WbPositionViewer() {
 }
 
 void WbPositionViewer::clean() {
-  if (mPose)
-    disconnect(mPose, &WbPose::destroyed, this, &WbPositionViewer::clean);
+  if (mPose) disconnect(mPose, &WbPose::destroyed, this, &WbPositionViewer::clean);
   mPose = NULL;
 }
 
@@ -79,13 +75,13 @@ void WbPositionViewer::stopUpdating() {
   if (mPose) {
     disconnect(mPose->translationFieldValue(), &WbSFVector3::changed, this, &WbPositionViewer::update);
     disconnect(mPose->rotationFieldValue(), &WbSFRotation::changed, this, &WbPositionViewer::update);
-    disconnect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this, &WbPositionViewer::requestUpdate);
+    disconnect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this,
+               &WbPositionViewer::requestUpdate);
   }
 }
 
 void WbPositionViewer::show(WbPose *pose) {
-  if (mPose)
-    disconnect(mPose, &WbPose::destroyed, this, &WbPositionViewer::clean);
+  if (mPose) disconnect(mPose, &WbPose::destroyed, this, &WbPositionViewer::clean);
 
   mPose = pose;
 
@@ -95,17 +91,18 @@ void WbPositionViewer::show(WbPose *pose) {
     connect(mPose, &WbPose::destroyed, this, &WbPositionViewer::clean, Qt::UniqueConnection);
 
     if (mIsSelected) {
-      connect(mPose->translationFieldValue(), &WbSFVector3::changed, this, &WbPositionViewer::update, Qt::UniqueConnection);
-      connect(mPose->rotationFieldValue(), &WbSFRotation::changed, this, &WbPositionViewer::update, Qt::UniqueConnection);
-      connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this, &WbPositionViewer::requestUpdate,
+      connect(mPose->translationFieldValue(), &WbSFVector3::changed, this, &WbPositionViewer::update,
               Qt::UniqueConnection);
+      connect(mPose->rotationFieldValue(), &WbSFRotation::changed, this, &WbPositionViewer::update,
+              Qt::UniqueConnection);
+      connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this,
+              &WbPositionViewer::requestUpdate, Qt::UniqueConnection);
     }
   }
 }
 
 void WbPositionViewer::requestUpdate() {
-  if (WbGuiRefreshOracle::instance()->canRefreshNow())
-    update();
+  if (WbGuiRefreshOracle::instance()->canRefreshNow()) update();
 }
 
 void WbPositionViewer::update() {
@@ -152,8 +149,7 @@ void WbPositionViewer::update() {
     }
 
     rotation.normalize();
-    if (rotation.almostEquals(WbRotation(), 0.000001))
-      rotation = WbRotation();
+    if (rotation.almostEquals(WbRotation(), 0.000001)) rotation = WbRotation();
 
     for (int i = 0; i < mPositionLabels.size(); ++i)
       mPositionLabels[i]->setText(WbPrecision::doubleToString(position[i], WbPrecision::GUI_MEDIUM));
@@ -189,19 +185,20 @@ void WbPositionViewer::setSelected(bool selected) {
 }
 
 void WbPositionViewer::triggerPhysicsUpdates() {
-  if (mPose == NULL)
-    return;
+  if (mPose == NULL) return;
 
   if (mIsSelected) {
-    connect(mPose->translationFieldValue(), &WbSFVector3::changed, this, &WbPositionViewer::update, Qt::UniqueConnection);
-    connect(mPose->rotationFieldValue(), &WbSFRotation::changed, this, &WbPositionViewer::update, Qt::UniqueConnection);
-    connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this, &WbPositionViewer::requestUpdate,
+    connect(mPose->translationFieldValue(), &WbSFVector3::changed, this, &WbPositionViewer::update,
             Qt::UniqueConnection);
+    connect(mPose->rotationFieldValue(), &WbSFRotation::changed, this, &WbPositionViewer::update, Qt::UniqueConnection);
+    connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this,
+            &WbPositionViewer::requestUpdate, Qt::UniqueConnection);
     update();
   } else {
     disconnect(mPose->translationFieldValue(), &WbSFVector3::changed, this, &WbPositionViewer::update);
     disconnect(mPose->rotationFieldValue(), &WbSFRotation::changed, this, &WbPositionViewer::update);
-    disconnect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this, &WbPositionViewer::requestUpdate);
+    disconnect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this,
+               &WbPositionViewer::requestUpdate);
   }
 }
 

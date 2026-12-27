@@ -111,8 +111,7 @@ static void light_sensor_cleanup(WbDevice *d) {
 
 static void light_sensor_toggle_remote(WbDevice *d, WbRequest *r) {
   LightSensor *ls = (LightSensor *)d->pdata;
-  if (ls->sampling_period != 0)
-    ls->enable = true;
+  if (ls->sampling_period != 0) ls->enable = true;
 }
 
 void wbr_light_sensor_set_value(WbDeviceTag t, double value) {
@@ -177,7 +176,8 @@ double wb_light_sensor_get_value(WbDeviceTag tag) {
   const LightSensor *ls = light_sensor_get_struct(tag);
   if (ls) {
     if (ls->sampling_period <= 0)
-      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_light_sensor_enable().\n", __FUNCTION__);
+      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_light_sensor_enable().\n",
+              __FUNCTION__);
     value = ls->value;
   } else
     fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);

@@ -20,8 +20,7 @@
 WbGuiRefreshOracle *WbGuiRefreshOracle::cInstance = NULL;
 
 WbGuiRefreshOracle *WbGuiRefreshOracle::instance() {
-  if (!cInstance)
-    cInstance = new WbGuiRefreshOracle();
+  if (!cInstance) cInstance = new WbGuiRefreshOracle();
   return cInstance;
 }
 
@@ -47,8 +46,7 @@ WbGuiRefreshOracle::WbGuiRefreshOracle() : mCanRefreshNow(true) {
   mLastRefreshTimer.start();
 }
 
-WbGuiRefreshOracle::~WbGuiRefreshOracle() {
-}
+WbGuiRefreshOracle::~WbGuiRefreshOracle() {}
 
 void WbGuiRefreshOracle::updateFlags() {
   // set the mCanRefreshNow to true at frequency 3.33 Hz
@@ -62,8 +60,7 @@ void WbGuiRefreshOracle::updateFlags() {
   bool canRefreshNowHasChanged = !mCanRefreshNow;
   mCanRefreshNow = true;
 
-  if (canRefreshNowHasChanged)
-    emit canRefreshActivated();
+  if (canRefreshNowHasChanged) emit canRefreshActivated();
   emit canRefreshUpdated();
   mLastRefreshTimer.restart();
 }

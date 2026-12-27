@@ -83,8 +83,7 @@ static void connector_cleanup(WbDevice *d) {
 
 static void connector_toggle_remote(WbDevice *d, WbRequest *r) {
   Connector *con = d->pdata;
-  if (con->presence_sampling_period != 0)
-    con->enable_presence = true;
+  if (con->presence_sampling_period != 0) con->enable_presence = true;
   con->set_locked_state = true;
 }
 
@@ -164,7 +163,8 @@ int wb_connector_get_presence(WbDeviceTag tag) {
   const Connector *con = connector_get_struct(tag);
   if (con) {
     if (con->presence_sampling_period <= 0)
-      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_connector_enable_presence().\n", __FUNCTION__);
+      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_connector_enable_presence().\n",
+              __FUNCTION__);
     result = con->presence;
   } else
     fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);

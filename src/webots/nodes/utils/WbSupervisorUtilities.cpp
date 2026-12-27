@@ -99,10 +99,8 @@ struct WbUpdatedFieldInfo {
   int nodeId;
   QString fieldName;
   int fieldCount;
-  WbUpdatedFieldInfo(int nodeId, const QString &fieldName, int fieldCount) :
-    nodeId(nodeId),
-    fieldName(fieldName),
-    fieldCount(fieldCount) {}
+  WbUpdatedFieldInfo(int nodeId, const QString &fieldName, int fieldCount)
+      : nodeId(nodeId), fieldName(fieldName), fieldCount(fieldCount) {}
 };
 
 class WbFieldSetRequest {
@@ -187,7 +185,8 @@ private:
 
 class WbVector3FieldSetRequest : public WbFieldSetRequest {
 public:
-  WbVector3FieldSetRequest(WbField *f, int index, double x, double y, double z) : WbFieldSetRequest(f, index), mValue(x, y, z) {
+  WbVector3FieldSetRequest(WbField *f, int index, double x, double y, double z)
+      : WbFieldSetRequest(f, index), mValue(x, y, z) {
     mValue.clamp();
     assert((f->type() == WB_SF_VEC3F && dynamic_cast<WbSFVector3 *>(f->value()) && index == -1) ||
            (f->type() == WB_MF_VEC3F && dynamic_cast<WbMFVector3 *>(f->value()) && index >= 0));
@@ -205,9 +204,8 @@ private:
 
 class WbColorFieldSetRequest : public WbFieldSetRequest {
 public:
-  WbColorFieldSetRequest(WbField *f, int index, double red, double green, double blue) :
-    WbFieldSetRequest(f, index),
-    mValue(red, green, blue) {
+  WbColorFieldSetRequest(WbField *f, int index, double red, double green, double blue)
+      : WbFieldSetRequest(f, index), mValue(red, green, blue) {
     assert((f->type() == WB_SF_COLOR && dynamic_cast<WbSFColor *>(f->value()) && index == -1) ||
            (f->type() == WB_MF_COLOR && dynamic_cast<WbMFColor *>(f->value()) && index >= 0));
   }
@@ -224,9 +222,8 @@ private:
 
 class WbRotationFieldSetRequest : public WbFieldSetRequest {
 public:
-  WbRotationFieldSetRequest(WbField *f, int index, double x, double y, double z, double a) :
-    WbFieldSetRequest(f, index),
-    mValue(x, y, z, a) {
+  WbRotationFieldSetRequest(WbField *f, int index, double x, double y, double z, double a)
+      : WbFieldSetRequest(f, index), mValue(x, y, z, a) {
     assert((f->type() == WB_SF_ROTATION && dynamic_cast<WbSFRotation *>(f->value()) && index == -1) ||
            (f->type() == WB_MF_ROTATION && dynamic_cast<WbMFRotation *>(f->value()) && index >= 0));
     mValue.normalize();
@@ -259,7 +256,8 @@ private:
   QString mValue;
 };
 
-WbSupervisorUtilities::WbSupervisorUtilities(WbRobot *robot) : mRobot(robot), mInprocMovieStatus(WB_SUPERVISOR_MOVIE_READY) {
+WbSupervisorUtilities::WbSupervisorUtilities(WbRobot *robot)
+    : mRobot(robot), mInprocMovieStatus(WB_SUPERVISOR_MOVIE_READY) {
   initControllerRequests();
 
   connect(WbApplication::instance(), &WbApplication::animationStartStatusChanged, this,
@@ -268,14 +266,15 @@ WbSupervisorUtilities::WbSupervisorUtilities(WbRobot *robot) : mRobot(robot), mI
           &WbSupervisorUtilities::animationStopStatusChanged);
   connect(WbApplication::instance(), &WbApplication::videoCreationStatusChanged, this,
           &WbSupervisorUtilities::movieStatusChanged);
-  connect(WbNodeOperations::instance(), &WbNodeOperations::nodeDeleted, this, &WbSupervisorUtilities::updateDeletedNodeList);
+  connect(WbNodeOperations::instance(), &WbNodeOperations::nodeDeleted, this,
+          &WbSupervisorUtilities::updateDeletedNodeList);
   connect(WbTemplateManager::instance(), &WbTemplateManager::postNodeRegeneration, this,
           &WbSupervisorUtilities::updateProtoRegeneratedFlag);
 
   //  Do not apply the change simulation mode during dealing with a controller message
   //  otherwise, conflicts can occur in case of multiple controllers
-  connect(this, &WbSupervisorUtilities::changeSimulationModeRequested, this, &WbSupervisorUtilities::changeSimulationMode,
-          Qt::QueuedConnection);
+  connect(this, &WbSupervisorUtilities::changeSimulationModeRequested, this,
+          &WbSupervisorUtilities::changeSimulationMode, Qt::QueuedConnection);
 }
 
 WbSupervisorUtilities::~WbSupervisorUtilities() {
@@ -370,8 +369,7 @@ WbSimulationState::Mode WbSupervisorUtilities::convertSimulationMode(int supervi
 
 void WbSupervisorUtilities::processImmediateMessages(bool blockRegeneration) {
   const int n = mFieldSetRequests.size();
-  if (n == 0)
-    return;
+  if (n == 0) return;
   WbTemplateManager::instance()->blockRegeneration(true);
   for (int i = 0; i < n; ++i) {
     const WbFieldSetRequest *r = mFieldSetRequests.at(i);
@@ -381,18 +379,16 @@ void WbSupervisorUtilities::processImmediateMessages(bool blockRegeneration) {
     delete r;
   }
   mFieldSetRequests.clear();
-  if (blockRegeneration)
-    return;
+  if (blockRegeneration) return;
 
   WbTemplateManager::instance()->blockRegeneration(false);
   // only emit if robot still exists (FieldSetRequest could have regenerated it)
-  if (WbWorld::instance()->robots().contains(mRobot))
-    emit worldModified();
+  if (WbWorld::instance()->robots().contains(mRobot)) emit worldModified();
 }
 
 void WbSupervisorUtilities::postPhysicsStep() {
   if (mLoadWorldRequested) {
-    emit WbApplication::instance()->worldLoadRequested(mWorldToLoad);
+    emit WbApplication::instance() -> worldLoadRequested(mWorldToLoad);
     mLoadWorldRequested = false;
   }
   if (mShouldRemoveNode) {
@@ -419,18 +415,17 @@ const WbNode *WbSupervisorUtilities::getNodeFromProtoDEF(const WbNode *fromNode,
   QList<WbNode *> descendants = fromNode->subNodes(false, true, false);  // get nodes from PROTO fields
   for (int i = 0; i < descendants.size(); ++i) {
     const WbNode *child = descendants.at(i);
-    if (child->defName() == defName)
-      return child;
+    if (child->defName() == defName) return child;
     // recursively search in field or parameters (if PROTO) of descendant nodes
     descendants.append(child->subNodes(true, false, false));
   }
   return NULL;
 }
 
-const WbNode *WbSupervisorUtilities::getNodeFromDEF(const QString &defName, bool allowSearchInProto, const WbNode *fromNode) {
+const WbNode *WbSupervisorUtilities::getNodeFromDEF(const QString &defName, bool allowSearchInProto,
+                                                    const WbNode *fromNode) {
   assert(!defName.isEmpty());
-  if (defName.isEmpty())
-    return NULL;
+  if (defName.isEmpty()) return NULL;
 
   const QStringList list(defName.split("."));
 
@@ -445,8 +440,7 @@ const WbNode *WbSupervisorUtilities::getNodeFromDEF(const QString &defName, bool
     else
       baseNode = WbDictionary::instance()->getNodeFromDEF(currentDefName);
 
-    if (!baseNode || nextDefName.isEmpty())
-      return baseNode;
+    if (!baseNode || nextDefName.isEmpty()) return baseNode;
     return getNodeFromDEF(nextDefName, false, baseNode);
   }
 
@@ -454,8 +448,7 @@ const WbNode *WbSupervisorUtilities::getNodeFromDEF(const QString &defName, bool
   for (int i = 0; i < descendants.size(); ++i) {
     const WbNode *child = descendants.at(i);
     if (child->defName() == currentDefName) {
-      if (nextDefName.isEmpty())
-        return child;
+      if (nextDefName.isEmpty()) return child;
       return getNodeFromDEF(nextDefName, false, child);
     }
   }
@@ -464,20 +457,17 @@ const WbNode *WbSupervisorUtilities::getNodeFromDEF(const QString &defName, bool
 }
 
 void WbSupervisorUtilities::notifyNodeUpdate(WbNode *node) {
-  if (!mRobot->isConfigureDone())
-    return;
+  if (!mRobot->isConfigureDone()) return;
   // send updated node info to the libController
   // this is mainly used to update the cached DEF names
   mUpdatedNodeIds.append(node->uniqueId());
 }
 
 void WbSupervisorUtilities::notifyFieldUpdate() {
-  if (!mRobot->isConfigureDone())
-    return;
+  if (!mRobot->isConfigureDone()) return;
   // send updated field info to the libController
   const WbField *field = static_cast<WbField *>(sender());
-  if (!field->parentNode())
-    return;
+  if (!field->parentNode()) return;
   const int listSize = mUpdatedFields.size();
   const WbMultipleValue *mv = dynamic_cast<WbMultipleValue *>(field->value());
   int fieldCount;
@@ -508,8 +498,8 @@ WbNode *WbSupervisorUtilities::getProtoParameterNodeInstance(int nodeId, const Q
   WbBaseNode *proto = static_cast<WbBaseNode *>(node)->getFirstFinalizedProtoInstance();
   if (!proto) {
     if (node->modelName() != node->nodeModelName())
-      mRobot->warn(
-        tr("Cannot get the PROTO instance for node '%1' (derived from '%2').").arg(node->usefulName(), node->nodeModelName()));
+      mRobot->warn(tr("Cannot get the PROTO instance for node '%1' (derived from '%2').")
+                       .arg(node->usefulName(), node->nodeModelName()));
     else
       mRobot->warn(tr("Cannot get the PROTO instance for node '%1'.").arg(node->usefulName()));
   }
@@ -524,8 +514,7 @@ void WbSupervisorUtilities::changeSimulationMode(int newMode) {
 void WbSupervisorUtilities::updateProtoRegeneratedFlag(WbNode *node) {
   mIsProtoRegenerated = true;
 
-  if (mWatchedFields.isEmpty())
-    return;
+  if (mWatchedFields.isEmpty()) return;
   const int nodeId = node->uniqueId();
   foreach (const WbUpdatedFieldInfo &info, mWatchedFields) {
     if (info.nodeId == nodeId) {
@@ -538,12 +527,10 @@ void WbSupervisorUtilities::updateProtoRegeneratedFlag(WbNode *node) {
 }
 
 void WbSupervisorUtilities::updateDeletedNodeList(WbNode *node) {
-  if (!node)
-    return;
+  if (!node) return;
 
   // check if node already in the list
-  if (mNodesDeletedSinceLastStep.contains(node->uniqueId()))
-    return;
+  if (mNodesDeletedSinceLastStep.contains(node->uniqueId())) return;
 
   mNodesDeletedSinceLastStep.push_back(node->uniqueId());
   QList<WbNode *> children = node->subNodes(false, true, true);
@@ -555,8 +542,7 @@ void WbSupervisorUtilities::updateDeletedNodeList(WbNode *node) {
   QMutableVectorIterator<WbUpdatedFieldInfo> it(mWatchedFields);
   while (it.hasNext()) {
     WbUpdatedFieldInfo info = it.next();
-    if (info.nodeId == node->uniqueId())
-      it.remove();
+    if (info.nodeId == node->uniqueId()) it.remove();
   }
 }
 
@@ -571,8 +557,7 @@ void WbSupervisorUtilities::removeTrackedContactPoints(QObject *obj) {
 
 void WbSupervisorUtilities::removeTrackedPoseNode(QObject *obj) {
   for (int i = mTrackedPoses.size() - 1; i >= 0; --i) {
-    if (mTrackedPoses[i].fromNode == obj || mTrackedPoses[i].toNode == obj)
-      mTrackedPoses.removeAt(i);
+    if (mTrackedPoses[i].fromNode == obj || mTrackedPoses[i].toNode == obj) mTrackedPoses.removeAt(i);
   }
 }
 
@@ -604,8 +589,7 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       stream >> nodeId;
       const QString &stateName = readString(stream);
       WbNode *const node = getProtoParameterNodeInstance(nodeId, "wb_supervisor_node_load_state()");
-      if (node)
-        node->reset(stateName);
+      if (node) node->reset(stateName);
       return;
     }
     case C_SUPERVISOR_NODE_SAVE_STATE: {
@@ -613,8 +597,7 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       stream >> nodeId;
       const QString &stateName = readString(stream);
       WbNode *const node = getProtoParameterNodeInstance(nodeId, "wb_supervisor_node_save_state()");
-      if (node)
-        node->save(stateName);
+      if (node) node->save(stateName);
       return;
     }
     case C_SUPERVISOR_NODE_SET_JOINT_POSITION: {
@@ -640,10 +623,11 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
         if (parameters) {
           const double userPosition = position;
           if (parameters->clampPosition(position))
-            mRobot->warn(tr("wb_supervisor_node_set_joint_position() called with a 'position' argument %1 outside hard limits "
-                            "of the joint. Applied position is %2.")
-                           .arg(userPosition)
-                           .arg(position));
+            mRobot->warn(
+                tr("wb_supervisor_node_set_joint_position() called with a 'position' argument %1 outside hard limits "
+                   "of the joint. Applied position is %2.")
+                    .arg(userPosition)
+                    .arg(position));
         }
 
         joint->setPosition(position, index);
@@ -684,8 +668,7 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
         fileFound = true;
       else {
         filename = WbProject::current()->path() + "fonts/" + font + ".ttf";
-        if (QFile::exists(filename))
-          fileFound = true;
+        if (QFile::exists(filename)) fileFound = true;
       }
 
       if (!fileFound) {
@@ -697,7 +680,8 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       if (id < MAX_LABELS)
         labelId = (int)id + mRobot->uniqueId() * MAX_LABELS;  // kind of hack to avoid an id clash.
       else {
-        mRobot->warn(tr("wb_supervisor_set_label() is out of range. The supported range is [0, %1].").arg(MAX_LABELS - 1));
+        mRobot->warn(
+            tr("wb_supervisor_set_label() is out of range. The supported range is [0, %1].").arg(MAX_LABELS - 1));
         return;
       }
 
@@ -777,7 +761,7 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
         mFoundNodeParentUniqueId = (node->parentNode() ? node->parentNode()->uniqueId() : -1);
         mFoundNodeIsProto = node->isProtoInstance();
         mFoundNodeIsProtoInternal =
-          node->parentNode() != WbWorld::instance()->root() && !WbVrmlNodeUtilities::isVisible(node->parentField());
+            node->parentNode() != WbWorld::instance()->root() && !WbVrmlNodeUtilities::isVisible(node->parentField());
         connect(node, &WbNode::defUseNameChanged, this, &WbSupervisorUtilities::notifyNodeUpdate, Qt::UniqueConnection);
       }
 
@@ -805,7 +789,8 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
             mFoundNodeParentUniqueId = 0;
         }
         mFoundNodeIsProto = baseNode->isProtoInstance();
-        connect(baseNode, &WbNode::defUseNameChanged, this, &WbSupervisorUtilities::notifyNodeUpdate, Qt::UniqueConnection);
+        connect(baseNode, &WbNode::defUseNameChanged, this, &WbSupervisorUtilities::notifyNodeUpdate,
+                Qt::UniqueConnection);
       } else {
         mFoundNodeParentUniqueId = -1;
         mFoundNodeIsProto = false;
@@ -818,12 +803,11 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
 
       mFoundNodeUniqueId = -1;
       const WbDevice *device = mRobot->findDevice(tag);
-      if (!device)
-        return;
+      if (!device) return;
       const WbBaseNode *baseNode = dynamic_cast<const WbBaseNode *>(device);
       assert(baseNode);
-      mFoundNodeIsProtoInternal =
-        baseNode->parentNode() != WbWorld::instance()->root() && !WbVrmlNodeUtilities::isVisible(baseNode->parentField());
+      mFoundNodeIsProtoInternal = baseNode->parentNode() != WbWorld::instance()->root() &&
+                                  !WbVrmlNodeUtilities::isVisible(baseNode->parentField());
       mGetNodeRequest = C_SUPERVISOR_NODE_GET_FROM_TAG;
       mCurrentDefName = baseNode->defName();
       mFoundNodeUniqueId = baseNode->uniqueId();
@@ -837,7 +821,8 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
           mFoundNodeParentUniqueId = 0;
       }
       mFoundNodeIsProto = baseNode->isProtoInstance();
-      connect(baseNode, &WbNode::defUseNameChanged, this, &WbSupervisorUtilities::notifyNodeUpdate, Qt::UniqueConnection);
+      connect(baseNode, &WbNode::defUseNameChanged, this, &WbSupervisorUtilities::notifyNodeUpdate,
+              Qt::UniqueConnection);
       return;
     }
     case C_SUPERVISOR_NODE_GET_SELECTED: {
@@ -858,7 +843,8 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
           else
             mFoundNodeParentUniqueId = 0;
         }
-        connect(baseNode, &WbNode::defUseNameChanged, this, &WbSupervisorUtilities::notifyNodeUpdate, Qt::UniqueConnection);
+        connect(baseNode, &WbNode::defUseNameChanged, this, &WbSupervisorUtilities::notifyNodeUpdate,
+                Qt::UniqueConnection);
       }
       return;
     }
@@ -870,8 +856,7 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       WbNode *const node = getProtoParameterNodeInstance(id, "wb_supervisor_node_get_position()");
       WbPose *const pose = dynamic_cast<WbPose *>(node);
       mNodeGetPosition = pose;
-      if (!pose)
-        mRobot->warn(tr("wb_supervisor_node_get_position() can exclusively be used with Pose (or derived)."));
+      if (!pose) mRobot->warn(tr("wb_supervisor_node_get_position() can exclusively be used with Pose (or derived)."));
       return;
     }
     case C_SUPERVISOR_NODE_GET_ORIENTATION: {
@@ -903,8 +888,7 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       WbPose *const poseTo = dynamic_cast<WbPose *>(toNode);
       mNodeGetPose.second = poseTo;
 
-      if (!poseTo)
-        mRobot->warn(tr("wb_supervisor_node_get_pose() can exclusively be used with Pose (or derived)."));
+      if (!poseTo) mRobot->warn(tr("wb_supervisor_node_get_pose() can exclusively be used with Pose (or derived)."));
       return;
     }
     case C_SUPERVISOR_NODE_GET_CENTER_OF_MASS: {
@@ -915,8 +899,7 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       WbNode *const node = getProtoParameterNodeInstance(id, "wb_supervisor_node_get_center_of_mass()");
       WbSolid *const solid = dynamic_cast<WbSolid *>(node);
       mNodeGetCenterOfMass = solid;
-      if (!solid)
-        mRobot->warn(tr("wb_supervisor_node_get_center_of_mass() can exclusively be used with Solid"));
+      if (!solid) mRobot->warn(tr("wb_supervisor_node_get_center_of_mass() can exclusively be used with Solid"));
       return;
     }
     case C_SUPERVISOR_NODE_GET_CONTACT_POINTS: {
@@ -935,8 +918,9 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       mGetContactPointsIncludeDescendants = includeDescendants;
       if (!solid)
         mRobot->warn(
-          tr("wb_supervisor_node_get_number_of_contact_points() and wb_supervisor_node_get_contact_point() can exclusively "
-             "be used with a Solid"));
+            tr("wb_supervisor_node_get_number_of_contact_points() and wb_supervisor_node_get_contact_point() can "
+               "exclusively "
+               "be used with a Solid"));
       return;
     }
     case C_SUPERVISOR_NODE_GET_STATIC_BALANCE: {
@@ -1069,12 +1053,11 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       WbSolid *const solid = dynamic_cast<WbSolid *>(node);
       if (solid) {
         WbVector3 force(fx, fy, fz);
-        if (relative == 1)
-          force = solid->matrix().extracted3x3Matrix() * force;
+        if (relative == 1) force = solid->matrix().extracted3x3Matrix() * force;
         const dBodyID body = solid->bodyMerger();
         if (body) {
           const WbVector3 position =
-            solid->computedGlobalCenterOfMass() - solid->solidMerger()->solid()->computedGlobalCenterOfMass();
+              solid->computedGlobalCenterOfMass() - solid->solidMerger()->solid()->computedGlobalCenterOfMass();
           dBodyAddForceAtRelPos(body, force.x(), force.y(), force.z(), position.x(), position.y(), position.z());
           dBodyEnable(body);
         } else
@@ -1105,8 +1088,7 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
           const WbMatrix4 &solidMatrix = solid->matrix();
           const WbVector3 offset = solidMatrix * WbVector3(ox, oy, oz);
           WbVector3 force(fx, fy, fz);
-          if (relative == 1)
-            force = solidMatrix.extracted3x3Matrix() * force;
+          if (relative == 1) force = solidMatrix.extracted3x3Matrix() * force;
           dBodyEnable(body);
           dBodyAddForceAtPos(body, force.x(), force.y(), force.z(), offset.x(), offset.y(), offset.z());
         } else
@@ -1130,8 +1112,7 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       WbSolid *const solid = dynamic_cast<WbSolid *>(node);
       if (solid) {
         WbVector3 torque(tx, ty, tz);
-        if (relative == 1)
-          torque = solid->matrix().extracted3x3Matrix() * torque;
+        if (relative == 1) torque = solid->matrix().extracted3x3Matrix() * torque;
         const dBodyID body = solid->bodyMerger();
         if (body) {
           dBodyEnable(body);
@@ -1323,7 +1304,8 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
             if (mv || sfNode) {
               mWatchedFields.append(WbUpdatedFieldInfo(node->uniqueId(), field->name(), mFoundFieldCount));
               field->listenToValueSizeChanges();
-              connect(field, &WbField::valueSizeChanged, this, &WbSupervisorUtilities::notifyFieldUpdate, Qt::UniqueConnection);
+              connect(field, &WbField::valueSizeChanged, this, &WbSupervisorUtilities::notifyFieldUpdate,
+                      Qt::UniqueConnection);
             }
           }
         } else if (protoIndex < node->protoParents().size()) {
@@ -1368,20 +1350,19 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       stream >> includeDescendantsChar;
       const bool includeDescendants = includeDescendantsChar == 1;
       stream >> enable;
-      if (enable)
-        stream >> samplingPeriod;
+      if (enable) stream >> samplingPeriod;
 
       WbNode *const node = WbNode::findNode(nodeId);
       if (!node) {
-        mRobot->warn(
-          tr("'wb_supervisor_node_%1_contact_point_tracking' called for an invalid node.").arg(enable ? "enable" : "disable"));
+        mRobot->warn(tr("'wb_supervisor_node_%1_contact_point_tracking' called for an invalid node.")
+                         .arg(enable ? "enable" : "disable"));
         return;
       }
       WbSolid *const solid = dynamic_cast<WbSolid *>(node);
       if (!solid) {
         mRobot->warn(tr("Node '%1' (%2) is not suitable for contact points tracking, aborting request.")
-                       .arg(node->usefulName())
-                       .arg(node->modelName()));
+                         .arg(node->usefulName())
+                         .arg(node->modelName()));
         return;
       }
 
@@ -1411,7 +1392,8 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       } else if (trackingInfoIndex != -1)
         mTrackedContactPoints.removeAt(trackingInfoIndex);
       else
-        mRobot->warn(tr("No active contact points tracking could be found for the node '%1'.").arg(solid->usefulName()));
+        mRobot->warn(
+            tr("No active contact points tracking could be found for the node '%1'.").arg(solid->usefulName()));
       return;
     }
     case C_SUPERVISOR_POSE_CHANGE_TRACKING_STATE: {
@@ -1423,20 +1405,19 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       stream >> fromNodeId;
       stream >> toNodeId;
       stream >> enable;
-      if (enable)
-        stream >> samplingPeriod;
+      if (enable) stream >> samplingPeriod;
 
       WbNode *const toNode = WbNode::findNode(toNodeId);
       if (!toNode) {
         mRobot->warn(
-          tr("'wb_supervisor_node_%1_pose_tracking' called for an invalid node.").arg(enable ? "enable" : "disable"));
+            tr("'wb_supervisor_node_%1_pose_tracking' called for an invalid node.").arg(enable ? "enable" : "disable"));
         return;
       }
       WbPose *const toPoseNode = dynamic_cast<WbPose *>(toNode);
       if (!toPoseNode) {
         mRobot->warn(tr("Node '%1' (%2) is not suitable for pose tracking, aborting request.")
-                       .arg(toNode->usefulName())
-                       .arg(toNode->modelName()));
+                         .arg(toNode->usefulName())
+                         .arg(toNode->modelName()));
         return;
       }
 
@@ -1452,10 +1433,11 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       if (enable) {
         WbPose *const fromPoseNode = fromNode ? dynamic_cast<WbPose *>(fromNode) : NULL;
         if (fromNodeId && !fromPoseNode)
-          mRobot->warn(tr("Pose tracking can be exclusively used with Pose (or derived) 'from_node' argument, but '%1' (%2) is "
-                          "given. The absolute pose in global coordinates will be returned.")
-                         .arg(fromNode->usefulName())
-                         .arg(fromNode->modelName()));
+          mRobot->warn(
+              tr("Pose tracking can be exclusively used with Pose (or derived) 'from_node' argument, but '%1' (%2) is "
+                 "given. The absolute pose in global coordinates will be returned.")
+                  .arg(fromNode->usefulName())
+                  .arg(fromNode->modelName()));
 
         if (index < 0) {
           WbTrackedPoseInfo trackedPose;
@@ -1475,8 +1457,8 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
         mTrackedPoses.removeAt(index);
       else
         mRobot->warn(tr("No active pose tracking could be found matching nodes '%1' (to) and '%2' (from) arguments.")
-                       .arg(toNode->usefulName())
-                       .arg(fromNode->usefulName()));
+                         .arg(toNode->usefulName())
+                         .arg(fromNode->usefulName()));
 
       return;
     }
@@ -1491,19 +1473,19 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       stream >> fieldId;
       stream >> internal;
       stream >> enable;
-      if (enable)
-        stream >> samplingPeriod;
+      if (enable) stream >> samplingPeriod;
 
       const WbNode *const node = WbNode::findNode(nodeId);
       if (!node) {
-        mRobot->warn(tr("'wb_supervisor_field_%1_sf_tracking' called for an invalid node.").arg(enable ? "enable" : "disable"));
+        mRobot->warn(
+            tr("'wb_supervisor_field_%1_sf_tracking' called for an invalid node.").arg(enable ? "enable" : "disable"));
         return;
       }
 
       WbField *field = node->field(fieldId, internal == 1);
       if (!field) {
         mRobot->warn(
-          tr("'wb_supervisor_field_%1_sf_tracking' called for an invalid field.").arg(enable ? "enable" : "disable"));
+            tr("'wb_supervisor_field_%1_sf_tracking' called for an invalid field.").arg(enable ? "enable" : "disable"));
         return;
       }
 
@@ -1534,8 +1516,8 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
         mTrackedFields.removeAt(index);
       else
         mRobot->warn(tr("No active field tracking could be found matching the field '%1' of node '%2'.")
-                       .arg(field->name())
-                       .arg(node->modelName()));
+                         .arg(field->name())
+                         .arg(node->modelName()));
 
       return;
     }
@@ -1560,8 +1542,7 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
           field = protoInfo->findFieldByIndex(fieldId).actualField;
         }
 
-        if (field && field->isMultiple())
-          stream >> index;
+        if (field && field->isMultiple()) stream >> index;
       }
 
       assert(!mFieldGetRequest);
@@ -1721,7 +1702,8 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
         case WB_SF_NODE: {
           const QString nodeString = readString(stream);
           processImmediateMessages(true);  // apply queued set field operations
-          WbNodeOperations::instance()->importNode(nodeId, fieldId, index, WbNodeOperations::FROM_SUPERVISOR, nodeString);
+          WbNodeOperations::instance()->importNode(nodeId, fieldId, index, WbNodeOperations::FROM_SUPERVISOR,
+                                                   nodeString);
           const WbSFNode *sfNode = dynamic_cast<WbSFNode *>(WbNode::findNode(nodeId)->field(fieldId)->value());
           mImportedNodeId = sfNode && sfNode->value() ? sfNode->value()->uniqueId() : -1;
           break;
@@ -1739,14 +1721,14 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       stream >> nodeId;
       WbNode *node = WbNode::findNode(nodeId);
 
-      // as findNode might return the internal one, it's necessary to climb the ladder up to the protoParameterNode otherwise
-      // the scene tree will not be refreshed when deleting it
+      // as findNode might return the internal one, it's necessary to climb the ladder up to the protoParameterNode
+      // otherwise the scene tree will not be refreshed when deleting it
       while (node && node->protoParameterNode())
         node = node->protoParameterNode();
 
       if (!WbVrmlNodeUtilities::isVisible(node)) {
-        mRobot->warn(
-          tr("Node '%1' is internal to a PROTO and therefore cannot be deleted from a Supervisor.").arg(node->usefulName()));
+        mRobot->warn(tr("Node '%1' is internal to a PROTO and therefore cannot be deleted from a Supervisor.")
+                         .arg(node->usefulName()));
         return;
       }
 
@@ -1797,8 +1779,9 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
           const WbWorldInfo *worldInfo = dynamic_cast<WbWorldInfo *>(node);
           if (viewpoint || worldInfo) {
             node = NULL;
-            mRobot->warn(tr(
-              "wb_supervisor_field_remove_mf() called with the 'index' argument referring to a Viewpoint or WorldInfo node."));
+            mRobot->warn(
+                tr("wb_supervisor_field_remove_mf() called with the 'index' argument referring to a Viewpoint or "
+                   "WorldInfo node."));
           }
 
           if (node) {
@@ -1828,8 +1811,7 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       }
 
       WbTemplateManager::instance()->blockRegeneration(false);
-      if (modified)
-        emit worldModified();
+      if (modified) emit worldModified();
 
       return;
     }
@@ -1838,13 +1820,15 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       return;
     }
     case C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_GET_POSITION:
-      mRobot->warn(tr(
-        "wb_supervisor_virtual_reality_headset_get_position() called but no virtual reality headset is currently in use."));
+      mRobot->warn(
+          tr("wb_supervisor_virtual_reality_headset_get_position() called but no virtual reality headset is currently "
+             "in use."));
       return;
     case C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_GET_ORIENTATION:
       mRobot->warn(
-        tr("wb_supervisor_virtual_reality_headset_get_orientation() called but no virtual reality headset is currently in "
-           "use."));
+          tr("wb_supervisor_virtual_reality_headset_get_orientation() called but no virtual reality headset is "
+             "currently in "
+             "use."));
       return;
     default:
       assert(0);
@@ -2107,7 +2091,8 @@ void WbSupervisorUtilities::writeAnswer(WbDataStream &stream) {
     }
   }
   if (mNodeGetContactPoints) {
-    pushContactPointsToStream(stream, mNodeGetContactPoints, mNodeIdGetContactPoints, mGetContactPointsIncludeDescendants);
+    pushContactPointsToStream(stream, mNodeGetContactPoints, mNodeIdGetContactPoints,
+                              mGetContactPointsIncludeDescendants);
     mNodeGetContactPoints = NULL;
   }
   if (mNodeGetStaticBalance) {
@@ -2318,13 +2303,11 @@ void WbSupervisorUtilities::writeConfigure(WbDataStream &stream) {
 
 void WbSupervisorUtilities::setInprocLabel(int id, const QString &text, double x, double y, double size,
                                            unsigned int color, const QString &font) {
-  if (id < 0 || id >= MAX_LABELS)
-    return;
+  if (id < 0 || id >= MAX_LABELS) return;
   QString filename = WbStandardPaths::fontsPath() + font + ".ttf";
   if (!QFile::exists(filename)) {
     filename = WbProject::current()->path() + "fonts/" + font + ".ttf";
-    if (!QFile::exists(filename))
-      filename = WbStandardPaths::fontsPath() + "Arial.ttf";
+    if (!QFile::exists(filename)) filename = WbStandardPaths::fontsPath() + "Arial.ttf";
   }
   const int labelId = id + mRobot->uniqueId() * MAX_LABELS;
   const WbWrenLabelOverlay *existingLabel = WbWrenLabelOverlay::retrieveById(labelId);
@@ -2340,8 +2323,7 @@ void WbSupervisorUtilities::setInprocLabel(int id, const QString &text, double x
   mLabelIds.removeAll(labelId);
   mLabelIds << labelId;
   WbWrenLabelOverlay *label = WbWrenLabelOverlay::createOrRetrieve(labelId, filename);
-  if (!label->getFontError().isEmpty())
-    return;
+  if (!label->getFontError().isEmpty()) return;
   label->setText(text);
   label->setPosition(x, y);
   label->setSize(size);
@@ -2370,8 +2352,7 @@ QStringList WbSupervisorUtilities::labelsState() const {
   QStringList labelsList;
   foreach (int labelId, mLabelIds) {
     const WbWrenLabelOverlay *labelOverlay = WbWrenLabelOverlay::retrieveById(labelId);
-    if (labelOverlay)
-      labelsList << createLabelUpdateString(labelOverlay);
+    if (labelOverlay) labelsList << createLabelUpdateString(labelOverlay);
   }
   return labelsList;
 }
@@ -2385,14 +2366,14 @@ QString WbSupervisorUtilities::createLabelUpdateString(const WbWrenLabelOverlay 
   labelOverlay->color(r, g, b, alpha);
   QString text = labelOverlay->text();
   return QString("\"id\":%1,\"font\":\"%2\",\"rgba\":\"%3,%4,%5,%6\",\"size\":%7,\"x\":%8,\"y\":%9,\"text\":\"%10\"")
-    .arg(labelOverlay->id())
-    .arg(labelOverlay->font())
-    .arg(r)
-    .arg(g)
-    .arg(b)
-    .arg(alpha)
-    .arg(labelOverlay->size())
-    .arg(x)
-    .arg(y)
-    .arg(text.replace("\n", "\\n"));
+      .arg(labelOverlay->id())
+      .arg(labelOverlay->font())
+      .arg(r)
+      .arg(g)
+      .arg(b)
+      .arg(alpha)
+      .arg(labelOverlay->size())
+      .arg(x)
+      .arg(y)
+      .arg(text.replace("\n", "\\n"));
 }

@@ -92,8 +92,7 @@ double inprocGetTime(void *) {
 const char *inprocGetProjectPath(void *) {
   static thread_local QByteArray cachedPath;
   QString projectPath = WbProject::current()->path();
-  if (projectPath.endsWith('/'))
-    projectPath.remove(-1, 1);
+  if (projectPath.endsWith('/')) projectPath.remove(-1, 1);
   cachedPath = projectPath.toUtf8();
   return cachedPath.constData();
 }
@@ -104,25 +103,21 @@ int inprocShouldStop(void *) {
 
 WbDeviceTag inprocGetDevice(void *robotPtr, const char *name) {
   WbRobot *robot = static_cast<WbRobot *>(robotPtr);
-  if (!robot || !name)
-    return 0;
+  if (!robot || !name) return 0;
   const QString target = QString::fromUtf8(name);
   const int n = robot->deviceCount();
   for (int i = 0; i < n; ++i) {
     WbDevice *d = robot->device(i);
-    if (d && d->deviceName() == target)
-      return d->tag();
+    if (d && d->deviceName() == target) return d->tag();
   }
   return 0;
 }
 
 void inprocDeviceEnable(void *robotPtr, WbDeviceTag tag, int samplingPeriodMs) {
   WbRobot *robot = static_cast<WbRobot *>(robotPtr);
-  if (!robot)
-    return;
+  if (!robot) return;
   WbDevice *d = robot->findDevice(tag);
-  if (!d || d->setInprocSamplingPeriod(samplingPeriodMs))
-    return;
+  if (!d || d->setInprocSamplingPeriod(samplingPeriodMs)) return;
   QByteArray buf;
   {
     QDataStream out(&buf, QIODevice::WriteOnly);
@@ -149,8 +144,7 @@ const double *inprocGyroGetValues(void *robotPtr, WbDeviceTag tag) {
 const double *inprocImuGetQuaternion(void *robotPtr, WbDeviceTag tag, double outXyzw[4]) {
   WbRobot *robot = static_cast<WbRobot *>(robotPtr);
   WbInertialUnit *dev = robot ? dynamic_cast<WbInertialUnit *>(robot->findDevice(tag)) : NULL;
-  if (!dev || !outXyzw)
-    return NULL;
+  if (!dev || !outXyzw) return NULL;
   const WbQuaternion &q = dev->quaternion();
   outXyzw[0] = q.x();
   outXyzw[1] = q.y();
@@ -162,8 +156,7 @@ const double *inprocImuGetQuaternion(void *robotPtr, WbDeviceTag tag, double out
 const double *inprocImuGetRpy(void *robotPtr, WbDeviceTag tag, double outRpy[3]) {
   WbRobot *robot = static_cast<WbRobot *>(robotPtr);
   WbInertialUnit *dev = robot ? dynamic_cast<WbInertialUnit *>(robot->findDevice(tag)) : NULL;
-  if (!dev || !outRpy)
-    return NULL;
+  if (!dev || !outRpy) return NULL;
   const WbQuaternion &q = dev->quaternion();
   const double qx = q.x(), qy = q.y(), qz = q.z(), qw = q.w();
   if (WbWorld::instance()->worldInfo()->coordinateSystem() == "NUE") {
@@ -206,8 +199,7 @@ const double *inprocGpsGetSpeedVector(void *robotPtr, WbDeviceTag tag) {
 void inprocLidarEnablePointCloud(void *robotPtr, WbDeviceTag tag) {
   WbRobot *robot = static_cast<WbRobot *>(robotPtr);
   WbLidar *dev = robot ? dynamic_cast<WbLidar *>(robot->findDevice(tag)) : NULL;
-  if (dev)
-    dev->enableInprocPointCloud();
+  if (dev) dev->enableInprocPointCloud();
 }
 
 int inprocLidarGetHorizontalResolution(void *robotPtr, WbDeviceTag tag) {
@@ -249,15 +241,13 @@ const unsigned char *inprocCameraGetImage(void *robotPtr, WbDeviceTag tag) {
 void inprocMotorSetPosition(void *robotPtr, WbDeviceTag tag, double position) {
   WbRobot *robot = static_cast<WbRobot *>(robotPtr);
   WbMotor *dev = robot ? dynamic_cast<WbMotor *>(robot->findDevice(tag)) : NULL;
-  if (dev)
-    dev->setInprocPosition(position);
+  if (dev) dev->setInprocPosition(position);
 }
 
 void inprocMotorSetVelocity(void *robotPtr, WbDeviceTag tag, double velocity) {
   WbRobot *robot = static_cast<WbRobot *>(robotPtr);
   WbMotor *dev = robot ? dynamic_cast<WbMotor *>(robot->findDevice(tag)) : NULL;
-  if (dev)
-    dev->setInprocVelocity(velocity);
+  if (dev) dev->setInprocVelocity(velocity);
 }
 
 double inprocMotorGetMaxVelocity(void *robotPtr, WbDeviceTag tag) {
@@ -277,8 +267,7 @@ const char *inprocCopyStr(const QString &s) {
 
 void inprocKeyboardEnable(void *robotPtr, int periodMs) {
   WbRobot *robot = static_cast<WbRobot *>(robotPtr);
-  if (robot)
-    robot->inprocEnableKeyboard(periodMs);
+  if (robot) robot->inprocEnableKeyboard(periodMs);
 }
 
 int inprocKeyboardGetKey(void *robotPtr) {
@@ -288,12 +277,11 @@ int inprocKeyboardGetKey(void *robotPtr) {
 
 void inprocMouseEnable(void *robotPtr, int periodMs) {
   WbRobot *robot = static_cast<WbRobot *>(robotPtr);
-  if (robot)
-    robot->inprocEnableMouse(periodMs);
+  if (robot) robot->inprocEnableMouse(periodMs);
 }
 
-void inprocMouseGetState(void *robotPtr, int *left, int *middle, int *right,
-                         double *u, double *v, double *x, double *y, double *z) {
+void inprocMouseGetState(void *robotPtr, int *left, int *middle, int *right, double *u, double *v, double *x, double *y,
+                         double *z) {
   WbRobot *robot = static_cast<WbRobot *>(robotPtr);
   WbMouse *m = robot ? robot->inprocMouse() : NULL;
   if (left) *left = m ? (m->left() ? 1 : 0) : 0;
@@ -312,8 +300,7 @@ void *inprocSupGetRoot(void *) {
 }
 
 void *inprocSupGetFromDef(void *, const char *defName) {
-  if (!defName || !*defName)
-    return NULL;
+  if (!defName || !*defName) return NULL;
   return WbDictionary::instance()->getNodeFromDEF(QString::fromUtf8(defName));
 }
 
@@ -374,8 +361,7 @@ const char *inprocSupFieldGetSfString(void *fieldPtr) {
 const double *inprocSupFieldGetSfVec3f(void *fieldPtr, double out[3]) {
   WbField *f = static_cast<WbField *>(fieldPtr);
   WbSFVector3 *v = f ? dynamic_cast<WbSFVector3 *>(f->value()) : NULL;
-  if (!v || !out)
-    return NULL;
+  if (!v || !out) return NULL;
   const WbVector3 &vec = v->value();
   out[0] = vec.x();
   out[1] = vec.y();
@@ -386,8 +372,7 @@ const double *inprocSupFieldGetSfVec3f(void *fieldPtr, double out[3]) {
 const double *inprocSupFieldGetSfRotation(void *fieldPtr, double out[4]) {
   WbField *f = static_cast<WbField *>(fieldPtr);
   WbSFRotation *v = f ? dynamic_cast<WbSFRotation *>(f->value()) : NULL;
-  if (!v || !out)
-    return NULL;
+  if (!v || !out) return NULL;
   const WbRotation &rot = v->value();
   out[0] = rot.x();
   out[1] = rot.y();
@@ -417,29 +402,25 @@ void *inprocSupFieldGetMfNode(void *fieldPtr, int index) {
 void inprocSupFieldSetSfFloat(void *fieldPtr, double value) {
   WbField *f = static_cast<WbField *>(fieldPtr);
   WbSFDouble *v = f ? dynamic_cast<WbSFDouble *>(f->value()) : NULL;
-  if (v)
-    v->setValue(value);
+  if (v) v->setValue(value);
 }
 
 void inprocSupFieldSetSfVec3f(void *fieldPtr, const double value[3]) {
   WbField *f = static_cast<WbField *>(fieldPtr);
   WbSFVector3 *v = f ? dynamic_cast<WbSFVector3 *>(f->value()) : NULL;
-  if (v && value)
-    v->setValue(value[0], value[1], value[2]);
+  if (v && value) v->setValue(value[0], value[1], value[2]);
 }
 
 void inprocSupFieldSetSfRotation(void *fieldPtr, const double value[4]) {
   WbField *f = static_cast<WbField *>(fieldPtr);
   WbSFRotation *v = f ? dynamic_cast<WbSFRotation *>(f->value()) : NULL;
-  if (v && value)
-    v->setValue(value[0], value[1], value[2], value[3]);
+  if (v && value) v->setValue(value[0], value[1], value[2], value[3]);
 }
 
 const double *inprocSupNodeGetPosition(void *nodePtr, double out[3]) {
   WbNode *n = static_cast<WbNode *>(nodePtr);
   WbPose *pose = n ? dynamic_cast<WbPose *>(n) : NULL;
-  if (!pose || !out)
-    return NULL;
+  if (!pose || !out) return NULL;
   const WbVector3 p = pose->matrix().translation();
   out[0] = p.x();
   out[1] = p.y();
@@ -450,8 +431,7 @@ const double *inprocSupNodeGetPosition(void *nodePtr, double out[3]) {
 const double *inprocSupNodeGetOrientation(void *nodePtr, double out[9]) {
   WbNode *n = static_cast<WbNode *>(nodePtr);
   WbPose *pose = n ? dynamic_cast<WbPose *>(n) : NULL;
-  if (!pose || !out)
-    return NULL;
+  if (!pose || !out) return NULL;
   WbMatrix3 m = pose->matrix().extracted3x3Matrix();
   const WbVector3 s = pose->matrix().scale();
   if (s.x() != 0.0 && s.y() != 0.0 && s.z() != 0.0) {
@@ -471,12 +451,10 @@ const double *inprocSupNodeGetOrientation(void *nodePtr, double out[9]) {
 const double *inprocSupNodeGetPose(void *nodePtr, double out[16]) {
   WbNode *n = static_cast<WbNode *>(nodePtr);
   WbPose *pose = n ? dynamic_cast<WbPose *>(n) : NULL;
-  if (!pose || !out)
-    return NULL;
+  if (!pose || !out) return NULL;
   WbMatrix4 m(pose->matrix());
   const WbVector3 s = m.scale();
-  if (s.x() != 0.0 && s.y() != 0.0 && s.z() != 0.0)
-    m.scale(1.0 / s.x(), 1.0 / s.y(), 1.0 / s.z());
+  if (s.x() != 0.0 && s.y() != 0.0 && s.z() != 0.0) m.scale(1.0 / s.x(), 1.0 / s.y(), 1.0 / s.z());
   for (int r = 0; r < 4; ++r)
     for (int c = 0; c < 4; ++c)
       out[r * 4 + c] = m(r, c);
@@ -486,8 +464,7 @@ const double *inprocSupNodeGetPose(void *nodePtr, double out[16]) {
 const double *inprocSupNodeGetVelocity(void *nodePtr, double out[6]) {
   WbNode *n = static_cast<WbNode *>(nodePtr);
   WbSolid *solid = n ? dynamic_cast<WbSolid *>(n) : NULL;
-  if (!solid || !out)
-    return NULL;
+  if (!solid || !out) return NULL;
   const WbVector3 lv = solid->relativeLinearVelocity();
   const WbVector3 av = solid->relativeAngularVelocity();
   out[0] = lv.x();
@@ -502,8 +479,7 @@ const double *inprocSupNodeGetVelocity(void *nodePtr, double out[6]) {
 int inprocSupNodeGetContactPoints(void *nodePtr, int includeDescendants, double *outXyz, int maxPoints) {
   WbNode *n = static_cast<WbNode *>(nodePtr);
   WbSolid *solid = n ? dynamic_cast<WbSolid *>(n) : NULL;
-  if (!solid)
-    return 0;
+  if (!solid) return 0;
   const QVector<WbVector3> &pts = solid->computedContactPoints(includeDescendants != 0);
   const int total = pts.size();
   const int copyN = (outXyz && maxPoints > 0) ? (total < maxPoints ? total : maxPoints) : 0;
@@ -524,85 +500,83 @@ void inprocSupSetSimMode(void *, int mode) {
   WbSimulationState::instance()->setMode(m);
 }
 
-void inprocSupSetLabel(void *robotPtr, int id, const char *text, double x, double y,
-                       double size, int color, double transparency, const char *font) {
+void inprocSupSetLabel(void *robotPtr, int id, const char *text, double x, double y, double size, int color,
+                       double transparency, const char *font) {
   WbRobot *robot = static_cast<WbRobot *>(robotPtr);
   WbSupervisorUtilities *sup = robot ? robot->supervisorUtilities() : NULL;
-  if (!sup)
-    return;
+  if (!sup) return;
   const unsigned int alpha = static_cast<unsigned int>((1.0 - std::max(0.0, std::min(1.0, transparency))) * 255.0);
   const unsigned int argb = (alpha << 24) | (static_cast<unsigned int>(color) & 0x00FFFFFFu);
-  sup->setInprocLabel(id, QString::fromUtf8(text ? text : ""), x, y, size, argb, QString::fromUtf8(font ? font : "Arial"));
+  sup->setInprocLabel(id, QString::fromUtf8(text ? text : ""), x, y, size, argb,
+                      QString::fromUtf8(font ? font : "Arial"));
 }
 
-void inprocSupMovieStart(void *, const char *, int, int, int, int, int, int) {
-}
+void inprocSupMovieStart(void *, const char *, int, int, int, int, int, int) {}
 
-void inprocSupMovieStop(void *) {
-}
+void inprocSupMovieStop(void *) {}
 
 int inprocSupMovieGetStatus(void *) {
   return 0;
 }
 
 const WbInprocApi gInprocApi = {
-  WB_INPROC_ABI_VERSION,
-  inprocGetBasicTimeStep,
-  inprocGetTime,
-  inprocGetProjectPath,
-  inprocShouldStop,
-  inprocGetDevice,
-  inprocDeviceEnable,
-  inprocAccelGetValues,
-  inprocGyroGetValues,
-  inprocImuGetQuaternion,
-  inprocImuGetRpy,
-  inprocGpsGetValues,
-  inprocGpsGetSpeedVector,
-  inprocLidarEnablePointCloud,
-  inprocLidarGetHorizontalResolution,
-  inprocLidarGetNumberOfPoints,
-  inprocLidarGetPointCloud,
-  inprocCameraGetWidth,
-  inprocCameraGetHeight,
-  inprocCameraGetImage,
-  inprocMotorSetPosition,
-  inprocMotorSetVelocity,
-  inprocMotorGetMaxVelocity,
-  inprocKeyboardEnable,
-  inprocKeyboardGetKey,
-  inprocMouseEnable,
-  inprocMouseGetState,
-  inprocSupGetRoot,
-  inprocSupGetFromDef,
-  inprocSupNodeGetDef,
-  inprocSupNodeGetTypeName,
-  inprocSupNodeGetBaseTypeName,
-  inprocSupNodeIsProto,
-  inprocSupNodeGetField,
-  inprocSupNodeGetBaseNodeField,
-  inprocSupFieldGetCount,
-  inprocSupFieldGetSfInt32,
-  inprocSupFieldGetSfFloat,
-  inprocSupFieldGetSfString,
-  inprocSupFieldGetSfVec3f,
-  inprocSupFieldGetSfRotation,
-  inprocSupFieldGetSfNode,
-  inprocSupFieldGetMfFloat,
-  inprocSupFieldGetMfNode,
-  inprocSupFieldSetSfFloat,
-  inprocSupFieldSetSfVec3f,
-  inprocSupFieldSetSfRotation,
-  inprocSupNodeGetPosition,
-  inprocSupNodeGetOrientation,
-  inprocSupNodeGetPose,
-  inprocSupNodeGetVelocity,
-  inprocSupNodeGetContactPoints,
-  inprocSupSetSimMode,
-  inprocSupSetLabel,
-  inprocSupMovieStart,
-  inprocSupMovieStop,
-  inprocSupMovieGetStatus,
+    WB_INPROC_ABI_VERSION,
+    inprocGetBasicTimeStep,
+    inprocGetTime,
+    inprocGetProjectPath,
+    inprocShouldStop,
+    inprocGetDevice,
+    inprocDeviceEnable,
+    inprocAccelGetValues,
+    inprocGyroGetValues,
+    inprocImuGetQuaternion,
+    inprocImuGetRpy,
+    inprocGpsGetValues,
+    inprocGpsGetSpeedVector,
+    inprocLidarEnablePointCloud,
+    inprocLidarGetHorizontalResolution,
+    inprocLidarGetNumberOfPoints,
+    inprocLidarGetPointCloud,
+    inprocCameraGetWidth,
+    inprocCameraGetHeight,
+    inprocCameraGetImage,
+    inprocMotorSetPosition,
+    inprocMotorSetVelocity,
+    inprocMotorGetMaxVelocity,
+    inprocKeyboardEnable,
+    inprocKeyboardGetKey,
+    inprocMouseEnable,
+    inprocMouseGetState,
+    inprocSupGetRoot,
+    inprocSupGetFromDef,
+    inprocSupNodeGetDef,
+    inprocSupNodeGetTypeName,
+    inprocSupNodeGetBaseTypeName,
+    inprocSupNodeIsProto,
+    inprocSupNodeGetField,
+    inprocSupNodeGetBaseNodeField,
+    inprocSupFieldGetCount,
+    inprocSupFieldGetSfInt32,
+    inprocSupFieldGetSfFloat,
+    inprocSupFieldGetSfString,
+    inprocSupFieldGetSfVec3f,
+    inprocSupFieldGetSfRotation,
+    inprocSupFieldGetSfNode,
+    inprocSupFieldGetMfFloat,
+    inprocSupFieldGetMfNode,
+    inprocSupFieldSetSfFloat,
+    inprocSupFieldSetSfVec3f,
+    inprocSupFieldSetSfRotation,
+    inprocSupNodeGetPosition,
+    inprocSupNodeGetOrientation,
+    inprocSupNodeGetPose,
+    inprocSupNodeGetVelocity,
+    inprocSupNodeGetContactPoints,
+    inprocSupSetSimMode,
+    inprocSupSetLabel,
+    inprocSupMovieStart,
+    inprocSupMovieStop,
+    inprocSupMovieGetStatus,
 };
 
 }  // namespace
@@ -647,10 +621,8 @@ WbController::~WbController() {
   // that this function is the last one to be called
   // exception: don't disconnect readyReadStandard*()
   // signals in order to see the latest log messages
-  if (mRobot)
-    disconnect(mRobot);
-  if (mProcess)
-    mProcess->disconnect(this);
+  if (mRobot) disconnect(mRobot);
+  if (mProcess) mProcess->disconnect(this);
 
   QByteArray buffer;
   QDataStream stream(&buffer, QIODevice::WriteOnly);
@@ -675,10 +647,8 @@ WbController::~WbController() {
     stream << (unsigned short)0;    // tag of the root device
     stream << (unsigned char)C_ROBOT_QUIT;
     assert(size == buffer.size());
-    if (mRobot)
-      mRobot->removeRemoteExternController();
-    if (!mHasBeenTerminatedByItself)
-      sendTerminationPacket(mTcpSocket, buffer, size);
+    if (mRobot) mRobot->removeRemoteExternController();
+    if (!mHasBeenTerminatedByItself) sendTerminationPacket(mTcpSocket, buffer, size);
   } else if (mProcess && mProcess->state() != QProcess::NotRunning) {
     mProcess->terminate();
     mProcess->deleteLater();
@@ -692,14 +662,13 @@ WbController::~WbController() {
 
   delete mProcess;
   delete mSocket;
-  if (!mHasBeenTerminatedByItself)
-    delete mTcpSocket;
+  if (!mHasBeenTerminatedByItself) delete mTcpSocket;
   delete mServer;
-  if (!mIpcPath.isEmpty())
-    QDir(mIpcPath).removeRecursively();
+  if (!mIpcPath.isEmpty()) QDir(mIpcPath).removeRecursively();
 }
 
-template<class T> void WbController::sendTerminationPacket(const T &socket, const QByteArray &buffer, const int size) {
+template <class T>
+void WbController::sendTerminationPacket(const T &socket, const QByteArray &buffer, const int size) {
   socket->disconnect();
   // eat the latest messages from the controller
   if (!mRequestPending && socket->isValid()) {
@@ -757,8 +726,7 @@ bool WbController::isRunning() const {
 }
 
 void WbController::cleanupInproc() {
-  if (mInprocCtx && mInprocDestroy)
-    mInprocDestroy(mInprocCtx);
+  if (mInprocCtx && mInprocDestroy) mInprocDestroy(mInprocCtx);
   mInprocCtx = NULL;
   mInprocStep = NULL;
   mInprocDestroy = NULL;
@@ -781,7 +749,8 @@ void WbRobot::prepareInprocStart() {
 bool WbController::startInprocPlugin(const QString &pluginPath) {
   void *handle = dlopen(pluginPath.toLocal8Bit().constData(), RTLD_NOW | RTLD_LOCAL);
   if (!handle) {
-    warn(tr("Failed to dlopen in-process controller plugin '%1': %2").arg(pluginPath, QString::fromLocal8Bit(dlerror())));
+    warn(tr("Failed to dlopen in-process controller plugin '%1': %2")
+             .arg(pluginPath, QString::fromLocal8Bit(dlerror())));
     return false;
   }
   WbInprocCreateFn createFn = reinterpret_cast<WbInprocCreateFn>(dlsym(handle, "wb_inproc_create"));
@@ -796,8 +765,7 @@ bool WbController::startInprocPlugin(const QString &pluginPath) {
   // Assign device tags and connect every WbSensor to WbRobot's step signal synchronously (zero dummy serialization).
   mRobot->prepareInprocStart();
   for (int i = 0, n = mRobot->deviceCount(); i < n; ++i) {
-    if (WbDevice *d = mRobot->device(i))
-      d->configureInproc();
+    if (WbDevice *d = mRobot->device(i)) d->configureInproc();
   }
 
   mInprocHandle = handle;
@@ -822,27 +790,27 @@ void WbController::start() {
   mRobot->setControllerStarted(true);
   if (!mExtern && !mControllerPath.isEmpty()) {
     const QString pluginPath = mControllerPath + name() + ".wbplugin.so";
-    if (QFileInfo::exists(pluginPath) && startInprocPlugin(pluginPath))
-      return;
+    if (QFileInfo::exists(pluginPath) && startInprocPlugin(pluginPath)) return;
   }
   if (mExtern) {
     QString message;
     if (mRobot->encodedName() == mRobot->name())
       message = tr("Waiting for local or remote connection on port %1 targeting robot named '%2'.")
-                  .arg(QString::number(WbStandardPaths::webotsTmpPathId()))
-                  .arg(mRobot->name());
+                    .arg(QString::number(WbStandardPaths::webotsTmpPathId()))
+                    .arg(mRobot->name());
     else
       message = tr("Waiting for local or remote connection on port %1 targeting robot named '%2' (%3).")
-                  .arg(QString::number(WbStandardPaths::webotsTmpPathId()))
-                  .arg(mRobot->name())
-                  .arg(mRobot->encodedName());
+                    .arg(QString::number(WbStandardPaths::webotsTmpPathId()))
+                    .arg(mRobot->name())
+                    .arg(mRobot->encodedName());
 
     info(message);
     WbControlledWorld::instance()->externConnection(this, false);
     if (WbWorld::printExternUrls()) {
-      const QString localUrl = "ipc://" + QString::number(WbStandardPaths::webotsTmpPathId()) + '/' + mRobot->encodedName();
+      const QString localUrl =
+          "ipc://" + QString::number(WbStandardPaths::webotsTmpPathId()) + '/' + mRobot->encodedName();
       const QString remoteUrl =
-        "tcp://<ip_address>:" + QString::number(WbStandardPaths::webotsTmpPathId()) + '/' + mRobot->encodedName();
+          "tcp://<ip_address>:" + QString::number(WbStandardPaths::webotsTmpPathId()) + '/' + mRobot->encodedName();
       std::cout << localUrl.toUtf8().constData() << std::endl;
       std::cout << remoteUrl.toUtf8().constData() << std::endl;
     }
@@ -886,7 +854,8 @@ void WbController::start() {
   connect(mServer, &QLocalServer::newConnection, this, &WbController::addLocalControllerConnection);
   success = mServer->listen(serverName);
   if (!success) {
-    WbLog::error(tr("Cannot listen to the local server (server name = '%1'): %2").arg(serverName).arg(mServer->errorString()));
+    WbLog::error(
+        tr("Cannot listen to the local server (server name = '%1'): %2").arg(serverName).arg(mServer->errorString()));
     return;
   }
   if (mProcess) {
@@ -911,7 +880,8 @@ void WbController::addLocalControllerConnection() {
 
   // wb_robot_init performs a wb_robot_step(0) generating a request which has to be catch.
   // This request is forced because the first packets coming from libController
-  // may be splitted (wb_robot_init() sends firstly the robotId and the robot_step(0) package which have to be eaten there)
+  // may be splitted (wb_robot_init() sends firstly the robotId and the robot_step(0) package which have to be eaten
+  // there)
   while (mSocket->bytesAvailable() == 0)
     mSocket->waitForReadyRead();
   readRequest();
@@ -928,7 +898,8 @@ void WbController::addRemoteControllerConnection() {
 
   // wb_robot_init performs a wb_robot_step(0) generating a request which has to be catch.
   // This request is forced because the first packets coming from libController
-  // may be splitted (wb_robot_init() sends firstly the robotId and the robot_step(0) package which have to be eaten there)
+  // may be splitted (wb_robot_init() sends firstly the robotId and the robot_step(0) package which have to be eaten
+  // there)
   while (mTcpSocket->bytesAvailable() == 0)
     mTcpSocket->waitForReadyRead();
   readRequest();
@@ -953,11 +924,11 @@ void WbController::addToPathEnvironmentVariable(QProcessEnvironment &env, const 
   }
 }
 
-bool WbController::removeFromPathEnvironmentVariable(QProcessEnvironment &env, const QString &key, const QString &value) {
+bool WbController::removeFromPathEnvironmentVariable(QProcessEnvironment &env, const QString &key,
+                                                     const QString &value) {
   const QString path = env.value(key);
   QStringList paths = path.split(QDir::listSeparator());
-  if (!paths.contains(value, Qt::CaseSensitive))
-    return false;
+  if (!paths.contains(value, Qt::CaseSensitive)) return false;
   env.remove(key);
   paths.removeAll(QString(""));
   paths.removeDuplicates();
@@ -1014,8 +985,7 @@ void WbController::setProcessEnvironment() {
 
   if (mRobot->isProtoInstance()) {
     const QString protoLibrariesPath = mRobot->protoModelProjectPath() + "/libraries/";
-    if (QDir(protoLibrariesPath).exists())
-      librariesSearchPaths << protoLibrariesPath;
+    if (QDir(protoLibrariesPath).exists()) librariesSearchPaths << protoLibrariesPath;
   }
 
   QList<WbNode *> nodes = mRobot->subNodes(true, true, true);
@@ -1026,8 +996,7 @@ void WbController::setProcessEnvironment() {
         if (!protoModel->projectPath().isEmpty()) {
           QDir protoProjectDir(protoModel->projectPath());
           const QString protoLibrariesPath = protoProjectDir.absolutePath() + "/libraries/";
-          if (QDir(protoLibrariesPath).exists())
-            librariesSearchPaths << protoLibrariesPath;
+          if (QDir(protoLibrariesPath).exists()) librariesSearchPaths << protoLibrariesPath;
         }
         protoModel = WbProtoManager::instance()->findModel(protoModel->ancestorProtoName(), "", protoModel->diskPath());
       } while (protoModel);
@@ -1197,8 +1166,7 @@ WbFileUtil::FileType WbController::findType(const QString &controllerPath) {
   if (dir.exists(controllerName + WbStandardPaths::executableExtension()) ||
       dir.exists(QString("build/release/%1%2").arg(controllerName).arg(WbStandardPaths::executableExtension())))
     return WbFileUtil::EXECUTABLE;
-  if (dir.exists(controllerName + ".py"))
-    return WbFileUtil::PYTHON;
+  if (dir.exists(controllerName + ".py")) return WbFileUtil::PYTHON;
   return WbFileUtil::UNKNOWN;
 }
 
@@ -1219,8 +1187,7 @@ void WbController::startExecutable() {
 void WbController::startPython() {
   mCommand = mPythonCommand.isEmpty() ? QString("python3") : mPythonCommand;
   mArguments = QStringList() << "-u";
-  if (!mPythonOptions.isEmpty())
-    mArguments << mPythonOptions.split(" ");
+  if (!mPythonOptions.isEmpty()) mArguments << mPythonOptions.split(" ");
   mArguments << name() + ".py";
   mArguments << mRobot->controllerArgs();
 }
@@ -1229,7 +1196,7 @@ void WbController::copyBinaryAndDependencies(const QString &filename) {
   if (WbBinaryIncubator::copyBinaryAndDependencies(filename) == WbBinaryIncubator::FILE_REMOVE_ERROR) {
     warn(tr("An error occurred during the copy of controller '%1'. An older version will be executed.\n"
             "Please close any running instances of the controller and reload the world.")
-           .arg(filename));
+             .arg(filename));
   }
 }
 
@@ -1245,7 +1212,8 @@ QString WbController::commandLine() const {  // returns the command line with do
   QString commandLine = mCommand.contains(' ') ? '"' + mCommand + '"' : mCommand;
   foreach (QString argument, mArguments)
     commandLine +=
-      ' ' + (argument.contains(' ') || (argument.contains('"')) ? '\"' + argument.replace('"', "\\\"") + '"' : argument);
+        ' ' +
+        (argument.contains(' ') || (argument.contains('"')) ? '\"' + argument.replace('"', "\\\"") + '"' : argument);
   return commandLine;
 }
 
@@ -1257,12 +1225,10 @@ void WbController::handleControllerExit() {
 }
 
 void WbController::writeUserInputEventAnswer() {
-  if (mInprocStep)
-    return;
+  if (mInprocStep) return;
   // prepare stream
   WbDataStream stream(0);
-  if (mTcpSocket)
-    prepareTcpStream(stream);
+  if (mTcpSocket) prepareTcpStream(stream);
 
   int delay = 0;
   stream << delay;
@@ -1290,12 +1256,10 @@ void WbController::writeAnswer(bool immediateAnswer) {
     return;
 
   if (mInprocStep) {
-    if (immediateAnswer)
-      return;
+    if (immediateAnswer) return;
     mHasPendingImmediateAnswer = false;
     for (int i = 0, n = mRobot->deviceCount(); i < n; ++i) {
-      if (WbDevice *d = mRobot->device(i))
-        d->stepInproc();
+      if (WbDevice *d = mRobot->device(i)) d->stepInproc();
     }
     mRobot->inprocResetKeyCursor();
     mProcessingRequest = true;
@@ -1305,14 +1269,13 @@ void WbController::writeAnswer(bool immediateAnswer) {
       mRequestPending = false;
       mHasBeenTerminatedByItself = true;
       cleanupInproc();
-      QMetaObject::invokeMethod(
-        this, [this]() { emit hasTerminatedByItself(this); }, Qt::QueuedConnection);
+      QMetaObject::invokeMethod(this, [this]() { emit hasTerminatedByItself(this); }, Qt::QueuedConnection);
       return;
     }
     const double now = WbSimulationState::instance()->time();
     mDeltaTimeMeasured = now - mRequestTime;
-    mDeltaTimeRequested =
-      (nextDt > 0) ? static_cast<unsigned int>(nextDt) : static_cast<unsigned int>(WbWorld::instance()->basicTimeStep());
+    mDeltaTimeRequested = (nextDt > 0) ? static_cast<unsigned int>(nextDt)
+                                       : static_cast<unsigned int>(WbWorld::instance()->basicTimeStep());
     mRequestTime = now;
     mRequestPending = true;
     return;
@@ -1322,8 +1285,7 @@ void WbController::writeAnswer(bool immediateAnswer) {
 
   // prepare stream
   WbDataStream stream(0);
-  if (mTcpSocket)
-    prepareTcpStream(stream);
+  if (mTcpSocket) prepareTcpStream(stream);
 
   // delay management
   // the time including the controller process time is the
@@ -1331,14 +1293,12 @@ void WbController::writeAnswer(bool immediateAnswer) {
   int delay = 0;
   if (!immediateAnswer && mRequestPending) {
     delay = mDeltaTimeMeasured - mDeltaTimeRequested;
-    if (delay < 0)
-      delay = 0;
+    if (delay < 0) delay = 0;
   }
   stream << delay;
   // dispatch the stream to the devices
   mRobot->dispatchAnswer(stream);
-  if (mRobot->hasImmediateAnswer())
-    mRobot->writeImmediateAnswer(stream);
+  if (mRobot->hasImmediateAnswer()) mRobot->writeImmediateAnswer(stream);
 
   // size management
   int size = streamSizeManagement(stream);
@@ -1353,20 +1313,17 @@ void WbController::writeAnswer(bool immediateAnswer) {
   }
 
   // reset request time
-  if (!immediateAnswer)
-    mRequestPending = false;
+  if (!immediateAnswer) mRequestPending = false;
 
   // Debug code to see the content of the packet
   // static int id = 0;
   // printArray(buffer, "Answer", id++, true, true);
   WbPerformanceLog *log = WbPerformanceLog::instance();
-  if (log)
-    log->startMeasure(WbPerformanceLog::CONTROLLER, mName);
+  if (log) log->startMeasure(WbPerformanceLog::CONTROLLER, mName);
 }
 
 void WbController::writeImmediateAnswer() {
-  if (mInprocStep)
-    return;
+  if (mInprocStep) return;
   if (!isRequestPending() || isIncompleteRequest() || WbControlledWorld::instance()->isExecutingStep()) {
     // mixing immediate messages sent by Webots and the libController could
     // make the simulation hang because of the reception of unexpected messages
@@ -1380,13 +1337,11 @@ void WbController::writeImmediateAnswer() {
     // controller is being destroyed
     return;
 
-  if (!mRobot->hasImmediateAnswer())
-    return;
+  if (!mRobot->hasImmediateAnswer()) return;
 
   // prepare stream
   WbDataStream stream(0);
-  if (mTcpSocket)
-    prepareTcpStream(stream);
+  if (mTcpSocket) prepareTcpStream(stream);
 
   // immediate message
   const int delay = -1;
@@ -1461,8 +1416,7 @@ int WbController::streamSizeManagement(WbDataStream &stream) {
 // a Webots packet can be splitted into several datagrams
 void WbController::readRequest() {
   mProcessingRequest = true;
-  if ((mSocket == NULL && mTcpSocket == NULL) || mRobot == NULL)
-    return;
+  if ((mSocket == NULL && mTcpSocket == NULL) || mRobot == NULL) return;
 
   // concat all the data which has not been parsed
   if (mTcpSocket)
@@ -1471,8 +1425,7 @@ void WbController::readRequest() {
     mRequest += mSocket->readAll();
 
   const bool needToBlockRegeneration = robot()->supervisor();
-  if (needToBlockRegeneration)
-    WbTemplateManager::instance()->blockRegeneration(true);
+  if (needToBlockRegeneration) WbTemplateManager::instance()->blockRegeneration(true);
 
   bool immediateMessagesPending = false;
   bool configureMessagePending = false;
@@ -1481,20 +1434,17 @@ void WbController::readRequest() {
     unsigned int webotsPacketSize = 0;
 
     // get a webots packet size
-    if (requestSize < sizeof(int))
-      break;
+    if (requestSize < sizeof(int)) break;
 
     QDataStream sizeStream(mRequest);
     sizeStream.setByteOrder(QDataStream::LittleEndian);
     sizeStream >> webotsPacketSize;
 
-    if (webotsPacketSize == 0)
-      break;  // could occur when a controller stops itself
+    if (webotsPacketSize == 0) break;  // could occur when a controller stops itself
 
     // check if packet is complete
     mIncompleteRequest = (requestSize < webotsPacketSize);
-    if (mIncompleteRequest)
-      break;
+    if (mIncompleteRequest) break;
 
     // create the Webots packet
     const QByteArray webotsPacket = mRequest.left(webotsPacketSize);
@@ -1521,8 +1471,7 @@ void WbController::readRequest() {
       const bool isConfigureMessage = !mRobot->isConfigureDone();
 
       // dispatch the message
-      if (webotsPacketSize > 2 * sizeof(int))
-        mRobot->dispatchMessage(stream);
+      if (webotsPacketSize > 2 * sizeof(int)) mRobot->dispatchMessage(stream);
 
       if (mRobot->isWaitingForUserInputEvent())
         // force the controller buffers flush to make sure eventual instructions are shown
@@ -1530,8 +1479,7 @@ void WbController::readRequest() {
 
       // store stuff
       immediateMessagesPending = (ms == 0 && !isConfigureMessage);
-      if (isConfigureMessage)
-        configureMessagePending = true;
+      if (isConfigureMessage) configureMessagePending = true;
       // Do not mark a step request pending during the initial configure handshake:
       // addLocalControllerConnection()/addRemoteControllerConnection() immediately
       // sends the configure writeAnswer() itself. Marking mRequestPending here
@@ -1550,21 +1498,17 @@ void WbController::readRequest() {
     // remove the packet from the request
     mRequest.remove(0, webotsPacketSize);
 
-    if (immediateMessagesPending)
-      writeAnswer(true);
+    if (immediateMessagesPending) writeAnswer(true);
 
     WbControlledWorld::instance()->checkIfReadRequestCompleted();
   }
 
   WbPerformanceLog *log = WbPerformanceLog::instance();
-  if (log && !immediateMessagesPending)
-    log->stopMeasure(WbPerformanceLog::CONTROLLER, mName);
+  if (log && !immediateMessagesPending) log->stopMeasure(WbPerformanceLog::CONTROLLER, mName);
 
-  if (needToBlockRegeneration)
-    WbTemplateManager::instance()->blockRegeneration(false);
+  if (needToBlockRegeneration) WbTemplateManager::instance()->blockRegeneration(false);
 
-  if (!configureMessagePending)
-    emit requestReceived();
+  if (!configureMessagePending) emit requestReceived();
   mProcessingRequest = false;
 }
 

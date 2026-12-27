@@ -54,8 +54,7 @@ WbColorEditor::WbColorEditor(QWidget *parent) : WbValueEditor(parent), mColorBut
   mLayout->setColumnStretch(3, 1);
 }
 
-WbColorEditor::~WbColorEditor() {
-}
+WbColorEditor::~WbColorEditor() {}
 
 void WbColorEditor::recursiveBlockSignals(bool block) {
   blockSignals(block);
@@ -112,12 +111,12 @@ void WbColorEditor::updateButton() {
                                       "QToolButton:pressed {"
                                       "background-color: rgb(%4,%5,%6);"
                                       "}")
-                                .arg(r)
-                                .arg(g)
-                                .arg(b)
-                                .arg(r * 0.8)
-                                .arg(g * 0.8)
-                                .arg(b * 0.8));
+                                  .arg(r)
+                                  .arg(g)
+                                  .arg(b)
+                                  .arg(r * 0.8)
+                                  .arg(g * 0.8)
+                                  .arg(b * 0.8));
 }
 
 void WbColorEditor::takeKeyboardFocus() {
@@ -148,10 +147,10 @@ void WbColorEditor::openColorChooser() {
 }
 
 void WbColorEditor::applyIfNeeded() {
-  if (field() &&
-      ((field()->hasRestrictedValues() && mRgb != WbRgb(mComboBox->currentText())) ||
-       (!field()->hasRestrictedValues() && (mRgb.red() != mSpinBoxes[0]->value() || mRgb.green() != mSpinBoxes[1]->value() ||
-                                            mRgb.blue() != mSpinBoxes[2]->value()))))
+  if (field() && ((field()->hasRestrictedValues() && mRgb != WbRgb(mComboBox->currentText())) ||
+                  (!field()->hasRestrictedValues() &&
+                   (mRgb.red() != mSpinBoxes[0]->value() || mRgb.green() != mSpinBoxes[1]->value() ||
+                    mRgb.blue() != mSpinBoxes[2]->value()))))
     apply();
 }
 
@@ -159,21 +158,18 @@ void WbColorEditor::apply() {
   mRgb.setValue(WbPrecision::roundValue(mSpinBoxes[0]->value(), WbPrecision::GUI_MEDIUM),
                 WbPrecision::roundValue(mSpinBoxes[1]->value(), WbPrecision::GUI_MEDIUM),
                 WbPrecision::roundValue(mSpinBoxes[2]->value(), WbPrecision::GUI_MEDIUM));
-  if (field()->hasRestrictedValues())
-    mRgb = WbRgb(mComboBox->currentText());
+  if (field()->hasRestrictedValues()) mRgb = WbRgb(mComboBox->currentText());
   updateButton();
 
   if (singleValue()) {
     const WbSFColor *const sfColor = static_cast<WbSFColor *>(singleValue());
-    if (sfColor->value() == mRgb)
-      return;
+    if (sfColor->value() == mRgb) return;
 
     mPreviousValue->setColor(sfColor->value());
 
   } else if (multipleValue()) {
     const WbMFColor *const mfColor = static_cast<WbMFColor *>(multipleValue());
-    if (mfColor->item(index()) == mRgb)
-      return;
+    if (mfColor->item(index()) == mRgb) return;
 
     mPreviousValue->setColor(mfColor->item(index()));
   }

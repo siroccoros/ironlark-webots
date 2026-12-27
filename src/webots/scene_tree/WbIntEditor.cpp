@@ -28,8 +28,7 @@ WbIntEditor::WbIntEditor(QWidget *parent) : WbValueEditor(parent), mInt(-1), mSp
   mLayout->addWidget(mSpinBox, 1, 1);
 }
 
-WbIntEditor::~WbIntEditor() {
-}
+WbIntEditor::~WbIntEditor() {}
 
 void WbIntEditor::recursiveBlockSignals(bool block) {
   blockSignals(block);
@@ -64,8 +63,7 @@ void WbIntEditor::edit(bool copyOriginalValue) {
     mLayout->setColumnStretch(2, 1);
   }
 
-  if (!hasRetrictedValues)
-    mSpinBox->setValueNoSignals(mInt);
+  if (!hasRetrictedValues) mSpinBox->setValueNoSignals(mInt);
 }
 
 void WbIntEditor::resetFocus() {
@@ -83,15 +81,13 @@ void WbIntEditor::apply() {
 
   if (singleValue()) {
     const WbSFInt *const sfInt = static_cast<WbSFInt *>(singleValue());
-    if (sfInt->value() == mInt)
-      return;
+    if (sfInt->value() == mInt) return;
 
     mPreviousValue->setInt(sfInt->value());
 
   } else if (multipleValue()) {
     const WbMFInt *const mfInt = static_cast<WbMFInt *>(multipleValue());
-    if (mfInt->item(index()) == mInt)
-      return;
+    if (mfInt->item(index()) == mInt) return;
 
     mPreviousValue->setInt(mfInt->item(index()));
   }

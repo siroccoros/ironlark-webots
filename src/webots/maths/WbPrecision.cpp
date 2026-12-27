@@ -30,8 +30,7 @@ QString WbPrecision::doubleToString(double value, Level level) {
       for (int k = std::numeric_limits<double>::digits10; k <= std::numeric_limits<double>::max_digits10; ++k) {
         r.setNum(value, 'g', k);
         const double v = r.toDouble();
-        if (v == value)
-          return r;
+        if (v == value) return r;
       }
       assert(0);
       return r;
@@ -42,8 +41,7 @@ QString WbPrecision::doubleToString(double value, Level level) {
       for (int k = std::numeric_limits<float>::digits10; k <= std::numeric_limits<float>::max_digits10; ++k) {
         r.setNum(fValue, 'g', k);
         const float v = r.toFloat();
-        if (v == fValue)
-          return r;
+        if (v == fValue) return r;
       }
       assert(0);
       return r;
@@ -52,8 +50,7 @@ QString WbPrecision::doubleToString(double value, Level level) {
       QString str = QString::number(value, 'f', 6);
       static QRegularExpression r("0+$|\\.0+$");  // Remove any number of trailing 0's including '.' if needed
       str.remove(r);
-      if (str == "-0")
-        return "0";
+      if (str == "-0") return "0";
       return str;
     }
     case GUI_LOW:

@@ -24,42 +24,42 @@
 #include <webots/vehicle/Driver.hpp>
 
 namespace webots {
-  class Car : public Driver {
-  public:
-    typedef enum { TRACTION = 0, PROPULSION, FOUR_BY_FOUR } Type;
+class Car : public Driver {
+public:
+  typedef enum { TRACTION = 0, PROPULSION, FOUR_BY_FOUR } Type;
 
-    typedef enum { COMBUSTION_ENGINE = 0, ELECTRIC_ENGINE, PARALLEL_HYBRID_ENGINE, POWER_SPLIT_HYBRID_ENGINE } EngineType;
+  typedef enum { COMBUSTION_ENGINE = 0, ELECTRIC_ENGINE, PARALLEL_HYBRID_ENGINE, POWER_SPLIT_HYBRID_ENGINE } EngineType;
 
-    typedef enum { WHEEL_FRONT_RIGHT = 0, WHEEL_FRONT_LEFT, WHEEL_REAR_RIGHT, WHEEL_REAR_LEFT, WHEEL_NB } WheelIndex;
+  typedef enum { WHEEL_FRONT_RIGHT = 0, WHEEL_FRONT_LEFT, WHEEL_REAR_RIGHT, WHEEL_REAR_LEFT, WHEEL_NB } WheelIndex;
 
-    Car() : Driver() {}
-    virtual ~Car() {}
+  Car() : Driver() {}
+  virtual ~Car() {}
 
-    Type getType();
-    EngineType getEngineType();
+  Type getType();
+  EngineType getEngineType();
 
-    void setIndicatorPeriod(double period);
-    double getIndicatorPeriod();
+  void setIndicatorPeriod(double period);
+  double getIndicatorPeriod();
 
-    bool getBackwardsLights();
-    bool getBrakeLights();
+  bool getBackwardsLights();
+  bool getBrakeLights();
 
-    double getTrackFront();
-    double getTrackRear();
-    double getWheelbase();
-    double getFrontWheelRadius();
-    double getRearWheelRadius();
+  double getTrackFront();
+  double getTrackRear();
+  double getWheelbase();
+  double getFrontWheelRadius();
+  double getRearWheelRadius();
 
-    double getWheelEncoder(WheelIndex wheel);
-    double getWheelSpeed(WheelIndex wheel);
-    void setLeftSteeringAngle(double angle);
-    void setRightSteeringAngle(double angle);
-    double getRightSteeringAngle();
-    double getLeftSteeringAngle();
+  double getWheelEncoder(WheelIndex wheel);
+  double getWheelSpeed(WheelIndex wheel);
+  void setLeftSteeringAngle(double angle);
+  void setRightSteeringAngle(double angle);
+  double getRightSteeringAngle();
+  double getLeftSteeringAngle();
 
-    void enableLimitedSlipDifferential(bool enable);
-    void enableIndicatorAutoDisabling(bool enable);
-  };
+  void enableLimitedSlipDifferential(bool enable);
+  void enableIndicatorAutoDisabling(bool enable);
+};
 }  // namespace webots
 
 #endif  // CAR_HPP

@@ -21,34 +21,34 @@
 
 namespace wren {
 
-  class Transform;
+class Transform;
 
-  class TextureCubeMap : public Texture {
-  public:
-    // Encapsulate memory management
-    static TextureCubeMap *createTextureCubeMap() { return new TextureCubeMap(); }
+class TextureCubeMap : public Texture {
+public:
+  // Encapsulate memory management
+  static TextureCubeMap *createTextureCubeMap() { return new TextureCubeMap(); }
 
-    void setData(const char *data, WrTextureOrientation orientation) { mDatas[orientation] = data; }
+  void setData(const char *data, WrTextureOrientation orientation) { mDatas[orientation] = data; }
 
-    WrTextureType type() const override { return WR_TEXTURE_TYPE_CUBEMAP; }
-    unsigned int glName() const override { return mGlName; }
+  WrTextureType type() const override { return WR_TEXTURE_TYPE_CUBEMAP; }
+  unsigned int glName() const override { return mGlName; }
 
-    void generateMipMaps(bool regenerate = false) override;
-    void bind(const Texture::UsageParams &params) override;
-    void release() override;
-    void setGlName(unsigned int glName) override { mGlName = glName; }
-    void disableAutomaticMipMapGeneration() { mHaveMipMapsBeenGenerated = true; }
+  void generateMipMaps(bool regenerate = false) override;
+  void bind(const Texture::UsageParams &params) override;
+  void release() override;
+  void setGlName(unsigned int glName) override { mGlName = glName; }
+  void disableAutomaticMipMapGeneration() { mHaveMipMapsBeenGenerated = true; }
 
-  private:
-    TextureCubeMap();
-    ~TextureCubeMap() override {}
+private:
+  TextureCubeMap();
+  ~TextureCubeMap() override {}
 
-    void prepareGl() override;
+  void prepareGl() override;
 
-    const void *mDatas[WR_TEXTURE_CUBEMAP_COUNT];
+  const void *mDatas[WR_TEXTURE_CUBEMAP_COUNT];
 
-    unsigned int mGlName;
-  };
+  unsigned int mGlName;
+};
 
 }  // namespace wren
 

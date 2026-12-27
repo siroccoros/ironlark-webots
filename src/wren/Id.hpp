@@ -19,46 +19,46 @@
 
 namespace wren {
 
-  // Uniquely identifies a resource when sorting Renderables by their required state.
-  class Id {
-  public:
-    explicit Id(uint16_t id);
+// Uniquely identifies a resource when sorting Renderables by their required state.
+class Id {
+public:
+  explicit Id(uint16_t id);
 
-    uint16_t id() const { return mId; }
+  uint16_t id() const { return mId; }
 
-  protected:
-    uint16_t mId;
-  };
+protected:
+  uint16_t mId;
+};
 
-  class IdPhongMaterial : public Id {
-  public:
-    static void resetCounter() { IdPhongMaterial::cCounter = 1; }
+class IdPhongMaterial : public Id {
+public:
+  static void resetCounter() { IdPhongMaterial::cCounter = 1; }
 
-    IdPhongMaterial();
+  IdPhongMaterial();
 
-  private:
-    static uint16_t cCounter;
-  };
+private:
+  static uint16_t cCounter;
+};
 
-  class IdPbrMaterial : public Id {
-  public:
-    static void resetCounter() { IdPbrMaterial::cCounter = 1; }
+class IdPbrMaterial : public Id {
+public:
+  static void resetCounter() { IdPbrMaterial::cCounter = 1; }
 
-    IdPbrMaterial();
+  IdPbrMaterial();
 
-  private:
-    static uint16_t cCounter;
-  };
+private:
+  static uint16_t cCounter;
+};
 
-  class IdMesh : public Id {
-  public:
-    static void resetCounter() { IdMesh::cCounter = 1; }
+class IdMesh : public Id {
+public:
+  static void resetCounter() { IdMesh::cCounter = 1; }
 
-    IdMesh();
+  IdMesh();
 
-  private:
-    static uint16_t cCounter;
-  };
+private:
+  static uint16_t cCounter;
+};
 
 }  // namespace wren
 

@@ -27,14 +27,12 @@
 
 const int WbWrenAbstractResizeManipulator::STANDARD_COORDINATES[3] = {X, Y, Z};
 const WbVector3 WbWrenAbstractResizeManipulator::STANDARD_COORDINATE_VECTORS[3] = {
-  WbVector3(1.0, 0.0, 0.0), WbVector3(0.0, 1.0, 0.0), WbVector3(0.0, 0.0, 1.0)};
+    WbVector3(1.0, 0.0, 0.0), WbVector3(0.0, 1.0, 0.0), WbVector3(0.0, 0.0, 1.0)};
 
 static const char *FILE_PATH_DOUBLE_ARROW = "gl:meshes/double_arrow.obj";
 
-WbWrenAbstractResizeManipulator::WbWrenAbstractResizeManipulator(ResizeConstraint constraint) :
-  WbWrenAbstractManipulator(3),
-  mConstraint(constraint),
-  mUniformMaterialIndex(X) {
+WbWrenAbstractResizeManipulator::WbWrenAbstractResizeManipulator(ResizeConstraint constraint)
+    : WbWrenAbstractManipulator(3), mConstraint(constraint), mUniformMaterialIndex(X) {
   for (int i = 0; i < 3; ++i) {
     mHandleMaterials[i] = NULL;
     mAxisMaterials[i] = NULL;
@@ -92,7 +90,8 @@ void WbWrenAbstractResizeManipulator::initializeHandlesEntities(bool resize) {
   // (translucent objects are sorted by distance with the camera)
   const float offset[3][3] = {{0.0001f, 0.0f, 0.0f}, {0.0f, 0.0001f, 0.0f}, {0.0f, 0.0f, 0.0001f}};
 
-  const float rotation[3][4] = {{1.570796327f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, {1.570796327f, 1.0f, 0.0f, 0.0f}};
+  const float rotation[3][4] = {
+      {1.570796327f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, {1.570796327f, 1.0f, 0.0f, 0.0f}};
 
   QByteArray objFile = QFileInfo(FILE_PATH_DOUBLE_ARROW).absoluteFilePath().toUtf8();
   WrStaticMesh *mesh;
@@ -112,8 +111,8 @@ void WbWrenAbstractResizeManipulator::initializeHandlesEntities(bool resize) {
     wr_renderable_set_scene_culling(renderable, false);
     mRenderables.push_back(renderable);
 
-    WbWrenPicker::setPickable(renderable,
-                              (pickerAxis[i] | (resize ? WbWrenPicker::HANDLES_RESIZE : WbWrenPicker::HANDLES_SCALE)), true);
+    WbWrenPicker::setPickable(
+        renderable, (pickerAxis[i] | (resize ? WbWrenPicker::HANDLES_RESIZE : WbWrenPicker::HANDLES_SCALE)), true);
     WrMaterial *pickingMaterial = wr_renderable_get_material(renderable, "picking");
     wr_material_set_default_program(pickingMaterial, mHandlesPickingShader);
 
@@ -132,7 +131,7 @@ void WbWrenAbstractResizeManipulator::initializeHandlesEntities(bool resize) {
 
   // Create axes
   const float axesCoordinates[3][6] = {
-    {0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f}};
+      {0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f}};
 
   for (int i = 0; i < mNumberOfHandles; ++i) {
     WrRenderable *renderable = wr_renderable_new();
@@ -166,8 +165,9 @@ void WbWrenAbstractResizeManipulator::updateHandlesMaterial() {
     }
   } else if (mConstraint == UNIFORM) {
     for (int i = 0; i < mNumberOfHandles; ++i) {
-      wr_renderable_set_material(mRenderables[mNumberOfHandles + i], mAxisMaterials[mUniformMaterialIndex], NULL);  // axis
-      wr_renderable_set_material(mRenderables[i], mHandleMaterials[mUniformMaterialIndex], NULL);                   // arrow
+      wr_renderable_set_material(mRenderables[mNumberOfHandles + i], mAxisMaterials[mUniformMaterialIndex],
+                                 NULL);                                                            // axis
+      wr_renderable_set_material(mRenderables[i], mHandleMaterials[mUniformMaterialIndex], NULL);  // arrow
     }
   } else {  // X_EQUAL_Y
     for (int i = 0; i < mNumberOfHandles; ++i) {
@@ -183,8 +183,7 @@ void WbWrenAbstractResizeManipulator::updateHandlesMaterial() {
 }
 
 void WbWrenAbstractResizeManipulator::setResizeConstraint(ResizeConstraint constraint) {
-  if (mConstraint == constraint)
-    return;
+  if (mConstraint == constraint) return;
 
   mConstraint = constraint;
   updateHandlesMaterial();
@@ -224,7 +223,8 @@ void WbWrenAbstractResizeManipulator::showNormal() {
 void WbWrenAbstractResizeManipulator::updateHandleDimensions(const float scaleFactor, const float viewDistanceScale) {
   const float scale[3][3] = {{scaleFactor, 1.0f, 1.0f}, {1.0f, scaleFactor, 1.0f}, {1.0f, 1.0f, scaleFactor}};
   const float positionOffset = viewDistanceScale * mScale * (scaleFactor - 1.0f);
-  const float position[3][3] = {{positionOffset, 0.0f, 0.0f}, {0.0f, positionOffset, 0.0f}, {0.0f, 0.0f, positionOffset}};
+  const float position[3][3] = {
+      {positionOffset, 0.0f, 0.0f}, {0.0f, positionOffset, 0.0f}, {0.0f, 0.0f, positionOffset}};
 
   for (int i = 0; i < mNumberOfHandles; ++i) {
     wr_transform_set_scale(mAxisTransforms[i], scale[i]);

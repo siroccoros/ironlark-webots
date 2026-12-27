@@ -20,21 +20,20 @@
 
 namespace wren {
 
-  SpotLight::SpotLight() :
-    mIsDirectionDirty(true),
-    mDirectionRelative(gVec3UnitZ),
-    mCutOffInner(glm::quarter_pi<float>()),
-    mCutOffOuter(glm::quarter_pi<float>()) {
-    Scene::instance()->addLight(this);
-  }
+SpotLight::SpotLight()
+    : mIsDirectionDirty(true),
+      mDirectionRelative(gVec3UnitZ),
+      mCutOffInner(glm::quarter_pi<float>()),
+      mCutOffOuter(glm::quarter_pi<float>()) {
+  Scene::instance()->addLight(this);
+}
 
-  SpotLight::~SpotLight() {
-    Scene::instance()->removeLight(this);
+SpotLight::~SpotLight() {
+  Scene::instance()->removeLight(this);
 
-    // Needs to be done for each subclass of LightNode because virtual methods can't be called in the destructor
-    if (on() && castShadows())
-      --LightNode::cActiveLightsCastingShadows[TYPE_SPOT];
-  }
+  // Needs to be done for each subclass of LightNode because virtual methods can't be called in the destructor
+  if (on() && castShadows()) --LightNode::cActiveLightsCastingShadows[TYPE_SPOT];
+}
 
 }  // namespace wren
 

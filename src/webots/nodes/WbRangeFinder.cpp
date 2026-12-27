@@ -38,8 +38,7 @@ void WbRangeFinder::init() {
   WbSFBool *sphericalField = findSFBool("spherical");
   if (sphericalField->value()) {  // Deprecated in Webots R2023
     parsingWarn("Deprecated 'spherical' field, please use the 'projection' field instead.");
-    if (isPlanarProjection())
-      mProjection->setValue("cylindrical");
+    if (isPlanarProjection()) mProjection->setValue("cylindrical");
     sphericalField->setValue(false);
   }
 }
@@ -56,8 +55,7 @@ WbRangeFinder::WbRangeFinder(const WbNode &other) : WbAbstractCamera(other) {
   init();
 }
 
-WbRangeFinder::~WbRangeFinder() {
-}
+WbRangeFinder::~WbRangeFinder() {}
 
 void WbRangeFinder::preFinalize() {
   WbAbstractCamera::preFinalize();
@@ -98,8 +96,7 @@ void WbRangeFinder::initializeImageMemoryMappedFile() {
 
 QString WbRangeFinder::pixelInfo(int x, int y) const {
   WbRgb color;
-  if (hasBeenSetup())
-    color = mWrenCamera->copyPixelColourValue(x, y);
+  if (hasBeenSetup()) color = mWrenCamera->copyPixelColourValue(x, y);
   return QString::asprintf("depth(%d,%d)=%f", x, y, color.red());
 }
 
@@ -112,8 +109,7 @@ void WbRangeFinder::handleMessage(QDataStream &stream) {
   unsigned char command;
   stream >> command;
 
-  if (WbAbstractCamera::handleCommand(stream, command))
-    return;
+  if (WbAbstractCamera::handleCommand(stream, command)) return;
 
   assert(0);
 }
@@ -137,8 +133,7 @@ void WbRangeFinder::createWrenCamera() {
 /////////////////////
 
 void WbRangeFinder::updateNear() {
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mNear, 0.01))
-    return;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mNear, 0.01)) return;
 
   if (mNear->value() > mMinRange->value()) {
     parsingWarn(tr("'near' is greater than to 'minRange'. Setting 'near' to %1.").arg(mMinRange->value()));
@@ -146,13 +141,11 @@ void WbRangeFinder::updateNear() {
     return;
   }
 
-  if (hasBeenSetup())
-    applyNearToWren();
+  if (hasBeenSetup()) applyNearToWren();
 }
 
 void WbRangeFinder::updateMinRange() {
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mMinRange, 0.01))
-    return;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mMinRange, 0.01)) return;
 
   if (mMinRange->value() < mNear->value()) {
     parsingWarn(tr("'minRange' is less than 'near'. Setting 'minRange' to %1.").arg(mNear->value()));
@@ -165,8 +158,7 @@ void WbRangeFinder::updateMinRange() {
       mMaxRange->setValueNoSignal(newMaxRange);
     } else {
       double newMinRange = mMaxRange->value() - 1.0;
-      if (newMinRange < 0.0)
-        newMinRange = 0.0;
+      if (newMinRange < 0.0) newMinRange = 0.0;
       parsingWarn(tr("'minRange' is greater or equal to 'maxRange'. Setting 'minRange' to %1.").arg(newMinRange));
       mMinRange->setValueNoSignal(newMinRange);
     }
@@ -174,13 +166,11 @@ void WbRangeFinder::updateMinRange() {
 
   mNeedToConfigure = true;
 
-  if (hasBeenSetup())
-    applyMinRangeToWren();
+  if (hasBeenSetup()) applyMinRangeToWren();
 
   if (areWrenObjectsInitialized()) {
     applyFrustumToWren();
-    if (isPlanarProjection() && hasBeenSetup())
-      updateFrustumDisplay();
+    if (isPlanarProjection() && hasBeenSetup()) updateFrustumDisplay();
   }
 }
 
@@ -193,28 +183,24 @@ void WbRangeFinder::updateMaxRange() {
 
   mNeedToConfigure = true;
 
-  if (hasBeenSetup())
-    applyMaxRangeToWren();
+  if (hasBeenSetup()) applyMaxRangeToWren();
 
-  if (areWrenObjectsInitialized())
-    applyFrustumToWren();
+  if (areWrenObjectsInitialized()) applyFrustumToWren();
 }
 
 void WbRangeFinder::updateResolution() {
-  if (WbFieldChecker::resetDoubleIfNonPositiveAndNotDisabled(this, mResolution, -1.0, -1.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNonPositiveAndNotDisabled(this, mResolution, -1.0, -1.0)) return;
 
-  if (hasBeenSetup())
-    applyResolutionToWren();
+  if (hasBeenSetup()) applyResolutionToWren();
 }
 
 bool WbRangeFinder::isFrustumEnabled() const {
-  return WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_RANGE_FINDER_FRUSTUMS);
+  return WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(
+      WbWrenRenderingContext::VF_RANGE_FINDER_FRUSTUMS);
 }
 
 void WbRangeFinder::updateFrustumDisplayIfNeeded(int optionalRendering) {
-  if (optionalRendering == WbWrenRenderingContext::VF_RANGE_FINDER_FRUSTUMS)
-    updateFrustumDisplay();
+  if (optionalRendering == WbWrenRenderingContext::VF_RANGE_FINDER_FRUSTUMS) updateFrustumDisplay();
 }
 
 /////////////////////
@@ -233,8 +219,7 @@ void WbRangeFinder::applyMaxRangeToWren() {
   // camera
   mWrenCamera->setMaxRange(mMaxRange->value());
   // overlay
-  if (mOverlay)
-    mOverlay->setMaxRange(mMaxRange->value());
+  if (mOverlay) mOverlay->setMaxRange(mMaxRange->value());
 }
 
 void WbRangeFinder::applyCameraSettingsToWren() {
@@ -244,7 +229,6 @@ void WbRangeFinder::applyCameraSettingsToWren() {
 }
 
 int WbRangeFinder::textureGLId() const {
-  if (mWrenCamera)
-    return mWrenCamera->textureGLId();
+  if (mWrenCamera) return mWrenCamera->textureGLId();
   return WbRenderingDevice::textureGLId();
 }

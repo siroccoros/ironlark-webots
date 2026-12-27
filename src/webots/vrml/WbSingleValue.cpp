@@ -14,8 +14,6 @@
 
 #include "WbSingleValue.hpp"
 
-WbSingleValue::WbSingleValue() {
-}
+WbSingleValue::WbSingleValue() {}
 
-WbSingleValue::~WbSingleValue() {
-}
+WbSingleValue::~WbSingleValue() {}

@@ -22,18 +22,18 @@
 #include <vector>
 
 namespace wren {
-  class Texture2d;
-  class TextureRtt;
-  class TextureCubeMap;
-  class ShaderProgram;
-  namespace texturecubemapbaker {
-    void renderCube();
-    void renderQuad();
-    TextureCubeMap *bakeDiffuseIrradiance(TextureCubeMap *inputCube, ShaderProgram *irradianceShader, unsigned int size);
-    TextureCubeMap *bakeSpecularIrradiance(TextureCubeMap *inputCube, ShaderProgram *irradianceShader, unsigned int size);
-    TextureRtt *bakeBrdf(ShaderProgram *brdfShader, unsigned int size);
+class Texture2d;
+class TextureRtt;
+class TextureCubeMap;
+class ShaderProgram;
+namespace texturecubemapbaker {
+void renderCube();
+void renderQuad();
+TextureCubeMap *bakeDiffuseIrradiance(TextureCubeMap *inputCube, ShaderProgram *irradianceShader, unsigned int size);
+TextureCubeMap *bakeSpecularIrradiance(TextureCubeMap *inputCube, ShaderProgram *irradianceShader, unsigned int size);
+TextureRtt *bakeBrdf(ShaderProgram *brdfShader, unsigned int size);
 
-  }  // namespace texturecubemapbaker
+}  // namespace texturecubemapbaker
 }  // namespace wren
 
 #endif  // TEXTURE_CUBE_MAP_BAKER_HPP

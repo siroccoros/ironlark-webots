@@ -28,7 +28,8 @@ public:
   virtual ~WbPolygon();
   // Accessor
   int actualSize() const {
-    // mSize is used to avoid reallocation memory when the number of vertices decreases (we always have: actualSize() <= size())
+    // mSize is used to avoid reallocation memory when the number of vertices decreases (we always have: actualSize() <=
+    // size())
     return mSize;
   }
   void setActualSize(int size) { mSize = size; }

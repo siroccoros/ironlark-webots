@@ -55,8 +55,7 @@ int scheduler_client = -1;
 
 int scheduler_init_remote(const char *host, int port, const char *robot_name, char *buffer) {
   scheduler_client = tcp_client_new(host, port, buffer);
-  if (scheduler_client == -1)
-    return false;
+  if (scheduler_client == -1) return false;
 
   const int length = robot_name ? strlen(robot_name) + 17 : 4;
   char *init_message = malloc(length);
@@ -73,16 +72,17 @@ int scheduler_init_remote(const char *host, int port, const char *robot_name, ch
   tcp_client_receive(scheduler_client, acknowledge_message, 10);  // wait for ack message from Webots
   if (strncmp(acknowledge_message, "FAILED", 6) == 0) {
     snprintf(buffer, ERROR_BUFFER_SIZE, "%s",
-             robot_name == NULL ?
-               "No robot name provided, exactly one robot should be set with an <extern> controller in the Webots simulation" :
-               "The specified robot is not in the list of robots with <extern> controllers");
+             robot_name == NULL ? "No robot name provided, exactly one robot should be set with an <extern> controller "
+                                  "in the Webots simulation"
+                                : "The specified robot is not in the list of robots with <extern> controllers");
     return false;
   } else if (strncmp(acknowledge_message, "PROCESSING", 10) == 0) {
     snprintf(buffer, ERROR_BUFFER_SIZE, "The Webots simulation world is not yet ready");
     return false;
   } else if (strncmp(acknowledge_message, "FORBIDDEN", 9) == 0) {
-    fprintf(stderr, "Error: The connection was closed by Webots. The robot is already connected or your IP address is not "
-                    "allowed by this instance of Webots.\n");
+    fprintf(stderr,
+            "Error: The connection was closed by Webots. The robot is already connected or your IP address is not "
+            "allowed by this instance of Webots.\n");
     exit(EXIT_FAILURE);
   } else if (strncmp(acknowledge_message, "CONNECTED", 9) != 0) {
     fprintf(stderr, "Error: Unknown Webots response %s.\n", acknowledge_message);
@@ -97,8 +97,7 @@ int scheduler_init_remote(const char *host, int port, const char *robot_name, ch
 
 int scheduler_init_local(const char *pipe) {
   scheduler_pipe = g_pipe_new(pipe);
-  if (scheduler_pipe == NULL)
-    return false;
+  if (scheduler_pipe == NULL) return false;
   // set WEBOTS_PIPE_IN to facilitate the robot window pipe listening
   char pipe_buffer[64];
 #ifdef _WIN32
@@ -216,7 +215,8 @@ WbRequest *scheduler_read_data_remote() {
           fprintf(stderr, "Error receiving Webots request: not enough memory.\n");
           exit(EXIT_FAILURE);
         }
-        const int image_info_size = scheduler_receive_meta(meta_size, sizeof(short unsigned int) + sizeof(unsigned char));
+        const int image_info_size =
+            scheduler_receive_meta(meta_size, sizeof(short unsigned int) + sizeof(unsigned char));
         const short unsigned int tag = scheduler_read_short(scheduler_meta + meta_size);
         const unsigned char command = scheduler_read_char(scheduler_meta + meta_size + sizeof(short unsigned int));
         meta_size += image_info_size;
@@ -332,8 +332,7 @@ int scheduler_receive_data(int pointer, int chunk_size) {
   int curr_size = 0;
   while (curr_size < chunk_size) {
     int block_size = chunk_size - curr_size;
-    if (block_size > 4096)
-      block_size = 4096;
+    if (block_size > 4096) block_size = 4096;
 
     if (scheduler_is_ipc())
       curr_size += g_pipe_receive(scheduler_pipe, scheduler_data + pointer + curr_size, block_size);
@@ -350,8 +349,7 @@ void scheduler_receive_image(const unsigned char *buffer, int size) {
   int curr_size = 0;
   while (curr_size < size) {
     int block_size = size - curr_size;
-    if (block_size > 4096)
-      block_size = 4096;
+    if (block_size > 4096) block_size = 4096;
 
     curr_size += tcp_client_receive(scheduler_client, (char *)buffer + curr_size, block_size);
   }

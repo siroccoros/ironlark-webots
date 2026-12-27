@@ -53,9 +53,10 @@ bool WbWrenWindow::isNoWindowMode() {
 }
 
 void WbWrenWindow::offscreenSize(int &outW, int &outH) {
-  static const int envW = std::getenv("IRONLARK_OFFSCREEN_WIDTH") ? std::atoi(std::getenv("IRONLARK_OFFSCREEN_WIDTH")) : 1920;
+  static const int envW =
+      std::getenv("IRONLARK_OFFSCREEN_WIDTH") ? std::atoi(std::getenv("IRONLARK_OFFSCREEN_WIDTH")) : 1920;
   static const int envH =
-    std::getenv("IRONLARK_OFFSCREEN_HEIGHT") ? std::atoi(std::getenv("IRONLARK_OFFSCREEN_HEIGHT")) : 1080;
+      std::getenv("IRONLARK_OFFSCREEN_HEIGHT") ? std::atoi(std::getenv("IRONLARK_OFFSCREEN_HEIGHT")) : 1080;
   outW = (envW > 0) ? envW : 1920;
   outH = (envH > 0) ? envH : 1080;
 }
@@ -79,16 +80,16 @@ WbWrenWindow *WbWrenWindow::instance() {
   return cInstance;
 }
 
-WbWrenWindow::WbWrenWindow() :
-  QWindow(),
-  mUpdatePending(false),
-  mSnapshotBuffer(NULL),
-  mSnapshotBufferWidth(0),
-  mSnapshotBufferHeight(0),
-  mWrenMainFrameBuffer(NULL),
-  mWrenMainFrameBufferTexture(NULL),
-  mWrenNormalFrameBufferTexture(NULL),
-  mWrenDepthFrameBufferTexture(NULL) {
+WbWrenWindow::WbWrenWindow()
+    : QWindow(),
+      mUpdatePending(false),
+      mSnapshotBuffer(NULL),
+      mSnapshotBufferWidth(0),
+      mSnapshotBufferHeight(0),
+      mWrenMainFrameBuffer(NULL),
+      mWrenMainFrameBufferTexture(NULL),
+      mWrenNormalFrameBufferTexture(NULL),
+      mWrenDepthFrameBufferTexture(NULL) {
   assert(WbWrenWindow::cInstance == NULL);
   WbWrenWindow::cInstance = this;
 
@@ -117,36 +118,34 @@ WbWrenWindow::WbWrenWindow() :
   WbWrenOpenGlContext::init(this, this, format);
 
   if (!WbWrenOpenGlContext::instance()->isValid())
-    WbLog::fatal(tr("Webots could not initialize the rendering system.\n"
-                    "Please check your GPU abilities and install the latest graphics drivers.\n"
-                    "Please do also check that your graphics hardware meets the requirements specified in the User Guide."));
+    WbLog::fatal(
+        tr("Webots could not initialize the rendering system.\n"
+           "Please check your GPU abilities and install the latest graphics drivers.\n"
+           "Please do also check that your graphics hardware meets the requirements specified in the User Guide."));
 
   const WbVersion openGLActualVersion(WbWrenOpenGlContext::instance()->format().majorVersion(),
                                       WbWrenOpenGlContext::instance()->format().minorVersion());
 
   if (openGLActualVersion < openGLTargetVersion)
-    WbLog::fatal(tr("Webots requires OpenGL %1 while only OpenGL %2 can be initialized.\n"
-                    "Please check your GPU abilities and install the latest graphics drivers.\n"
-                    "Please do also check that your graphics hardware meets the requirements specified in the User Guide.")
-                   .arg(openGLTargetVersion.toString(false))
-                   .arg(openGLActualVersion.toString(false)));
+    WbLog::fatal(
+        tr("Webots requires OpenGL %1 while only OpenGL %2 can be initialized.\n"
+           "Please check your GPU abilities and install the latest graphics drivers.\n"
+           "Please do also check that your graphics hardware meets the requirements specified in the User Guide.")
+            .arg(openGLTargetVersion.toString(false))
+            .arg(openGLActualVersion.toString(false)));
 }
 
 WbWrenWindow::~WbWrenWindow() {
   WbWrenOpenGlContext::makeWrenCurrent();
   WbWrenPostProcessingEffects::clearResources();
 
-  if (mWrenMainFrameBuffer)
-    wr_frame_buffer_delete(mWrenMainFrameBuffer);
+  if (mWrenMainFrameBuffer) wr_frame_buffer_delete(mWrenMainFrameBuffer);
 
-  if (mWrenMainFrameBufferTexture)
-    wr_texture_delete(WR_TEXTURE(mWrenMainFrameBufferTexture));
+  if (mWrenMainFrameBufferTexture) wr_texture_delete(WR_TEXTURE(mWrenMainFrameBufferTexture));
 
-  if (mWrenNormalFrameBufferTexture)
-    wr_texture_delete(WR_TEXTURE(mWrenNormalFrameBufferTexture));
+  if (mWrenNormalFrameBufferTexture) wr_texture_delete(WR_TEXTURE(mWrenNormalFrameBufferTexture));
 
-  if (mWrenDepthFrameBufferTexture)
-    wr_texture_delete(WR_TEXTURE(mWrenDepthFrameBufferTexture));
+  if (mWrenDepthFrameBufferTexture) wr_texture_delete(WR_TEXTURE(mWrenDepthFrameBufferTexture));
 
   mWrenMainFrameBuffer = NULL;
   mWrenMainFrameBufferTexture = NULL;
@@ -174,8 +173,7 @@ WbWrenWindow::~WbWrenWindow() {
 // Using a custom initialization allows to make sure OpenGL is initialized after the
 // QWidget creation (so the winId() is correct)
 void WbWrenWindow::initialize() {
-  if (wr_gl_state_is_initialized())
-    return;
+  if (wr_gl_state_is_initialized()) return;
 
   // Moving these calls into the constructor causes rendering issues on Windows
   create();
@@ -213,8 +211,7 @@ void WbWrenWindow::updateWrenViewportDimensions() {
 }
 
 void WbWrenWindow::updateRenderingState() {
-  if (!wr_gl_state_is_initialized())
-    return;
+  if (!wr_gl_state_is_initialized()) return;
   WbWrenOpenGlContext::makeWrenCurrent();
   updateFrameBuffer();
   if (WbWorld::instance() && WbWorld::instance()->viewpoint())
@@ -235,25 +232,20 @@ void WbWrenWindow::renderLater() {
 
 void WbWrenWindow::renderNow(bool culling, bool offScreen) {
   const bool effectiveOffScreen = offScreen || WbWrenWindow::isNoWindowMode();
-  if ((!isExposed() && !effectiveOffScreen) || !wr_gl_state_is_initialized())
-    return;
-  if (!offScreen && !WbSimulationState::instance()->isRendering())
-    return;
-  if (offScreen)
-    WbImageTexture::flushDeferredTextures();
+  if ((!isExposed() && !effectiveOffScreen) || !wr_gl_state_is_initialized()) return;
+  if (!offScreen && !WbSimulationState::instance()->isRendering()) return;
+  if (offScreen) WbImageTexture::flushDeferredTextures();
 
   static int first = true;
 #ifdef __APPLE__
   // Make sure all events are processed before first render, omitting this snippet
   // causes graphical corruption on macOS due to the main framebuffer being invalid.
   // On Windows, this fix causes a crash on startup for certain worlds.
-  if (first)
-    QCoreApplication::processEvents(QEventLoop::AllEvents);
+  if (first) QCoreApplication::processEvents(QEventLoop::AllEvents);
 #endif
 
   WbPerformanceLog *log = WbPerformanceLog::instance();
-  if (log)
-    log->startMeasure(WbPerformanceLog::MAIN_RENDERING);
+  if (log) log->startMeasure(WbPerformanceLog::MAIN_RENDERING);
 
   WbViewpoint *viewpoint = WbWorld::instance() ? WbWorld::instance()->viewpoint() : NULL;
   if (viewpoint) {
@@ -268,8 +260,7 @@ void WbWrenWindow::renderNow(bool culling, bool offScreen) {
   wr_scene_render(wr_scene_get_instance(), NULL, culling, effectiveOffScreen);
 
   const uint64_t tS0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
-  if (!effectiveOffScreen)
-    WbWrenOpenGlContext::instance()->swapBuffers(this);
+  if (!effectiveOffScreen) WbWrenOpenGlContext::instance()->swapBuffers(this);
   WbWrenOpenGlContext::doneWren();
   if (prof.enabled) {
     const uint64_t tEnd = WbIronlarkProf::now_ns();
@@ -278,11 +269,9 @@ void WbWrenWindow::renderNow(bool culling, bool offScreen) {
     prof.main_frames++;
   }
 
-  if (log)
-    log->stopMeasure(WbPerformanceLog::MAIN_RENDERING);
+  if (log) log->stopMeasure(WbPerformanceLog::MAIN_RENDERING);
 
-  if (first)
-    first = false;
+  if (first) first = false;
 }
 
 bool WbWrenWindow::event(QEvent *event) {
@@ -304,8 +293,7 @@ bool WbWrenWindow::event(QEvent *event) {
 }
 
 void WbWrenWindow::resizeWren(int width, int height) {
-  if (!wr_gl_state_is_initialized())
-    return;
+  if (!wr_gl_state_is_initialized()) return;
 
   WbWrenOpenGlContext::makeWrenCurrent();
 
@@ -351,7 +339,8 @@ QImage WbWrenWindow::grabWindowBufferNow() {
   WrViewport *vp = wr_scene_get_viewport(wr_scene_get_instance());
   const int destinationWidth = std::max(1, wr_viewport_get_width(vp));
   const int destinationHeight = std::max(1, wr_viewport_get_height(vp));
-  if (mSnapshotBuffer == NULL || destinationWidth != mSnapshotBufferWidth || destinationHeight != mSnapshotBufferHeight) {
+  if (mSnapshotBuffer == NULL || destinationWidth != mSnapshotBufferWidth ||
+      destinationHeight != mSnapshotBufferHeight) {
     delete[] mSnapshotBuffer;
     mSnapshotBufferWidth = destinationWidth;
     mSnapshotBufferHeight = destinationHeight;
@@ -371,17 +360,13 @@ QImage WbWrenWindow::grabWindowBufferNow() {
 void WbWrenWindow::updateFrameBuffer() {
   WbWrenOpenGlContext::makeWrenCurrent();
 
-  if (mWrenMainFrameBuffer)
-    wr_frame_buffer_delete(mWrenMainFrameBuffer);
+  if (mWrenMainFrameBuffer) wr_frame_buffer_delete(mWrenMainFrameBuffer);
 
-  if (mWrenMainFrameBufferTexture)
-    wr_texture_delete(WR_TEXTURE(mWrenMainFrameBufferTexture));
+  if (mWrenMainFrameBufferTexture) wr_texture_delete(WR_TEXTURE(mWrenMainFrameBufferTexture));
 
-  if (mWrenNormalFrameBufferTexture)
-    wr_texture_delete(WR_TEXTURE(mWrenNormalFrameBufferTexture));
+  if (mWrenNormalFrameBufferTexture) wr_texture_delete(WR_TEXTURE(mWrenNormalFrameBufferTexture));
 
-  if (mWrenDepthFrameBufferTexture)
-    wr_texture_delete(WR_TEXTURE(mWrenDepthFrameBufferTexture));
+  if (mWrenDepthFrameBufferTexture) wr_texture_delete(WR_TEXTURE(mWrenDepthFrameBufferTexture));
 
   int fbWidth = width();
   int fbHeight = height();

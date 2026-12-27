@@ -20,61 +20,61 @@
 
 namespace wren {
 
-  // Represents a light source which radiates with full intensity inside a cone surrounding
-  // its direction parameter, and with falling intensity inside a larger cone in the same direction.
-  // Currently, the orientation isn't influenced by the orientation of the containing Transform.
-  class SpotLight : public PositionalLight {
-  public:
-    // Encapsulate memory management
-    static SpotLight *createSpotLight() { return new SpotLight(); }
+// Represents a light source which radiates with full intensity inside a cone surrounding
+// its direction parameter, and with falling intensity inside a larger cone in the same direction.
+// Currently, the orientation isn't influenced by the orientation of the containing Transform.
+class SpotLight : public PositionalLight {
+public:
+  // Encapsulate memory management
+  static SpotLight *createSpotLight() { return new SpotLight(); }
 
-    void setDirection(const glm::vec3 &direction) {
-      mDirectionRelative = direction;
-      mIsDirectionDirty = true;
+  void setDirection(const glm::vec3 &direction) {
+    mDirectionRelative = direction;
+    mIsDirectionDirty = true;
+  }
+
+  void setBeamWidth(float beamWidth) { mCutOffInner = beamWidth; }
+  void setCutOffAngle(float cutOffAngle) { mCutOffOuter = cutOffAngle; }
+
+  const glm::vec3 &direction() const {
+    update();
+    return mDirectionAbsolute;
+  }
+
+  float beamWidth() const { return mCutOffInner; }
+  float cutOffAngle() const { return mCutOffOuter; }
+
+  void setMatrixDirty() const override {
+    PositionalLight::setMatrixDirty();
+    mIsDirectionDirty = true;
+  }
+
+  LightNode::Type type() override { return TYPE_SPOT; }
+
+  void update() const override {
+    PositionalLight::update();
+
+    if (mIsDirectionDirty) {
+      if (mParent)
+        mDirectionAbsolute = mParent->orientation() * mDirectionRelative;
+      else
+        mDirectionAbsolute = mDirectionRelative;
+
+      mIsDirectionDirty = false;
     }
+  }
 
-    void setBeamWidth(float beamWidth) { mCutOffInner = beamWidth; }
-    void setCutOffAngle(float cutOffAngle) { mCutOffOuter = cutOffAngle; }
+private:
+  SpotLight();
+  virtual ~SpotLight() override;
 
-    const glm::vec3 &direction() const {
-      update();
-      return mDirectionAbsolute;
-    }
+  mutable bool mIsDirectionDirty;
+  mutable glm::vec3 mDirectionAbsolute;
 
-    float beamWidth() const { return mCutOffInner; }
-    float cutOffAngle() const { return mCutOffOuter; }
-
-    void setMatrixDirty() const override {
-      PositionalLight::setMatrixDirty();
-      mIsDirectionDirty = true;
-    }
-
-    LightNode::Type type() override { return TYPE_SPOT; }
-
-    void update() const override {
-      PositionalLight::update();
-
-      if (mIsDirectionDirty) {
-        if (mParent)
-          mDirectionAbsolute = mParent->orientation() * mDirectionRelative;
-        else
-          mDirectionAbsolute = mDirectionRelative;
-
-        mIsDirectionDirty = false;
-      }
-    }
-
-  private:
-    SpotLight();
-    virtual ~SpotLight() override;
-
-    mutable bool mIsDirectionDirty;
-    mutable glm::vec3 mDirectionAbsolute;
-
-    glm::vec3 mDirectionRelative;
-    float mCutOffInner;
-    float mCutOffOuter;
-  };
+  glm::vec3 mDirectionRelative;
+  float mCutOffInner;
+  float mCutOffOuter;
+};
 
 }  // namespace wren
 

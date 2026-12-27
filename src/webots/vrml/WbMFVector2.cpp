@@ -90,8 +90,7 @@ void WbMFVector2::mult(double factor) {
 }
 
 WbMFVector2 &WbMFVector2::operator=(const WbMFVector2 &other) {
-  if (mVector == other.mVector)
-    return *this;
+  if (mVector == other.mVector) return *this;
 
   mVector = other.mVector;
   emit changed();

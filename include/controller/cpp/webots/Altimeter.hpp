@@ -18,16 +18,16 @@
 #include <webots/Device.hpp>
 
 namespace webots {
-  class Altimeter : public Device {
-  public:
-    explicit Altimeter(const std::string &name) : Device(name) {}  // Use Robot::getAltimeter instead
-    explicit Altimeter(WbDeviceTag tag) : Device(tag) {}
-    virtual ~Altimeter() {}
-    virtual void enable(int samplingPeriod);
-    virtual void disable();
-    int getSamplingPeriod() const;
-    double getValue() const;
-  };
+class Altimeter : public Device {
+public:
+  explicit Altimeter(const std::string &name) : Device(name) {}  // Use Robot::getAltimeter instead
+  explicit Altimeter(WbDeviceTag tag) : Device(tag) {}
+  virtual ~Altimeter() {}
+  virtual void enable(int samplingPeriod);
+  virtual void disable();
+  int getSamplingPeriod() const;
+  double getValue() const;
+};
 }  // namespace webots
 
 #endif  // ALTIMETER_HPP

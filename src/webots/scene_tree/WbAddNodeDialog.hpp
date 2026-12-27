@@ -44,8 +44,8 @@ public:
   QString modelName() const;
   QString protoUrl() const;
   bool isUseNode() const { return mNewNodeType == USE; };
-  WbNode *defNode() const;  // returns the closest DEF node above the insertion location which matches the chosen USE name and
-                            // avoids infinite recursion
+  WbNode *defNode() const;  // returns the closest DEF node above the insertion location which matches the chosen USE
+                            // name and avoids infinite recursion
 
 public slots:
   // cppcheck-suppress virtualCallInConstructor
@@ -87,7 +87,8 @@ private:
                              const QDir &rootDirectory, bool recurse = true, bool inProtos = false);
   int addProtos(QTreeWidgetItem *parentItem, const QStringList &protoList, const QString &dirPath,
                 const QRegularExpression &regexp, const QDir &rootDirectory);
-  void showNodeInfo(const QString &nodeFileName, NodeType nodeType, int variant = -1, const QString &boundingObjectInfo = "");
+  void showNodeInfo(const QString &nodeFileName, NodeType nodeType, int variant = -1,
+                    const QString &boundingObjectInfo = "");
   bool doFieldRestrictionsAllowNode(const WbNode *node) const;
 
   bool isDeclarationConflicting(const QString &protoName, const QString &url);

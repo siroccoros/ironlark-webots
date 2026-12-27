@@ -21,26 +21,24 @@
 #include <wren/post_processing_effect.h>
 #include <wren/viewport.h>
 
-WbWrenLensFlare::WbWrenLensFlare() :
-  WbWrenAbstractPostProcessingEffect(),
-  mLensFlarePass(NULL),
-  mBlurPass(NULL),
-  mBlendPass(NULL),
-  mTransparency(0.0f),
-  mScale(0.0f),
-  mBias(0.0f),
-  mDispersal(0.0f),
-  mHaloWidth(0.0f),
-  mChromaDistortion(0.0f),
-  mSamples(0),
-  mBlurIterations(0) {
-}
+WbWrenLensFlare::WbWrenLensFlare()
+    : WbWrenAbstractPostProcessingEffect(),
+      mLensFlarePass(NULL),
+      mBlurPass(NULL),
+      mBlendPass(NULL),
+      mTransparency(0.0f),
+      mScale(0.0f),
+      mBias(0.0f),
+      mDispersal(0.0f),
+      mHaloWidth(0.0f),
+      mChromaDistortion(0.0f),
+      mSamples(0),
+      mBlurIterations(0) {}
 
 void WbWrenLensFlare::setup(WrViewport *viewport) {
   if (mWrenPostProcessingEffect) {
     // In case we want to update the viewport, the old postProcessingEffect has to be removed first
-    if (mWrenViewport == viewport)
-      wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
+    if (mWrenViewport == viewport) wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
 
     wr_post_processing_effect_delete(mWrenPostProcessingEffect);
   }
@@ -107,12 +105,12 @@ void WbWrenLensFlare::setBlurIterations(int iterations) {
 }
 
 void WbWrenLensFlare::applyParametersToWren() {
-  if (!mWrenPostProcessingEffect)
-    return;
+  if (!mWrenPostProcessingEffect) return;
 
   wr_post_processing_effect_pass_set_program_parameter(mBlendPass, "transparency",
                                                        reinterpret_cast<const char *>(&mTransparency));
-  wr_post_processing_effect_pass_set_program_parameter(mLensFlarePass, "uScale", reinterpret_cast<const char *>(&mScale));
+  wr_post_processing_effect_pass_set_program_parameter(mLensFlarePass, "uScale",
+                                                       reinterpret_cast<const char *>(&mScale));
   wr_post_processing_effect_pass_set_program_parameter(mLensFlarePass, "uGhostDispersal",
                                                        reinterpret_cast<const char *>(&mDispersal));
   wr_post_processing_effect_pass_set_program_parameter(mLensFlarePass, "uBias", reinterpret_cast<const char *>(&mBias));
@@ -120,6 +118,7 @@ void WbWrenLensFlare::applyParametersToWren() {
                                                        reinterpret_cast<const char *>(&mHaloWidth));
   wr_post_processing_effect_pass_set_program_parameter(mLensFlarePass, "uDistortion",
                                                        reinterpret_cast<const char *>(&mChromaDistortion));
-  wr_post_processing_effect_pass_set_program_parameter(mLensFlarePass, "uSamples", reinterpret_cast<const char *>(&mSamples));
+  wr_post_processing_effect_pass_set_program_parameter(mLensFlarePass, "uSamples",
+                                                       reinterpret_cast<const char *>(&mSamples));
   wr_post_processing_effect_pass_set_iteration_count(mBlurPass, mBlurIterations);
 }

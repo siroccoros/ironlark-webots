@@ -75,7 +75,9 @@ public:
   void setFilesList(const QStringList &list) { mFilesList = list; }
   const QStringList &filesList() const { return mFilesList; }
 
-  void setRobotWindowNodeNames(const QStringList &robotWindowNodeNames) { mRobotWindowNodeNames = robotWindowNodeNames; }
+  void setRobotWindowNodeNames(const QStringList &robotWindowNodeNames) {
+    mRobotWindowNodeNames = robotWindowNodeNames;
+  }
   const QStringList &enabledRobotWindowNodeNames() const { return mRobotWindowNodeNames; }
 
   // consoles
@@ -90,7 +92,8 @@ public:
 
   // list of nodes with enabled optional renderings
   void clearEnabledOptionalRenderings();
-  void setEnabledOptionalRendering(const QStringList &centerOfMassNodeNames, const QStringList &centerOfBuoyancyNodeNames,
+  void setEnabledOptionalRendering(const QStringList &centerOfMassNodeNames,
+                                   const QStringList &centerOfBuoyancyNodeNames,
                                    const QStringList &supportPolygonNodeNames) {
     mCenterOfMassNodeNames = centerOfMassNodeNames;
     mCenterOfBuoyancyNodeNames = centerOfBuoyancyNodeNames;

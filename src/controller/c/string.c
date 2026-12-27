@@ -27,8 +27,7 @@ char *wbu_string_strsep(char **stringp, const char *delim) {
   int sc, pc = 0;
   char *tok;
 
-  if ((s = *stringp) == NULL)
-    return (NULL);
+  if ((s = *stringp) == NULL) return (NULL);
   for (tok = s;;) {
     const int c = *s++;
     const char *spanp = delim;
@@ -51,13 +50,10 @@ char *wbu_string_replace(char *value, const char *before, const char *after) {
   char *result, *ins, *tmp;
   int len_before, len_after, count;
 
-  if (!value || !before)
-    return NULL;
+  if (!value || !before) return NULL;
   len_before = strlen(before);
-  if (len_before == 0)
-    return NULL;
-  if (!after)
-    after = "";
+  if (len_before == 0) return NULL;
+  if (!after) after = "";
   len_after = strlen(after);
 
   ins = value;
@@ -65,8 +61,7 @@ char *wbu_string_replace(char *value, const char *before, const char *after) {
     ins = tmp + len_before;
 
   tmp = result = malloc(strlen(value) + (len_after - len_before) * count + 1);
-  if (!result)
-    return NULL;
+  if (!result) return NULL;
 
   while (count--) {
     ins = strstr(value, before);

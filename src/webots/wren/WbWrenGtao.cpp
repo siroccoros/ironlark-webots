@@ -25,17 +25,17 @@
 
 #include <cmath>
 
-WbWrenGtao::WbWrenGtao() :
-  WbWrenAbstractPostProcessingEffect(),
-  mGtaoPass(NULL),
-  mTemporalPass(NULL),
-  mNear(0.0f),
-  mFar(0.0f),
-  mFov(0.78f),
-  mRadius(2.0),
-  mHalfResolution(false),
-  mFlipNormalY(false),
-  mFrameCounter(0) {
+WbWrenGtao::WbWrenGtao()
+    : WbWrenAbstractPostProcessingEffect(),
+      mGtaoPass(NULL),
+      mTemporalPass(NULL),
+      mNear(0.0f),
+      mFar(0.0f),
+      mFov(0.78f),
+      mRadius(2.0),
+      mHalfResolution(false),
+      mFlipNormalY(false),
+      mFrameCounter(0) {
   mClipInfo[0] = mClipInfo[1] = mClipInfo[2] = mClipInfo[3] = 0.0f;
   mParams[0] = mParams[1] = mParams[2] = mParams[3] = 0.0f;
 
@@ -72,8 +72,7 @@ WbWrenGtao::WbWrenGtao() :
 void WbWrenGtao::setup(WrViewport *viewport) {
   if (mWrenPostProcessingEffect) {
     // In case we want to update the viewport, the old postProcessingEffect has to be removed first
-    if (mWrenViewport == viewport)
-      wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
+    if (mWrenViewport == viewport) wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
 
     wr_post_processing_effect_delete(mWrenPostProcessingEffect);
   }
@@ -93,8 +92,8 @@ void WbWrenGtao::setup(WrViewport *viewport) {
   WrTexture *depthTexture = WR_TEXTURE(wr_frame_buffer_get_depth_texture(viewportFramebuffer));
   WrTexture *normalTexture = WR_TEXTURE(wr_frame_buffer_get_output_texture(viewportFramebuffer, 1));
 
-  mWrenPostProcessingEffect = WbWrenPostProcessingEffects::gtao(width, height, WR_TEXTURE_INTERNAL_FORMAT_RGB16F, depthTexture,
-                                                                normalTexture, mHalfResolution);
+  mWrenPostProcessingEffect = WbWrenPostProcessingEffects::gtao(width, height, WR_TEXTURE_INTERNAL_FORMAT_RGB16F,
+                                                                depthTexture, normalTexture, mHalfResolution);
 
   mGtaoPass = wr_post_processing_effect_get_pass(mWrenPostProcessingEffect, "gtaoForwardPass");
   mTemporalPass = wr_post_processing_effect_get_pass(mWrenPostProcessingEffect, "temporalDenoise");
@@ -157,21 +156,20 @@ void WbWrenGtao::copyNewInverseViewMatrix(const float *inverseViewMatrix) {
 }
 
 void WbWrenGtao::applyOldInverseViewMatrixToWren() {
-  if (!mWrenPostProcessingEffect)
-    return;
+  if (!mWrenPostProcessingEffect) return;
   wr_post_processing_effect_pass_set_program_parameter(mTemporalPass, "previousInverseViewMatrix",
                                                        reinterpret_cast<const char *>(&mPreviousInverseViewMatrix));
 }
 
 void WbWrenGtao::applyParametersToWren() {
-  if (!mWrenPostProcessingEffect)
-    return;
+  if (!mWrenPostProcessingEffect) return;
 
   WbWrenOpenGlContext::makeWrenCurrent();
   mClipInfo[0] = mNear;
   mClipInfo[1] = mFar ? mFar : 1000000.0f;
   mClipInfo[2] = 0.5f * (wr_viewport_get_height(mWrenViewport) / (2.0f * tanf(mFov * 0.5f)));
-  wr_post_processing_effect_pass_set_program_parameter(mGtaoPass, "clipInfo", reinterpret_cast<const char *>(&mClipInfo));
+  wr_post_processing_effect_pass_set_program_parameter(mGtaoPass, "clipInfo",
+                                                       reinterpret_cast<const char *>(&mClipInfo));
 
   mParams[0] = mRotations[mFrameCounter % 6] / 360.0f;
   mParams[1] = mOffsets[(mFrameCounter / 6) % 4];
@@ -179,7 +177,8 @@ void WbWrenGtao::applyParametersToWren() {
 
   wr_post_processing_effect_pass_set_program_parameter(mGtaoPass, "radius", reinterpret_cast<const char *>(&mRadius));
 
-  wr_post_processing_effect_pass_set_program_parameter(mGtaoPass, "flipNormalY", reinterpret_cast<const char *>(&mFlipNormalY));
+  wr_post_processing_effect_pass_set_program_parameter(mGtaoPass, "flipNormalY",
+                                                       reinterpret_cast<const char *>(&mFlipNormalY));
 
   ++mFrameCounter;
 

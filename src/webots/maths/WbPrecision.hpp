@@ -21,25 +21,25 @@
 
 namespace WbPrecision {
 
-  // Defines the minimum tolerance when comparing doubles.
-  // This value assumes that few mathematical operations have been applied on the double.
-  // `R` programming language set this to k * epsilon, where k is an arbitrary constant set to 1000.
-  // cf. https://www.rdocumentation.org/packages/scales/versions/0.4.1/topics/zero_range
-  // In Webots, it turns out we need to set this constant to 10000 to fix issue
-  // https://github.com/omichel/webots-dev/issues/6519
+// Defines the minimum tolerance when comparing doubles.
+// This value assumes that few mathematical operations have been applied on the double.
+// `R` programming language set this to k * epsilon, where k is an arbitrary constant set to 1000.
+// cf. https://www.rdocumentation.org/packages/scales/versions/0.4.1/topics/zero_range
+// In Webots, it turns out we need to set this constant to 10000 to fix issue
+// https://github.com/omichel/webots-dev/issues/6519
 
-  const double DOUBLE_EQUALITY_TOLERANCE = 10000.0 * std::numeric_limits<double>::epsilon();
+const double DOUBLE_EQUALITY_TOLERANCE = 10000.0 * std::numeric_limits<double>::epsilon();
 
-  enum Level { DOUBLE_MAX, FLOAT_MAX, FLOAT_ROUND_6, GUI_MEDIUM, GUI_LOW };
+enum Level { DOUBLE_MAX, FLOAT_MAX, FLOAT_ROUND_6, GUI_MEDIUM, GUI_LOW };
 
-  // - GUI_MEDIUM and GUI_LOW case (reserved for the GUI):
-  //     - a string with an aribtrary precision is returned.
-  // - DOUBLE_MAX and FLOAT_MAX case: this function ensures that:
-  //     - a string <-> floating point conversion without loosing precision.
-  //     - the result is the shortest possible string.
-  QString doubleToString(double value, Level level);
+// - GUI_MEDIUM and GUI_LOW case (reserved for the GUI):
+//     - a string with an aribtrary precision is returned.
+// - DOUBLE_MAX and FLOAT_MAX case: this function ensures that:
+//     - a string <-> floating point conversion without loosing precision.
+//     - the result is the shortest possible string.
+QString doubleToString(double value, Level level);
 
-  double roundValue(double value, Level level);
+double roundValue(double value, Level level);
 
 };  // namespace WbPrecision
 

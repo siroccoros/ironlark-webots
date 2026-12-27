@@ -33,8 +33,8 @@ public:
                      const QString *protoUrl = NULL) override;
   WbNode *createCopy(const WbNode &original) override;
   const QString slotType(WbNode *node) override;
-  bool validateExistingChildNode(const WbField *field, const WbNode *childNode, const WbNode *node, bool isInBoundingObject,
-                                 QString &errorMessage) const override;
+  bool validateExistingChildNode(const WbField *field, const WbNode *childNode, const WbNode *node,
+                                 bool isInBoundingObject, QString &errorMessage) const override;
 
 private:
   WbConcreteNodeFactory() {}

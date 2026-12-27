@@ -26,12 +26,12 @@
 #include <QtCore/QVector>
 
 WbSpotLightRepresentation::WbSpotLightRepresentation(WrTransform *parent, const WbVector3 &position, float radius,
-                                                     float cutOffAngle, const WbVector3 &direction) :
-  WbLightRepresentation(parent, position),
-  mRadius(radius),
-  mCutOffAngle(cutOffAngle),
-  mDirection(direction),
-  mMesh(NULL) {
+                                                     float cutOffAngle, const WbVector3 &direction)
+    : WbLightRepresentation(parent, position),
+      mRadius(radius),
+      mCutOffAngle(cutOffAngle),
+      mDirection(direction),
+      mMesh(NULL) {
   mMaterial = wr_phong_material_new();
   wr_material_set_default_program(mMaterial, WbWrenShaders::lineSetShader());
   const float color[3] = {1.0f, 1.0f, 0.0f};
@@ -76,8 +76,7 @@ static void addVertex(QVector<float> &vertices, const WbVector3 &vertex) {
 }
 
 void WbSpotLightRepresentation::updateMesh() {
-  if (mMesh)
-    wr_static_mesh_delete(mMesh);
+  if (mMesh) wr_static_mesh_delete(mMesh);
 
   const float circleDistance = mRadius * cosf(mCutOffAngle);
   const float circleRadius = mRadius * sinf(mCutOffAngle);

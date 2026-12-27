@@ -19,26 +19,27 @@
 
 namespace wren {
 
-  namespace containerutils {
+namespace containerutils {
 
-    template<class T> void removeElementFromVector(std::vector<T> &v, const T &element) {
-      if (v.empty())
-        return;
-      else if (v.back() == element)
+template <class T>
+void removeElementFromVector(std::vector<T> &v, const T &element) {
+  if (v.empty())
+    return;
+  else if (v.back() == element)
+    v.pop_back();
+  else {
+    for (typename std::vector<T>::iterator it = v.end() - 1; it >= v.begin(); --it) {
+      if (*it == element) {
+        *it = v.back();
         v.pop_back();
-      else {
-        for (typename std::vector<T>::iterator it = v.end() - 1; it >= v.begin(); --it) {
-          if (*it == element) {
-            *it = v.back();
-            v.pop_back();
 
-            return;
-          }
-        }
+        return;
       }
     }
+  }
+}
 
-  }  // namespace containerutils
+}  // namespace containerutils
 }  // namespace wren
 
 #endif  // CONTAINER_UTILS_HPP

@@ -21,7 +21,8 @@ void WbSFVector3::readSFVector3(WbTokenizer *tokenizer, const QString &worldPath
   for (int i = 0; i < 3; ++i) {
     const WbToken *tok = tokenizer->nextToken();
     if (!tok->isNumeric()) {
-      tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
+      tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()),
+                             tokenizer->lastToken());
       tokenizer->ungetToken();
       tokenizer->setError();
       return;
@@ -33,32 +34,28 @@ void WbSFVector3::readSFVector3(WbTokenizer *tokenizer, const QString &worldPath
 }
 
 void WbSFVector3::setValue(const WbVector3 &v) {
-  if (mValue == v)
-    return;
+  if (mValue == v) return;
 
   mValue = v;
   emit changed();
 }
 
 void WbSFVector3::setValue(double x, double y, double z) {
-  if (mValue == WbVector3(x, y, z))
-    return;
+  if (mValue == WbVector3(x, y, z)) return;
 
   mValue.setXyz(x, y, z);
   emit changed();
 }
 
 void WbSFVector3::setValue(const double xyz[3]) {
-  if (mValue == WbVector3(xyz))
-    return;
+  if (mValue == WbVector3(xyz)) return;
 
   mValue.setXyz(xyz);
   emit changed();
 }
 
 void WbSFVector3::setValueByUser(const WbVector3 &v, bool changedFromSupervisor) {
-  if (mValue == v)
-    return;
+  if (mValue == v) return;
 
   mValue = v;
   // emit before changed() to be sure this instance is not deleted during PROTO template regeneration
@@ -67,24 +64,21 @@ void WbSFVector3::setValueByUser(const WbVector3 &v, bool changedFromSupervisor)
 }
 
 void WbSFVector3::mult(double factor) {
-  if (factor == 1.0)
-    return;
+  if (factor == 1.0) return;
 
   mValue *= factor;
   emit changed();
 }
 
 void WbSFVector3::setComponent(int index, double d) {
-  if (component(index) == d)
-    return;
+  if (component(index) == d) return;
 
   mValue[index] = d;
   emit changed();
 }
 
 WbSFVector3 &WbSFVector3::operator=(const WbSFVector3 &other) {
-  if (mValue == other.mValue)
-    return *this;
+  if (mValue == other.mValue) return *this;
 
   mValue = other.mValue;
   emit changed();

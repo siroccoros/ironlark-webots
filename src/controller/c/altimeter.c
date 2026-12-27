@@ -69,8 +69,7 @@ static void altimeter_cleanup(WbDevice *d) {
 
 static void altimeter_toggle_remote(WbDevice *d, WbRequest *r) {
   Altimeter *altimeter = d->pdata;
-  if (altimeter->sampling_period != 0)
-    altimeter->enable = true;
+  if (altimeter->sampling_period != 0) altimeter->enable = true;
 }
 
 void wbr_altimeter_set_value(WbDeviceTag t, const double value) {

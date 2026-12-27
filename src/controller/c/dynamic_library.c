@@ -55,11 +55,9 @@ static void dynamic_library_print_last_error() {
 
 DYNAMIC_LIBRARY_HANDLE dynamic_library_init(const char *libname) {
   const int length = strlen(libname);
-  if (length == 0)
-    return NULL;
+  if (length == 0) return NULL;
   char *tmpname = malloc(length + 4);
-  if (!tmpname)
-    return NULL;
+  if (!tmpname) return NULL;
   memcpy(tmpname, libname, length);
   tmpname[length] = '\0';
 #ifdef __linux__
@@ -68,19 +66,16 @@ DYNAMIC_LIBRARY_HANDLE dynamic_library_init(const char *libname) {
     strcat(tmpname, ".so");
 #endif
   DYNAMIC_LIBRARY_HANDLE lib = (DYNAMIC_LIBRARY_HANDLE)DYNAMIC_LIBRARY_LOAD(tmpname);
-  if (!lib)
-    dynamic_library_print_last_error();
+  if (!lib) dynamic_library_print_last_error();
   free(tmpname);
   return lib;
 }
 
 void dynamic_library_cleanup(DYNAMIC_LIBRARY_HANDLE lib) {
-  if (lib)
-    DYNAMIC_LIBRARY_UNLOAD(lib);
+  if (lib) DYNAMIC_LIBRARY_UNLOAD(lib);
 }
 
 void *dynamic_library_get_symbol(DYNAMIC_LIBRARY_HANDLE lib, const char *symbol) {
-  if (!lib)
-    return NULL;
+  if (!lib) return NULL;
   return (void *)DYNAMIC_LIBRARY_GETSYM(lib, symbol);
 }

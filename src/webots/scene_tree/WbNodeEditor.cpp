@@ -43,17 +43,17 @@
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QStackedWidget>
 
-WbNodeEditor::WbNodeEditor(QWidget *parent) :
-  WbValueEditor(parent),
-  mNode(NULL),
-  mDefEdit(new WbFieldLineEdit(this)),
-  mUseCount(new QLabel(this)),
-  mPrintUrl(new QPushButton("Print EXTERNPROTO", this)),
-  mNbTriangles(new QLabel(this)),
-  mStackedWidget(new QStackedWidget(this)),
-  mMessageBox(false),
-  mShowResizeHandlesLabel(new QLabel(tr("3D tools:"), this)),
-  mShowResizeHandlesCheckBox(new QCheckBox(tr("show resize handles"), this)) {
+WbNodeEditor::WbNodeEditor(QWidget *parent)
+    : WbValueEditor(parent),
+      mNode(NULL),
+      mDefEdit(new WbFieldLineEdit(this)),
+      mUseCount(new QLabel(this)),
+      mPrintUrl(new QPushButton("Print EXTERNPROTO", this)),
+      mNbTriangles(new QLabel(this)),
+      mStackedWidget(new QStackedWidget(this)),
+      mMessageBox(false),
+      mShowResizeHandlesLabel(new QLabel(tr("3D tools:"), this)),
+      mShowResizeHandlesCheckBox(new QCheckBox(tr("show resize handles"), this)) {
   mShowResizeHandlesCheckBox->setChecked(false);
   QWidget *nodePane = new QWidget(this);
   nodePane->setObjectName("NodeEditorBackground");
@@ -90,8 +90,7 @@ WbNodeEditor::WbNodeEditor(QWidget *parent) :
 }
 
 void WbNodeEditor::printUrl() {
-  if (!mNode->isProtoInstance())
-    return;
+  if (!mNode->isProtoInstance()) return;
 
   WbLog::info(tr("EXTERNPROTO \"%1\"").arg(WbProtoManager::instance()->externProtoUrl(mNode, true)));
 }
@@ -111,8 +110,7 @@ void WbNodeEditor::edit(bool copyOriginalValue) {
   }
 
   if (copyOriginalValue || sfnodeChanged) {
-    if (multipleValue())
-      mNode = static_cast<WbMFNode *>(multipleValue())->item(index());
+    if (multipleValue()) mNode = static_cast<WbMFNode *>(multipleValue())->item(index());
 
     WbBaseNode *const baseNode = dynamic_cast<WbBaseNode *>(mNode);
     if (baseNode) {
@@ -122,13 +120,11 @@ void WbNodeEditor::edit(bool copyOriginalValue) {
       mShowResizeHandlesCheckBox->setVisible(handlesAvailable);
       mShowResizeHandlesCheckBox->setEnabled(true);
 
-      if (WbNodeUtilities::isNodeOrAncestorLocked(baseNode))
-        mShowResizeHandlesCheckBox->setEnabled(false);
+      if (WbNodeUtilities::isNodeOrAncestorLocked(baseNode)) mShowResizeHandlesCheckBox->setEnabled(false);
 
       if (handlesAvailable) {
         const WbGeometry *g = dynamic_cast<const WbGeometry *>(baseNode);
-        if (g)
-          mShowResizeHandlesCheckBox->setChecked(g->isResizeManipulatorAttached());
+        if (g) mShowResizeHandlesCheckBox->setChecked(g->isResizeManipulatorAttached());
       }
     }
   }
@@ -188,18 +184,15 @@ void WbNodeEditor::resetFocus() {
 }
 
 void WbNodeEditor::apply() {
-  if (!mNode || mStackedWidget->currentIndex() == EMPTY_PANE)
-    return;
+  if (!mNode || mStackedWidget->currentIndex() == EMPTY_PANE) return;
 
   // message box popup makes lineEdit lose its focus
-  if (mMessageBox)
-    return;
+  if (mMessageBox) return;
 
   QString newDef = mDefEdit->text();
   const QString &previousDef = mNode->defName();
 
-  if (newDef == previousDef)
-    return;
+  if (newDef == previousDef) return;
 
   // block duplicated WbNodeEditor::apply call triggered by focusOutEvent
   mDefEdit->blockSignals(true);
@@ -217,23 +210,26 @@ void WbNodeEditor::apply() {
     bool defOverlap = false;
     bool useOverlap = false;
     dictionaryUpdateRequest =
-      WbVrmlNodeUtilities::hasASubsequentUseOrDefNode(mNode, newDef, previousDef, useOverlap, defOverlap);
+        WbVrmlNodeUtilities::hasASubsequentUseOrDefNode(mNode, newDef, previousDef, useOverlap, defOverlap);
     if (dictionaryUpdateRequest) {
       mMessageBox = true;
       QString message;
       if (defOverlap && useOverlap) {
-        message = tr("This DEF string is already used by subsequent USE and DEF nodes. "
-                     "Applying this change will modify all the USE nodes referring to previous node with same DEF name "
-                     "and USE nodes referring to the selected node. \n"
-                     "Do you want to continue?");
+        message =
+            tr("This DEF string is already used by subsequent USE and DEF nodes. "
+               "Applying this change will modify all the USE nodes referring to previous node with same DEF name "
+               "and USE nodes referring to the selected node. \n"
+               "Do you want to continue?");
       } else if (defOverlap) {
-        message = tr("This DEF string is already used by subsequent DEF nodes. "
-                     "Applying this change will turn USE nodes of the selected node into copies of subsequent DEF node.\n"
-                     "Do you want to continue?");
+        message =
+            tr("This DEF string is already used by subsequent DEF nodes. "
+               "Applying this change will turn USE nodes of the selected node into copies of subsequent DEF node.\n"
+               "Do you want to continue?");
       } else {
-        message = tr("This DEF string is already referred to by subsequent USE nodes. "
-                     "Applying this change will turn them into copies of the selected node.\n"
-                     "Do you want to continue?");
+        message =
+            tr("This DEF string is already referred to by subsequent USE nodes. "
+               "Applying this change will turn them into copies of the selected node.\n"
+               "Do you want to continue?");
       }
 
       mMessageBox = false;
@@ -256,6 +252,5 @@ void WbNodeEditor::apply() {
 
   update();
 
-  if (dictionaryUpdateRequest)
-    emit dictionaryUpdateRequested();
+  if (dictionaryUpdateRequest) emit dictionaryUpdateRequested();
 }

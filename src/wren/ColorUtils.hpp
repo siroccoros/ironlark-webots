@@ -18,9 +18,9 @@
 #include "Constants.hpp"
 
 namespace wren {
-  namespace colorutils {
-    glm::vec4 srgbToLinear(const glm::vec4 &inputColor);
-  }  // namespace colorutils
+namespace colorutils {
+glm::vec4 srgbToLinear(const glm::vec4 &inputColor);
+}  // namespace colorutils
 }  // namespace wren
 
 #endif  // CACHE_UTILS_HPP

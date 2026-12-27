@@ -64,11 +64,9 @@ static QMap<QString, WbFieldType> initShortMap() {
 static QMap<QString, WbFieldType> gVrmlMap = initgVrmlMap();
 static QMap<QString, WbFieldType> gShortMap = initShortMap();
 
-WbValue::WbValue() {
-}
+WbValue::WbValue() {}
 
-WbValue::~WbValue() {
-}
+WbValue::~WbValue() {}
 
 WbFieldType WbValue::singleType() const {
   return WbValue::toSingle(type());

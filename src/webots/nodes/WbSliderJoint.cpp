@@ -28,32 +28,26 @@
 
 // Constructors
 
-WbSliderJoint::WbSliderJoint(WbTokenizer *tokenizer) : WbJoint("SliderJoint", tokenizer) {
-}
+WbSliderJoint::WbSliderJoint(WbTokenizer *tokenizer) : WbJoint("SliderJoint", tokenizer) {}
 
-WbSliderJoint::WbSliderJoint(const WbSliderJoint &other) : WbJoint(other) {
-}
+WbSliderJoint::WbSliderJoint(const WbSliderJoint &other) : WbJoint(other) {}
 
-WbSliderJoint::WbSliderJoint(const WbNode &other) : WbJoint(other) {
-}
+WbSliderJoint::WbSliderJoint(const WbNode &other) : WbJoint(other) {}
 
-WbSliderJoint::~WbSliderJoint() {
-}
+WbSliderJoint::~WbSliderJoint() {}
 
 WbLinearMotor *WbSliderJoint::linearMotor() const {
   WbLinearMotor *motor = NULL;
   for (int i = 0; i < mDevice->size(); ++i) {
     motor = dynamic_cast<WbLinearMotor *>(mDevice->item(i));
-    if (motor)
-      return motor;
+    if (motor) return motor;
   }
 
   return NULL;
 }
 
 void WbSliderJoint::updateEndPointZeroTranslationAndRotation() {
-  if (solidEndPoint() == NULL)
-    return;
+  if (solidEndPoint() == NULL) return;
 
   WbRotation ir;
   WbVector3 it;
@@ -72,11 +66,9 @@ void WbSliderJoint::computeEndPointSolidPositionFromParameters(WbVector3 &transl
 // Update methods: they check validity and correct if necessary
 
 bool WbSliderJoint::setJoint() {
-  if (!WbBasicJoint::setJoint())
-    return false;
+  if (!WbBasicJoint::setJoint()) return false;
 
-  if (mJoint == NULL)
-    mJoint = dJointCreateSlider(WbOdeContext::instance()->world(), 0);
+  if (mJoint == NULL) mJoint = dJointCreateSlider(WbOdeContext::instance()->world(), 0);
 
   const WbSolid *const s = solidEndPoint();
   setOdeJoint(s ? s->body() : NULL, upperSolid()->bodyMerger());
@@ -103,16 +95,14 @@ void WbSliderJoint::applyToOdeAxis() {
   const WbMatrix4 &m4 = upperPose()->matrix();
   const WbVector3 &a = -m4.sub3x3MatrixDot(axis());  // ODE convention reverses the axis
   dJointSetSliderAxis(mJoint, a.x(), a.y(), a.z());
-  if (mSpringAndDamperMotor)
-    dJointSetLMotorAxis(mSpringAndDamperMotor, 0, 0, a.x(), a.y(), a.z());
+  if (mSpringAndDamperMotor) dJointSetLMotorAxis(mSpringAndDamperMotor, 0, 0, a.x(), a.y(), a.z());
 }
 
 void WbSliderJoint::updatePosition() {
   // Update triggered by an artificial move, i.e. a move caused by the user or a Supervisor
   const WbJointParameters *const p = parameters();
 
-  if (solidReference() == NULL && solidEndPoint())
-    updatePosition(p ? p->position() : mPosition);
+  if (solidReference() == NULL && solidEndPoint()) updatePosition(p ? p->position() : mPosition);
 
   emit updateMuscleStretch(0.0, true, 1);
 }
@@ -123,8 +113,7 @@ void WbSliderJoint::updatePosition(double position) {
   // called after a special artificial move, i.e. a statically based robot was moved
   mPosition = position;
   WbMotor *m = motor();
-  if (m && !m->isConfigureDone())
-    m->setTargetPosition(position);
+  if (m && !m->isConfigureDone()) m->setTargetPosition(position);
   WbVector3 translation;
   WbRotation rotation;
   computeEndPointSolidPositionFromParameters(translation, rotation);
@@ -143,16 +132,14 @@ void WbSliderJoint::updateMinAndMaxStop(double min, double max) {
     const double minPos = lm->minPosition();
     const double maxPos = lm->maxPosition();
     if (min != max && minPos != maxPos) {
-      if (minPos < min)
-        p->parsingWarn(tr("SliderJoint 'minStop' must be less or equal to LinearMotor 'minPosition'."));
+      if (minPos < min) p->parsingWarn(tr("SliderJoint 'minStop' must be less or equal to LinearMotor 'minPosition'."));
 
       if (maxPos > max)
         p->parsingWarn(tr("SliderJoint 'maxStop' must be greater or equal to LinearMotor 'maxPosition'."));
     }
   }
 
-  if (mJoint)
-    applyToOdeMinAndMaxStop();
+  if (mJoint) applyToOdeMinAndMaxStop();
 }
 
 void WbSliderJoint::applyToOdeSpringAndDampingConstants(dBodyID body, dBodyID parentBody) {
@@ -189,8 +176,7 @@ void WbSliderJoint::applyToOdeSpringAndDampingConstants(dBodyID body, dBodyID pa
   WbOdeUtilities::convertSpringAndDampingConstants(s, d, wi->basicTimeStep() * 0.001, cfm, erp);
 
   const dWorldID world = parentBody ? dBodyGetWorld(parentBody) : dBodyGetWorld(body);
-  if (mSpringAndDamperMotor == NULL)
-    mSpringAndDamperMotor = dJointCreateLMotor(world, 0);
+  if (mSpringAndDamperMotor == NULL) mSpringAndDamperMotor = dJointCreateLMotor(world, 0);
 
   dJointAttach(mSpringAndDamperMotor, parentBody, body);
 
@@ -239,8 +225,7 @@ void WbSliderJoint::prePhysicsStep(double ms) {
     }
     if (mSpringAndDamperMotor) {
       double position = dJointGetSliderPosition(mJoint);
-      if (mIsReverseJoint)
-        position = -position;
+      if (mIsReverseJoint) position = -position;
       dJointSetLMotorPosition(mSpringAndDamperMotor, 0, position);
     }
   } else if (lm) {
@@ -252,8 +237,7 @@ void WbSliderJoint::prePhysicsStep(double ms) {
     }
     if (lm->hasMuscles()) {
       double velocityPercentage = lm->currentVelocity() / lm->maxVelocity();
-      if (lm->kinematicVelocitySign() == -1)
-        velocityPercentage = -velocityPercentage;
+      if (lm->kinematicVelocitySign() == -1) velocityPercentage = -velocityPercentage;
       emit updateMuscleStretch(velocityPercentage, true, 1);
     }
   }
@@ -263,8 +247,7 @@ void WbSliderJoint::postPhysicsStep() {
   assert(mJoint);
   mPosition = dJointGetSliderPosition(mJoint) + mOdePositionOffset;
   WbJointParameters *const p = parameters();
-  if (p)
-    p->setPositionFromOde(mPosition);
+  if (p) p->setPositionFromOde(mPosition);
 
   if (isEnabled()) {
     const WbLinearMotor *const lm = linearMotor();
@@ -316,17 +299,17 @@ void WbSliderJoint::writeExport(WbWriter &writer) const {
     writer << QString("<axis xyz=\"%1\"/>\n").arg(rotationAxis.toString(WbPrecision::FLOAT_ROUND_6));
     writer.indent();
     writer << QString("<origin xyz=\"%1\" rpy=\"%2\"/>\n")
-                .arg(translation.toString(WbPrecision::FLOAT_ROUND_6))
-                .arg(eulerRotation.toString(WbPrecision::FLOAT_ROUND_6));
+                  .arg(translation.toString(WbPrecision::FLOAT_ROUND_6))
+                  .arg(eulerRotation.toString(WbPrecision::FLOAT_ROUND_6));
     writer.indent();
     const WbMotor *m = motor();
     if (m) {
       if (m->minPosition() != 0.0 || m->maxPosition() != 0.0)
         writer << QString("<limit effort=\"%1\" lower=\"%2\" upper=\"%3\" velocity=\"%4\"/>\n")
-                    .arg(m->maxForceOrTorque())
-                    .arg(m->minPosition())
-                    .arg(m->maxPosition())
-                    .arg(m->maxVelocity());
+                      .arg(m->maxForceOrTorque())
+                      .arg(m->minPosition())
+                      .arg(m->maxPosition())
+                      .arg(m->maxVelocity());
       else
         writer << QString("<limit effort=\"%1\" velocity=\"%2\"/>\n").arg(m->maxForceOrTorque()).arg(m->maxVelocity());
     }

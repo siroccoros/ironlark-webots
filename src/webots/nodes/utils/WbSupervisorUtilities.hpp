@@ -55,7 +55,8 @@ public:
 
   bool shouldBeRemoved() const { return mShouldRemoveNode; }
   QStringList labelsState() const;
-  void setInprocLabel(int id, const QString &text, double x, double y, double size, unsigned int color, const QString &font);
+  void setInprocLabel(int id, const QString &text, double x, double y, double size, unsigned int color,
+                      const QString &font);
 
 signals:
   void worldModified();

@@ -18,7 +18,8 @@ void WbBallJointParameters::init() {
   mAnchor = findSFVector3("anchor");
 }
 
-WbBallJointParameters::WbBallJointParameters(WbTokenizer *tokenizer) : WbJointParameters("BallJointParameters", tokenizer) {
+WbBallJointParameters::WbBallJointParameters(WbTokenizer *tokenizer)
+    : WbJointParameters("BallJointParameters", tokenizer) {
   init();
 }
 
@@ -30,8 +31,7 @@ WbBallJointParameters::WbBallJointParameters(const WbNode &other) : WbJointParam
   init();
 }
 
-WbBallJointParameters::~WbBallJointParameters() {
-}
+WbBallJointParameters::~WbBallJointParameters() {}
 
 void WbBallJointParameters::postFinalize() {
   WbJointParameters::postFinalize();

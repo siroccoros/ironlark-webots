@@ -36,9 +36,8 @@ public:
   explicit WbFieldValueRestriction(const WbRgb &c) : WbVariant(c), mAllowsSubtypes(false) {}
   explicit WbFieldValueRestriction(const WbRotation &r) : WbVariant(r), mAllowsSubtypes(false) {}
   explicit WbFieldValueRestriction(WbNode *n, bool allowsSubtypes) : WbVariant(n), mAllowsSubtypes(allowsSubtypes) {}
-  explicit WbFieldValueRestriction(const WbVariant &variant, bool allowsSubtypes) :
-    WbVariant(variant),
-    mAllowsSubtypes(allowsSubtypes && variant.type() == WB_SF_NODE) {}
+  explicit WbFieldValueRestriction(const WbVariant &variant, bool allowsSubtypes)
+      : WbVariant(variant), mAllowsSubtypes(allowsSubtypes && variant.type() == WB_SF_NODE) {}
   WbFieldValueRestriction &operator=(const WbFieldValueRestriction &other);
   bool operator==(const WbFieldValueRestriction &other) const;
   bool operator!=(const WbFieldValueRestriction &other) const;
@@ -48,7 +47,8 @@ public:
   const bool allowsSubtypes() const { return mAllowsSubtypes; }
 
   bool isVariantAccepted(const WbVariant &variant) const;
-  bool isNodeAccepted(const QString &nodeModelName, const WbNodeModel *nodeModel, const QStringList &protoParentList) const;
+  bool isNodeAccepted(const QString &nodeModelName, const WbNodeModel *nodeModel,
+                      const QStringList &protoParentList) const;
   bool isNodeAccepted(const WbNode *node) const;
   bool isBaseNodeTypeAccepted(const WbNodeModel *actualType) const;
   // Note: This does not check if the proto's base type would be accepted by isBaseNodeTypeAccepted

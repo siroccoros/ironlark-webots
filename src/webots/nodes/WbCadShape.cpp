@@ -79,15 +79,13 @@ WbCadShape::WbCadShape(const WbNode &other) : WbBaseNode(other) {
 }
 
 WbCadShape::~WbCadShape() {
-  if (areWrenObjectsInitialized())
-    deleteWrenObjects();
+  if (areWrenObjectsInitialized()) deleteWrenObjects();
 
   delete mBoundingSphere;
 }
 
 void WbCadShape::downloadAssets() {
-  if (mUrl->size() == 0)
-    return;
+  if (mUrl->size() == 0) return;
 
   const QString &completeUrl = WbUrl::computePath(this, "url", mUrl->item(0));
   if (!WbUrl::isWeb(completeUrl) ||
@@ -133,8 +131,7 @@ void WbCadShape::retrieveMaterials() {
 void WbCadShape::materialDownloadTracker() {
   bool finished = true;
   foreach (const WbDownloader *downloader, mMaterialDownloaders) {
-    if (!downloader->hasFinished())
-      finished = false;
+    if (!downloader->hasFinished()) finished = false;
 
     if (!downloader->error().isEmpty()) {
       warn(downloader->error());  // failure downloading or file does not exist (404)
@@ -142,8 +139,7 @@ void WbCadShape::materialDownloadTracker() {
     }
   }
 
-  if (finished)
-    updateUrl();
+  if (finished) updateUrl();
 }
 
 void WbCadShape::preFinalize() {
@@ -190,16 +186,14 @@ void WbCadShape::updateUrl() {
 
   const QString &completeUrl = WbUrl::computePath(this, "url", mUrl, 0, true);
   if (completeUrl.isEmpty() || completeUrl == WbUrl::missingTexture()) {
-    if (areWrenObjectsInitialized())
-      deleteWrenObjects();
+    if (areWrenObjectsInitialized()) deleteWrenObjects();
     return;
   }
 
   if (WbUrl::isWeb(completeUrl)) {
     if (mDownloader && !mDownloader->error().isEmpty()) {
       warn(mDownloader->error());  // failure downloading or file does not exist (404)
-      if (areWrenObjectsInitialized())
-        deleteWrenObjects();
+      if (areWrenObjectsInitialized()) deleteWrenObjects();
       delete mDownloader;
       mDownloader = NULL;
       return;
@@ -226,8 +220,7 @@ void WbCadShape::updateUrl() {
       foreach (const QString &material, rawMaterials) {
         const QString adjustedUrl = WbUrl::combinePaths(material, completeUrl);
         assert(WbNetwork::instance()->isCachedNoMapUpdate(adjustedUrl));
-        if (!mObjMaterials.contains(material))
-          mObjMaterials.insert(material, adjustedUrl);
+        if (!mObjMaterials.contains(material)) mObjMaterials.insert(material, adjustedUrl);
       }
     } else {
       retrieveMaterials();
@@ -235,23 +228,20 @@ void WbCadShape::updateUrl() {
     }
   }
 
-  if (areWrenObjectsInitialized())
-    createWrenObjects();
+  if (areWrenObjectsInitialized()) createWrenObjects();
 }
 
 bool WbCadShape::areMaterialAssetsAvailable(const QString &url) {
   QStringList rawMaterials = objMaterialList(url);  // note: 'dae' files will generate an empty list
   foreach (const QString &material, rawMaterials) {
-    if (!WbNetwork::instance()->isCachedWithMapUpdate(WbUrl::combinePaths(material, url)))
-      return false;
+    if (!WbNetwork::instance()->isCachedWithMapUpdate(WbUrl::combinePaths(material, url))) return false;
   }
   return true;
 }
 
 QStringList WbCadShape::objMaterialList(const QString &url) const {
   const QString extension = url.mid(url.lastIndexOf('.') + 1).toLower();
-  if (extension != "obj")
-    return QStringList();
+  if (extension != "obj") return QStringList();
 
   QStringList materials;
   QFile objFile;
@@ -266,8 +256,7 @@ QStringList WbCadShape::objMaterialList(const QString &url) const {
     QStringList lines = content.split('\n', Qt::SkipEmptyParts);
     foreach (const QString &line, lines) {
       QString cleanLine = line.trimmed();
-      if (!cleanLine.startsWith("mtllib"))
-        continue;
+      if (!cleanLine.startsWith("mtllib")) continue;
 
       materials << cleanLine.replace("mtllib ", "").replace("\"", "").trimmed();
     }
@@ -305,17 +294,15 @@ void WbCadShape::createWrenObjects() {
 
   deleteWrenObjects();
 
-  if (mUrl->size() == 0)
-    return;
+  if (mUrl->size() == 0) return;
 
   const QString &completeUrl = WbUrl::computePath(this, "url", mUrl->item(0));
-  if (completeUrl.isEmpty())
-    return;
+  if (completeUrl.isEmpty()) return;
   const QString extension = completeUrl.mid(completeUrl.lastIndexOf('.') + 1).toLower();
 
   Assimp::Importer importer;
-  importer.SetPropertyInteger(AI_CONFIG_PP_RVC_FLAGS,
-                              aiComponent_CAMERAS | aiComponent_LIGHTS | aiComponent_BONEWEIGHTS | aiComponent_ANIMATIONS);
+  importer.SetPropertyInteger(AI_CONFIG_PP_RVC_FLAGS, aiComponent_CAMERAS | aiComponent_LIGHTS |
+                                                          aiComponent_BONEWEIGHTS | aiComponent_ANIMATIONS);
 
   unsigned int flags = aiProcess_ValidateDataStructure | aiProcess_Triangulate | aiProcess_GenSmoothNormals |
                        aiProcess_JoinIdenticalVertices | aiProcess_OptimizeGraph | aiProcess_RemoveComponent |
@@ -323,7 +310,8 @@ void WbCadShape::createWrenObjects() {
 
   const aiScene *scene;
   if (extension != "dae" && extension != "obj") {
-    warn(tr("Invalid URL '%1'. CadShape node expects file in Collada ('.dae') or Wavefront ('.obj') format.").arg(completeUrl));
+    warn(tr("Invalid URL '%1'. CadShape node expects file in Collada ('.dae') or Wavefront ('.obj') format.")
+             .arg(completeUrl));
     return;
   }
 
@@ -341,7 +329,8 @@ void WbCadShape::createWrenObjects() {
     }
 
     QByteArray data = file.readAll();
-    // for remote 'obj' files that reference materials, this reference needs to be changed to point to the cached asset instead
+    // for remote 'obj' files that reference materials, this reference needs to be changed to point to the cached asset
+    // instead
     if (extension == "obj") {
       QMapIterator<QString, QString> it(mObjMaterials);
       while (it.hasNext()) {
@@ -362,7 +351,7 @@ void WbCadShape::createWrenObjects() {
   // Assimp fix for up_axis, adapted from https://github.com/assimp/assimp/issues/849
   if (extension == "dae")  // rotate around X by 90° to swap Y and Z axis
     scene->mRootNode->mTransformation =
-      aiMatrix4x4(1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1) * scene->mRootNode->mTransformation;
+        aiMatrix4x4(1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1) * scene->mRootNode->mTransformation;
 
   std::list<aiNode *> queue;
   queue.push_back(scene->mRootNode);
@@ -383,7 +372,7 @@ void WbCadShape::createWrenObjects() {
 
       if (vertices > 100000)
         warn(tr("Mesh '%1' has more than 100'000 vertices, it is recommended to reduce the number of vertices.")
-               .arg(mesh->mName.C_Str()));
+                 .arg(mesh->mName.C_Str()));
 
       aiMatrix4x4 transform;
       const aiNode *current = node;
@@ -438,8 +427,8 @@ void WbCadShape::createWrenObjects() {
         continue;
 
       // cppcheck-suppress constVariablePointer
-      WrStaticMesh *staticMesh =
-        wr_static_mesh_new(vertices, currentIndexIndex, coordData, normalData, texCoordData, texCoordData, indexData, false);
+      WrStaticMesh *staticMesh = wr_static_mesh_new(vertices, currentIndexIndex, coordData, normalData, texCoordData,
+                                                    texCoordData, indexData, false);
 
       mWrenMeshes.push_back(staticMesh);
 
@@ -568,11 +557,9 @@ const WbVector3 WbCadShape::absoluteScale() const {
 }
 
 void WbCadShape::exportNodeFields(WbWriter &writer) const {
-  if (!(writer.isW3d() || writer.isProto()))
-    return;
+  if (!(writer.isW3d() || writer.isProto())) return;
 
-  if (mUrl->size() == 0)
-    return;
+  if (mUrl->size() == 0) return;
 
   WbBaseNode::exportNodeFields(writer);
 
@@ -586,8 +573,8 @@ void WbCadShape::exportNodeFields(WbWriter &writer) const {
     else if (WbUrl::isWeb(completeUrl))
       urlFieldValue->setItem(i, completeUrl);
     else {
-      urlFieldValue->setItem(
-        i, writer.isWritingToFile() ? WbUrl::exportMesh(this, mUrl, i, writer) : WbUrl::expressRelativeToWorld(completeUrl));
+      urlFieldValue->setItem(i, writer.isWritingToFile() ? WbUrl::exportMesh(this, mUrl, i, writer)
+                                                         : WbUrl::expressRelativeToWorld(completeUrl));
     }
   }
 
@@ -604,7 +591,7 @@ void WbCadShape::exportNodeFields(WbWriter &writer) const {
       else {
         if (writer.isWritingToFile())
           urlFieldValue->addItem(
-            WbUrl::exportResource(this, materialUrl, materialUrl, writer.relativeMeshesPath(), writer, false));
+              WbUrl::exportResource(this, materialUrl, materialUrl, writer.relativeMeshesPath(), writer, false));
         else
           urlFieldValue->addItem(WbUrl::expressRelativeToWorld(materialUrl));
       }

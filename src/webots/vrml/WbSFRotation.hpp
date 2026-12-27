@@ -66,16 +66,14 @@ private:
 };
 
 void inline WbSFRotation::setValueFromOde(double x, double y, double z, double angle) {
-  if (mValue == WbRotation(x, y, z, angle))
-    return;
+  if (mValue == WbRotation(x, y, z, angle)) return;
 
   mValue.setAxisAngle(x, y, z, angle);
   emit changedByOde();
 }
 
 void inline WbSFRotation::setValueFromOde(const WbRotation &v) {
-  if (mValue == v)
-    return;
+  if (mValue == v) return;
 
   mValue = v;
   emit changedByOde();

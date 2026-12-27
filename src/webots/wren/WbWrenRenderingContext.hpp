@@ -64,8 +64,9 @@ public:
     VM_NONE = 0x00000000,
     VM_REGULAR = 0xFFF00000,  // no special renderings, i.e. no outlines and no optional renderings from menu selection
     VM_MAIN = 0xFFFFFFFE,
-    VM_WEBOTS_CAMERA = 0xFFFA0000,       // mask for WbCamera (all WREN MovableObjects)
-    VM_WEBOTS_RANGE_CAMERA = 0xFFF80000  // mask for WbRangeFinder and WbLidar (all WREN MovableObjects except laser beam)
+    VM_WEBOTS_CAMERA = 0xFFFA0000,  // mask for WbCamera (all WREN MovableObjects)
+    VM_WEBOTS_RANGE_CAMERA =
+        0xFFF80000  // mask for WbRangeFinder and WbLidar (all WREN MovableObjects except laser beam)
   };
 
   enum {
@@ -108,8 +109,7 @@ public:
   static const double RESIZE_HANDLE_LINE_SCALE_FACTOR;
   // Returns the current wren rendering context in use
   static WbWrenRenderingContext *instance() {
-    if (!cRenderingContext)
-      cRenderingContext = new WbWrenRenderingContext(0, 0);
+    if (!cRenderingContext) cRenderingContext = new WbWrenRenderingContext(0, 0);
     return cRenderingContext;
   }
 

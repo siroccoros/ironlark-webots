@@ -38,9 +38,8 @@
 
 enum { IDENTITY_MATRIX = 10001, BOUNDING_OBJECT_BASED = 10002 };
 
-WbAddInertiaMatrixDialog::WbAddInertiaMatrixDialog(bool validBoudingObject, QWidget *parent) :
-  QDialog(parent),
-  mValidBoundingObject(validBoudingObject) {
+WbAddInertiaMatrixDialog::WbAddInertiaMatrixDialog(bool validBoudingObject, QWidget *parent)
+    : QDialog(parent), mValidBoundingObject(validBoudingObject) {
   setWindowTitle(tr("Add inertia matrix"));
 
   mTree = new QTreeWidget(this);
@@ -77,7 +76,8 @@ WbAddInertiaMatrixDialog::WbAddInertiaMatrixDialog(bool validBoudingObject, QWid
   mainLayout->addWidget(mTree);
   mainLayout->addLayout(rightPaneLayout);
 
-  // Populates the tree with an item for the default inertia matrix and an item for the bounding object based intertia matrix
+  // Populates the tree with an item for the default inertia matrix and an item for the bounding object based intertia
+  // matrix
   buildTree();
 
   setMinimumSize(500, 390);
@@ -99,8 +99,7 @@ int WbAddInertiaMatrixDialog::inertiaMatrixType() const {
 }
 
 void WbAddInertiaMatrixDialog::updateItemInfo() {
-  if (mTree->selectedItems().size() != 1)
-    return;
+  if (mTree->selectedItems().size() != 1) return;
 
   const QTreeWidgetItem *selectedItem = mTree->selectedItems().at(0);
   const QString &selectedInertiaMatrixText = selectedItem->text(0);
@@ -109,19 +108,21 @@ void WbAddInertiaMatrixDialog::updateItemInfo() {
   switch (selectedItem->type()) {
     case IDENTITY_MATRIX:
       static const QString strIdentity = tr("Insert the identity matrix \n [ 1 1 1, 0 0 0]");
-      static const QString strZero = tr("If no center of mass is currently specified, a zero 3D vector will be inserted.");
+      static const QString strZero =
+          tr("If no center of mass is currently specified, a zero 3D vector will be inserted.");
       static const QString strOne =
-        tr("The density will be set as -1 and if the mass is negative or zero, it will be set as 1.");
+          tr("The density will be set as -1 and if the mass is negative or zero, it will be set as 1.");
       static const QString textId = strIdentity + "\n\n" + strZero + "\n\n" + strOne;
       mInfoText->setPlainText(textId);
       break;
     case BOUNDING_OBJECT_BASED:
       static const QString strInertia =
-        tr("The inertia matrix is computed using the solid bounding object and the frame obtained by translating "
-           "solid's frame to bounding object's center of mass.");
+          tr("The inertia matrix is computed using the solid bounding object and the frame obtained by translating "
+             "solid's frame to bounding object's center of mass.");
       static const QString strCoM = tr("The center of mass will be set as the bounding object center of mass.");
       static const QString strMass =
-        tr("If the density is currently specified, it will be set as -1 and the mass will be set as the bounding object mass.");
+          tr("If the density is currently specified, it will be set as -1 and the mass will be set as the bounding "
+             "object mass.");
       static const QString textBo = strInertia + "\n\n" + strCoM + "\n\n" + strMass;
       mInfoText->setPlainText(textBo);
       break;

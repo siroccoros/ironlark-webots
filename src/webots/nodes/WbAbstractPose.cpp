@@ -65,10 +65,10 @@ void WbAbstractPose::deleteWrenObjects() {
 void WbAbstractPose::updateTranslation() {
   mBaseNode->setMatrixNeedUpdate();
 
-  if (mBaseNode->areWrenObjectsInitialized())
-    applyTranslationToWren();
+  if (mBaseNode->areWrenObjectsInitialized()) applyTranslationToWren();
 
-  if (WbSimulationState::instance()->isRayTracingEnabled() && mBaseNode->boundingSphere() && !mBaseNode->isInBoundingObject())
+  if (WbSimulationState::instance()->isRayTracingEnabled() && mBaseNode->boundingSphere() &&
+      !mBaseNode->isInBoundingObject())
     mBaseNode->boundingSphere()->setOwnerMoved();
 }
 
@@ -76,45 +76,41 @@ void WbAbstractPose::updateRotation() {
   mBaseNode->setMatrixNeedUpdate();
   mRelativeQuaternion = mRotation->value().toQuaternion();
 
-  if (mBaseNode->areWrenObjectsInitialized())
-    applyRotationToWren();
+  if (mBaseNode->areWrenObjectsInitialized()) applyRotationToWren();
 
-  if (WbSimulationState::instance()->isRayTracingEnabled() && mBaseNode->boundingSphere() && !mBaseNode->isInBoundingObject())
+  if (WbSimulationState::instance()->isRayTracingEnabled() && mBaseNode->boundingSphere() &&
+      !mBaseNode->isInBoundingObject())
     mBaseNode->boundingSphere()->setOwnerMoved();
 
-  if (mTranslateRotateManipulator && mTranslateRotateManipulator->isAttached())
-    updateTranslateRotateHandlesSize();
+  if (mTranslateRotateManipulator && mTranslateRotateManipulator->isAttached()) updateTranslateRotateHandlesSize();
 }
 
 void WbAbstractPose::updateTranslationAndRotation() {
   mBaseNode->setMatrixNeedUpdate();
   mRelativeQuaternion = mRotation->value().toQuaternion();
 
-  if (mBaseNode->areWrenObjectsInitialized())
-    applyTranslationAndRotationToWren();
+  if (mBaseNode->areWrenObjectsInitialized()) applyTranslationAndRotationToWren();
 
-  if (WbSimulationState::instance()->isRayTracingEnabled() && mBaseNode->boundingSphere() && !mBaseNode->isInBoundingObject())
+  if (WbSimulationState::instance()->isRayTracingEnabled() && mBaseNode->boundingSphere() &&
+      !mBaseNode->isInBoundingObject())
     mBaseNode->boundingSphere()->setOwnerMoved();
 
-  if (mTranslateRotateManipulator && mTranslateRotateManipulator->isAttached())
-    updateTranslateRotateHandlesSize();
+  if (mTranslateRotateManipulator && mTranslateRotateManipulator->isAttached()) updateTranslateRotateHandlesSize();
 }
 
 void WbAbstractPose::updateTranslationFieldVisibility() const {
-  if (mIsTranslationFieldVisibleReady)
-    return;
+  if (mIsTranslationFieldVisibleReady) return;
   mIsTranslationFieldVisible = WbVrmlNodeUtilities::isVisible(mBaseNode->findField("translation", true));
-  mCanBeTranslated =
-    !WbNodeUtilities::isTemplateRegeneratorField(mBaseNode->findField("translation", true)) && mIsTranslationFieldVisible;
+  mCanBeTranslated = !WbNodeUtilities::isTemplateRegeneratorField(mBaseNode->findField("translation", true)) &&
+                     mIsTranslationFieldVisible;
   mIsTranslationFieldVisibleReady = true;
 }
 
 void WbAbstractPose::updateRotationFieldVisibility() const {
-  if (mIsRotationFieldVisibleReady)
-    return;
+  if (mIsRotationFieldVisibleReady) return;
   mIsRotationFieldVisible = WbVrmlNodeUtilities::isVisible(mBaseNode->findField("rotation", true));
   mCanBeRotated =
-    !WbNodeUtilities::isTemplateRegeneratorField(mBaseNode->findField("rotation", true)) && mIsRotationFieldVisible;
+      !WbNodeUtilities::isTemplateRegeneratorField(mBaseNode->findField("rotation", true)) && mIsRotationFieldVisible;
   mIsRotationFieldVisibleReady = true;
 }
 
@@ -145,8 +141,7 @@ bool WbAbstractPose::canBeRotated() const {
 void WbAbstractPose::createTranslateRotateManipulatorIfNeeded() {
   if (!mTranslateRotateManipulatorInitialized) {
     mTranslateRotateManipulatorInitialized = true;
-    if (!canBeTranslated() && !canBeRotated())
-      return;
+    if (!canBeTranslated() && !canBeRotated()) return;
     mTranslateRotateManipulator = new WbTranslateRotateManipulator(canBeTranslated(), canBeRotated());
     if (mTranslateRotateManipulator) {
       mTranslateRotateManipulator->attachTo(baseNode()->wrenNode());
@@ -181,8 +176,7 @@ WbMatrix3 WbAbstractPose::rotationMatrix() const {
   const WbMatrix4 &m = matrix();
   WbMatrix3 rm = m.extracted3x3Matrix();
   const WbTransform *t = dynamic_cast<WbTransform *>(mBaseNode);
-  if (!t)
-    t = mBaseNode->upperTransform();
+  if (!t) t = mBaseNode->upperTransform();
   if (t) {
     const WbVector3 s = t->absoluteScale();
     rm.scale(1.0 / s.x(), 1.0 / s.y(), 1.0 / s.z());
@@ -215,11 +209,10 @@ void WbAbstractPose::updateMatrix() const {
   WbVector3 t, s;
   WbRotation r;
   if (pose) {
-    // to prevent shear effect in case of non-uniform scaling, it is not possible to multiply the transform matrix directly
-    // note that this computation matches the one in WREN
+    // to prevent shear effect in case of non-uniform scaling, it is not possible to multiply the transform matrix
+    // directly note that this computation matches the one in WREN
     const WbTransform *transform = dynamic_cast<const WbTransform *>(pose);
-    if (!transform)
-      transform = pose->upperTransform();
+    if (!transform) transform = pose->upperTransform();
     s = transform ? transform->absoluteScale() : WbVector3(1.0, 1.0, 1.0);
     WbQuaternion q = pose->rotationMatrix().toQuaternion();
     t = pose->position() + q * (s * mTranslation->value());
@@ -253,7 +246,8 @@ const WbMatrix4 &WbAbstractPose::vrmlMatrix() const {
 
 // Position and orientation setters
 
-void WbAbstractPose::setTranslationAndRotation(double tx, double ty, double tz, double rx, double ry, double rz, double angle) {
+void WbAbstractPose::setTranslationAndRotation(double tx, double ty, double tz, double rx, double ry, double rz,
+                                               double angle) {
   mTranslation->setValue(tx, ty, tz);
   mRotation->setValue(rx, ry, rz, angle);
 }
@@ -297,11 +291,9 @@ void WbAbstractPose::attachTranslateRotateManipulator() {
     if (!mTranslateRotateManipulator->isAttached()) {
       // get size
       WbBaseNode *node = baseNode();
-      if (node->isInBoundingObject())
-        node = WbNodeUtilities::findBoundingObjectAncestor(node);
+      if (node->isInBoundingObject()) node = WbNodeUtilities::findBoundingObjectAncestor(node);
       WbBoundingSphere *bs = node->boundingSphere();
-      if (bs)
-        bs->recomputeIfNeeded(false);
+      if (bs) bs->recomputeIfNeeded(false);
 
       mTranslateRotateManipulator->show();
     }
@@ -309,20 +301,16 @@ void WbAbstractPose::attachTranslateRotateManipulator() {
 }
 
 void WbAbstractPose::detachTranslateRotateManipulator() {
-  if (mTranslateRotateManipulator && mTranslateRotateManipulator->isAttached())
-    mTranslateRotateManipulator->hide();
+  if (mTranslateRotateManipulator && mTranslateRotateManipulator->isAttached()) mTranslateRotateManipulator->hide();
 }
 
 void WbAbstractPose::updateTranslateRotateHandlesSize() {
   createTranslateRotateManipulatorIfNeeded();
-  if (!mTranslateRotateManipulator)
-    return;
+  if (!mTranslateRotateManipulator) return;
 
   const WbTransform *transform = dynamic_cast<WbTransform *>(mBaseNode);
-  if (!transform)
-    transform = mBaseNode->upperTransform();
-  if (transform)
-    mTranslateRotateManipulator->updateHandleScale(transform->absoluteScale().ptr());
+  if (!transform) transform = mBaseNode->upperTransform();
+  if (transform) mTranslateRotateManipulator->updateHandleScale(transform->absoluteScale().ptr());
 
   if (!WbNodeUtilities::isNodeOrAncestorLocked(mBaseNode))
     mTranslateRotateManipulator->computeHandleScaleFromViewportSize();

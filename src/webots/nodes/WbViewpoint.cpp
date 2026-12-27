@@ -163,8 +163,7 @@ void WbViewpoint::preFinalize() {
   updateNear();
   updateFar();
 
-  if (lensFlare())
-    lensFlare()->preFinalize();
+  if (lensFlare()) lensFlare()->preFinalize();
 }
 
 void WbViewpoint::postFinalize() {
@@ -186,15 +185,13 @@ void WbViewpoint::postFinalize() {
 
   save(stateId());
 
-  if (lensFlare())
-    lensFlare()->postFinalize();
+  if (lensFlare()) lensFlare()->postFinalize();
 
   startFollowUpFromField();
 }
 
 void WbViewpoint::deleteWrenObjects() {
-  if (lensFlare())
-    lensFlare()->detachFromViewport();
+  if (lensFlare()) lensFlare()->detachFromViewport();
 
   clearCoordinateSystem();
 }
@@ -203,8 +200,7 @@ void WbViewpoint::reset(const QString &id) {
   WbBaseNode::reset(id);
 
   WbNode *const l = mLensFlare->value();
-  if (l)
-    l->reset(id);
+  if (l) l->reset(id);
 
   mOrientation->setValue(mSavedOrientation[id]);
   mPosition->setValue(mSavedPosition[id]);
@@ -237,8 +233,7 @@ void WbViewpoint::emptyFollow() {
 }
 
 void WbViewpoint::clearCoordinateSystem() {
-  if (!mCoordinateSystem)
-    return;
+  if (!mCoordinateSystem) return;
 
   disconnect(mOrientation, &WbSFRotation::changed, this, &WbViewpoint::updateCoordinateSystem);
 
@@ -278,8 +273,7 @@ float WbViewpoint::viewDistanceUnscaling(const WbVector3 &position) const {
 /////////////
 
 void WbViewpoint::startFollowUp(WbSolid *solid, bool updateField) {
-  if (solid == NULL)
-    return;
+  if (solid == NULL) return;
   if (mFollowedSolid) {
     disconnect(mFollowedSolid, &WbMatter::destroyed, this, &WbViewpoint::emptyFollow);
     disconnect(mFollowedSolid, &WbMatter::matterNameChanged, this, &WbViewpoint::synchronizeFollowWithSolidName);
@@ -287,8 +281,7 @@ void WbViewpoint::startFollowUp(WbSolid *solid, bool updateField) {
 
   // only a node instance can be followed
   WbNode *node = solid;
-  if (node->isProtoParameterNode())
-    node = static_cast<WbBaseNode *>(node)->getFirstFinalizedProtoInstance();
+  if (node->isProtoParameterNode()) node = static_cast<WbBaseNode *>(node)->getFirstFinalizedProtoInstance();
   WbSolid *solidInstance = solid;
   if (node != solid) {
     solidInstance = dynamic_cast<WbSolid *>(node);
@@ -307,8 +300,7 @@ void WbViewpoint::startFollowUp(WbSolid *solid, bool updateField) {
   connect(mPosition, &WbSFVector3::changed, this, &WbViewpoint::updateFollowSolidState);
   connect(mOrientation, &WbSFRotation::changed, this, &WbViewpoint::updateFollowSolidState);
 
-  if (updateField)
-    recomputeFollowField();
+  if (updateField) recomputeFollowField();
 }
 
 void WbViewpoint::updateFollowSolidState() {
@@ -345,8 +337,7 @@ WbLensFlare *WbViewpoint::lensFlare() const {
 
 void WbViewpoint::startFollowUpFromField() {
   WbSolid *solid = WbSolid::findSolidFromUniqueName(mFollow->value());
-  if (solid != NULL)
-    startFollowUp(solid, false);
+  if (solid != NULL) startFollowUp(solid, false);
 }
 
 void WbViewpoint::setFollowType(int followType) {
@@ -356,8 +347,7 @@ void WbViewpoint::setFollowType(int followType) {
 }
 
 void WbViewpoint::recomputeFollowField() {
-  if (mFollowedSolid == NULL)
-    return;
+  if (mFollowedSolid == NULL) return;
   mFollowChangedBySelection = true;  // do nothing in mViewpoint when the changed() signal of mFollow is emitted
   mFollow->setValue(mFollowedSolid->computeUniqueName());
   mFollowChangedBySelection = false;
@@ -390,8 +380,7 @@ void WbViewpoint::setNodesVisibility(QList<const WbBaseNode *> nodes, bool visib
   while (it.hasNext()) {
     const WbBaseNode *node = it.next();
     WrNode *wrenNode = WR_NODE(node->wrenNode());
-    if (wrenNode)
-      wr_node_set_visible(wrenNode, visible);
+    if (wrenNode) wr_node_set_visible(wrenNode, visible);
 
     if (visible)
       mInvisibleNodes.removeAll(node);
@@ -404,14 +393,12 @@ void WbViewpoint::setNodesVisibility(QList<const WbBaseNode *> nodes, bool visib
 void WbViewpoint::enableNodeVisibility(bool enabled) {
   // apply action only if needed
   // and avoid enabling/disabling visibility multiple times in the same step in case of multiple cameras
-  if (mNodeVisibilityEnabled == enabled)
-    return;
+  if (mNodeVisibilityEnabled == enabled) return;
 
   const int size = mInvisibleNodes.size();
   for (int i = 0; i < size; ++i) {
     WrNode *wrenNode = WR_NODE(mInvisibleNodes.at(i)->wrenNode());
-    if (wrenNode)
-      wr_node_set_visible(wrenNode, enabled);
+    if (wrenNode) wr_node_set_visible(wrenNode, enabled);
   }
   mNodeVisibilityEnabled = enabled;
 }
@@ -456,8 +443,7 @@ void WbViewpoint::lookAt(const WbVector3 &target, const WbVector3 &upVector) {
   normalizedUpVector.normalize();
 
   // don't bother looking if we're already looking at the object
-  if (fabs(forward.dot(mOrientation->value().direction())) > 0.9999999)
-    return;
+  if (fabs(forward.dot(mOrientation->value().direction())) > 0.9999999) return;
 
   // compute the right vector
   WbVector3 right = normalizedUpVector.cross(forward);
@@ -483,17 +469,17 @@ void WbViewpoint::createWrenObjects() {
           &WbViewpoint::updateRenderingMode);
 
   const bool coordinateSystemIsVisible =
-    WbSimulationState::instance()->isRendering() &&
-    WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_COORDINATE_SYSTEM);
-  if (coordinateSystemIsVisible)
-    createCoordinateSystem();
+      WbSimulationState::instance()->isRendering() &&
+      WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_COORDINATE_SYSTEM);
+  if (coordinateSystemIsVisible) createCoordinateSystem();
 
   mWrenViewport = wr_scene_get_viewport(wr_scene_get_instance());
   wr_viewport_set_visibility_mask(mWrenViewport, WbWrenRenderingContext::instance()->optionalRenderingsMask());
 
   const WbBackground *const background = WbBackground::firstInstance();
   if (background) {
-    float color[] = {static_cast<float>(background->skyColor().red()), static_cast<float>(background->skyColor().green()),
+    float color[] = {static_cast<float>(background->skyColor().red()),
+                     static_cast<float>(background->skyColor().green()),
                      static_cast<float>(background->skyColor().blue())};
     wr_viewport_set_clear_color_rgb(mWrenViewport, color);
   } else {
@@ -519,8 +505,7 @@ void WbViewpoint::createWrenObjects() {
 }
 
 void WbViewpoint::createCoordinateSystem() {
-  if (mCoordinateSystem != NULL)
-    return;
+  if (mCoordinateSystem != NULL) return;
 
   mCoordinateSystem = new WbCoordinateSystem(WbWrenRenderingContext::instance());
   mCoordinateSystem->setVisible(true);
@@ -539,13 +524,11 @@ void WbViewpoint::showCoordinateSystem(bool visible) {
 /////////////////////
 
 void WbViewpoint::updateFieldOfView() {
-  if (WbFieldChecker::resetDoubleIfNotInRangeWithExcludedBounds(this, mFieldOfView, 0.0, M_PI, M_PI_2))
-    return;
+  if (WbFieldChecker::resetDoubleIfNotInRangeWithExcludedBounds(this, mFieldOfView, 0.0, M_PI, M_PI_2)) return;
 
   updateFieldOfViewY();
 
-  if (areWrenObjectsInitialized())
-    applyFieldOfViewToWren();
+  if (areWrenObjectsInitialized()) applyFieldOfViewToWren();
 
   emit cameraParametersChanged();
 }
@@ -565,21 +548,18 @@ void WbViewpoint::updatePosition() {
 }
 
 void WbViewpoint::updateNear() {
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mNear, 0.05))
-    return;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mNear, 0.05)) return;
 
   if (mFar->value() > 0.0 and mFar->value() < mNear->value()) {
     mNear->setValue(mFar->value());
     parsingWarn(tr("'near' is greater than 'far'. Setting 'near' to %1.").arg(mNear->value()));
   }
 
-  if (areWrenObjectsInitialized())
-    applyNearToWren();
+  if (areWrenObjectsInitialized()) applyNearToWren();
 }
 
 void WbViewpoint::updateFar() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mFar, 0.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mFar, 0.0)) return;
 
   if (mFar->value() > 0.0 and mFar->value() < mNear->value()) {
     mFar->setValue(mNear->value() + 1.0);
@@ -587,21 +567,17 @@ void WbViewpoint::updateFar() {
     return;
   }
 
-  if (areWrenObjectsInitialized())
-    applyFarToWren();
+  if (areWrenObjectsInitialized()) applyFarToWren();
 }
 
 void WbViewpoint::updateExposure() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mExposure, 1.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mExposure, 1.0)) return;
 
-  if (areWrenObjectsInitialized() && mWrenHdr)
-    mWrenHdr->setExposure(mExposure->value());
+  if (areWrenObjectsInitialized() && mWrenHdr) mWrenHdr->setExposure(mExposure->value());
 }
 
 void WbViewpoint::updateAspectRatio(double renderWindowAspectRatio) {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   mAspectRatio = renderWindowAspectRatio;
   wr_camera_set_aspect_ratio(mWrenCamera, mAspectRatio);
@@ -614,13 +590,11 @@ void WbViewpoint::updateAspectRatio(double renderWindowAspectRatio) {
 }
 
 void WbViewpoint::updateRenderingMode() {
-  if (areWrenObjectsInitialized())
-    applyRenderingModeToWren();
+  if (areWrenObjectsInitialized()) applyRenderingModeToWren();
 }
 
 void WbViewpoint::updateOrthographicViewHeight() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   applyOrthographicViewHeightToWren();
 
@@ -661,13 +635,11 @@ void WbViewpoint::updateFieldOfViewY() {
 }
 
 void WbViewpoint::updateOptionalRendering(int optionalRendering) {
-  if (areWrenObjectsInitialized())
-    applyOptionalRenderingToWren(optionalRendering);
+  if (areWrenObjectsInitialized()) applyOptionalRenderingToWren(optionalRendering);
 }
 
 void WbViewpoint::updateFollow() {
-  if (mFollowChangedBySelection || mFollowChangedBySolidName || mFollowEmptiedByDestroyedSolid)
-    return;
+  if (mFollowChangedBySelection || mFollowChangedBySolidName || mFollowEmptiedByDestroyedSolid) return;
 
   if (!mFollow->value().isEmpty()) {
     WbSolid *s = WbSolid::findSolidFromUniqueName(mFollow->value());
@@ -688,8 +660,7 @@ void WbViewpoint::updateFollowUp() {
     updateFollowSolidState();
   }
 
-  if (!mFollowedSolid)
-    return;
+  if (!mFollowedSolid) return;
 
   disconnect(mPosition, &WbSFVector3::changed, this, &WbViewpoint::updateFollowSolidState);
   disconnect(mOrientation, &WbSFRotation::changed, this, &WbViewpoint::updateFollowSolidState);
@@ -722,8 +693,7 @@ void WbViewpoint::updateFollowUp() {
       // If mass is 0, we instantly move the viewpoint to its equilibrium position.
       if (mass == 0.0) {
         // Moves the rotation point if a drag rotating the viewpoint is active
-        if (!mRotationCenterIsLocked)
-          mRotationCenter += mEquilibriumVector;
+        if (!mRotationCenterIsLocked) mRotationCenter += mEquilibriumVector;
 
         mPosition->setValue(mPosition->value() + mEquilibriumVector);
         mVelocity.setXyz(0.0, 0.0, 0.0);
@@ -751,8 +721,7 @@ void WbViewpoint::updateFollowUp() {
             mVelocity *= followedObjectScalarVelocity / viewPointScalarVelocity;
           else {
             double friction = 0.05 / mass;
-            if (friction > 1.0)
-              friction = 1.0;
+            if (friction > 1.0) friction = 1.0;
             mVelocity *= (viewPointScalarVelocity - relativeSpeed * friction) / viewPointScalarVelocity;
           }
         }
@@ -760,8 +729,7 @@ void WbViewpoint::updateFollowUp() {
         const WbVector3 deltaPosition(mVelocity * timeStep);
         mPosition->setValue(mPosition->value() + deltaPosition);
         // Moves the rotation point if a drag rotating the viewpoint is active
-        if (!mRotationCenterIsLocked)
-          mRotationCenter += deltaPosition;
+        if (!mRotationCenterIsLocked) mRotationCenter += deltaPosition;
         mEquilibriumVector -= deltaPosition;
       }
     }
@@ -776,16 +744,15 @@ const double WbViewpoint::Z_THRESHOLD = 0.05;  // rate of the near clipping dist
 const double WbViewpoint::X_REL_ORTHOGRAPHIC = 0.5 - X_OFFSET;
 
 void WbViewpoint::updateCoordinateSystem() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   // Sets orientation
   mCoordinateSystem->setOrientation(mOrientation->value().toQuaternion().conjugated());
 }
 
 void WbViewpoint::setCoordinateSystemVisibility(bool visible) {
-  visible =
-    visible && WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_COORDINATE_SYSTEM);
+  visible = visible && WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(
+                           WbWrenRenderingContext::VF_COORDINATE_SYSTEM);
   // create or clear coordinate system entity
   showCoordinateSystem(visible);
   if (visible)
@@ -799,8 +766,7 @@ void WbViewpoint::setCoordinateSystemVisibility(bool visible) {
 void WbViewpoint::applyFieldOfViewToWren() {
   wr_camera_set_fovy(mWrenCamera, mFieldOfViewY);
 
-  if (mWrenGtao)
-    mWrenGtao->setFov(mFieldOfViewY);
+  if (mWrenGtao) mWrenGtao->setFov(mFieldOfViewY);
 }
 
 void WbViewpoint::applyOrientationToWren() {
@@ -811,7 +777,8 @@ void WbViewpoint::applyOrientationToWren() {
 }
 
 void WbViewpoint::applyPositionToWren() {
-  float p[] = {static_cast<float>(mPosition->x()), static_cast<float>(mPosition->y()), static_cast<float>(mPosition->z())};
+  float p[] = {static_cast<float>(mPosition->x()), static_cast<float>(mPosition->y()),
+               static_cast<float>(mPosition->z())};
   wr_camera_set_position(mWrenCamera, p);
 }
 
@@ -834,8 +801,8 @@ void WbViewpoint::applyOptionalRenderingToWren(int optionalRendering) {
       break;
     case WbWrenRenderingContext::VF_COORDINATE_SYSTEM: {
       const bool visible =
-        WbSimulationState::instance()->isRendering() &&
-        WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_COORDINATE_SYSTEM);
+          WbSimulationState::instance()->isRendering() &&
+          WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_COORDINATE_SYSTEM);
       showCoordinateSystem(visible);
       wr_viewport_set_visibility_mask(mWrenViewport, WbWrenRenderingContext::instance()->visibilityMask());
       break;
@@ -852,8 +819,8 @@ void WbViewpoint::applyOptionalRenderingToWren() {
 
   if (WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_COORDINATE_SYSTEM)) {
     const bool visible =
-      WbSimulationState::instance()->isRendering() &&
-      WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_COORDINATE_SYSTEM);
+        WbSimulationState::instance()->isRendering() &&
+        WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_COORDINATE_SYSTEM);
     showCoordinateSystem(visible);
   }
 
@@ -951,21 +918,21 @@ void WbViewpoint::toPixels(const WbVector3 &pos1, WbVector2 &P1, const WbVector3
 // Converts screen coordinates to world coordinates
 void WbViewpoint::toWorld(const WbVector3 &pos, WbVector3 &P) const {
   double zFar = mFar->value();
-  if (zFar == 0)
-    zFar = DEFAULT_FAR;
+  if (zFar == 0) zFar = DEFAULT_FAR;
 
   double zNear = mNear->value();
   WbMatrix4 projection;
   if (mProjectionMode == WR_CAMERA_PROJECTION_MODE_PERSPECTIVE) {
-    WbMatrix4 perspective(1.0 / (mAspectRatio * mTanHalfFieldOfViewY), 0, 0, 0, 0, 1.0 / mTanHalfFieldOfViewY, 0, 0, 0, 0,
-                          zFar / (zNear - zFar), -(zFar * zNear) / (zFar - zNear), 0, 0, -1, 0);
+    WbMatrix4 perspective(1.0 / (mAspectRatio * mTanHalfFieldOfViewY), 0, 0, 0, 0, 1.0 / mTanHalfFieldOfViewY, 0, 0, 0,
+                          0, zFar / (zNear - zFar), -(zFar * zNear) / (zFar - zNear), 0, 0, -1, 0);
     projection = perspective;
   } else {
     const double halfHeight = mOrthographicViewHeight * 0.5;
     const double right = halfHeight * mAspectRatio, left = -right;
     const double top = halfHeight, bottom = -halfHeight;
     WbMatrix4 orthographic(2.0 / (right - left), 0, 0, -(right + left) / (right - left), 0, 2.0 / (top - bottom), 0,
-                           -(top + bottom) / (top - bottom), 0, 0, -1.0 / (zFar - zNear), -zNear / (zFar - zNear), 0, 0, 0, 1);
+                           -(top + bottom) / (top - bottom), 0, 0, -1.0 / (zFar - zNear), -zNear / (zFar - zNear), 0, 0,
+                           0, 1);
     projection = orthographic;
   }
 
@@ -973,12 +940,11 @@ void WbViewpoint::toWorld(const WbVector3 &pos, WbVector3 &P) const {
 
   WbVector3 f = (center - eye).normalized(), s = f.cross(up).normalized(), u = s.cross(f);
 
-  WbMatrix4 view(-s.x(), -s.y(), -s.z(), s.dot(eye), u.x(), u.y(), u.z(), -u.dot(eye), f.x(), f.y(), f.z(), -f.dot(eye), 0, 0,
-                 0, 1);
+  WbMatrix4 view(-s.x(), -s.y(), -s.z(), s.dot(eye), u.x(), u.y(), u.z(), -u.dot(eye), f.x(), f.y(), f.z(), -f.dot(eye),
+                 0, 0, 0, 1);
 
   WbMatrix4 inverse = projection * view;
-  if (!inverse.inverse())
-    return;
+  if (!inverse.inverse()) return;
 
   WbVector4 screen(pos.x(), pos.y(), pos.z(), 1.0);
   screen = inverse * screen;
@@ -1016,25 +982,18 @@ double WbViewpoint::zEye(const WbVector3 &pos) const {
 }
 
 void WbViewpoint::updatePostProcessingEffects() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   if (!WbSimulationState::instance()->isRendering()) {
-    if (lensFlare())
-      lensFlare()->detachFromViewport();
-    if (mWrenSmaa)
-      mWrenSmaa->detachFromViewport();
-    if (mWrenHdr)
-      mWrenHdr->detachFromViewport();
-    if (mWrenGtao)
-      mWrenGtao->detachFromViewport();
-    if (mWrenBloom)
-      mWrenBloom->detachFromViewport();
+    if (lensFlare()) lensFlare()->detachFromViewport();
+    if (mWrenSmaa) mWrenSmaa->detachFromViewport();
+    if (mWrenHdr) mWrenHdr->detachFromViewport();
+    if (mWrenGtao) mWrenGtao->detachFromViewport();
+    if (mWrenBloom) mWrenBloom->detachFromViewport();
     return;
   }
 
-  if (lensFlare())
-    lensFlare()->setup(mWrenViewport);
+  if (lensFlare()) lensFlare()->setup(mWrenViewport);
 
   if (mWrenSmaa) {
     if (WbPreferences::instance()->value("OpenGL/disableAntiAliasing", true).toBool())
@@ -1074,11 +1033,9 @@ void WbViewpoint::updatePostProcessingEffects() {
 }
 
 void WbViewpoint::updatePostProcessingParameters() {
-  if (!areWrenObjectsInitialized() || !WbSimulationState::instance()->isRendering())
-    return;
+  if (!areWrenObjectsInitialized() || !WbSimulationState::instance()->isRendering()) return;
 
-  if (mWrenHdr)
-    updateExposure();
+  if (mWrenHdr) updateExposure();
 
   if (mWrenGtao) {
     if (mAmbientOcclusionRadius->value() == 0.0 || !WbPreferences::instance()->value("OpenGL/GTAO", 2).toInt()) {
@@ -1107,8 +1064,7 @@ void WbViewpoint::updatePostProcessingParameters() {
 }
 
 bool WbViewpoint::moveViewpointToObject(WbBaseNode *node) {
-  if (!node)
-    return false;
+  if (!node) return false;
 
   WbBoundingSphere *boundingSphere = WbNodeUtilities::boundingSphereAncestor(reinterpret_cast<WbNode *>(node));
 
@@ -1130,11 +1086,11 @@ bool WbViewpoint::moveViewpointToObject(WbBaseNode *node) {
   // The bounding sphere will be entirely contained in the 3D view.
   // Use a slightly larger sphere to keep some space between the object and the 3D view borders
   radius *= 1.05;
-  double distance = radius / (sin(mFieldOfView->value() / 2.0) * ((mAspectRatio <= 1.0) ? mAspectRatio : (1.0 / mAspectRatio)));
+  double distance =
+      radius / (sin(mFieldOfView->value() / 2.0) * ((mAspectRatio <= 1.0) ? mAspectRatio : (1.0 / mAspectRatio)));
 
   // set a minimum distance
-  if (distance < mNear->value() + radius)
-    distance = mNear->value() + radius;
+  if (distance < mNear->value() + radius) distance = mNear->value() + radius;
 
   // Compute new position. From the center of the object, move back the viewpoint along
   // its direction axis.
@@ -1143,7 +1099,8 @@ bool WbViewpoint::moveViewpointToObject(WbBaseNode *node) {
   if (newViewpointPosition != mPosition->value()) {
     // move to target using eased animation
     WbWorld::instance()->setModified();
-    moveTo(WbVector3(newViewpointPosition.x(), newViewpointPosition.y(), newViewpointPosition.z()), mOrientation->value());
+    moveTo(WbVector3(newViewpointPosition.x(), newViewpointPosition.y(), newViewpointPosition.z()),
+           mOrientation->value());
     return true;
   }
 
@@ -1178,15 +1135,13 @@ WbAbstractPose *WbViewpoint::computeSelectedObjectPose() {
   WbBaseNode *node = WbSelection::instance()->selectedNode();
   assert(node);
   WbAbstractPose *pose = dynamic_cast<WbAbstractPose *>(node);
-  if (!pose)
-    pose = WbNodeUtilities::findUpperPose(node);
+  if (!pose) pose = WbNodeUtilities::findUpperPose(node);
   return pose;
 }
 
 WbRotation WbViewpoint::computeObjectViewRotation(const WbRotation &rotation, const WbAbstractPose *selectedObject) {
   WbQuaternion q = rotation.toQuaternion();
-  if (selectedObject)
-    q = selectedObject->rotationMatrix().toQuaternion() * q;
+  if (selectedObject) q = selectedObject->rotationMatrix().toQuaternion() * q;
   q.normalize();
   return WbRotation(q);
 }
@@ -1260,18 +1215,18 @@ void WbViewpoint::orbitTo(const WbVector3 &targetUnitVector, const WbRotation &t
   }
   // preserve the original distance to object / world center
   // the orbit radius is only updated if the last animation completed successfully
-  if (mOrbitRadius == 0.0)
-    mOrbitRadius = centerToViewpoint.length();
+  if (mOrbitRadius == 0.0) mOrbitRadius = centerToViewpoint.length();
 
   if (boundingSphere && selectedObject) {
     delete mFinalOrbitTargetPostion;
     mFinalOrbitTargetPostion =
-      new WbVector3(mRotationCenter + selectedObject->rotationMatrix() * targetUnitVector * mOrbitRadius);
+        new WbVector3(mRotationCenter + selectedObject->rotationMatrix() * targetUnitVector * mOrbitRadius);
   }
 
   mCenterToViewpointUnitVector = centerToViewpoint / mOrbitRadius;
   mOrbitTargetUnitVector = mSpaceQuaternion * targetUnitVector;
-  mInitialOrientationQuaternion = mSpaceQuaternion * WbQuaternion(mOrientation->value().axis(), mOrientation->value().angle());
+  mInitialOrientationQuaternion =
+      mSpaceQuaternion * WbQuaternion(mOrientation->value().axis(), mOrientation->value().angle());
   mFinalOrientationQuaternion = mSpaceQuaternion * WbQuaternion(targetRotation.axis(), targetRotation.angle());
   mInitialOrientationQuaternion.normalize();
   mFinalOrientationQuaternion.normalize();
@@ -1391,8 +1346,7 @@ void WbViewpoint::secondOrbitStep() {
     mFinalOrbitTargetPostion = NULL;
   }
 
-  if (skipped)
-    resetAnimations();
+  if (skipped) resetAnimations();
 }
 
 void WbViewpoint::moveTo(const WbVector3 &targetPosition, const WbRotation &targetRotation) {
@@ -1460,7 +1414,7 @@ void WbViewpoint::translateAnimationStep(const QVariant &value) {
 
 void WbViewpoint::rotateAnimationStep(const QVariant &value) {
   WbQuaternion slerpedQuaternion(
-    WbQuaternion::slerp(mInitialOrientationQuaternion, mFinalOrientationQuaternion, value.toDouble()));
+      WbQuaternion::slerp(mInitialOrientationQuaternion, mFinalOrientationQuaternion, value.toDouble()));
   slerpedQuaternion.normalize();
   // deal with numerical errors when slerping to identity quaternion
   if (WbRotation(slerpedQuaternion).direction().isNan())
@@ -1484,7 +1438,8 @@ void WbViewpoint::rotateOrbitAnimationStep(const QVariant &value) {
 }
 
 void WbViewpoint::lookAtAnimationStep(const QVariant &value) {
-  WbQuaternion slerpedQuaternion(WbQuaternion::slerp(mLookAtInitialQuaternion, mLookAtFinalQuaternion, value.toDouble()));
+  WbQuaternion slerpedQuaternion(
+      WbQuaternion::slerp(mLookAtInitialQuaternion, mLookAtFinalQuaternion, value.toDouble()));
   slerpedQuaternion.normalize();
   // deal with numerical errors when slerping to identity quaternion
   if (WbRotation(slerpedQuaternion).direction().isNan())

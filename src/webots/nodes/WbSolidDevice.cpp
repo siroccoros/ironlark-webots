@@ -23,30 +23,25 @@
 QList<std::pair<WbSolidDevice *, dGeomID>> WbSolidDevice::cDirtySensors;
 
 void WbSolidDevice::updateDirtySensors(const QList<dSpaceID> &spacesInCluster) {
-  if (cDirtySensors.isEmpty())
-    return;
+  if (cDirtySensors.isEmpty()) return;
   int size = cDirtySensors.size();
   WbSolidDevice *s = NULL;
   dGeomID ray = NULL;
   for (int i = 0; i < size; ++i) {
     s = cDirtySensors[i].first;
     ray = cDirtySensors[i].second;
-    if (spacesInCluster.contains(dGeomGetSpace(ray)))
-      s->updateRaysSetupIfNeeded();
+    if (spacesInCluster.contains(dGeomGetSpace(ray))) s->updateRaysSetupIfNeeded();
   }
 }
 
-WbSolidDevice::WbSolidDevice(const QString &modelName, WbTokenizer *tokenizer) : WbDevice(), WbSolid(modelName, tokenizer) {
-}
+WbSolidDevice::WbSolidDevice(const QString &modelName, WbTokenizer *tokenizer)
+    : WbDevice(), WbSolid(modelName, tokenizer) {}
 
-WbSolidDevice::WbSolidDevice(const WbSolidDevice &other) : WbDevice(other), WbSolid(other) {
-}
+WbSolidDevice::WbSolidDevice(const WbSolidDevice &other) : WbDevice(other), WbSolid(other) {}
 
-WbSolidDevice::WbSolidDevice(const WbNode &other) : WbDevice(), WbSolid(other) {
-}
+WbSolidDevice::WbSolidDevice(const WbNode &other) : WbDevice(), WbSolid(other) {}
 
-WbSolidDevice::~WbSolidDevice() {
-}
+WbSolidDevice::~WbSolidDevice() {}
 
 void WbSolidDevice::subscribeToRaysUpdate(dGeomID ray) {
   cDirtySensors.append(std::pair<WbSolidDevice *, dGeomID>(this, ray));
@@ -54,7 +49,6 @@ void WbSolidDevice::subscribeToRaysUpdate(dGeomID ray) {
 
 QString WbSolidDevice::computeShortUniqueName() const {
   const WbSolid *robot = WbNodeUtilities::findRobotAncestor(this);
-  if (robot)
-    return QString("%1:%2").arg(robot->computeUniqueName()).arg(WbSolid::name());
+  if (robot) return QString("%1:%2").arg(robot->computeUniqueName()).arg(WbSolid::name());
   return computeUniqueName();
 }

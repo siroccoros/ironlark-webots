@@ -31,7 +31,8 @@ void WbMouse::destroy(WbMouse *mouse) {
   delete mouse;
 }
 
-WbMouse::WbMouse() : mSensor(NULL), mHasMoved(false), mHasClicked(false), mIsTracked(false), mIs3dPositionEnabled(false) {
+WbMouse::WbMouse()
+    : mSensor(NULL), mHasMoved(false), mHasClicked(false), mIsTracked(false), mIs3dPositionEnabled(false) {
   reset();
 }
 
@@ -40,14 +41,12 @@ WbMouse::~WbMouse() {
 }
 
 void WbMouse::setRefreshRate(int rate) {
-  if (mSensor == NULL)
-    mSensor = new WbSensor();
+  if (mSensor == NULL) mSensor = new WbSensor();
   mSensor->setRefreshRate(rate);
 }
 
 int WbMouse::refreshRate() const {
-  if (mSensor)
-    return mSensor->refreshRate();
+  if (mSensor) return mSensor->refreshRate();
   return 0.0;
 }
 
@@ -75,7 +74,6 @@ bool WbMouse::refreshSensorIfNeeded() {
 }
 
 bool WbMouse::needToRefresh() const {
-  if (mSensor->needToRefresh() || mIsTracked)
-    return true;
+  if (mSensor->needToRefresh() || mIsTracked) return true;
   return false;
 }

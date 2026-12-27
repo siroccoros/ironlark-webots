@@ -22,45 +22,45 @@
 #include <vector>
 
 namespace wren {
-  class DynamicMesh;
-  class SkeletonBone;
-  class TransformNode;
+class DynamicMesh;
+class SkeletonBone;
+class TransformNode;
 
-  class Skeleton : public Node {
-  public:
-    static Skeleton *createSkeleton() { return new Skeleton(); }
+class Skeleton : public Node {
+public:
+  static Skeleton *createSkeleton() { return new Skeleton(); }
 
-    void addBone(SkeletonBone *bone) { mBones.push_back(bone); }
-    void addMesh(DynamicMesh *mesh);
-    void attachVertexToBone(DynamicMesh *mesh, unsigned int vertex, SkeletonBone *bone, float weight);
-    void applyBindingPose();
+  void addBone(SkeletonBone *bone) { mBones.push_back(bone); }
+  void addMesh(DynamicMesh *mesh);
+  void attachVertexToBone(DynamicMesh *mesh, unsigned int vertex, SkeletonBone *bone, float weight);
+  void applyBindingPose();
 
-    int getBoneCount() const { return mBones.size(); }
-    SkeletonBone *getBoneByIndex(unsigned int index) { return index < mBones.size() ? mBones[index] : NULL; }
-    SkeletonBone *getBoneByName(const char *name);
+  int getBoneCount() const { return mBones.size(); }
+  SkeletonBone *getBoneByIndex(unsigned int index) { return index < mBones.size() ? mBones[index] : NULL; }
+  SkeletonBone *getBoneByName(const char *name);
 
-    glm::mat4 vertexMatrix(DynamicMesh *mesh, unsigned int vertexIndex);
-    glm::mat4 matrix() const;
-    void updateOffset();
+  glm::mat4 vertexMatrix(DynamicMesh *mesh, unsigned int vertexIndex);
+  glm::mat4 matrix() const;
+  void updateOffset();
 
-    void normalizeWeights();
-    void notifyDirty();
+  void normalizeWeights();
+  void notifyDirty();
 
-    DynamicMesh *createMeshFromBones();
+  DynamicMesh *createMeshFromBones();
 
-    float *computeBoundingSphere(int &meshCount);
+  float *computeBoundingSphere(int &meshCount);
 
-  private:
-    Skeleton(){};
-    virtual ~Skeleton() override;
+private:
+  Skeleton() {};
+  virtual ~Skeleton() override;
 
-    std::vector<SkeletonBone *> mBones;
-    std::vector<DynamicMesh *> mMeshes;
-    // Contains the list of bones for each vertex, for each mesh
-    std::unordered_map<DynamicMesh *, std::vector<std::vector<size_t>>> mVertexBones;
+  std::vector<SkeletonBone *> mBones;
+  std::vector<DynamicMesh *> mMeshes;
+  // Contains the list of bones for each vertex, for each mesh
+  std::unordered_map<DynamicMesh *, std::vector<std::vector<size_t>>> mVertexBones;
 
-    glm::mat4 mOffsetMatrix;
-  };
+  glm::mat4 mOffsetMatrix;
+};
 
 }  // namespace wren
 

@@ -38,17 +38,16 @@ const WbVersion &WbTokenizer::worldFileVersion() {
   return cWorldFileVersion;
 }
 
-WbTokenizer::WbTokenizer() :
-  mFileType(UNKNOWN),
-  mFileVersion(WbApplicationInfo::version()),
-  mLine(1),
-  mColumn(0),
-  mTokenLine(1),
-  mTokenColumn(-1),
-  mIndex(-1),
-  mHasError(false),
-  mErrorOffset(0) {
-}
+WbTokenizer::WbTokenizer()
+    : mFileType(UNKNOWN),
+      mFileVersion(WbApplicationInfo::version()),
+      mLine(1),
+      mColumn(0),
+      mTokenLine(1),
+      mTokenColumn(-1),
+      mIndex(-1),
+      mHasError(false),
+      mErrorOffset(0) {}
 
 WbTokenizer::~WbTokenizer() {
   clear();
@@ -105,9 +104,11 @@ const QString &WbTokenizer::peekWord() const {
 
 void WbTokenizer::displayHeaderHelp(const QString &fileName, const QString &headerTag) {
   const WbVersion &v = WbApplicationInfo::version();
-  WbLog::info(
-    QObject::tr("Please modify the first line of '%1' to \"#%2 %3 utf8\".").arg(fileName).arg(headerTag).arg(v.toString(false)),
-    false, WbLog::PARSING);
+  WbLog::info(QObject::tr("Please modify the first line of '%1' to \"#%2 %3 utf8\".")
+                  .arg(fileName)
+                  .arg(headerTag)
+                  .arg(v.toString(false)),
+              false, WbLog::PARSING);
 }
 
 static inline bool isFastSpace(unsigned char c) {
@@ -139,16 +140,13 @@ int WbTokenizer::tokenizeBuffer(const char *buf, size_t len, bool parseHeader) {
       while (pos < len && buf[pos] != '\n')
         ++pos;
       size_t lineEnd = pos;
-      if (lineEnd > lineStart && buf[lineEnd - 1] == '\r')
-        --lineEnd;
-      if (pos < len && buf[pos] == '\n')
-        ++pos;
+      if (lineEnd > lineStart && buf[lineEnd - 1] == '\r') --lineEnd;
+      if (pos < len && buf[pos] == '\n') ++pos;
       ++mLine;
       QString line = QString::fromUtf8(buf + lineStart, static_cast<int>(lineEnd - lineStart)).trimmed();
       mInfo.append(line + '\n');
     }
-    if (!mInfo.isEmpty())
-      mInfo.chop(1);
+    if (!mInfo.isEmpty()) mInfo.chop(1);
 
     const bool headerRequired = (mFileType == WORLD || mFileType == PROTO);
     const bool displayWarning = headerRequired;
@@ -165,13 +163,11 @@ int WbTokenizer::tokenizeBuffer(const char *buf, size_t len, bool parseHeader) {
       QString header = splittedInfo[0];
       bool found = mFileVersion.fromString(header, "^VRML_SIM ", " utf8$");
       if (found) {
-        if (mFileType == WORLD)
-          cWorldFileVersion = mFileVersion;
+        if (mFileType == WORLD) cWorldFileVersion = mFileVersion;
         mInfo.clear();
         for (int i = 1; i < splittedInfo.size(); ++i)
           mInfo.append(splittedInfo[i].trimmed() + '\n');
-        if (!mInfo.isEmpty())
-          mInfo.chop(1);
+        if (!mInfo.isEmpty()) mInfo.chop(1);
         if (mFileType != MODEL) {
           WbVersion fwdFile = mFileVersion;
           fwdFile.setRevision(0);
@@ -181,18 +177,18 @@ int WbTokenizer::tokenizeBuffer(const char *buf, size_t len, bool parseHeader) {
           if (fwdFile > fwdWb)
             WbLog::warning(QObject::tr("'%1': This file was created by Webots %2 while you are using Webots %3. "
                                        "Forward compatibility may not work.")
-                             .arg(mFileName)
-                             .arg(mFileVersion.toString())
-                             .arg(webotsVersion.toString()),
+                               .arg(mFileName)
+                               .arg(mFileVersion.toString())
+                               .arg(webotsVersion.toString()),
                            false, WbLog::PARSING);
           else if (fwdFile < r2021b && fwdWb >= r2021b)
-            WbLog::warning(
-              QObject::tr("'%1': This file was created with Webots %2 while you are using Webots %3. "
-                          "You may need to adjust urls for textures and meshes, see details in the change log of Webots R2021b.")
-                .arg(mFileName)
-                .arg(mFileVersion.toString())
-                .arg(webotsVersion.toString()),
-              false, WbLog::PARSING);
+            WbLog::warning(QObject::tr("'%1': This file was created with Webots %2 while you are using Webots %3. "
+                                       "You may need to adjust urls for textures and meshes, see details in the change "
+                                       "log of Webots R2021b.")
+                               .arg(mFileName)
+                               .arg(mFileVersion.toString())
+                               .arg(webotsVersion.toString()),
+                           false, WbLog::PARSING);
         }
       } else {
         if (headerRequired) {
@@ -238,8 +234,7 @@ int WbTokenizer::tokenizeBuffer(const char *buf, size_t len, bool parseHeader) {
       } else
         break;
     }
-    if (pos >= len)
-      break;
+    if (pos >= len) break;
 
     const int tokLine = mLine;
     const int tokCol = mColumn + 1;
@@ -265,8 +260,7 @@ int WbTokenizer::tokenizeBuffer(const char *buf, size_t len, bool parseHeader) {
         if (buf[pos] == '\\') {
           ++pos;
           ++mColumn;
-          if (pos >= len)
-            break;
+          if (pos >= len) break;
           if (buf[pos] == 'n')
             s.append('\\');
           else if (buf[pos] != '\\' && buf[pos] != '"')
@@ -303,7 +297,8 @@ int WbTokenizer::tokenizeBuffer(const char *buf, size_t len, bool parseHeader) {
       char stringStart = '\0';
       int finalEscapeCount = 0;
       const int closeLen = closeUtf8.size();
-      while (pos < len && !(t.size() >= closeLen && memcmp(t.constData() + t.size() - closeLen, closeUtf8.constData(), closeLen) == 0)) {
+      while (pos < len && !(t.size() >= closeLen &&
+                            memcmp(t.constData() + t.size() - closeLen, closeUtf8.constData(), closeLen) == 0)) {
         char ch = buf[pos++];
         if (ch == '\n') {
           ++mLine;
@@ -324,13 +319,11 @@ int WbTokenizer::tokenizeBuffer(const char *buf, size_t len, bool parseHeader) {
               ++pos;
               ++mColumn;
               shortComment = false;
-              if (t.size() >= 2)
-                t.chop(2);
+              if (t.size() >= 2) t.chop(2);
               commentCharIndex = 0;
               continue;
             }
-            if (shortComment && t.size() >= 2)
-              t.chop(2);
+            if (shortComment && t.size() >= 2) t.chop(2);
             commentCharIndex = 0;
           }
           if (!shortComment && ch == '-')
@@ -346,8 +339,7 @@ int WbTokenizer::tokenizeBuffer(const char *buf, size_t len, bool parseHeader) {
           finalEscapeCount = (ch == '\\') ? (finalEscapeCount + 1) : 0;
           t.append(ch);
         }
-        if (shortComment && ch == '\n')
-          shortComment = false;
+        if (shortComment && ch == '\n') shortComment = false;
       }
       mTokenPool.emplace_back(t.constData(), t.size(), tokLine, tokCol, WbToken::TEMPLATE_STATEMENT);
       mVector.append(&mTokenPool.back());
@@ -360,8 +352,7 @@ int WbTokenizer::tokenizeBuffer(const char *buf, size_t len, bool parseHeader) {
     ++mColumn;
     while (pos < len) {
       const unsigned char c = static_cast<unsigned char>(buf[pos]);
-      if (isFastSpace(c) || isFastPunct(c) || c == '#')
-        break;
+      if (isFastSpace(c) || isFastPunct(c) || c == '#') break;
       ++pos;
       ++mColumn;
     }
@@ -373,8 +364,7 @@ int WbTokenizer::tokenizeBuffer(const char *buf, size_t len, bool parseHeader) {
     if ((c0 >= '0' && c0 <= '9') || c0 == '-' || c0 == '+' || c0 == '.') {
       const char *np = wptr;
       const char *nend = wptr + wlen;
-      if (*np == '+')
-        ++np;
+      if (*np == '+') ++np;
       if (np < nend) {
         auto res = std::from_chars(np, nend, numVal);
         if (res.ec == std::errc() && res.ptr == nend && std::isfinite(numVal))
@@ -425,8 +415,7 @@ int WbTokenizer::tokenize(const QString &fileName, const QString &prefix) {
     WbLog::error(QObject::tr("File is empty: '%1'.").arg(mFileName), false, WbLog::PARSING);
     return 1;
   }
-  if (!prefix.isEmpty() && prefix != QLatin1String("webots://"))
-    contents.replace("webots://", prefix.toUtf8());
+  if (!prefix.isEmpty() && prefix != QLatin1String("webots://")) contents.replace("webots://", prefix.toUtf8());
 
   return tokenizeBuffer(contents.constData(), static_cast<size_t>(contents.size()), true);
 }
@@ -502,13 +491,12 @@ void WbTokenizer::reportError(const QString &message, int line, int column) cons
   if (prefix.isEmpty())
     WbLog::error(QObject::tr("%1.").arg(message), false, WbLog::PARSING);
   else
-    WbLog::error(QObject::tr("'%1':%2:%3: error: %4.").arg(prefix).arg(line + mErrorOffset).arg(column).arg(message), false,
-                 WbLog::PARSING);
+    WbLog::error(QObject::tr("'%1':%2:%3: error: %4.").arg(prefix).arg(line + mErrorOffset).arg(column).arg(message),
+                 false, WbLog::PARSING);
 }
 
 void WbTokenizer::reportError(const QString &message, const WbToken *token) const {
-  if (!token)
-    token = mVector[mIndex - 1];
+  if (!token) token = mVector[mIndex - 1];
 
   reportError(message, token->line(), token->column());
 }

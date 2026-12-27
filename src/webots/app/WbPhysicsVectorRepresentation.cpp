@@ -103,8 +103,7 @@ void WbPhysicsVectorRepresentation::updatePosition(const WbVector3 &begin, const
   float tail[6];
   const double *data = begin.ptr();
   for (int i = 0; i < 6; ++i) {
-    if (i > 2)
-      data = end.ptr();
+    if (i > 2) data = end.ptr();
 
     tail[i] = static_cast<float>(data[i % 3]);
   }

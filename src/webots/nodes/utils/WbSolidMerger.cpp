@@ -26,11 +26,8 @@
 #include <ode/ode.h>
 #include <cassert>
 
-WbSolidMerger::WbSolidMerger(WbSolid *solid) :
-  mSolid(solid),
-  mSpace(NULL),
-  mCenterOfMass(0.0, 0.0, 0.0),
-  mBodyArtificiallyDisabled(false) {
+WbSolidMerger::WbSolidMerger(WbSolid *solid)
+    : mSolid(solid), mSpace(NULL), mCenterOfMass(0.0, 0.0, 0.0), mBodyArtificiallyDisabled(false) {
   assert(mSolid);
   mBody = dBodyCreate(WbOdeContext::instance()->world());
   mOdeMass = new dMass;  // stores inertia relative the merger's CoM and its solid frame
@@ -46,8 +43,7 @@ WbSolidMerger::~WbSolidMerger() {
 
   delete mOdeMass;
 
-  if (mSpace)
-    dSpaceDestroy(mSpace);
+  if (mSpace) dSpaceDestroy(mSpace);
   mSpace = NULL;
 
   typedef QMap<WbSolid *, dMass *>::const_iterator MCI;
@@ -61,8 +57,8 @@ const QMap<WbSolid *, dMass *> &WbSolidMerger::mergedSolids() const {
   return mMergedSolids;
 }
 
-// Collects the mass of rigidly linked solids: solid's inertia matrix is assumed to be computed in relative coordinates, around
-// solid center
+// Collects the mass of rigidly linked solids: solid's inertia matrix is assumed to be computed in relative coordinates,
+// around solid center
 void WbSolidMerger::appendSolid(WbSolid *solid) {
   dMass *dmass = new dMass;
   memcpy(dmass, solid->odeMass(), sizeof(dMass));
@@ -100,8 +96,7 @@ void WbSolidMerger::addGeomToSpace(dGeomID g) {
   assert(g);
   dSpaceID spaceId = dGeomGetSpace(g);
 
-  if (spaceId)
-    dSpaceRemove(spaceId, g);
+  if (spaceId) dSpaceRemove(spaceId, g);
 
   reserveSpace();
 
@@ -146,8 +141,7 @@ void WbSolidMerger::updateCenterOfMass() {
     mass += m;
   }
 
-  if (mass > 0.0)
-    mAbsoluteCenterOfMass /= mass;
+  if (mass > 0.0) mAbsoluteCenterOfMass /= mass;
 
   // Computes relative coordinates
   mCenterOfMass = mSolid->matrix().pseudoInversed(mAbsoluteCenterOfMass);
@@ -171,12 +165,10 @@ WbMatrix4 WbSolidMerger::inverseMatrix() const {
 // Transforms and registers the mass of a collected solid: solid's inertia matrix is assumed to be computed in relative
 // coordinates, around solid's frame origin
 void WbSolidMerger::transformMass(WbSolid *const solid, const WbMatrix4 &m4) const {
-  if (solid->isSolidMerger())
-    return;
+  if (solid->isSolidMerger()) return;
 
   dMass *const mass = mMergedSolids.value(solid);
-  if (mass->mass <= 0.0)
-    return;
+  if (mass->mass <= 0.0) return;
 
   // Computes solid's coordinates with respect to solid collector's frame
   const WbMatrix4 &m = solid->matrix();
@@ -185,8 +177,8 @@ void WbSolidMerger::transformMass(WbSolid *const solid, const WbMatrix4 &m4) con
   dMatrix3 r;                            // rotation
   d.extract3x4Matrix(r);
   // qDebug() << "translate" << t.x() << t.y() << t.z();
-  // qDebug() << "rotate" << r[0] << r[1] << r[2] << r[3] << r[4] << r[5] << r[6] << r[7] << r[8] << r[9] << r[10] << r[11];
-  // Rotates and translates inertia & CoM
+  // qDebug() << "rotate" << r[0] << r[1] << r[2] << r[3] << r[4] << r[5] << r[6] << r[7] << r[8] << r[9] << r[10] <<
+  // r[11]; Rotates and translates inertia & CoM
 
   // Mass transformations
   dMassRotate(mass, r);
@@ -222,16 +214,14 @@ void WbSolidMerger::subtractSolidMass(WbSolid *solid) {
 
 void WbSolidMerger::mergeMass(WbSolid *const solid, bool subtract) {
   removeExtraSpace();
-  if (subtract)
-    subtractSolidMass(solid);  // removes previous mass
+  if (subtract) subtractSolidMass(solid);  // removes previous mass
 
   dMass *const m = mMergedSolids.value(solid);
   memcpy(m, solid->odeMass(), sizeof(dMass));  // stores the new mass
 
   transformMass(solid);  // transforms the new solid mass
 
-  if (m->mass > 0.0)
-    dMassAdd(mOdeMass, m);
+  if (m->mass > 0.0) dMassAdd(mOdeMass, m);
 
   addMassToBody();
 
@@ -258,8 +248,7 @@ void WbSolidMerger::mergeMasses() {
   // if (mSpace != WbOdeContext::instance()->space() && mSpace != NULL)
   // qDebug() << "Collector" << mSolid->usefulName() << "has" << dSpaceGetNumGeoms(mSpace) << "dGeoms in its own space";
 
-  if (mMergedSolids.size() > 1)
-    transformMasses();  // transforms all stored masses
+  if (mMergedSolids.size() > 1) transformMasses();  // transforms all stored masses
 
   typedef QMap<WbSolid *, dMass *>::const_iterator MCI;
   MCI end = mMergedSolids.constEnd();
@@ -281,14 +270,15 @@ void WbSolidMerger::addMassToBody() {
   assert(dmass.mass > 0.0);
 
   dMassTranslate(&dmass, -mCenterOfMass.x(), -mCenterOfMass.y(), -mCenterOfMass.z());
-  // assert(fabs(dmass.c[0]) + fabs(dmass.c[1]) + fabs(dmass.c[2]) < 1e-6); // false when deleting multiple geometries at the
-  // same time
+  // assert(fabs(dmass.c[0]) + fabs(dmass.c[1]) + fabs(dmass.c[2]) < 1e-6); // false when deleting multiple geometries
+  // at the same time
   dSetZero(dmass.c, 3);
   dBodySetMass(mBody, &dmass);
 }
 
 void WbSolidMerger::setOdeDamping() {
-  // fixes stability issues when adding a large force to a body whose inertia matrix is not a multiple if the identity matrix.
+  // fixes stability issues when adding a large force to a body whose inertia matrix is not a multiple if the identity
+  // matrix.
   static const double MAX_ANGULAR_SPEED = 10000.0;
   dBodySetMaxAngularSpeed(mBody, MAX_ANGULAR_SPEED);
 
@@ -349,8 +339,7 @@ void WbSolidMerger::setGeomAndBodyPositions(bool zeroVelocities, bool resetJoint
   setGeomOffsetPositions();
 
   // Wake up
-  if (!mBodyArtificiallyDisabled)
-    dBodyEnable(mBody);
+  if (!mBodyArtificiallyDisabled) dBodyEnable(mBody);
 
   // Resets velocities as if the object was moved gently
   if (zeroVelocities) {
@@ -363,8 +352,7 @@ void WbSolidMerger::setGeomAndBodyPositions(bool zeroVelocities, bool resetJoint
     MCI end = mMergedSolids.constEnd();
     for (MCI it = mMergedSolids.constBegin(); it != end; ++it) {
       WbSolid *const s2 = it.key();
-      if (s2->mergerIsSet())
-        s2->resetJointsToLinkedSolids();
+      if (s2->mergerIsSet()) s2->resetJointsToLinkedSolids();
     }
   }
 }
@@ -372,8 +360,8 @@ void WbSolidMerger::setGeomAndBodyPositions(bool zeroVelocities, bool resetJoint
 void WbSolidMerger::setupOdeBody() {
   setOdeAutoDisable();
   removeExtraSpace();
-  mergeMasses();    // merges and attaches ODE dMasses collected from boundingObjects (and / or inertiaMatrices) to collector's
-                    // dBody
+  mergeMasses();  // merges and attaches ODE dMasses collected from boundingObjects (and / or inertiaMatrices) to
+                  // collector's dBody
   setOdeDamping();  // averages the damping on collected solids
   // Sets the positions and the orientations of the body and its ODE dGeoms (must be done before createJoint())
   setGeomAndBodyPositions();
@@ -387,8 +375,7 @@ void WbSolidMerger::setOdeAutoDisable() {
   const WbWorldInfo *const wi = WbWorld::instance()->worldInfo();
   connect(wi, &WbWorldInfo::physicsDisableChanged, this, &WbSolidMerger::setOdeAutoDisable, Qt::UniqueConnection);
 
-  if (!mBodyArtificiallyDisabled)
-    dBodyEnable(mBody);
+  if (!mBodyArtificiallyDisabled) dBodyEnable(mBody);
   const double t = wi->physicsDisableTime();
   if (t > 0.0) {
     dBodySetAutoDisableFlag(mBody, true);
@@ -432,8 +419,7 @@ void WbSolidMerger::setBodyArtificiallyDisabled(bool disabled) {
     dGeomID g = mSolid->odeGeom();
     if (g) {
       WbOdeGeomData *const odeGeomData = static_cast<WbOdeGeomData *>(dGeomGetData(g));
-      if (odeGeomData)
-        odeGeomData->setEnableForContactPoint(true);
+      if (odeGeomData) odeGeomData->setEnableForContactPoint(true);
     }
   } else
     dBodyEnable(mBody);

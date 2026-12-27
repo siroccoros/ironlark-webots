@@ -48,8 +48,7 @@ const QString &WbStandardPaths::webotsHomePath() {
   if (path.isEmpty()) {
     QDir dir(QCoreApplication::applicationDirPath());
     for (int i = 0; i < depth; i++)
-      if (!dir.cdUp())
-        assert(false);
+      if (!dir.cdUp()) assert(false);
     path = dir.absolutePath() + "/";
   }
   return path;
@@ -187,12 +186,10 @@ const QString &WbStandardPaths::executableExtension() {
 }
 
 const QString &WbStandardPaths::emptyProjectPath() {
-  if (qgetenv("WEBOTS_EMPTY_PROJECT_PATH").isEmpty())
-    return resourcesProjectsPath();
+  if (qgetenv("WEBOTS_EMPTY_PROJECT_PATH").isEmpty()) return resourcesProjectsPath();
 
   static QString path;
-  if (path.isEmpty())
-    path = QDir(qgetenv("WEBOTS_EMPTY_PROJECT_PATH")).absolutePath() + "/";
+  if (path.isEmpty()) path = QDir(qgetenv("WEBOTS_EMPTY_PROJECT_PATH")).absolutePath() + "/";
   return path;
 }
 
@@ -217,9 +214,10 @@ bool WbStandardPaths::webotsTmpPathCreate(const int id) {
   assert(cWebotsTmpPathId == -1 && cWebotsTmpPath.isEmpty());  // we should create it once
 #ifdef _WIN32
   // We do not use QDir::tempPath() as it relies on the TEMP/TMP environment variables which are overriden by the MSYS2
-  // console to C:\msys2\tmp whereas the libController uses the LOCALAPPDATA version, e.g., C:\Users\user\AppData\Local\Temp
+  // console to C:\msys2\tmp whereas the libController uses the LOCALAPPDATA version, e.g.,
+  // C:\Users\user\AppData\Local\Temp
   cWebotsTmpPath =
-    QDir::fromNativeSeparators(WbSysInfo::environmentVariable("LOCALAPPDATA")) + QString("/Temp/webots-%1/").arg(id);
+      QDir::fromNativeSeparators(WbSysInfo::environmentVariable("LOCALAPPDATA")) + QString("/Temp/webots-%1/").arg(id);
 #else
   QString username = qgetenv("USER");
   if (username.isEmpty()) {
@@ -237,8 +235,9 @@ bool WbStandardPaths::webotsTmpPathCreate(const int id) {
     cWebotsTmpPath = QString("%1/webots/%2/%3/").arg(WEBOTS_TMPDIR).arg(username).arg(id);
   else {
     cWebotsTmpPath = QString("/tmp/webots/%1/%2/").arg(username).arg(id);
-    WbLog::error(QObject::tr("Webots has not been started regularly. Some features may not work. "
-                             "Please start Webots from its launcher."));
+    WbLog::error(
+        QObject::tr("Webots has not been started regularly. Some features may not work. "
+                    "Please start Webots from its launcher."));
   }
 #endif
 #endif
@@ -260,8 +259,7 @@ bool WbStandardPaths::webotsTmpPathCreate(const int id) {
 
   // create the required tmp directories
   QDir dir(cWebotsTmpPath);
-  if (!dir.exists() && !dir.mkpath("."))
-    return false;
+  if (!dir.exists() && !dir.mkpath(".")) return false;
 
   // write a new live.txt file in the webots tmp folder every hour to prevent any other webots process to delete it
   static QTimer timer;

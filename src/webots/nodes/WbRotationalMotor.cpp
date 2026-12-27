@@ -44,16 +44,14 @@ WbRotationalMotor::WbRotationalMotor(const WbNode &other) : WbMotor(other) {
   init();
 }
 
-WbRotationalMotor::~WbRotationalMotor() {
-}
+WbRotationalMotor::~WbRotationalMotor() {}
 
 void WbRotationalMotor::turnOffMotor() {
   const WbJoint *const j = joint();
   if (j == NULL)  // this can occur for example in a Propeller.
     return;
   dJointID jID = j->jointID();
-  if (jID == NULL)
-    return;
+  if (jID == NULL) return;
 
   if (j->nodeType() == WB_NODE_HINGE_JOINT) {
     dJointSetHingeParam(jID, dParamVel, 0.0);
@@ -144,8 +142,8 @@ double WbRotationalMotor::computeFeedback() const {
   // project torque onto hinge axis:
   // a positive torque makes the RotationalMotor rotate in the positive direction
   // (this assumes that ODE returns a normalized axis, i.e., with length = 1.0)
-  // Note: projection on the hinge axis is not giving the actual driving torque: see latest reference about dJointFeedback in
-  // http://ode-wiki.org/wiki/index.php?title=Manual:_Joint_Types_and_Functions
+  // Note: projection on the hinge axis is not giving the actual driving torque: see latest reference about
+  // dJointFeedback in http://ode-wiki.org/wiki/index.php?title=Manual:_Joint_Types_and_Functions
   dVector3 axis;
   if (hinge)
     dJointGetHingeAxis(jID, axis);

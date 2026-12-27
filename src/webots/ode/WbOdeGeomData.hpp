@@ -22,20 +22,20 @@ class WbGeometry;
 class WbOdeGeomData {
 public:
   // constructors and destructor
-  explicit WbOdeGeomData(WbSolid *solid, WbGeometry *geometry = NULL) :
-    mFluid(NULL),
-    mSolid(solid),
-    mGeometry(geometry),
-    mLastChangeTime(0.0),
-    mEnableForContactPoint(false),
-    mMagicNumber(0x7765626F7473LL) {}
-  explicit WbOdeGeomData(WbFluid *fluid, WbGeometry *geometry = NULL) :
-    mFluid(fluid),
-    mSolid(NULL),
-    mGeometry(geometry),
-    mLastChangeTime(0.0),
-    mEnableForContactPoint(false),
-    mMagicNumber(0x7765626F7473LL) {}
+  explicit WbOdeGeomData(WbSolid *solid, WbGeometry *geometry = NULL)
+      : mFluid(NULL),
+        mSolid(solid),
+        mGeometry(geometry),
+        mLastChangeTime(0.0),
+        mEnableForContactPoint(false),
+        mMagicNumber(0x7765626F7473LL) {}
+  explicit WbOdeGeomData(WbFluid *fluid, WbGeometry *geometry = NULL)
+      : mFluid(fluid),
+        mSolid(NULL),
+        mGeometry(geometry),
+        mLastChangeTime(0.0),
+        mEnableForContactPoint(false),
+        mMagicNumber(0x7765626F7473LL) {}
   virtual ~WbOdeGeomData() {}
 
   // field accessors
@@ -54,8 +54,8 @@ private:
   WbGeometry *mGeometry;
   double mLastChangeTime;
   bool mEnableForContactPoint;
-  const long long int mMagicNumber;  // this number allows to distinguish WbOdeGeomData from users' own data put into an ODE
-                                     // dGeomID (in "webots" replace each character by its hex. ascii)
+  const long long int mMagicNumber;  // this number allows to distinguish WbOdeGeomData from users' own data put into an
+                                     // ODE dGeomID (in "webots" replace each character by its hex. ascii)
 };
 
 #endif

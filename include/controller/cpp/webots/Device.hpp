@@ -20,24 +20,24 @@
 #include "../../c/webots/types.h"
 
 namespace webots {
-  class Device {
-  public:
-    virtual ~Device() {}
-    const std::string &getName() const { return name; }
-    std::string getModel() const;
-    int getNodeType() const;
-    int getTag() const { return tag; }
+class Device {
+public:
+  virtual ~Device() {}
+  const std::string &getName() const { return name; }
+  std::string getModel() const;
+  int getNodeType() const;
+  int getTag() const { return tag; }
 
-    static bool hasType(int tag, int type);
+  static bool hasType(int tag, int type);
 
-  protected:
-    explicit Device(const std::string &name);
-    explicit Device(WbDeviceTag tag);
+protected:
+  explicit Device(const std::string &name);
+  explicit Device(WbDeviceTag tag);
 
-  private:
-    WbDeviceTag tag;
-    std::string name;
-  };
+private:
+  WbDeviceTag tag;
+  std::string name;
+};
 }  // namespace webots
 
 #endif  // DEVICE_HPP

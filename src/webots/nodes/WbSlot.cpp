@@ -37,8 +37,7 @@ WbSlot::WbSlot(const WbNode &other) : WbBaseNode(other) {
   init();
 }
 
-WbSlot::~WbSlot() {
-}
+WbSlot::~WbSlot() {}
 
 void WbSlot::validateProtoNode() {
   WbSlot *slot = slotEndPoint();
@@ -48,14 +47,12 @@ void WbSlot::validateProtoNode() {
   }
 
   WbSolid *solid = solidEndPoint();
-  if (solid)
-    solid->validateProtoNode();
+  if (solid) solid->validateProtoNode();
 }
 
 void WbSlot::downloadAssets() {
   WbBaseNode::downloadAssets();
-  if (hasEndPoint())
-    static_cast<WbBaseNode *>(endPoint())->downloadAssets();
+  if (hasEndPoint()) static_cast<WbBaseNode *>(endPoint())->downloadAssets();
 }
 
 void WbSlot::preFinalize() {
@@ -70,16 +67,14 @@ void WbSlot::preFinalize() {
     connect(this, &WbSlot::endPointInserted, ps, &WbSlot::endPointInserted);
 
   WbBaseNode *const e = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (e && !e->isPreFinalizedCalled())
-    e->preFinalize();
+  if (e && !e->isPreFinalizedCalled()) e->preFinalize();
 }
 
 void WbSlot::postFinalize() {
   WbBaseNode::postFinalize();
 
   WbBaseNode *const e = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (e && !e->isPostFinalizedCalled())
-    e->postFinalize();
+  if (e && !e->isPostFinalizedCalled()) e->postFinalize();
 
   connect(mSlotType, &WbSFString::changed, this, &WbSlot::updateType);
 }
@@ -125,51 +120,43 @@ void WbSlot::setEndPoint(WbNode *node) {
 
 void WbSlot::createOdeObjects() {
   WbBaseNode *const e = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (e)
-    e->createOdeObjects();
+  if (e) e->createOdeObjects();
 }
 
 void WbSlot::createWrenObjects() {
   WbBaseNode::createWrenObjects();
   WbBaseNode *const e = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (e)
-    e->createWrenObjects();
+  if (e) e->createWrenObjects();
 }
 
 void WbSlot::propagateSelection(bool selected) {
   WbBaseNode *const e = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (e)
-    e->propagateSelection(selected);
+  if (e) e->propagateSelection(selected);
 }
 
 void WbSlot::setMatrixNeedUpdate() {
   WbBaseNode *const e = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (e)
-    e->setMatrixNeedUpdate();
+  if (e) e->setMatrixNeedUpdate();
 }
 
 void WbSlot::setScaleNeedUpdate() {
   WbBaseNode *const e = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (e)
-    e->setScaleNeedUpdate();
+  if (e) e->setScaleNeedUpdate();
 }
 
 void WbSlot::updateCollisionMaterial(bool triggerChange, bool onSelection) {
   WbBaseNode *const e = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (e)
-    e->updateCollisionMaterial(triggerChange, onSelection);
+  if (e) e->updateCollisionMaterial(triggerChange, onSelection);
 }
 
 void WbSlot::setSleepMaterial() {
   WbBaseNode *const e = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (e)
-    e->setSleepMaterial();
+  if (e) e->setSleepMaterial();
 }
 
 WbBoundingSphere *WbSlot::boundingSphere() const {
   const WbBaseNode *const baseNode = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (baseNode)
-    return baseNode->boundingSphere();
+  if (baseNode) return baseNode->boundingSphere();
 
   return NULL;
 }
@@ -183,12 +170,10 @@ void WbSlot::endPointChanged() {
 }
 
 QString WbSlot::endPointName() const {
-  if (!mEndPoint->value())
-    return QString();
+  if (!mEndPoint->value()) return QString();
 
   QString name = mEndPoint->value()->computeName();
-  if (name.isEmpty())
-    name = mEndPoint->value()->endPointName();
+  if (name.isEmpty()) name = mEndPoint->value()->endPointName();
   return name;
 }
 
@@ -196,22 +181,19 @@ void WbSlot::reset(const QString &id) {
   WbBaseNode::reset(id);
 
   WbNode *const e = mEndPoint->value();
-  if (e)
-    e->reset(id);
+  if (e) e->reset(id);
 }
 
 void WbSlot::save(const QString &id) {
   WbBaseNode::save(id);
 
   WbNode *const e = mEndPoint->value();
-  if (e)
-    e->save(id);
+  if (e) e->save(id);
 }
 
 void WbSlot::updateSegmentationColor(const WbRgb &color) {
   WbBaseNode *const e = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (e)
-    e->updateSegmentationColor(color);
+  if (e) e->updateSegmentationColor(color);
 }
 
 //////////////////////////////////////////////////////////////
@@ -220,29 +202,25 @@ void WbSlot::updateSegmentationColor(const WbRgb &color) {
 
 void WbSlot::attachResizeManipulator() {
   WbBaseNode *const e = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (e)
-    e->attachResizeManipulator();
+  if (e) e->attachResizeManipulator();
 }
 
 void WbSlot::detachResizeManipulator() const {
   const WbBaseNode *const e = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (e)
-    e->detachResizeManipulator();
+  if (e) e->detachResizeManipulator();
 }
 
 void WbSlot::write(WbWriter &writer) const {
   if (writer.isWebots())
     WbBaseNode::write(writer);
   else {
-    if (hasEndPoint())
-      mEndPoint->value()->write(writer);
+    if (hasEndPoint()) mEndPoint->value()->write(writer);
   }
 }
 
 QList<const WbBaseNode *> WbSlot::findClosestDescendantNodesWithDedicatedWrenNode() const {
   QList<const WbBaseNode *> list;
   const WbBaseNode *const e = static_cast<WbBaseNode *>(mEndPoint->value());
-  if (e)
-    list << e->findClosestDescendantNodesWithDedicatedWrenNode();
+  if (e) list << e->findClosestDescendantNodesWithDedicatedWrenNode();
   return list;
 }

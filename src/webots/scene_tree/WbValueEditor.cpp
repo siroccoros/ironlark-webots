@@ -26,18 +26,18 @@
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QGridLayout>
 
-WbValueEditor::WbValueEditor(QWidget *parent) :
-  QWidget(parent),
-  mNewValue(new WbVariant()),
-  mPreviousValue(new WbVariant()),
-  mComboBox(new QComboBox(this)),
-  mLayout(new QGridLayout(this)),
-  mNode(NULL),
-  mField(NULL),
-  mValue(NULL),
-  mSingleValue(NULL),
-  mMultipleValue(NULL),
-  mIndex(-1) {
+WbValueEditor::WbValueEditor(QWidget *parent)
+    : QWidget(parent),
+      mNewValue(new WbVariant()),
+      mPreviousValue(new WbVariant()),
+      mComboBox(new QComboBox(this)),
+      mLayout(new QGridLayout(this)),
+      mNode(NULL),
+      mField(NULL),
+      mValue(NULL),
+      mSingleValue(NULL),
+      mMultipleValue(NULL),
+      mIndex(-1) {
   mLayout->setColumnStretch(0, 0);
   mLayout->addWidget(mComboBox, 0, 1);
   mLayout->setColumnStretch(2, 0);
@@ -79,14 +79,12 @@ void WbValueEditor::edit(WbNode *node, WbField *field, int index) {
   edit(true);
 
   // start watching this value
-  if (mValue)
-    connect(mValue, &WbValue::destroyed, this, &WbValueEditor::cleanValue);
+  if (mValue) connect(mValue, &WbValue::destroyed, this, &WbValueEditor::cleanValue);
 }
 
 // disconnect from previously watched value
 void WbValueEditor::stopEditing() {
-  if (mValue)
-    disconnect(mValue, &WbValue::destroyed, this, &WbValueEditor::valueInvalidated);
+  if (mValue) disconnect(mValue, &WbValue::destroyed, this, &WbValueEditor::valueInvalidated);
 
   mNode = NULL;
   mField = NULL;
@@ -116,8 +114,7 @@ void WbValueEditor::apply() {
 }
 
 void WbValueEditor::updateComboBoxIndex() {
-  if (!mField)
-    return;
+  if (!mField) return;
   disconnect(mComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(apply()));
   if (mField->singleType() != WB_SF_STRING) {
     if (mMultipleValue)

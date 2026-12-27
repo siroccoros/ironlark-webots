@@ -19,8 +19,7 @@
 static WbMacAddress *gInstance = NULL;
 
 WbMacAddress *WbMacAddress::instance() {
-  if (gInstance == NULL)
-    gInstance = new WbMacAddress();
+  if (gInstance == NULL) gInstance = new WbMacAddress();
   return gInstance;
 }
 
@@ -52,13 +51,17 @@ WbMacAddress::WbMacAddress() {
     bool found_ethernet = false;
     PIP_ADAPTER_INFO pAdapterInfo = AdapterInfo;
     do {
-      bool vmware = (pAdapterInfo->Address[0] == 0x00 && pAdapterInfo->Address[1] == 0x50 && pAdapterInfo->Address[2] == 0x56);
-      bool ppp = (pAdapterInfo->Address[0] == 0x44 && pAdapterInfo->Address[1] == 0x45 && pAdapterInfo->Address[2] == 0x53 &&
-                  pAdapterInfo->Address[3] == 0x54 && pAdapterInfo->Address[4] == 0x00 && pAdapterInfo->Address[5] == 0x00);
-      bool ppp_98 = (pAdapterInfo->Address[0] == 0x44 && pAdapterInfo->Address[1] == 0x45 && pAdapterInfo->Address[2] == 0x53 &&
-                     pAdapterInfo->Address[3] == 0x54 && pAdapterInfo->Address[4] == 0x42 && pAdapterInfo->Address[5] == 0x00);
-      bool ppp_xp = (pAdapterInfo->Address[0] == 0x00 && pAdapterInfo->Address[1] == 0x53 && pAdapterInfo->Address[2] == 0x45 &&
-                     pAdapterInfo->Address[3] == 0x00 && pAdapterInfo->Address[4] == 0x00 && pAdapterInfo->Address[5] == 0x00);
+      bool vmware =
+          (pAdapterInfo->Address[0] == 0x00 && pAdapterInfo->Address[1] == 0x50 && pAdapterInfo->Address[2] == 0x56);
+      bool ppp =
+          (pAdapterInfo->Address[0] == 0x44 && pAdapterInfo->Address[1] == 0x45 && pAdapterInfo->Address[2] == 0x53 &&
+           pAdapterInfo->Address[3] == 0x54 && pAdapterInfo->Address[4] == 0x00 && pAdapterInfo->Address[5] == 0x00);
+      bool ppp_98 =
+          (pAdapterInfo->Address[0] == 0x44 && pAdapterInfo->Address[1] == 0x45 && pAdapterInfo->Address[2] == 0x53 &&
+           pAdapterInfo->Address[3] == 0x54 && pAdapterInfo->Address[4] == 0x42 && pAdapterInfo->Address[5] == 0x00);
+      bool ppp_xp =
+          (pAdapterInfo->Address[0] == 0x00 && pAdapterInfo->Address[1] == 0x53 && pAdapterInfo->Address[2] == 0x45 &&
+           pAdapterInfo->Address[3] == 0x00 && pAdapterInfo->Address[4] == 0x00 && pAdapterInfo->Address[5] == 0x00);
       if (!(vmware || ppp || ppp_98 || ppp_xp) &&
           (pAdapterInfo->Type == MIB_IF_TYPE_ETHERNET || pAdapterInfo->Type == IF_TYPE_IEEE80211)) {
         if (found_ethernet == false) {
@@ -95,8 +98,7 @@ WbMacAddress::WbMacAddress() {
   // and store them in interfaces
   QByteArrayList interfaces;
   FILE *f = fopen("/proc/net/dev", "r");
-  if (f == NULL)
-    return;
+  if (f == NULL) return;
   size_t n = 1024;
   char *buffer = NULL;
   while (getline(&buffer, &n, f) != -1) {
@@ -104,26 +106,21 @@ WbMacAddress::WbMacAddress() {
     int found = 0;
     size_t i;
     for (i = 0; i < n; i++) {
-      if (buffer[i] == 32)
-        continue;
-      if (buffer[i] == '\0' || buffer[i] == '\n')
-        break;
-      if (name == NULL)
-        name = &buffer[i];
+      if (buffer[i] == 32) continue;
+      if (buffer[i] == '\0' || buffer[i] == '\n') break;
+      if (name == NULL) name = &buffer[i];
       if (buffer[i] == ':') {
         buffer[i] = '\0';
         found = 1;
         break;
       }
     }
-    if (found && strncmp(name, "lo", 2) != 0)
-      interfaces.append(name);
+    if (found && strncmp(name, "lo", 2) != 0) interfaces.append(name);
   }
   free(buffer);
   fclose(f);
 
-  if (interfaces.size() == 0)
-    return;
+  if (interfaces.size() == 0) return;
 
   // try to find the Ethernet interface which usually matches "eth*" or "en*"
   const QByteArray *interface = NULL;
@@ -142,12 +139,10 @@ WbMacAddress::WbMacAddress() {
     }
   }
   // if none matches the standard Ethernet template name, then use the first one
-  if (interface == NULL)
-    interface = &interfaces[0];
+  if (interface == NULL) interface = &interfaces[0];
 
   fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_IP);
-  if (fd == -1)
-    return;
+  if (fd == -1) return;
   memset(&ifr, 0, sizeof(ifr));
   strcpy(ifr.ifr_name, *interface);
   if (ioctl(fd, SIOCGIFHWADDR, &ifr) == 0) {
@@ -185,13 +180,11 @@ WbMacAddress::WbMacAddress() {
       alen = sdl->sdl_alen;
       if (ap && alen > 0) {
         // ifap->ifa_name should be en0 (for Ethernet) or en1 (for Airport)
-        if (strncmp(ifap->ifa_name, "en", 2))
-          continue;
+        if (strncmp(ifap->ifa_name, "en", 2)) continue;
         // printf("%s: ", ifap->ifa_name); for (int i=0;i<6;i++) printf("%02X", 0xff&(ap[i])); printf("\n");
         for (int i = 0; i < 6; i++, ap++)
           mAddress[i] = 0xff & (*ap);
-        if (strncmp(ifap->ifa_name, "en0", 3) == 0)
-          break;  // stop as soon as we find the ethernet adapter
+        if (strncmp(ifap->ifa_name, "en0", 3) == 0) break;  // stop as soon as we find the ethernet adapter
       }
     }
   }

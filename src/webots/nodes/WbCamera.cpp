@@ -60,8 +60,8 @@
 
 class WbRecognizedObject : public WbObjectDetection {
 public:
-  WbRecognizedObject(WbCamera *camera, WbSolid *object, const int occlusion, const double maxRange) :
-    WbObjectDetection(camera, object, occlusion, maxRange, camera->fieldOfView()) {
+  WbRecognizedObject(WbCamera *camera, WbSolid *object, const int occlusion, const double maxRange)
+      : WbObjectDetection(camera, object, occlusion, maxRange, camera->fieldOfView()) {
     mId = object->uniqueId();
     mModel = "";
     mRelativeOrientation = WbRotation(0.0, 1.0, 0.0, 0.0);
@@ -115,8 +115,7 @@ void WbCamera::init() {
   WbSFBool *sphericalField = findSFBool("spherical");
   if (sphericalField->value()) {  // Deprecated in Webots R2023
     parsingWarn("Deprecated 'spherical' field, please use the 'projection' field instead.");
-    if (isPlanarProjection())
-      mProjection->setValue("cylindrical");
+    if (isPlanarProjection()) mProjection->setValue("cylindrical");
     sphericalField->setValue(false);
   }
 
@@ -157,8 +156,7 @@ WbCamera::~WbCamera() {
   delete mSegmentationCamera;
   delete mSegmentationMemoryMappedFile;
 
-  if (mIsSubscribedToRayTracing)
-    WbSimulationState::instance()->unsubscribeToRayTracing();
+  if (mIsSubscribedToRayTracing) WbSimulationState::instance()->unsubscribeToRayTracing();
 }
 
 void WbCamera::downloadAssets() {
@@ -167,8 +165,7 @@ void WbCamera::downloadAssets() {
   const QString &noiseMaskUrl = mNoiseMaskUrl->value();
   if (!noiseMaskUrl.isEmpty()) {  // noise mask not mandatory, URL can be empty
     const QString completeUrl = WbUrl::computePath(this, "noiseMaskUrl", noiseMaskUrl);
-    if (!WbUrl::isWeb(completeUrl) || WbNetwork::instance()->isCachedWithMapUpdate(completeUrl))
-      return;
+    if (!WbUrl::isWeb(completeUrl) || WbNetwork::instance()->isCachedWithMapUpdate(completeUrl)) return;
 
     delete mDownloader;
     mDownloader = WbDownloadManager::instance()->createDownloader(QUrl(completeUrl), this);
@@ -181,17 +178,13 @@ void WbCamera::downloadAssets() {
 void WbCamera::preFinalize() {
   WbAbstractCamera::preFinalize();
 
-  if (zoom())
-    zoom()->preFinalize();
+  if (zoom()) zoom()->preFinalize();
 
-  if (recognition())
-    recognition()->preFinalize();
+  if (recognition()) recognition()->preFinalize();
 
-  if (focus())
-    focus()->preFinalize();
+  if (focus()) focus()->preFinalize();
 
-  if (lensFlare())
-    lensFlare()->preFinalize();
+  if (lensFlare()) lensFlare()->preFinalize();
 
   mRecognitionSensor = new WbSensor();
 
@@ -205,8 +198,7 @@ void WbCamera::preFinalize() {
 void WbCamera::postFinalize() {
   WbAbstractCamera::postFinalize();
 
-  if (zoom())
-    zoom()->postFinalize();
+  if (zoom()) zoom()->postFinalize();
 
   if (recognition()) {
     recognition()->postFinalize();
@@ -227,8 +219,7 @@ void WbCamera::postFinalize() {
   connect(mBloomThreshold, &WbSFDouble::changed, this, &WbCamera::updateBloomThreshold);
   connect(mAntiAliasing, &WbSFBool::changed, this, &WbAbstractCamera::updateAntiAliasing);
 
-  if (lensFlare())
-    lensFlare()->postFinalize();
+  if (lensFlare()) lensFlare()->postFinalize();
 }
 
 WbFocus *WbCamera::focus() const {
@@ -275,8 +266,7 @@ void WbCamera::initializeSegmentationMemoryMappedFile() {
 
 QString WbCamera::pixelInfo(int x, int y) const {
   WbRgb color;
-  if (hasBeenSetup())
-    color = mWrenCamera->copyPixelColourValue(x, y);
+  if (hasBeenSetup()) color = mWrenCamera->copyPixelColourValue(x, y);
 
   const int red = color.red() * 255;
   const int green = color.green() * 255;
@@ -296,14 +286,10 @@ void WbCamera::updateRecognizedObjectsOverlay(double screenX, double screenY, do
   for (int i = 0; i < mRecognizedObjects.size(); ++i) {
     const WbVector2 positionOnImage = mRecognizedObjects.at(i)->positionOnImage();
     const WbVector2 pixelsSize = mRecognizedObjects.at(i)->pixelSize();
-    if (overlayX < positionOnImage.x() - pixelsSize.x() * 0.5)
-      continue;
-    if (overlayX > positionOnImage.x() + pixelsSize.x() * 0.5)
-      continue;
-    if (overlayY < positionOnImage.y() - pixelsSize.y() * 0.5)
-      continue;
-    if (overlayY > positionOnImage.y() + pixelsSize.y() * 0.5)
-      continue;
+    if (overlayX < positionOnImage.x() - pixelsSize.x() * 0.5) continue;
+    if (overlayX > positionOnImage.x() + pixelsSize.x() * 0.5) continue;
+    if (overlayY < positionOnImage.y() - pixelsSize.y() * 0.5) continue;
+    if (overlayY > positionOnImage.y() + pixelsSize.y() * 0.5) continue;
     objectIndex = i;
     break;
   }
@@ -313,25 +299,25 @@ void WbCamera::updateRecognizedObjectsOverlay(double screenX, double screenY, do
     QString text(object->model());
     text += tr("\nId: %1").arg(object->id());
     text += tr("\nRelative position: %1 %2 %3")
-              .arg(WbPrecision::doubleToString(object->objectRelativePosition().x(), WbPrecision::GUI_LOW))
-              .arg(WbPrecision::doubleToString(object->objectRelativePosition().y(), WbPrecision::GUI_LOW))
-              .arg(WbPrecision::doubleToString(object->objectRelativePosition().z(), WbPrecision::GUI_LOW));
+                .arg(WbPrecision::doubleToString(object->objectRelativePosition().x(), WbPrecision::GUI_LOW))
+                .arg(WbPrecision::doubleToString(object->objectRelativePosition().y(), WbPrecision::GUI_LOW))
+                .arg(WbPrecision::doubleToString(object->objectRelativePosition().z(), WbPrecision::GUI_LOW));
     text += tr("\nRelative orientation: %1 %2 %3 %4")
-              .arg(WbPrecision::doubleToString(object->relativeOrientation().x(), WbPrecision::GUI_LOW))
-              .arg(WbPrecision::doubleToString(object->relativeOrientation().y(), WbPrecision::GUI_LOW))
-              .arg(WbPrecision::doubleToString(object->relativeOrientation().z(), WbPrecision::GUI_LOW))
-              .arg(WbPrecision::doubleToString(object->relativeOrientation().angle(), WbPrecision::GUI_LOW));
+                .arg(WbPrecision::doubleToString(object->relativeOrientation().x(), WbPrecision::GUI_LOW))
+                .arg(WbPrecision::doubleToString(object->relativeOrientation().y(), WbPrecision::GUI_LOW))
+                .arg(WbPrecision::doubleToString(object->relativeOrientation().z(), WbPrecision::GUI_LOW))
+                .arg(WbPrecision::doubleToString(object->relativeOrientation().angle(), WbPrecision::GUI_LOW));
     text += tr("\nSize: %1 %2")
-              .arg(WbPrecision::doubleToString(object->objectSize().y(), WbPrecision::GUI_LOW))
-              .arg(WbPrecision::doubleToString(object->objectSize().z(), WbPrecision::GUI_LOW));
+                .arg(WbPrecision::doubleToString(object->objectSize().y(), WbPrecision::GUI_LOW))
+                .arg(WbPrecision::doubleToString(object->objectSize().z(), WbPrecision::GUI_LOW));
     text += tr("\nPosition on the image: %1 %2").arg(object->positionOnImage().x()).arg(object->positionOnImage().y());
     text += tr("\nSize on the image: %1 %2").arg(object->pixelSize().x()).arg(object->pixelSize().y());
     for (int i = 0; i < object->colors().size(); ++i)
       text += tr("\nColor %1: %2 %3 %4")
-                .arg(i)
-                .arg(WbPrecision::doubleToString(object->colors().at(i).red(), WbPrecision::GUI_LOW))
-                .arg(WbPrecision::doubleToString(object->colors().at(i).green(), WbPrecision::GUI_LOW))
-                .arg(WbPrecision::doubleToString(object->colors().at(i).blue(), WbPrecision::GUI_LOW));
+                  .arg(i)
+                  .arg(WbPrecision::doubleToString(object->colors().at(i).red(), WbPrecision::GUI_LOW))
+                  .arg(WbPrecision::doubleToString(object->colors().at(i).green(), WbPrecision::GUI_LOW))
+                  .arg(WbPrecision::doubleToString(object->colors().at(i).blue(), WbPrecision::GUI_LOW));
     if (mLabelOverlay == NULL) {
       mLabelOverlay = WbWrenLabelOverlay::createOrRetrieve(WbWrenLabelOverlay::cameraCaptionOverlayId(),
                                                            WbStandardPaths::fontsPath() + "Arial.ttf");
@@ -356,10 +342,8 @@ void WbCamera::clearRecognizedObjectsOverlay() {
 }
 
 WrTexture *WbCamera::getWrenTexture() {
-  if (!hasBeenSetup())
-    setup();
-  if (mWrenCamera)
-    return mWrenCamera->getWrenTexture();
+  if (!hasBeenSetup()) setup();
+  if (mWrenCamera) return mWrenCamera->getWrenTexture();
   return NULL;
 }
 
@@ -367,8 +351,7 @@ void WbCamera::displayRecognizedObjectsInOverlay() {
   assert(recognition());
 
   WbPerformanceLog *log = WbPerformanceLog::instance();
-  if (log)
-    log->startMeasure(WbPerformanceLog::GPU_MEMORY_TRANSFER);
+  if (log) log->startMeasure(WbPerformanceLog::GPU_MEMORY_TRANSFER);
 
   const int w = width();
   const int h = height();
@@ -409,8 +392,7 @@ void WbCamera::displayRecognizedObjectsInOverlay() {
     delete[] clearData;
   }
 
-  if (log)
-    log->stopMeasure(WbPerformanceLog::GPU_MEMORY_TRANSFER);
+  if (log) log->stopMeasure(WbPerformanceLog::GPU_MEMORY_TRANSFER);
 }
 
 void WbCamera::prePhysicsStep(double ms) {
@@ -435,8 +417,7 @@ void WbCamera::prePhysicsStep(double ms) {
 
     if (!mRecognizedObjects.isEmpty()) {
       const QList<dGeomID> &rays = mRecognizedObjects[0]->geoms();
-      if (!rays.isEmpty())
-        subscribeToRaysUpdate(rays.first());
+      if (!rays.isEmpty()) subscribeToRaysUpdate(rays.first());
     }
   }
 }
@@ -460,17 +441,13 @@ void WbCamera::reset(const QString &id) {
   WbAbstractCamera::reset(id);
 
   WbNode *const focusNode = mFocus->value();
-  if (focusNode)
-    focusNode->reset(id);
+  if (focusNode) focusNode->reset(id);
   WbNode *const zoomNode = mZoom->value();
-  if (zoomNode)
-    zoomNode->reset(id);
+  if (zoomNode) zoomNode->reset(id);
   WbNode *const recognitionNode = mRecognition->value();
-  if (recognitionNode)
-    recognitionNode->reset(id);
+  if (recognitionNode) recognitionNode->reset(id);
   WbNode *const lensFlareNode = mLensFlare->value();
-  if (lensFlareNode)
-    lensFlareNode->reset(id);
+  if (lensFlareNode) lensFlareNode->reset(id);
 }
 
 void WbCamera::updateRaysSetupIfNeeded() {
@@ -479,11 +456,11 @@ void WbCamera::updateRaysSetupIfNeeded() {
   // compute the camera frustum planes
   const double horizontalFieldOfView = fieldOfView();
   const double verticalFieldOfView =
-    (isPlanarProjection() || horizontalFieldOfView > M_PI) ?
-      WbWrenCamera::computeFieldOfViewY(horizontalFieldOfView, (double)width() / (double)height()) :
-      mWrenCamera->sphericalFieldOfViewY();
-  const WbAffinePlane *frustumPlanes = WbObjectDetection::computeFrustumPlanes(this, verticalFieldOfView, horizontalFieldOfView,
-                                                                               recognition()->maxRange(), isPlanarProjection());
+      (isPlanarProjection() || horizontalFieldOfView > M_PI)
+          ? WbWrenCamera::computeFieldOfViewY(horizontalFieldOfView, (double)width() / (double)height())
+          : mWrenCamera->sphericalFieldOfViewY();
+  const WbAffinePlane *frustumPlanes = WbObjectDetection::computeFrustumPlanes(
+      this, verticalFieldOfView, horizontalFieldOfView, recognition()->maxRange(), isPlanarProjection());
 
   // update list of recognized objects
   foreach (WbRecognizedObject *recognizedObject, mRecognizedObjects) {
@@ -502,7 +479,8 @@ void WbCamera::rayCollisionCallback(dGeomID geom, WbSolid *collidingSolid, doubl
     // check if this object is the one that collides
     if (recognizedObject->contains(geom)) {
       // make sure the colliding solid is not the target itself (or a sub-part)
-      if (recognizedObject->object() != collidingSolid && !recognizedObject->object()->solidChildren().contains(collidingSolid))
+      if (recognizedObject->object() != collidingSolid &&
+          !recognizedObject->object()->solidChildren().contains(collidingSolid))
         recognizedObject->setCollided(geom, depth);
       return;
     }
@@ -569,7 +547,8 @@ void WbCamera::writeAnswer(WbDataStream &stream) {
       stream << (int)0;
       stream << (unsigned char)0;
     } else
-      copyImageToMemoryMappedFile(mSegmentationCamera, static_cast<unsigned char *>(mSegmentationMemoryMappedFile->data()));
+      copyImageToMemoryMappedFile(mSegmentationCamera,
+                                  static_cast<unsigned char *>(mSegmentationMemoryMappedFile->data()));
     mSegmentationImageChanged = false;
   }
 
@@ -615,8 +594,7 @@ void WbCamera::writeAnswer(WbDataStream &stream) {
       }
 
       mRecognitionSensor->resetPendingValue();
-      if (mSensor->isEnabled())
-        displayRecognizedObjectsInOverlay();
+      if (mSensor->isEnabled()) displayRecognizedObjectsInOverlay();
     }
 
     if (mSegmentationChanged) {
@@ -644,8 +622,7 @@ void WbCamera::handleMessage(QDataStream &stream) {
   unsigned char command;
   stream >> command;
 
-  if (WbAbstractCamera::handleCommand(stream, command))
-    return;
+  if (WbAbstractCamera::handleCommand(stream, command)) return;
 
   switch (command) {
     case C_CAMERA_SET_FOV: {
@@ -657,8 +634,10 @@ void WbCamera::handleMessage(QDataStream &stream) {
         if (fov >= z->minFieldOfView() && fov <= z->maxFieldOfView())
           mFieldOfView->setValue(fov);
         else
-          warn(
-            tr("wb_camera_set_fov(%1) out of zoom range [%2, %3].").arg(fov).arg(z->minFieldOfView()).arg(z->maxFieldOfView()));
+          warn(tr("wb_camera_set_fov(%1) out of zoom range [%2, %3].")
+                   .arg(fov)
+                   .arg(z->minFieldOfView())
+                   .arg(z->maxFieldOfView()));
       } else
         warn(tr("wb_camera_set_fov() cannot be applied to this camera: missing 'zoom'."));
       break;
@@ -679,9 +658,9 @@ void WbCamera::handleMessage(QDataStream &stream) {
           f->setFocalDistance(focalDistance);
         else
           warn(tr("wb_camera_set_focal_distance(%1) out of focus range [%2, %3].")
-                 .arg(focalDistance)
-                 .arg(f->minFocalDistance())
-                 .arg(f->maxFocalDistance()));
+                   .arg(focalDistance)
+                   .arg(f->minFocalDistance())
+                   .arg(f->maxFocalDistance()));
       } else
         warn(tr("wb_camera_set_focal_distance() cannot be applied to this camera: missing 'focus'."));
       break;
@@ -711,25 +690,24 @@ void WbCamera::computeRecognizedObjects() {
   const WbVector3 cameraPosition = position();
   const double horizontalFieldOfView = fieldOfView();
   const double verticalFieldOfView =
-    (isPlanarProjection() || horizontalFieldOfView > M_PI) ?
-      WbWrenCamera::computeFieldOfViewY(horizontalFieldOfView, (double)width() / (double)height()) :
-      mWrenCamera->sphericalFieldOfViewY();
-  const WbAffinePlane *frustumPlanes = WbObjectDetection::computeFrustumPlanes(this, verticalFieldOfView, horizontalFieldOfView,
-                                                                               recognition()->maxRange(), isPlanarProjection());
+      (isPlanarProjection() || horizontalFieldOfView > M_PI)
+          ? WbWrenCamera::computeFieldOfViewY(horizontalFieldOfView, (double)width() / (double)height())
+          : mWrenCamera->sphericalFieldOfViewY();
+  const WbAffinePlane *frustumPlanes = WbObjectDetection::computeFrustumPlanes(
+      this, verticalFieldOfView, horizontalFieldOfView, recognition()->maxRange(), isPlanarProjection());
 
   // loop for each possible target to check if it is visible
   const QList<WbSolid *> objects = WbWorld::instance()->cameraRecognitionObjects();
   for (int i = 0; i < objects.size(); i++) {
     WbSolid *object = objects.at(i);
-    if (object == this || robot() == object || robot()->solidChildren().contains(object))
-      continue;
+    if (object == this || robot() == object || robot()->solidChildren().contains(object)) continue;
     // We should discard targets as soon as possible to improve performance.
     if ((cameraPosition - object->position() - object->boundingSphere()->center()).length() >
         (recognition()->maxRange() + object->boundingSphere()->scaledRadius()))
       continue;
     // create target
     WbRecognizedObject *generatedObject =
-      new WbRecognizedObject(this, object, recognition()->occlusion(), recognition()->maxRange());
+        new WbRecognizedObject(this, object, recognition()->occlusion(), recognition()->maxRange());
     if (!generatedObject->isContainedInFrustum(frustumPlanes) || !setRecognizedObjectProperties(generatedObject)) {
       delete generatedObject;
       continue;
@@ -741,8 +719,7 @@ void WbCamera::computeRecognizedObjects() {
 }
 
 WbVector2 WbCamera::applyCameraDistortionToImageCoordinate(const WbVector2 &uv) {
-  if (!lens())
-    return uv;
+  if (!lens()) return uv;
   WbVector2 distortedUv(uv);
   const WbVector2 &rc = lens()->radialCoefficients();
   const WbVector2 &tc = lens()->tangentialCoefficients();
@@ -750,12 +727,11 @@ WbVector2 WbCamera::applyCameraDistortionToImageCoordinate(const WbVector2 &uv) 
   const bool hasTangentialDistortion = tc.x() != 0 || tc.y() != 0;
   const WbVector2 relativeUv = uv - lens()->center();
   const float r2 = relativeUv.length2();
-  if (hasRadialDistortion)
-    distortedUv += (rc.x() * r2 + rc.y() * r2 * r2) * relativeUv;
+  if (hasRadialDistortion) distortedUv += (rc.x() * r2 + rc.y() * r2 * r2) * relativeUv;
   if (hasTangentialDistortion) {
     distortedUv +=
-      WbVector2(2 * tc.x() * relativeUv.x() * relativeUv.y() + tc.y() * (r2 + 2 * relativeUv.x() * relativeUv.x()),
-                tc.x() * (r2 + 2 * relativeUv.y() * relativeUv.y() + 2 * tc.y() * relativeUv.x() * relativeUv.y()));
+        WbVector2(2 * tc.x() * relativeUv.x() * relativeUv.y() + tc.y() * (r2 + 2 * relativeUv.x() * relativeUv.x()),
+                  tc.x() * (r2 + 2 * relativeUv.y() * relativeUv.y() + 2 * tc.y() * relativeUv.x() * relativeUv.y()));
   }
   distortedUv.setX(qMax(0.0, qMin(distortedUv.x(), 1.0)));
   distortedUv.setY(qMax(0.0, qMin(distortedUv.y(), 1.0)));
@@ -779,11 +755,9 @@ WbVector2 WbCamera::projectOnImage(const WbVector3 &position) {
     const WbVector3 p = position.normalized();
     const double b = p.z() / p.y();
     uv.setY(acos(p.x()) / (fovX * sqrt(1 + 1 / (b * b))));
-    if (p.z() > 0.0)
-      uv.setY(-uv.y());
+    if (p.z() > 0.0) uv.setY(-uv.y());
     uv.setX(uv.y() / b);
-    if (fovX < M_PI_2)
-      uv.setX(uv.x() * M_PI_2 / fovX);
+    if (fovX < M_PI_2) uv.setX(uv.x() * M_PI_2 / fovX);
   } else {
     assert(mProjection->value() == "cylindrical");
     const double fovY = mWrenCamera->sphericalFieldOfViewY();
@@ -792,10 +766,8 @@ WbVector2 WbCamera::projectOnImage(const WbVector3 &position) {
     const double theta = acos(normP.z());
     uv.setX(-acos(normP.x() / sin(theta)) / fovX);
     uv.setY((theta - M_PI_2) * fovYCorrectionCoefficient / fovY);
-    if (normP.y() < 0.0)
-      uv.setX(-uv.x());
-    if (fovX < M_PI_2)
-      uv.setX(uv.x() * M_PI_2 / fovX);
+    if (normP.y() < 0.0) uv.setX(-uv.x());
+    if (fovX < M_PI_2) uv.setX(uv.x() * M_PI_2 / fovX);
   }
 
   // convert uv to range [0, 1]
@@ -831,24 +803,18 @@ bool WbCamera::setRecognizedObjectProperties(WbRecognizedObject *recognizedObjec
   double maxU = 0;
   double maxV = 0;
   QList<WbVector3> corners = recognizedObject->computeCorners();
-  if (!isPlanarProjection())
-    corners << WbVector3(0, 0, 0);  // add center to better localize deformed objects
+  if (!isPlanarProjection()) corners << WbVector3(0, 0, 0);  // add center to better localize deformed objects
   QListIterator<WbVector3> cornerIt(corners);
   while (cornerIt.hasNext()) {  // project each of the corners in the camera image
     const WbVector2 &positionOnImage = projectOnImage(recognizedObject->objectRelativePosition() + cornerIt.next());
-    if (positionOnImage.x() < minU)
-      minU = positionOnImage.x();
-    if (positionOnImage.y() < minV)
-      minV = positionOnImage.y();
-    if (positionOnImage.x() > maxU)
-      maxU = positionOnImage.x();
-    if (positionOnImage.y() > maxV)
-      maxV = positionOnImage.y();
+    if (positionOnImage.x() < minU) minU = positionOnImage.x();
+    if (positionOnImage.y() < minV) minV = positionOnImage.y();
+    if (positionOnImage.x() > maxU) maxU = positionOnImage.x();
+    if (positionOnImage.y() > maxV) maxV = positionOnImage.y();
   }
   recognizedObject->setPositionOnImage(WbVector2(round((maxU + minU) / 2.0), round((maxV + minV) / 2.0)));
   recognizedObject->setPixelSize(WbVector2(ceil(maxU - minU), ceil(maxV - minV)));
-  if (recognizedObject->pixelSize().x() < 1 || recognizedObject->pixelSize().y() < 1)
-    return false;
+  if (recognizedObject->pixelSize().x() < 1 || recognizedObject->pixelSize().y() < 1) return false;
 
   return true;
 }
@@ -856,8 +822,7 @@ bool WbCamera::setRecognizedObjectProperties(WbRecognizedObject *recognizedObjec
 bool WbCamera::refreshRecognitionSensorIfNeeded() {
   assert(recognition());
 
-  if (!isPowerOn() || !mRecognitionSensor->needToRefresh())
-    return false;
+  if (!isPowerOn() || !mRecognitionSensor->needToRefresh()) return false;
 
   if (recognition()->occlusion() == 0)
     // no need of ODE ray collision detection
@@ -906,16 +871,14 @@ void WbCamera::createWrenCamera() {
   WbImageTexture::flushDeferredTextures();
 
   // Safely detach lens flare postProcessingEffect from camera viewport (before it is deleted)
-  if (lensFlare())
-    lensFlare()->detachFromViewport();
+  if (lensFlare()) lensFlare()->detachFromViewport();
 
   WbAbstractCamera::createWrenCamera();
 
-  if (mSegmentationCamera)
-    delete mSegmentationCamera;
+  if (mSegmentationCamera) delete mSegmentationCamera;
   if (recognition() && recognition()->segmentation()) {
-    mSegmentationCamera = new WbWrenCamera(wrenNode(), width(), height(), nearValue(), minRange(), recognition()->maxRange(),
-                                           fieldOfView(), 's', false, mProjection->value());
+    mSegmentationCamera = new WbWrenCamera(wrenNode(), width(), height(), nearValue(), minRange(),
+                                           recognition()->maxRange(), fieldOfView(), 's', false, mProjection->value());
     connect(mSensor, &WbSensor::stateChanged, this, &WbCamera::updateOverlayMaskTexture);
   } else {
     mSegmentationCamera = NULL;
@@ -936,7 +899,8 @@ void WbCamera::createWrenCamera() {
 
   if (mSegmentationCamera) {
     updateSegmentationCameraOrientation();
-    connect(mSegmentationCamera, &WbWrenCamera::cameraInitialized, this, &WbCamera::updateSegmentationCameraOrientation);
+    connect(mSegmentationCamera, &WbWrenCamera::cameraInitialized, this,
+            &WbCamera::updateSegmentationCameraOrientation);
   }
 }
 
@@ -953,8 +917,7 @@ void WbCamera::createWrenOverlay() {
 }
 
 void WbCamera::updateOverlayMaskTexture() {
-  if (!mOverlay)
-    return;
+  if (!mOverlay) return;
 
   if (mWrenCamera && mSensor->isEnabled() && recognition() && mSegmentationEnabled && mSegmentationCamera)
     mOverlay->setMaskTexture(mSegmentationCamera->getWrenTexture());
@@ -965,10 +928,10 @@ void WbCamera::updateOverlayMaskTexture() {
 
 void WbCamera::updateTextureUpdateNotifications(bool enabled) {
   WbAbstractCamera::updateTextureUpdateNotifications(enabled);
-  if (!mWrenCamera || !mSegmentationCamera)
-    return;
+  if (!mWrenCamera || !mSegmentationCamera) return;
   if (enabled && mExternalWindowEnabled)
-    connect(mSegmentationCamera, &WbWrenCamera::textureUpdated, this, &WbRenderingDevice::textureUpdated, Qt::UniqueConnection);
+    connect(mSegmentationCamera, &WbWrenCamera::textureUpdated, this, &WbRenderingDevice::textureUpdated,
+            Qt::UniqueConnection);
   else
     disconnect(mSegmentationCamera, &WbWrenCamera::textureUpdated, this, &WbRenderingDevice::textureUpdated);
   mSegmentationCamera->enableTextureUpdateNotifications(mExternalWindowEnabled);
@@ -980,8 +943,7 @@ void WbCamera::setup() {
   if (mSegmentationMemoryMappedFile || (recognition() && recognition()->segmentation()))
     initializeSegmentationMemoryMappedFile();
 
-  if (!isPlanarProjection())
-    return;
+  if (!isPlanarProjection()) return;
 
   updateNoiseMaskUrl();
   updateExposure();
@@ -1030,13 +992,11 @@ void WbCamera::updateFocus() {
     connect(focus(), &WbFocus::focusSettingsChanged, this, &WbCamera::applyFocalSettingsToWren);
   else if (hasBeenSetup())
     mNeedToConfigure = true;
-  if (hasBeenSetup())
-    applyFocalSettingsToWren();
+  if (hasBeenSetup()) applyFocalSettingsToWren();
 }
 
 void WbCamera::updateRecognition() {
-  if (!hasBeenSetup())
-    return;
+  if (!hasBeenSetup()) return;
 
   const WbRecognition *recognitionNode = recognition();
   if (recognitionNode && !mOverlay->foregroundTexture()) {
@@ -1079,27 +1039,27 @@ void WbCamera::updateSegmentation() {
 void WbCamera::createSegmentationCamera() {
   const WbRecognition *recognitionNode = recognition();
   if (recognitionNode)
-    connect(recognitionNode, &WbRecognition::segmentationChanged, this, &WbCamera::updateSegmentation, Qt::UniqueConnection);
+    connect(recognitionNode, &WbRecognition::segmentationChanged, this, &WbCamera::updateSegmentation,
+            Qt::UniqueConnection);
 
   delete mSegmentationCamera;
 
   if (recognitionNode && recognitionNode->segmentation()) {
-    mSegmentationCamera = new WbWrenCamera(wrenNode(), width(), height(), nearValue(), minRange(), recognition()->maxRange(),
-                                           fieldOfView(), 's', false, mProjection->value());
+    mSegmentationCamera = new WbWrenCamera(wrenNode(), width(), height(), nearValue(), minRange(),
+                                           recognition()->maxRange(), fieldOfView(), 's', false, mProjection->value());
     connect(mSensor, &WbSensor::stateChanged, this, &WbCamera::updateOverlayMaskTexture);
-    if (!mSegmentationMemoryMappedFile)
-      initializeSegmentationMemoryMappedFile();
+    if (!mSegmentationMemoryMappedFile) initializeSegmentationMemoryMappedFile();
   } else {
     mSegmentationCamera = NULL;
     disconnect(mSensor, &WbSensor::stateChanged, this, &WbCamera::updateOverlayMaskTexture);
   }
   updateOverlayMaskTexture();
-  if (mExternalWindowEnabled)
-    updateTextureUpdateNotifications(mExternalWindowEnabled);
+  if (mExternalWindowEnabled) updateTextureUpdateNotifications(mExternalWindowEnabled);
 
   if (mSegmentationCamera) {
     updateSegmentationCameraOrientation();
-    connect(mSegmentationCamera, &WbWrenCamera::cameraInitialized, this, &WbCamera::updateSegmentationCameraOrientation);
+    connect(mSegmentationCamera, &WbWrenCamera::cameraInitialized, this,
+            &WbCamera::updateSegmentationCameraOrientation);
   }
 }
 
@@ -1129,8 +1089,7 @@ void WbCamera::updateSegmentationCameraOrientation() {
 }
 
 void WbCamera::updateNear() {
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mNear, 0.01))
-    return;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mNear, 0.01)) return;
 
   mNeedToConfigure = true;
 
@@ -1139,19 +1098,16 @@ void WbCamera::updateNear() {
     parsingWarn(tr("'near' is greater than 'far'. Setting 'near' to %1.").arg(mNear->value()));
   }
 
-  if (hasBeenSetup())
-    applyNearToWren();
+  if (hasBeenSetup()) applyNearToWren();
 
   if (areWrenObjectsInitialized()) {
     applyFrustumToWren();
-    if (isPlanarProjection() && hasBeenSetup())
-      updateFrustumDisplay();
+    if (isPlanarProjection() && hasBeenSetup()) updateFrustumDisplay();
   }
 }
 
 void WbCamera::updateFar() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mFar, 0.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mFar, 0.0)) return;
 
   if (mFar->value() > 0.0 and mFar->value() < mNear->value()) {
     mFar->setValue(mNear->value() + 1.0);
@@ -1159,38 +1115,31 @@ void WbCamera::updateFar() {
     return;
   }
 
-  if (hasBeenSetup())
-    applyFarToWren();
+  if (hasBeenSetup()) applyFarToWren();
 
-  if (areWrenObjectsInitialized())
-    applyFrustumToWren();
+  if (areWrenObjectsInitialized()) applyFrustumToWren();
 }
 
 void WbCamera::updateExposure() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mExposure, 1.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mExposure, 1.0)) return;
 
-  if (mWrenCamera)
-    mWrenCamera->setExposure(mExposure->value());
+  if (mWrenCamera) mWrenCamera->setExposure(mExposure->value());
 }
 
 void WbCamera::updateAmbientOcclusionRadius() {
   WbFieldChecker::resetDoubleIfNegative(this, mAmbientOcclusionRadius, 2.0);
 
-  if (mWrenCamera)
-    mWrenCamera->setAmbientOcclusionRadius(mAmbientOcclusionRadius->value());
+  if (mWrenCamera) mWrenCamera->setAmbientOcclusionRadius(mAmbientOcclusionRadius->value());
 }
 
 void WbCamera::updateBloomThreshold() {
   WbFieldChecker::resetDoubleIfNegativeAndNotDisabled(this, mBloomThreshold, 21.0, -1.0);
 
-  if (mWrenCamera)
-    mWrenCamera->setBloomThreshold(mBloomThreshold->value());
+  if (mWrenCamera) mWrenCamera->setBloomThreshold(mBloomThreshold->value());
 }
 
 void WbCamera::updateNoiseMaskUrl() {
-  if (!hasBeenSetup() || mNoiseMaskUrl->value().isEmpty())
-    return;
+  if (!hasBeenSetup() || mNoiseMaskUrl->value().isEmpty()) return;
 
   // we want to replace the windows backslash path separators (if any) with cross-platform forward slashes
   QString url = mNoiseMaskUrl->value();
@@ -1215,8 +1164,7 @@ void WbCamera::updateNoiseMaskUrl() {
 
   if (!(completeUrl == WbUrl::missingTexture() || completeUrl.isEmpty())) {
     const QString error = mWrenCamera->setNoiseMask(completeUrl);
-    if (!error.isEmpty())
-      parsingWarn(error);
+    if (!error.isEmpty()) parsingWarn(error);
   }
 }
 
@@ -1225,8 +1173,7 @@ bool WbCamera::isFrustumEnabled() const {
 }
 
 void WbCamera::updateFrustumDisplayIfNeeded(int optionalRendering) {
-  if (optionalRendering == WbWrenRenderingContext::VF_CAMERA_FRUSTUMS)
-    updateFrustumDisplay();
+  if (optionalRendering == WbWrenRenderingContext::VF_CAMERA_FRUSTUMS) updateFrustumDisplay();
 }
 
 /////////////////////

@@ -124,8 +124,7 @@ static void distance_sensor_cleanup(WbDevice *d) {
 
 static void distance_sensor_toggle_remote(WbDevice *d, WbRequest *r) {
   DistanceSensor *ds = (DistanceSensor *)d->pdata;
-  if (ds->sampling_period != 0)
-    ds->enable = true;
+  if (ds->sampling_period != 0) ds->enable = true;
 }
 
 void wbr_distance_sensor_set_value(WbDeviceTag t, double value) {
@@ -190,7 +189,8 @@ double wb_distance_sensor_get_value(WbDeviceTag tag) {
   const DistanceSensor *ds = distance_sensor_get_struct(tag);
   if (ds) {
     if (ds->sampling_period <= 0)
-      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_distance_sensor_enable().\n", __FUNCTION__);
+      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_distance_sensor_enable().\n",
+              __FUNCTION__);
     value = ds->value;
   } else
     fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);

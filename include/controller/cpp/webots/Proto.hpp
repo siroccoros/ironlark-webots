@@ -21,26 +21,26 @@
 #include "../../c/webots/types.h"
 
 namespace webots {
-  class Field;
-  class Proto {
-  public:
-    std::string getTypeName() const;
-    bool isDerived() const;
-    Proto *getParent() const;
-    Field *getField(const std::string &fieldName) const;
-    Field *getFieldByIndex(const int index) const;
-    int getNumberOfFields() const;
+class Field;
+class Proto {
+public:
+  std::string getTypeName() const;
+  bool isDerived() const;
+  Proto *getParent() const;
+  Field *getField(const std::string &fieldName) const;
+  Field *getFieldByIndex(const int index) const;
+  int getNumberOfFields() const;
 
-    // DO NOT USE THESE FUNCTIONS: THEY ARE RESERVED FOR INTERNAL USE:
-    static Proto *findProto(WbProtoRef ref);
-    static void cleanup();
+  // DO NOT USE THESE FUNCTIONS: THEY ARE RESERVED FOR INTERNAL USE:
+  static Proto *findProto(WbProtoRef ref);
+  static void cleanup();
 
-  private:
-    Proto(WbProtoRef ref);
-    ~Proto() {}
+private:
+  Proto(WbProtoRef ref);
+  ~Proto() {}
 
-    WbProtoRef protoRef;
-  };
+  WbProtoRef protoRef;
+};
 }  // namespace webots
 
 #endif  // PROTO_HPP

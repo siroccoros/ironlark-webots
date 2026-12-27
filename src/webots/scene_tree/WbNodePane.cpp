@@ -30,14 +30,14 @@ static const QStringList cTabNames = QStringList() << "Node"
                                                    << "Position"
                                                    << "Velocity";
 
-WbNodePane::WbNodePane(QWidget *parent) :
-  WbValueEditor(parent),
-  mTabs(new QTabWidget(this)),
-  mNodeEditor(new WbNodeEditor()),
-  mPhysicsViewer(new WbPhysicsViewer()),
-  mPositionViewer(new WbPositionViewer()),
-  mVelocityViewer(new WbVelocityViewer()),
-  mPreviousTabName(cTabNames[NODE_TAB]) {
+WbNodePane::WbNodePane(QWidget *parent)
+    : WbValueEditor(parent),
+      mTabs(new QTabWidget(this)),
+      mNodeEditor(new WbNodeEditor()),
+      mPhysicsViewer(new WbPhysicsViewer()),
+      mPositionViewer(new WbPositionViewer()),
+      mVelocityViewer(new WbVelocityViewer()),
+      mPreviousTabName(cTabNames[NODE_TAB]) {
   // tabs added only when this editor has focus
   // otherwise they affects the minimum size of other editors
   mLayout->addWidget(mTabs, 1, 1);
@@ -108,8 +108,7 @@ void WbNodePane::edit(bool copyOriginalValue) {
     else if (multipleValue())
       node = static_cast<WbMFNode *>(f->value())->item(index());
 
-    if (node)
-      node = static_cast<WbBaseNode *>(node)->getFirstFinalizedProtoInstance();
+    if (node) node = static_cast<WbBaseNode *>(node)->getFirstFinalizedProtoInstance();
 
     // update and add tabs if needed
     mNodeEditor->edit(false);
@@ -140,8 +139,7 @@ void WbNodePane::resetFocus() {
 }
 
 void WbNodePane::apply() {
-  if (mTabs->currentWidget() == mNodeEditor)
-    mNodeEditor->apply();
+  if (mTabs->currentWidget() == mNodeEditor) mNodeEditor->apply();
 }
 
 void WbNodePane::updateSelectedTab() {
@@ -162,8 +160,7 @@ void WbNodePane::enableTab(int index, QWidget *widget, bool enabled) {
 
   if (enabled) {
     if (!tabExists) {
-      if (i > mTabs->count())
-        i = mTabs->count();
+      if (i > mTabs->count()) i = mTabs->count();
       mTabs->insertTab(i, widget, cTabNames[index]);
     }
     if (cTabNames[index] == mPreviousTabName)

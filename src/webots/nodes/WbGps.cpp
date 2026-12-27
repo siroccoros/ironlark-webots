@@ -99,8 +99,8 @@ public:
     M += sin(4.0 * latitudeRadian) * (mEsq * mEsq * (15.0 / 256.0 + mEsq * 45.0 / 1024.0));
     M -= sin(6.0 * latitudeRadian) * (mEsq * mEsq * mEsq * (35.0 / 3072.0));
     M *= mA;
-    mEast =
-      mK0 * N * A * (1.0 + A * A * ((1.0 - T + C) / 6.0 + A * A * (5.0 - 18.0 * T + T * T + 72.0 * C - 58.0 * mE0sq) / 120.0));
+    mEast = mK0 * N * A *
+            (1.0 + A * A * ((1.0 - T + C) / 6.0 + A * A * (5.0 - 18.0 * T + T * T + 72.0 * C - 58.0 * mE0sq) / 120.0));
     mEast += mE0;
     double tmp0 = A * A * (61.0 - 58.0 * T + T * T + 600.0 * C - 330.0 * mE0sq) / 720.0;
     double tmp1 = (5.0 - T + 9.0 * C + 4.0 * C * C) / 24.0;
@@ -218,7 +218,8 @@ void WbGps::preFinalize() {
 void WbGps::postFinalize() {
   WbSolidDevice::postFinalize();
 
-  connect(WbWorld::instance()->worldInfo(), &WbWorldInfo::gpsCoordinateSystemChanged, this, &WbGps::updateCoordinateSystem);
+  connect(WbWorld::instance()->worldInfo(), &WbWorldInfo::gpsCoordinateSystemChanged, this,
+          &WbGps::updateCoordinateSystem);
   connect(WbWorld::instance()->worldInfo(), &WbWorldInfo::gpsReferenceChanged, this, &WbGps::updateReferences);
   connect(mNoiseCorrelation, &WbSFDouble::changed, this, &WbGps::updateCorrelation);
   connect(mResolution, &WbSFDouble::changed, this, &WbGps::updateResolution);
@@ -255,8 +256,7 @@ void WbGps::updateReferences() {
 }
 
 bool WbGps::refreshSensorIfNeeded() {
-  if (!isPowerOn() || !mSensor->needToRefresh())
-    return false;
+  if (!isPowerOn() || !mSensor->needToRefresh()) return false;
 
   const WbVector3 &t = matrix().translation();
 
@@ -265,8 +265,7 @@ bool WbGps::refreshSensorIfNeeded() {
   double correlation = mNoiseCorrelation->value();
   static double noise[3] = {0, 0, 0};
   double ratio = 0;
-  if (accuracy != 0.0 && correlation != 0.0)
-    ratio = pow(correlation, mSensor->elapsedTime() / 1000.0);
+  if (accuracy != 0.0 && correlation != 0.0) ratio = pow(correlation, mSensor->elapsedTime() / 1000.0);
 
   WbVector3 reference = WbWorld::instance()->worldInfo()->gpsReference();
   if (WbWorld::instance()->worldInfo()->gpsCoordinateSystem() == "WGS84") {
@@ -327,8 +326,7 @@ bool WbGps::refreshSensorIfNeeded() {
   // compute current speed [m/s]
   mMeasuredSpeed = mSpeedVector.length();
   mPreviousPosition = t;
-  if (mSpeedNoise->value() > 0.0)
-    mMeasuredSpeed *= 1.0 + mSpeedNoise->value() * WbRandom::nextGaussian();
+  if (mSpeedNoise->value() > 0.0) mMeasuredSpeed *= 1.0 + mSpeedNoise->value() * WbRandom::nextGaussian();
   if (mSpeedResolution->value() != -1.0)
     mMeasuredSpeed = WbMathsUtilities::discretize(mMeasuredSpeed, mSpeedResolution->value());
 
@@ -359,8 +357,7 @@ void WbGps::handleMessage(QDataStream &stream) {
 }
 
 void WbGps::writeAnswer(WbDataStream &stream) {
-  if (mNeedToUpdateCoordinateSystem)
-    addConfigureToStream(stream);
+  if (mNeedToUpdateCoordinateSystem) addConfigureToStream(stream);
 
   if (refreshSensorIfNeeded() || mSensor->hasPendingValue()) {
     stream << tag();
@@ -396,8 +393,7 @@ void WbGps::configureInproc() {
 }
 
 void WbGps::stepInproc() {
-  if (refreshSensorIfNeeded() || mSensor->hasPendingValue())
-    mSensor->resetPendingValue();
+  if (refreshSensorIfNeeded() || mSensor->hasPendingValue()) mSensor->resetPendingValue();
   mNeedToUpdateCoordinateSystem = false;
 }
 

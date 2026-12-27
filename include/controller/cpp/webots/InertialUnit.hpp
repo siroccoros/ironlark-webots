@@ -18,18 +18,18 @@
 #include <webots/Device.hpp>
 
 namespace webots {
-  class InertialUnit : public Device {
-  public:
-    explicit InertialUnit(const std::string &name) : Device(name) {}  // Use Robot::getInertialUnit() instead
-    explicit InertialUnit(WbDeviceTag tag) : Device(tag) {}
-    virtual ~InertialUnit() {}
-    virtual void enable(int samplingPeriod);
-    virtual void disable();
-    int getSamplingPeriod() const;
-    const double *getRollPitchYaw() const;
-    const double *getQuaternion() const;
-    double getNoise() const;
-  };
+class InertialUnit : public Device {
+public:
+  explicit InertialUnit(const std::string &name) : Device(name) {}  // Use Robot::getInertialUnit() instead
+  explicit InertialUnit(WbDeviceTag tag) : Device(tag) {}
+  virtual ~InertialUnit() {}
+  virtual void enable(int samplingPeriod);
+  virtual void disable();
+  int getSamplingPeriod() const;
+  const double *getRollPitchYaw() const;
+  const double *getQuaternion() const;
+  double getNoise() const;
+};
 }  // namespace webots
 
 #endif  // INERTIAL_UNIT_HPP

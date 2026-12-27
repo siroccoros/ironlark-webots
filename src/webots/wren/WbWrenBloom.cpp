@@ -22,14 +22,12 @@
 #include <wren/texture.h>
 #include <wren/viewport.h>
 
-WbWrenBloom::WbWrenBloom() : WbWrenAbstractPostProcessingEffect(), mThreshold(10.0f) {
-}
+WbWrenBloom::WbWrenBloom() : WbWrenAbstractPostProcessingEffect(), mThreshold(10.0f) {}
 
 void WbWrenBloom::setup(WrViewport *viewport) {
   if (mWrenPostProcessingEffect) {
     // In case we want to update the viewport, the old postProcessingEffect has to be removed first
-    if (mWrenViewport == viewport)
-      wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
+    if (mWrenViewport == viewport) wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
 
     wr_post_processing_effect_delete(mWrenPostProcessingEffect);
     mWrenPostProcessingEffect = NULL;
@@ -40,10 +38,9 @@ void WbWrenBloom::setup(WrViewport *viewport) {
   const float width = wr_viewport_get_width(mWrenViewport);
   const float height = wr_viewport_get_height(mWrenViewport);
 
-  // can't use the effect on resolutions smaller than this, it requires 6 passes dividing the viewport each time, so resolutions
-  // smaller than 2^6 in width or height preculde the use of this effect
-  if (qMin(width, height) <= 64.0)
-    return;
+  // can't use the effect on resolutions smaller than this, it requires 6 passes dividing the viewport each time, so
+  // resolutions smaller than 2^6 in width or height preculde the use of this effect
+  if (qMin(width, height) <= 64.0) return;
 
   mWrenPostProcessingEffect = WbWrenPostProcessingEffects::bloom(width, height, WR_TEXTURE_INTERNAL_FORMAT_RGB16F);
 
@@ -65,10 +62,9 @@ void WbWrenBloom::setThreshold(float threshold) {
 }
 
 void WbWrenBloom::applyParametersToWren() {
-  if (!mWrenPostProcessingEffect)
-    return;
+  if (!mWrenPostProcessingEffect) return;
 
   wr_post_processing_effect_pass_set_program_parameter(
-    wr_post_processing_effect_get_pass(mWrenPostProcessingEffect, "brightPassFilter"), "threshold",
-    reinterpret_cast<const char *>(&mThreshold));
+      wr_post_processing_effect_get_pass(mWrenPostProcessingEffect, "brightPassFilter"), "threshold",
+      reinterpret_cast<const char *>(&mThreshold));
 }

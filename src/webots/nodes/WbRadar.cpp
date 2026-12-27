@@ -39,9 +39,10 @@
 
 class WbRadarTarget : public WbObjectDetection {
 public:
-  WbRadarTarget(WbRadar *radar, WbSolid *solidTarget, const bool needToCheckCollision, const double maxRange) :
-    WbObjectDetection(radar, solidTarget, needToCheckCollision ? WbObjectDetection::ONE_RAY : WbObjectDetection::NONE, maxRange,
-                      radar->horizontalFieldOfView()) {
+  WbRadarTarget(WbRadar *radar, WbSolid *solidTarget, const bool needToCheckCollision, const double maxRange)
+      : WbObjectDetection(radar, solidTarget,
+                          needToCheckCollision ? WbObjectDetection::ONE_RAY : WbObjectDetection::NONE, maxRange,
+                          radar->horizontalFieldOfView()) {
     mTargetDistance = 0.0;
     mReceivedPower = 0.0;
     mSpeed = 0.0;
@@ -187,15 +188,13 @@ void WbRadar::updateMinRange() {
       mMaxRange->setValueNoSignal(newMaxRange);
     } else {
       double newMinRange = mMaxRange->value() - 1.0;
-      if (newMinRange < 0.0)
-        newMinRange = 0.0;
+      if (newMinRange < 0.0) newMinRange = 0.0;
       parsingWarn(tr("'minRange' is greater or equal to 'maxRange'. Setting 'minRange' to %1.").arg(newMinRange));
       mMinRange->setValueNoSignal(newMinRange);
     }
     return;
   }
-  if (areWrenObjectsInitialized())
-    applyFrustumToWren();
+  if (areWrenObjectsInitialized()) applyFrustumToWren();
 }
 
 void WbRadar::updateMaxRange() {
@@ -207,20 +206,17 @@ void WbRadar::updateMaxRange() {
     mMaxRange->setValueNoSignal(newMaxRange);
     return;
   }
-  if (areWrenObjectsInitialized())
-    applyFrustumToWren();
+  if (areWrenObjectsInitialized()) applyFrustumToWren();
 }
 
 void WbRadar::updateHorizontalFieldOfView() {
   WbFieldChecker::resetDoubleIfNotInRangeWithExcludedBounds(this, mHorizontalFieldOfView, 0.0, M_PI, 0.78);
-  if (areWrenObjectsInitialized())
-    applyFrustumToWren();
+  if (areWrenObjectsInitialized()) applyFrustumToWren();
 }
 
 void WbRadar::updateVerticalFieldOfView() {
   WbFieldChecker::resetDoubleIfNotInRangeWithExcludedBounds(this, mVerticalFieldOfView, 0.0, M_PI_2, 0.1);
-  if (areWrenObjectsInitialized())
-    applyFrustumToWren();
+  if (areWrenObjectsInitialized()) applyFrustumToWren();
 }
 
 void WbRadar::updateMinAbsoluteRadialSpeed() {
@@ -234,8 +230,8 @@ void WbRadar::updateMinAndMaxRadialSpeed() {
 
   if (mMaxRadialSpeed->value() <= mMinRadialSpeed->value()) {
     double newMaxRadialSpeed = mMinRadialSpeed->value() + 1.0;
-    parsingWarn(
-      tr("'maxRadialSpeed' is less than or equal to 'minRadialSpeed'. Setting 'maxRadialSpeed' to %1.").arg(newMaxRadialSpeed));
+    parsingWarn(tr("'maxRadialSpeed' is less than or equal to 'minRadialSpeed'. Setting 'maxRadialSpeed' to %1.")
+                    .arg(newMaxRadialSpeed));
     mMaxRadialSpeed->setValueNoSignal(newMaxRadialSpeed);
     return;
   }
@@ -302,8 +298,7 @@ void WbRadar::prePhysicsStep(double ms) {
     if (!mRadarTargets.isEmpty()) {
       // radar or targets could move during physics step
       const QList<dGeomID> &rays = mRadarTargets[0]->geoms();
-      if (!rays.isEmpty())
-        subscribeToRaysUpdate(rays.first());
+      if (!rays.isEmpty()) subscribeToRaysUpdate(rays.first());
     }
   }
 }
@@ -327,7 +322,7 @@ void WbRadar::updateRaysSetupIfNeeded() {
   const WbVector3 radarAxis = radarRotation * WbVector3(1.0, 0.0, 0.0);
   const WbAffinePlane radarPlane(radarRotation * WbVector3(0.0, 0.0, 1.0), radarAxis);
   const WbAffinePlane *frustumPlanes =
-    WbObjectDetection::computeFrustumPlanes(this, verticalFieldOfView(), horizontalFieldOfView(), maxRange(), true);
+      WbObjectDetection::computeFrustumPlanes(this, verticalFieldOfView(), horizontalFieldOfView(), maxRange(), true);
   foreach (WbRadarTarget *target, mRadarTargets) {
     target->object()->updateTransformForPhysicsStep();
     if (!target->recomputeRayDirection(frustumPlanes) ||
@@ -422,14 +417,13 @@ void WbRadar::computeTargets(bool finalSetup, bool needCollisionDetection) {
   const WbVector3 radarAxis = radarRotation * WbVector3(1.0, 0.0, 0.0);
   const WbAffinePlane radarPlane(radarRotation * WbVector3(0.0, 0.0, 1.0), radarAxis);
   const WbAffinePlane *frustumPlanes =
-    WbObjectDetection::computeFrustumPlanes(this, verticalFieldOfView(), horizontalFieldOfView(), maxRange(), true);
+      WbObjectDetection::computeFrustumPlanes(this, verticalFieldOfView(), horizontalFieldOfView(), maxRange(), true);
 
   // loop for each possible target to check if it is visible
   QList<WbSolid *> targets = WbWorld::instance()->radarTargetSolids();
   for (int i = 0; i < targets.size(); i++) {
     WbSolid *target = targets.at(i);
-    if (target == this)
-      continue;
+    if (target == this) continue;
     // create target
     WbRadarTarget *generatedTarget = new WbRadarTarget(this, target, needCollisionDetection, maxRange());
     if (finalSetup) {
@@ -445,8 +439,9 @@ void WbRadar::computeTargets(bool finalSetup, bool needCollisionDetection) {
   delete[] frustumPlanes;
 }
 
-bool WbRadar::setTargetProperties(const WbVector3 &radarPosition, const WbMatrix3 &radarRotation, const WbVector3 &radarAxis,
-                                  const WbAffinePlane &radarPlane, WbRadarTarget *radarTarget) {
+bool WbRadar::setTargetProperties(const WbVector3 &radarPosition, const WbMatrix3 &radarRotation,
+                                  const WbVector3 &radarAxis, const WbAffinePlane &radarPlane,
+                                  WbRadarTarget *radarTarget) {
   assert(radarTarget);
 
   const WbVector3 targetPosition = radarTarget->object()->position();
@@ -455,8 +450,7 @@ bool WbRadar::setTargetProperties(const WbVector3 &radarPosition, const WbMatrix
   double distance = radarTarget->objectRelativePosition().length() + mRangeNoise->value() * WbRandom::nextGaussian();
 
   // check that target is not too close
-  if (distance < (minRange() - radarTarget->objectSize().x() / 2.0))
-    return false;
+  if (distance < (minRange() - radarTarget->objectSize().x() / 2.0)) return false;
 
   if (distance > maxRange())
     distance = maxRange();
@@ -467,12 +461,11 @@ bool WbRadar::setTargetProperties(const WbVector3 &radarPosition, const WbMatrix
   // the received power is converted to dBm after the targets are merged
   // this is done to avoid converting back and forth when merging two targets
   double receivedPower = mReceivedPowerFactor * radarTarget->object()->radarCrossSection() / pow(distance, 4.0);
-  if (receivedPower < mReceivedPowerThreshold)
-    return false;
+  if (receivedPower < mReceivedPowerThreshold) return false;
 
   // compute speed using (distance / time).
   WbVector3 targetVelocity =
-    (targetPosition - mRadarTargetsPreviousTranslations[radarTarget->object()]) * (1000 / mSensorElapsedTime);
+      (targetPosition - mRadarTargetsPreviousTranslations[radarTarget->object()]) * (1000 / mSensorElapsedTime);
   WbVector3 radarVelocity = (radarPosition - mPreviousRadarPosition) * (1000 / mSensorElapsedTime);
   WbVector3 relativeVelocity = targetVelocity - radarVelocity;
 
@@ -487,15 +480,13 @@ bool WbRadar::setTargetProperties(const WbVector3 &radarPosition, const WbMatrix
   }
 
   // check that absolute speed is bigger than 'mMinAbsoluteRadialSpeed'
-  if (mMinAbsoluteRadialSpeed->value() > 0 && fabs(relativeSpeed) < mMinAbsoluteRadialSpeed->value())
-    return false;
+  if (mMinAbsoluteRadialSpeed->value() > 0 && fabs(relativeSpeed) < mMinAbsoluteRadialSpeed->value()) return false;
 
   // compute horizontal angle
   WbVector3 projectedTargetToRadarVector = radarPlane.vectorProjection(targetToRadarVector);
   projectedTargetToRadarVector.normalize();
   double azimuth = radarAxis.angle(projectedTargetToRadarVector);
-  if (projectedTargetToRadarVector.dot(radarRotation * WbVector3(0.0, 1.0, 0.0)) > 0.0)
-    azimuth = -azimuth;
+  if (projectedTargetToRadarVector.dot(radarRotation * WbVector3(0.0, 1.0, 0.0)) > 0.0) azimuth = -azimuth;
 
   // checks that azimuth is not out of the detection frustum,
   // this can happen if the object's center is outside but a part of the object is inside.
@@ -516,8 +507,7 @@ bool WbRadar::setTargetProperties(const WbVector3 &radarPosition, const WbMatrix
 }
 
 bool WbRadar::refreshSensorIfNeeded() {
-  if (!isPowerOn() || !mSensor->needToRefresh())
-    return false;
+  if (!isPowerOn() || !mSensor->needToRefresh()) return false;
 
   if (!mOcclusion->value())
     // no need of ODE ray collision detection
@@ -528,8 +518,7 @@ bool WbRadar::refreshSensorIfNeeded() {
     // post process targets
     removeOccludedTargets();
 
-  if (mCellDistance->value() > 0.0)
-    mergeTargets();
+  if (mCellDistance->value() > 0.0) mergeTargets();
 
   // convert the received power into dBm
   for (int i = 0; i < mRadarTargets.size(); ++i)
@@ -540,8 +529,7 @@ bool WbRadar::refreshSensorIfNeeded() {
   for (int i = 0; i < targets.size(); ++i) {
     // cppcheck-suppress constVariablePointer
     WbSolid *target = targets.at(i);
-    if (target != this)
-      mRadarTargetsPreviousTranslations.insert(target, target->position());
+    if (target != this) mRadarTargetsPreviousTranslations.insert(target, target->position());
   }
 
   // cache the sensor timestep for use in velocity calculations
@@ -573,8 +561,7 @@ void WbRadar::removeOccludedTargets() {
 void WbRadar::mergeTargets(int startingIndex) {
   // Merge the targets recursively if the distance is < 'cellDistance'
   int numberOfTargets = mRadarTargets.size();
-  if (startingIndex >= numberOfTargets)
-    return;
+  if (startingIndex >= numberOfTargets) return;
   double cellDistance = mCellDistance->value();
   double cellSpeed = mCellSpeed->value();
   bool targetMerged = false;
@@ -597,11 +584,11 @@ void WbRadar::mergeTargets(int startingIndex) {
       for (int j = 0; j < targetsToMerge.size(); ++j) {
         resultingReceivedPower += mRadarTargets.at(targetsToMerge.at(j))->receivedPower();
         resultingAzimuth +=
-          mRadarTargets.at(targetsToMerge.at(j))->azimuth() * mRadarTargets.at(targetsToMerge.at(j))->receivedPower();
+            mRadarTargets.at(targetsToMerge.at(j))->azimuth() * mRadarTargets.at(targetsToMerge.at(j))->receivedPower();
         resultingSpeed +=
-          mRadarTargets.at(targetsToMerge.at(j))->speed() * mRadarTargets.at(targetsToMerge.at(j))->receivedPower();
-        resultingDistance +=
-          mRadarTargets.at(targetsToMerge.at(j))->targetDistance() * mRadarTargets.at(targetsToMerge.at(j))->receivedPower();
+            mRadarTargets.at(targetsToMerge.at(j))->speed() * mRadarTargets.at(targetsToMerge.at(j))->receivedPower();
+        resultingDistance += mRadarTargets.at(targetsToMerge.at(j))->targetDistance() *
+                             mRadarTargets.at(targetsToMerge.at(j))->receivedPower();
       }
       resultingAzimuth /= resultingReceivedPower;
       resultingSpeed /= resultingReceivedPower;
@@ -618,8 +605,7 @@ void WbRadar::mergeTargets(int startingIndex) {
       break;
     }
   }
-  if (targetMerged)
-    mergeTargets(i);
+  if (targetMerged) mergeTargets(i);
 }
 
 static void addVertex(QVector<float> &vertices, float x, float y, float z) {

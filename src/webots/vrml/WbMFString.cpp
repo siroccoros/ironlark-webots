@@ -70,8 +70,7 @@ void WbMFString::insertItem(int index, const QString &value) {
 }
 
 WbMFString &WbMFString::operator=(const WbMFString &other) {
-  if (mValue == other.mValue)
-    return *this;
+  if (mValue == other.mValue) return *this;
 
   mValue = other.mValue;
   emit changed();

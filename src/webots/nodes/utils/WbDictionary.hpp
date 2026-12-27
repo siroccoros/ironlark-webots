@@ -39,8 +39,8 @@ public:
   bool update(bool load = false);
   void updateProtosPrivateDef(WbBaseNode *&node);
 
-  // If dictionary update is called after PROTO regeneration, then store the upper template PROTO node to prevent infinite
-  // DEF/USE updates
+  // If dictionary update is called after PROTO regeneration, then store the upper template PROTO node to prevent
+  // infinite DEF/USE updates
   void setRegeneratedNode(const WbNode *node);
 
   // Loop through current world and return all the available DEF nodes

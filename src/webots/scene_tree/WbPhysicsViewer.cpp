@@ -21,15 +21,15 @@
 #include <QtWidgets/QGridLayout>
 #include <QtWidgets/QLabel>
 
-WbPhysicsViewer::WbPhysicsViewer(QWidget *parent) :
-  QWidget(parent),
-  mSolid(NULL),
-  mIsSelected(false),
-  mIncludingExcludingDescendants(new QComboBox(this)),
-  mRelativeAbsolute(new QComboBox(this)),
-  mMassLabel(new QLabel(this)),
-  mDensityLabel(new QLabel(this)),
-  mInertiaMatrixMainLabel(new QLabel(tr("inertia matrix:"), this)) {
+WbPhysicsViewer::WbPhysicsViewer(QWidget *parent)
+    : QWidget(parent),
+      mSolid(NULL),
+      mIsSelected(false),
+      mIncludingExcludingDescendants(new QComboBox(this)),
+      mRelativeAbsolute(new QComboBox(this)),
+      mMassLabel(new QLabel(this)),
+      mDensityLabel(new QLabel(this)),
+      mInertiaMatrixMainLabel(new QLabel(tr("inertia matrix:"), this)) {
   void (QComboBox::*indexChangedSignal)(int) = &QComboBox::currentIndexChanged;
   QGridLayout *gridLayout = new QGridLayout(this);
 
@@ -38,7 +38,8 @@ WbPhysicsViewer::WbPhysicsViewer(QWidget *parent) :
   mIncludingExcludingDescendants->insertItem(1, tr("including descendants"));
   mIncludingExcludingDescendants->setToolTip(tr("Display mass properties of the selected solid only"));
   gridLayout->addWidget(mIncludingExcludingDescendants, 0, 2, 1, 3, Qt::AlignVCenter);
-  connect(mIncludingExcludingDescendants, indexChangedSignal, this, &WbPhysicsViewer::updateIncludingExcludingDescendantsData);
+  connect(mIncludingExcludingDescendants, indexChangedSignal, this,
+          &WbPhysicsViewer::updateIncludingExcludingDescendantsData);
 
   // Mass
   QLabel *label = new QLabel(tr("mass:"), this);
@@ -132,14 +133,14 @@ void WbPhysicsViewer::stopUpdating() {
 void WbPhysicsViewer::show(WbSolid *solid) {
   mSolid = solid;
 
-  if (mSolid)
-    connect(mSolid, &WbSolid::destroyed, this, &WbPhysicsViewer::clean, Qt::UniqueConnection);
+  if (mSolid) connect(mSolid, &WbSolid::destroyed, this, &WbPhysicsViewer::clean, Qt::UniqueConnection);
 
   if (mSolid && mIsSelected) {
     connect(mSolid, &WbSolid::massPropertiesChanged, this, &WbPhysicsViewer::update, Qt::UniqueConnection);
-    connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this, &WbPhysicsViewer::updateCenterOfMass,
+    connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this,
+            &WbPhysicsViewer::updateCenterOfMass, Qt::UniqueConnection);
+    connect(mSolid, &WbSolid::positionChangedArtificially, this, &WbPhysicsViewer::updateCenterOfMass,
             Qt::UniqueConnection);
-    connect(mSolid, &WbSolid::positionChangedArtificially, this, &WbPhysicsViewer::updateCenterOfMass, Qt::UniqueConnection);
   }
 }
 
@@ -177,7 +178,8 @@ void WbPhysicsViewer::updateDensity() {
   const double ad = mSolid->averageDensity();
   if (ad >= 0.0) {
     const double currentDensity = mIncludingExcludingDescendants->currentIndex() == LOCAL ? d : ad;
-    mDensityLabel->setText(QString("%1 kg/m^3").arg(WbPrecision::doubleToString(currentDensity, WbPrecision::GUI_MEDIUM)));
+    mDensityLabel->setText(
+        QString("%1 kg/m^3").arg(WbPrecision::doubleToString(currentDensity, WbPrecision::GUI_MEDIUM)));
   } else
     mDensityLabel->clear();
 }
@@ -185,8 +187,7 @@ void WbPhysicsViewer::updateDensity() {
 void WbPhysicsViewer::updateCenterOfMass() {
   bool skipUpdate = WbGuiRefreshOracle::instance()->canRefreshNow() == false;
   skipUpdate |= !mIsSelected || (!mSolid) || mSolid->areOdeObjectsCreated() == false;
-  if (skipUpdate)
-    return;
+  if (skipUpdate) return;
 
   mSolid->updateGlobalCenterOfMass();
   mCenterOfMass[LOCAL][RELATIVE_POSITION] = mSolid->centerOfMass();
@@ -195,7 +196,8 @@ void WbPhysicsViewer::updateCenterOfMass() {
   mCenterOfMass[GLOBAL][ABSOLUTE_POSITION] = mSolid->globalCenterOfMass();
   mCenterOfMass[GLOBAL][RELATIVE_POSITION] = m.pseudoInversed(mCenterOfMass[GLOBAL][ABSOLUTE_POSITION]);
   if (mSolid->globalMass() != 0.0) {
-    const WbVector3 &com = mCenterOfMass[mIncludingExcludingDescendants->currentIndex()][mRelativeAbsolute->currentIndex()];
+    const WbVector3 &com =
+        mCenterOfMass[mIncludingExcludingDescendants->currentIndex()][mRelativeAbsolute->currentIndex()];
     for (int i = 0; i < 3; ++i)
       mCenterOfMassLabel[i]->setText(WbPrecision::doubleToString(com[i], WbPrecision::GUI_MEDIUM));
   } else {
@@ -226,14 +228,14 @@ void WbPhysicsViewer::setSelected(bool selected) {
 }
 
 void WbPhysicsViewer::triggerPhysicsUpdates() {
-  if (mSolid == NULL)
-    return;
+  if (mSolid == NULL) return;
 
   if (mIsSelected) {
     connect(mSolid, &WbSolid::massPropertiesChanged, this, &WbPhysicsViewer::update, Qt::UniqueConnection);
-    connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this, &WbPhysicsViewer::updateCenterOfMass,
+    connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this,
+            &WbPhysicsViewer::updateCenterOfMass, Qt::UniqueConnection);
+    connect(mSolid, &WbSolid::positionChangedArtificially, this, &WbPhysicsViewer::updateCenterOfMass,
             Qt::UniqueConnection);
-    connect(mSolid, &WbSolid::positionChangedArtificially, this, &WbPhysicsViewer::updateCenterOfMass, Qt::UniqueConnection);
     update();
   } else {
     disconnect(mSolid, &WbSolid::massPropertiesChanged, this, &WbPhysicsViewer::update);
@@ -257,7 +259,7 @@ void WbPhysicsViewer::updateIncludingExcludingDescendantsData() {
     mIncludingExcludingDescendants->setToolTip(tr("Display mass properties of the selected solid only"));
   else
     mIncludingExcludingDescendants->setToolTip(
-      tr("Display averaged mass properties of the selected solid augmented by its descendants"));
+        tr("Display averaged mass properties of the selected solid augmented by its descendants"));
 
   update();
 }

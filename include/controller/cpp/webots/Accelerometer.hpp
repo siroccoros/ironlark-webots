@@ -18,18 +18,18 @@
 #include <webots/Device.hpp>
 
 namespace webots {
-  class Accelerometer : public Device {
-  public:
-    explicit Accelerometer(const std::string &name) : Device(name) {}  // Use Robot::getAccelerometer() instead
-    explicit Accelerometer(WbDeviceTag tag) : Device(tag) {}
-    virtual ~Accelerometer() {}
-    virtual void enable(int samplingPeriod);
-    virtual void disable();
-    int getSamplingPeriod() const;
-    const double *getValues() const;
-    int getLookupTableSize() const;
-    const double *getLookupTable() const;
-  };
+class Accelerometer : public Device {
+public:
+  explicit Accelerometer(const std::string &name) : Device(name) {}  // Use Robot::getAccelerometer() instead
+  explicit Accelerometer(WbDeviceTag tag) : Device(tag) {}
+  virtual ~Accelerometer() {}
+  virtual void enable(int samplingPeriod);
+  virtual void disable();
+  int getSamplingPeriod() const;
+  const double *getValues() const;
+  int getLookupTableSize() const;
+  const double *getLookupTable() const;
+};
 }  // namespace webots
 
 #endif  // ACCELEROMETER_HPP

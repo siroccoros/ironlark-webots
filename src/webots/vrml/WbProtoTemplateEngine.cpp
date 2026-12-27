@@ -38,8 +38,7 @@
 
 static QString gCoordinateSystem;
 
-WbProtoTemplateEngine::WbProtoTemplateEngine(const QString &templateContent) : WbTemplateEngine(templateContent) {
-}
+WbProtoTemplateEngine::WbProtoTemplateEngine(const QString &templateContent) : WbTemplateEngine(templateContent) {}
 
 bool WbProtoTemplateEngine::generate(const QString &logHeaderName, const QVector<WbField *> &parameters,
                                      const QString &protoPath, const QString &worldPath, int id) {
@@ -78,8 +77,9 @@ bool WbProtoTemplateEngine::generate(const QString &logHeaderName, const QVector
   tags["context"] += QString("coordinate_system: '%1', ").arg(gCoordinateSystem);
   WbVersion version = WbApplicationInfo::version();
   // for example major = R2018a and revision = 0
-  tags["context"] +=
-    QString("webots_version: {major: '%1', revision: '%2'}").arg(version.toString(false)).arg(version.revisionNumber());
+  tags["context"] += QString("webots_version: {major: '%1', revision: '%2'}")
+                         .arg(version.toString(false))
+                         .arg(version.revisionNumber());
 
   return WbTemplateEngine::generate(tags, logHeaderName);
 }
@@ -104,8 +104,7 @@ QString WbProtoTemplateEngine::convertFieldValueToJavaScriptStatement(const WbFi
     // multiple values into a JavaScript array
     QString result = "[";
     for (int i = 0; i < multipleValue->size(); ++i) {
-      if (i != 0)
-        result += ", ";
+      if (i != 0) result += ", ";
       const WbVariant &variant = multipleValue->variantValue(i);
       result += convertVariantToJavaScriptStatement(variant);
     }
@@ -131,8 +130,7 @@ QString WbProtoTemplateEngine::convertFieldDefaultValueToJavaScriptStatement(con
     // multiple values into a JavaScript array
     QString result = "[";
     for (int i = 0; i < multipleValue->size(); ++i) {
-      if (i != 0)
-        result += ", ";
+      if (i != 0) result += ", ";
       const WbVariant &variant = multipleValue->variantValue(i);
       result += convertVariantToJavaScriptStatement(variant);
     }
@@ -156,20 +154,20 @@ QString WbProtoTemplateEngine::convertVariantToJavaScriptStatement(const WbVaria
       return QString("{x: %1, y: %2}").arg(variant.toVector2().x()).arg(variant.toVector2().y());
     case WB_SF_VEC3F:
       return QString("{x: %1, y: %2, z: %3}")
-        .arg(variant.toVector3().x())
-        .arg(variant.toVector3().y())
-        .arg(variant.toVector3().z());
+          .arg(variant.toVector3().x())
+          .arg(variant.toVector3().y())
+          .arg(variant.toVector3().z());
     case WB_SF_ROTATION:
       return QString("{x: %1, y: %2, z: %3, a: %4}")
-        .arg(variant.toRotation().x())
-        .arg(variant.toRotation().y())
-        .arg(variant.toRotation().z())
-        .arg(variant.toRotation().angle());
+          .arg(variant.toRotation().x())
+          .arg(variant.toRotation().y())
+          .arg(variant.toRotation().z())
+          .arg(variant.toRotation().angle());
     case WB_SF_COLOR:
       return QString("{r: %1, g: %2, b: %3}")
-        .arg(variant.toColor().red())
-        .arg(variant.toColor().green())
-        .arg(variant.toColor().blue());
+          .arg(variant.toColor().red())
+          .arg(variant.toColor().green())
+          .arg(variant.toColor().blue());
     case WB_SF_STRING: {
       QString string = variant.toString();
       string.replace("\\\"", "\"");  // make sure that if a double

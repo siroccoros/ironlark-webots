@@ -26,7 +26,8 @@ void WbJointParameters::init() {
 
 // Constructors
 
-WbJointParameters::WbJointParameters(const QString &modelName, WbTokenizer *tokenizer) : WbBaseNode(modelName, tokenizer) {
+WbJointParameters::WbJointParameters(const QString &modelName, WbTokenizer *tokenizer)
+    : WbBaseNode(modelName, tokenizer) {
   init();
 }
 
@@ -42,8 +43,7 @@ WbJointParameters::WbJointParameters(const WbNode &other) : WbBaseNode(other) {
   init();
 }
 
-WbJointParameters::~WbJointParameters() {
-}
+WbJointParameters::~WbJointParameters() {}
 
 void WbJointParameters::preFinalize() {
   WbBaseNode::preFinalize();
@@ -63,8 +63,7 @@ void WbJointParameters::postFinalize() {
   connect(mSpringConstant, &WbSFDouble::changed, this, &WbJointParameters::updateSpringConstant);
   connect(mDampingConstant, &WbSFDouble::changed, this, &WbJointParameters::updateDampingConstant);
   connect(mStaticFriction, &WbSFDouble::changed, this, &WbJointParameters::updateStaticFriction);
-  if (mAxis)
-    connect(mAxis, &WbSFDouble::changed, this, &WbJointParameters::updateAxis);
+  if (mAxis) connect(mAxis, &WbSFDouble::changed, this, &WbJointParameters::updateAxis);
   disconnectFieldNotification(mPosition);
 }
 
@@ -119,8 +118,7 @@ void WbJointParameters::updateMinAndMaxStop() {
 }
 
 void WbJointParameters::updateAxis() {
-  if (!mAxis)
-    return;
+  if (!mAxis) return;
   const WbVector3 &a = mAxis->value();
   if (a.isNull()) {
     parsingWarn(tr("'axis' must be non zero."));
@@ -132,8 +130,7 @@ void WbJointParameters::updateAxis() {
 }
 
 bool WbJointParameters::clampPosition(double &p) const {
-  if (mMinStop->value() == mMaxStop->value() && mMinStop->value() == 0)
-    return false;
+  if (mMinStop->value() == mMaxStop->value() && mMinStop->value() == 0) return false;
 
   if (p < mMinStop->value())
     p = mMinStop->value();
@@ -145,7 +142,6 @@ bool WbJointParameters::clampPosition(double &p) const {
 }
 
 bool WbJointParameters::exportNodeHeader(WbWriter &writer) const {
-  if (writer.isUrdf())
-    return true;
+  if (writer.isUrdf()) return true;
   return WbBaseNode::exportNodeHeader(writer);
 }

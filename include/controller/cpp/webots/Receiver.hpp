@@ -18,24 +18,24 @@
 #include <webots/Device.hpp>
 
 namespace webots {
-  class Receiver : public Device {
-  public:
-    explicit Receiver(const std::string &name) : Device(name) {}  // Use Robot::getReceiver() instead
-    explicit Receiver(WbDeviceTag tag) : Device(tag) {}
-    virtual ~Receiver() {}
-    enum { CHANNEL_BROADCAST = -1 };
-    virtual void enable(int samplingPeriod);
-    virtual void disable();
-    int getSamplingPeriod() const;
-    virtual void setChannel(int channel);
-    int getChannel() const;
-    int getQueueLength() const;
-    virtual void nextPacket();
-    int getDataSize() const;
-    const void *getData() const;
-    double getSignalStrength() const;
-    const double *getEmitterDirection() const;
-  };
+class Receiver : public Device {
+public:
+  explicit Receiver(const std::string &name) : Device(name) {}  // Use Robot::getReceiver() instead
+  explicit Receiver(WbDeviceTag tag) : Device(tag) {}
+  virtual ~Receiver() {}
+  enum { CHANNEL_BROADCAST = -1 };
+  virtual void enable(int samplingPeriod);
+  virtual void disable();
+  int getSamplingPeriod() const;
+  virtual void setChannel(int channel);
+  int getChannel() const;
+  int getQueueLength() const;
+  virtual void nextPacket();
+  int getDataSize() const;
+  const void *getData() const;
+  double getSignalStrength() const;
+  const double *getEmitterDirection() const;
+};
 }  // namespace webots
 
 #endif  // RECEIVER_HPP

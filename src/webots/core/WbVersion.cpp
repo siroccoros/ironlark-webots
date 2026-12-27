@@ -17,23 +17,16 @@
 #include <QtCore/QObject>
 #include <QtCore/QRegularExpression>
 
-WbVersion::WbVersion(int major, int minor, int revision, bool webots) :
-  mMajor(major),
-  mMinor(minor),
-  mRevision(revision),
-  mCommit(""),
-  mDate(""),
-  mIsWebots(webots) {
-}
+WbVersion::WbVersion(int major, int minor, int revision, bool webots)
+    : mMajor(major), mMinor(minor), mRevision(revision), mCommit(""), mDate(""), mIsWebots(webots) {}
 
-WbVersion::WbVersion(const WbVersion &other) :
-  mMajor(other.mMajor),
-  mMinor(other.mMinor),
-  mRevision(other.mRevision),
-  mCommit(other.mCommit),
-  mDate(other.mDate),
-  mIsWebots(other.mIsWebots) {
-}
+WbVersion::WbVersion(const WbVersion &other)
+    : mMajor(other.mMajor),
+      mMinor(other.mMinor),
+      mRevision(other.mRevision),
+      mCommit(other.mCommit),
+      mDate(other.mDate),
+      mIsWebots(other.mIsWebots) {}
 
 bool WbVersion::fromString(const QString &text, const QString &prefix, const QString &suffix) {
   mMajor = 0;
@@ -44,27 +37,24 @@ bool WbVersion::fromString(const QString &text, const QString &prefix, const QSt
   mIsWebots = false;
 
   // Check for version format R2018 or R2018a revision 1 or R2018a-rev1 (needed in WbWebotsUpdateManager)
-  QString rx = prefix + "R(\\d+)([a-z])(?:\\srevision\\s(\\d+)|-rev(\\d+))?(?:-(\\w*))?(?:-(\\w*\\/\\w*\\/\\w*))?" + suffix;
+  QString rx =
+      prefix + "R(\\d+)([a-z])(?:\\srevision\\s(\\d+)|-rev(\\d+))?(?:-(\\w*))?(?:-(\\w*\\/\\w*\\/\\w*))?" + suffix;
   QRegularExpressionMatch match = QRegularExpression(rx).match(text);
   if (match.hasMatch()) {
     mMajor = match.captured(1).toInt();
     QString word = match.captured(2);
-    if (!word.isEmpty())
-      mMinor = word.at(0).unicode() - QChar('a').unicode();
+    if (!word.isEmpty()) mMinor = word.at(0).unicode() - QChar('a').unicode();
     word = match.captured(3);
     if (!word.isEmpty())
       mRevision = word.toInt();
     else {
       word = match.captured(4);
-      if (!word.isEmpty())
-        mRevision = word.toInt();
+      if (!word.isEmpty()) mRevision = word.toInt();
     }
     word = match.captured(5);
-    if (!word.isEmpty())
-      mCommit = word;
+    if (!word.isEmpty()) mCommit = word;
     word = match.captured(6);
-    if (!word.isEmpty())
-      mDate = word;
+    if (!word.isEmpty()) mDate = word;
     mIsWebots = true;
     return true;
   }
@@ -74,8 +64,7 @@ bool WbVersion::fromString(const QString &text, const QString &prefix, const QSt
   if (match.hasMatch()) {
     mMajor = match.captured(1).toInt();
     mMinor = match.captured(2).toInt();
-    if (match.lastCapturedIndex() >= 3)
-      mRevision = match.captured(3).toInt();
+    if (match.lastCapturedIndex() >= 3) mRevision = match.captured(3).toInt();
     return true;
   }
 
@@ -84,16 +73,15 @@ bool WbVersion::fromString(const QString &text, const QString &prefix, const QSt
 
 QString WbVersion::toString(bool revision, bool digitsOnly, bool nightly) const {
   if (!digitsOnly && mIsWebots) {
-    QString nightlyString = (!mCommit.isEmpty() && !mDate.isEmpty() && nightly) ?
-                              QString(QObject::tr(" Nightly Build %1 %2").arg(mDate).arg(mCommit)) :
-                              "";
+    QString nightlyString = (!mCommit.isEmpty() && !mDate.isEmpty() && nightly)
+                                ? QString(QObject::tr(" Nightly Build %1 %2").arg(mDate).arg(mCommit))
+                                : "";
     if (revision && mRevision > 0)
       return QString("R%1%2 revision %3%4").arg(mMajor).arg(QChar(mMinor + 'a')).arg(mRevision).arg(nightlyString);
     else
       return QString("R%1%2%3").arg(mMajor).arg(QChar(mMinor + 'a')).arg(nightlyString);
   }
 
-  if (revision)
-    return QString("%1.%2.%3").arg(mMajor).arg(mMinor).arg(mRevision);
+  if (revision) return QString("%1.%2.%3").arg(mMajor).arg(mMinor).arg(mRevision);
   return QString("%1.%2").arg(mMajor).arg(mMinor);
 }

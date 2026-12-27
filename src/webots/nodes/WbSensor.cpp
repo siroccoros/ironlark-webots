@@ -19,26 +19,23 @@
 
 #include <cassert>
 
-WbSensor::WbSensor() :
-  mRefreshRate(0),  // disabled
-  mLastUpdate(-std::numeric_limits<double>::infinity()),
-  mIsRemoteMode(false),
-  mIsFirstValueReady(false),
-  mHasPendingValue(false) {
-}
+WbSensor::WbSensor()
+    : mRefreshRate(0),  // disabled
+      mLastUpdate(-std::numeric_limits<double>::infinity()),
+      mIsRemoteMode(false),
+      mIsFirstValueReady(false),
+      mHasPendingValue(false) {}
 
 void WbSensor::setRefreshRate(int rate) {
   mRefreshRate = rate;
   // first value available after sampling period elapsed
   mLastUpdate = WbSimulationState::instance()->time();
-  if (mRefreshRate == 0)
-    emit stateChanged();
+  if (mRefreshRate == 0) emit stateChanged();
   // else state will change when first value is read
 }
 
 bool WbSensor::needToRefresh() {
-  if (mRefreshRate == 0 || elapsedTime() < mRefreshRate)
-    return false;
+  if (mRefreshRate == 0 || elapsedTime() < mRefreshRate) return false;
 
   if (!mIsFirstValueReady) {
     mIsFirstValueReady = true;
@@ -48,8 +45,7 @@ bool WbSensor::needToRefresh() {
 }
 
 bool WbSensor::needToRefreshInMs(int ms) {
-  if (mRefreshRate != 0 && !mIsRemoteMode)
-    return (elapsedTime() + ms) >= mRefreshRate;
+  if (mRefreshRate != 0 && !mIsRemoteMode) return (elapsedTime() + ms) >= mRefreshRate;
   return false;
 }
 

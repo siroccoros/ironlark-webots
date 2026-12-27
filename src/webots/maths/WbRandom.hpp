@@ -20,16 +20,16 @@
 //
 
 namespace WbRandom {
-  // reset the random seed
-  void setSeed(unsigned int s);
-  unsigned int getSeed();
-  // use George Marsaglia's MWC algorithm to produce an unsigned integer
-  unsigned int nextUInt();
-  // returns a random number between 0..1 from a uniform distribution
-  double nextUniform();
-  // return random number from a normal (Gaussian) distribution with
-  // mean 0.0 and standard deviation 1.0
-  double nextGaussian();
+// reset the random seed
+void setSeed(unsigned int s);
+unsigned int getSeed();
+// use George Marsaglia's MWC algorithm to produce an unsigned integer
+unsigned int nextUInt();
+// returns a random number between 0..1 from a uniform distribution
+double nextUniform();
+// return random number from a normal (Gaussian) distribution with
+// mean 0.0 and standard deviation 1.0
+double nextGaussian();
 };  // namespace WbRandom
 
 #endif

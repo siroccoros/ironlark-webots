@@ -66,13 +66,14 @@ void WbMassChecker::checkMasses() {
 
     double ratio = max / min;
     if (ratio > ratioThreshold) {
-      WbLog::warning(QObject::tr("The mass ratio between the heaviest solid ('%1' - mass = %2 kg) and the lightest solid ('%3' "
-                                 "- mass = %4 kg) is huge. "
-                                 "This is a source of physics instabilities.")
-                       .arg(heaviestSolid->usefulName())
-                       .arg(max)
-                       .arg(lightestSolid->usefulName())
-                       .arg(min));
+      WbLog::warning(
+          QObject::tr("The mass ratio between the heaviest solid ('%1' - mass = %2 kg) and the lightest solid ('%3' "
+                      "- mass = %4 kg) is huge. "
+                      "This is a source of physics instabilities.")
+              .arg(heaviestSolid->usefulName())
+              .arg(max)
+              .arg(lightestSolid->usefulName())
+              .arg(min));
       heaviestSolid->warn(QObject::tr("heaviest solid"));
       lightestSolid->warn(QObject::tr("lightest solid"));
     }

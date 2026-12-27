@@ -59,8 +59,8 @@ public:
     CAMERA_ORIENTATION_COUNT
   };
 
-  WbWrenCamera(WrTransform *node, int width, int height, float nearValue, float minRange, float maxRange, float fov, char type,
-               bool hasAntiAliasing, const QString &projection, float explicitVerticalFov = -1.0f);
+  WbWrenCamera(WrTransform *node, int width, int height, float nearValue, float minRange, float maxRange, float fov,
+               char type, bool hasAntiAliasing, const QString &projection, float explicitVerticalFov = -1.0f);
 
   virtual ~WbWrenCamera();
 
@@ -151,8 +151,8 @@ private:
   enum CameraProjection { PLANAR_PROJECTION = 0, SPHERICAL_PROJECTION, CYLINDRICAL_PROJECTION };
   CameraProjection mProjection;
 
-  bool mIsCameraActive[CAMERA_ORIENTATION_COUNT];               // store if the camera is active (in spherical/cylindrical case)
-  WrCamera *mCamera[CAMERA_ORIENTATION_COUNT];                  // maximum 6 cameras in case of 'full-spherical'
+  bool mIsCameraActive[CAMERA_ORIENTATION_COUNT];  // store if the camera is active (in spherical/cylindrical case)
+  WrCamera *mCamera[CAMERA_ORIENTATION_COUNT];     // maximum 6 cameras in case of 'full-spherical'
   WrViewport *mCameraViewport[CAMERA_ORIENTATION_COUNT];        // maximum 6 viewports in case of 'full-spherical'
   WrFrameBuffer *mCameraFrameBuffer[CAMERA_ORIENTATION_COUNT];  // maximum 6 framebuffers in case of 'full-spherical'
   // maximum 6 viewports need to be rendered to in case of 'full-spherical'

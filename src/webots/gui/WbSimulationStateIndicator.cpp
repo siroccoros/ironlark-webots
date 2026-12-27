@@ -37,10 +37,10 @@ WbSimulationStateIndicator::WbSimulationStateIndicator(QWidget *parent) : QFrame
   mSpeedLabel->setObjectName("speedLabel");
 
   // Intuitively, `mTimeLabel` and `mSpeedLabel` could be inserted directly into the `QHBoxLayout`.
-  // Doing so, the extension menu of the parent tool bar blinks each time `QLabel::setText()` is called on these objects.
-  // This is certainly due to the fact that the QToolBar is monitoring somehow modifications on its children and recreates
-  // entirely the extension menu in this case. The present workaround adds an dummy QScrollArea (transparent and without scroll
-  // bars) inbetween.
+  // Doing so, the extension menu of the parent tool bar blinks each time `QLabel::setText()` is called on these
+  // objects. This is certainly due to the fact that the QToolBar is monitoring somehow modifications on its children
+  // and recreates entirely the extension menu in this case. The present workaround adds an dummy QScrollArea
+  // (transparent and without scroll bars) inbetween.
   QScrollArea *timeContainer = new QScrollArea(this);
   timeContainer->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   timeContainer->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -62,7 +62,8 @@ WbSimulationStateIndicator::WbSimulationStateIndicator(QWidget *parent) : QFrame
   layout->addWidget(speedContainer);
   layout->setContentsMargins(0, 0, 0, 0);
 
-  connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this, &WbSimulationStateIndicator::update);
+  connect(WbGuiRefreshOracle::instance(), &WbGuiRefreshOracle::canRefreshUpdated, this,
+          &WbSimulationStateIndicator::update);
   connect(WbApplication::instance(), &WbApplication::postWorldLoaded, this, &WbSimulationStateIndicator::reset);
 
   mLastSpeedIndicatorTime = WbSimulationState::instance()->time();
@@ -73,8 +74,7 @@ WbSimulationStateIndicator::WbSimulationStateIndicator(QWidget *parent) : QFrame
   mTimeLabel->setText("0:00:00:000");
 }
 
-WbSimulationStateIndicator::~WbSimulationStateIndicator() {
-}
+WbSimulationStateIndicator::~WbSimulationStateIndicator() {}
 
 void WbSimulationStateIndicator::update() {
   // don't refresh the rendering at each step
@@ -110,8 +110,7 @@ void WbSimulationStateIndicator::update() {
       str = QString::asprintf("%.*fx", accuracy, speed);
     }
 
-    if (mSpeedLabel->text() != str)
-      mSpeedLabel->setText(str);
+    if (mSpeedLabel->text() != str) mSpeedLabel->setText(str);
 
     // update virtual time display
     int h = floor(time / 3600000.0);            // hours
@@ -120,8 +119,7 @@ void WbSimulationStateIndicator::update() {
     int ms = fmod(time, 1000.0);                // milliseconds
     str = QString::asprintf("%d:%02d:%02d:%03d", h, m, s, ms);
 
-    if (mTimeLabel->text() != str)
-      mTimeLabel->setText(str);
+    if (mTimeLabel->text() != str) mTimeLabel->setText(str);
 
     mLastSpeedIndicatorTime = time;
   }

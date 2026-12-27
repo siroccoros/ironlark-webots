@@ -32,8 +32,7 @@ void WbDirectionalLight::init() {
 
 WbDirectionalLight::WbDirectionalLight(WbTokenizer *tokenizer) : WbLight("DirectionalLight", tokenizer) {
   init();
-  if (tokenizer == NULL)
-    mDirection->setValueNoSignal(0, -1, 0);
+  if (tokenizer == NULL) mDirection->setValueNoSignal(0, -1, 0);
 }
 
 WbDirectionalLight::WbDirectionalLight(const WbDirectionalLight &other) : WbLight(other) {
@@ -57,8 +56,7 @@ void WbDirectionalLight::postFinalize() {
 }
 
 WbDirectionalLight::~WbDirectionalLight() {
-  if (areWrenObjectsInitialized())
-    wr_node_delete(WR_NODE(mWrenLight));
+  if (areWrenObjectsInitialized()) wr_node_delete(WR_NODE(mWrenLight));
 }
 
 void WbDirectionalLight::createWrenObjects() {
@@ -68,8 +66,7 @@ void WbDirectionalLight::createWrenObjects() {
 }
 
 void WbDirectionalLight::updateDirection() {
-  if (areWrenObjectsInitialized())
-    applyLightDirectionToWren();
+  if (areWrenObjectsInitialized()) applyLightDirectionToWren();
   emit directionChanged();
 }
 
@@ -89,8 +86,8 @@ void WbDirectionalLight::applyLightVisibilityToWren() {
   const int maxCount = wr_config_get_max_active_directional_light_count();
   const int activeCount = wr_scene_get_active_directional_light_count(wr_scene_get_instance());
   if (activeCount == maxCount)
-    parsingWarn(
-      tr("Maximum number of directional lights (%1) has been reached, newly added lights won't be rendered.").arg(maxCount));
+    parsingWarn(tr("Maximum number of directional lights (%1) has been reached, newly added lights won't be rendered.")
+                    .arg(maxCount));
 }
 
 void WbDirectionalLight::applyLightShadowsToWren() {
@@ -98,7 +95,8 @@ void WbDirectionalLight::applyLightShadowsToWren() {
 }
 
 void WbDirectionalLight::applyLightDirectionToWren() {
-  float d[] = {static_cast<float>(mDirection->x()), static_cast<float>(mDirection->y()), static_cast<float>(mDirection->z())};
+  float d[] = {static_cast<float>(mDirection->x()), static_cast<float>(mDirection->y()),
+               static_cast<float>(mDirection->z())};
   wr_directional_light_set_direction(mWrenLight, d);
 }
 

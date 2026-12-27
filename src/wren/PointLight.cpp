@@ -20,17 +20,16 @@
 
 namespace wren {
 
-  PointLight::PointLight() {
-    Scene::instance()->addLight(this);
-  }
+PointLight::PointLight() {
+  Scene::instance()->addLight(this);
+}
 
-  PointLight::~PointLight() {
-    Scene::instance()->removeLight(this);
+PointLight::~PointLight() {
+  Scene::instance()->removeLight(this);
 
-    // Needs to be done for each subclass of LightNode because virtual methods can't be called in the destructor
-    if (on() && castShadows())
-      --LightNode::cActiveLightsCastingShadows[TYPE_POINT];
-  }
+  // Needs to be done for each subclass of LightNode because virtual methods can't be called in the destructor
+  if (on() && castShadows()) --LightNode::cActiveLightsCastingShadows[TYPE_POINT];
+}
 
 }  // namespace wren
 
@@ -69,5 +68,6 @@ void wr_point_light_set_radius(WrPointLight *light, float radius) {
 
 void wr_point_light_set_attenuation(WrPointLight *light, float attenuation_constant, float attenuation_linear,
                                     float attenuation_quadratic) {
-  reinterpret_cast<wren::PointLight *>(light)->setAttenuation(attenuation_constant, attenuation_linear, attenuation_quadratic);
+  reinterpret_cast<wren::PointLight *>(light)->setAttenuation(attenuation_constant, attenuation_linear,
+                                                              attenuation_quadratic);
 }

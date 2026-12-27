@@ -18,26 +18,26 @@
 #include <webots/Device.hpp>
 
 namespace webots {
-  class TouchSensor : public Device {
-  public:
-    typedef enum { BUMPER = 0, FORCE, FORCE3D } Type;
+class TouchSensor : public Device {
+public:
+  typedef enum { BUMPER = 0, FORCE, FORCE3D } Type;
 
-    explicit TouchSensor(const std::string &name) : Device(name) {}  // Use Robot::getTouchSensor() instead
-    explicit TouchSensor(WbDeviceTag tag) : Device(tag) {}
-    virtual ~TouchSensor() {}
+  explicit TouchSensor(const std::string &name) : Device(name) {}  // Use Robot::getTouchSensor() instead
+  explicit TouchSensor(WbDeviceTag tag) : Device(tag) {}
+  virtual ~TouchSensor() {}
 
-    virtual void enable(int samplingPeriod);
-    virtual void disable();
-    int getSamplingPeriod() const;
+  virtual void enable(int samplingPeriod);
+  virtual void disable();
+  int getSamplingPeriod() const;
 
-    double getValue() const;
-    const double *getValues() const;
+  double getValue() const;
+  const double *getValues() const;
 
-    int getLookupTableSize() const;
-    const double *getLookupTable() const;
+  int getLookupTableSize() const;
+  const double *getLookupTable() const;
 
-    Type getType() const;
-  };
+  Type getType() const;
+};
 }  // namespace webots
 
 #endif  // TOUCHSENSOR_HPP

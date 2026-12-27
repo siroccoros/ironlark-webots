@@ -43,8 +43,7 @@ public:
   int collide(dGeomID g1, dGeomID g2);
   void step();
   void stepEnd() {
-    if (mFunctions[STEP_END])
-      (*(reinterpret_cast<void (*)()>(mFunctions[STEP_END])))();
+    if (mFunctions[STEP_END]) (*(reinterpret_cast<void (*)()>(mFunctions[STEP_END])))();
   }
   void cleanup() { (*(reinterpret_cast<void (*)()>(mFunctions[CLEANUP])))(); }
 

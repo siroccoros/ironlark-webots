@@ -31,8 +31,7 @@ WbTextureCoordinate::WbTextureCoordinate(const WbNode &other) : WbBaseNode(other
   init();
 }
 
-WbTextureCoordinate::~WbTextureCoordinate() {
-}
+WbTextureCoordinate::~WbTextureCoordinate() {}
 
 QStringList WbTextureCoordinate::fieldsToSynchronizeWithW3d() const {
   QStringList fields;

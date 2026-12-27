@@ -31,38 +31,32 @@ bool WbFieldValueRestriction::operator!=(const WbFieldValueRestriction &other) c
 }
 
 bool WbFieldValueRestriction::isVariantAccepted(const WbVariant &variant) const {
-  if (type() != variant.type())
-    return false;
-  if (type() != WB_SF_NODE)
-    return variant == *this;
+  if (type() != variant.type()) return false;
+  if (type() != WB_SF_NODE) return variant == *this;
   return isNodeAccepted(variant.toNode());
 }
 
 bool WbFieldValueRestriction::isNodeAccepted(const QString &nodeModelName, const WbNodeModel *nodeModel,
                                              const QStringList &protoParentList) const {
-  if (type() != WB_SF_NODE || !toNode() || !nodeModel)
-    return false;
+  if (type() != WB_SF_NODE || !toNode() || !nodeModel) return false;
   return nodeModelName == toNode()->modelName() || isBaseNodeTypeAccepted(nodeModel) ||
          (allowsSubtypes() && protoParentList.contains(toNode()->modelName()));
 }
 
 bool WbFieldValueRestriction::isNodeAccepted(const WbNode *node) const {
-  if (type() != WB_SF_NODE)
-    return false;
-  if (!toNode() || !node)
-    return toNode() == node;
+  if (type() != WB_SF_NODE) return false;
+  if (!toNode() || !node) return toNode() == node;
   return toNode()->isProtoInstance() ? isProtoNodeTypeAccepted(node->proto()) : isBaseNodeTypeAccepted(node->model());
 }
 
 bool WbFieldValueRestriction::isBaseNodeTypeAccepted(const WbNodeModel *actualType) const {
-  if (type() != WB_SF_NODE || !toNode() || !actualType)
-    return false;
-  return toNode()->modelName() == actualType->name() || (allowsSubtypes() && isBaseNodeTypeAccepted(actualType->parentModel()));
+  if (type() != WB_SF_NODE || !toNode() || !actualType) return false;
+  return toNode()->modelName() == actualType->name() ||
+         (allowsSubtypes() && isBaseNodeTypeAccepted(actualType->parentModel()));
 }
 
 bool WbFieldValueRestriction::isProtoNodeTypeAccepted(const WbProtoModel *actualType) const {
-  if (type() != WB_SF_NODE || !toNode() || !actualType)
-    return false;
+  if (type() != WB_SF_NODE || !toNode() || !actualType) return false;
   return toNode()->modelName() == actualType->name() ||
          (allowsSubtypes() && isProtoNodeTypeAccepted(actualType->ancestorProtoModel()));
 }

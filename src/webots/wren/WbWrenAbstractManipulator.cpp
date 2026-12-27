@@ -26,15 +26,15 @@ void WbWrenAbstractManipulator::setViewport(WrViewport *viewport) {
   cViewport = viewport;
 }
 
-WbWrenAbstractManipulator::WbWrenAbstractManipulator(int numberOfHandles) :
-  mRootNode(NULL),
-  mHandlesShader(NULL),
-  mHandlesPickingShader(NULL),
-  mIsVisible(false),
-  mOriginScaleFactorNeeded(false),
-  mScale(1.0),
-  mNumberOfHandles(numberOfHandles),
-  mIsActive(false) {
+WbWrenAbstractManipulator::WbWrenAbstractManipulator(int numberOfHandles)
+    : mRootNode(NULL),
+      mHandlesShader(NULL),
+      mHandlesPickingShader(NULL),
+      mIsVisible(false),
+      mOriginScaleFactorNeeded(false),
+      mScale(1.0),
+      mNumberOfHandles(numberOfHandles),
+      mIsActive(false) {
   mTransform = wr_transform_new();
   wr_node_set_visible(WR_NODE(mTransform), false);
 }

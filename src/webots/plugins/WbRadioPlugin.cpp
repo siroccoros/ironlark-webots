@@ -58,8 +58,7 @@ void WbRadioPlugin::loadAndInit(const QString &pluginName) {
   assert(gRadioPluginInstance == NULL);
 
   // default case: "" (no plugin)
-  if (pluginName.isEmpty())
-    return;
+  if (pluginName.isEmpty()) return;
 
   gRadioPluginInstance = new WbRadioPlugin(pluginName);
   if (!gRadioPluginInstance->load()) {

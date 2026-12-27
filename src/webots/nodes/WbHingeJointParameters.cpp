@@ -36,13 +36,13 @@ void WbHingeJointParameters::init(bool fromDeprecatedHinge2JointParameters) {
 
 // Constructors
 
-WbHingeJointParameters::WbHingeJointParameters(const QString &modelName, WbTokenizer *tokenizer) :
-  WbJointParameters(modelName, tokenizer) {
+WbHingeJointParameters::WbHingeJointParameters(const QString &modelName, WbTokenizer *tokenizer)
+    : WbJointParameters(modelName, tokenizer) {
   init();
 }
 
-WbHingeJointParameters::WbHingeJointParameters(WbTokenizer *tokenizer, bool fromDeprecatedHinge2JointParameters) :
-  WbJointParameters("HingeJointParameters", tokenizer) {
+WbHingeJointParameters::WbHingeJointParameters(WbTokenizer *tokenizer, bool fromDeprecatedHinge2JointParameters)
+    : WbJointParameters("HingeJointParameters", tokenizer) {
   init(fromDeprecatedHinge2JointParameters);
 }
 
@@ -50,13 +50,12 @@ WbHingeJointParameters::WbHingeJointParameters(const WbHingeJointParameters &oth
   init();
 }
 
-WbHingeJointParameters::WbHingeJointParameters(const WbNode &other, bool fromDeprecatedHinge2JointParameters) :
-  WbJointParameters(other) {
+WbHingeJointParameters::WbHingeJointParameters(const WbNode &other, bool fromDeprecatedHinge2JointParameters)
+    : WbJointParameters(other) {
   init(fromDeprecatedHinge2JointParameters);
 }
 
-WbHingeJointParameters::~WbHingeJointParameters() {
-}
+WbHingeJointParameters::~WbHingeJointParameters() {}
 
 void WbHingeJointParameters::postFinalize() {
   WbJointParameters::postFinalize();

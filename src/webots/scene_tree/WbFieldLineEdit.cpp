@@ -18,11 +18,9 @@
 
 #include <QtGui/QKeyEvent>
 
-WbFieldLineEdit::WbFieldLineEdit(QWidget *parent) : WbLineEdit(parent) {
-}
+WbFieldLineEdit::WbFieldLineEdit(QWidget *parent) : WbLineEdit(parent) {}
 
-WbFieldLineEdit::~WbFieldLineEdit() {
-}
+WbFieldLineEdit::~WbFieldLineEdit() {}
 
 void WbFieldLineEdit::keyPressEvent(QKeyEvent *event) {
   if (event->matches(QKeySequence::Undo))

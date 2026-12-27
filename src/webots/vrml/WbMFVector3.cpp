@@ -77,8 +77,7 @@ void WbMFVector3::rescale(const WbVector3 &scale) {
   double sx = scale.x();
   double sy = scale.y();
   double sz = scale.z();
-  if (sx == 1.0 && sy == 1.0 && sz == 1.0)
-    return;
+  if (sx == 1.0 && sy == 1.0 && sz == 1.0) return;
 
   const int vectorSize = mVector.size();
 
@@ -131,8 +130,7 @@ void WbMFVector3::rescaleAndTranslate(const WbVector3 &scale, const WbVector3 &t
 }
 
 void WbMFVector3::translate(int coordinate, double translation) {
-  if (translation == 0.0)
-    return;
+  if (translation == 0.0) return;
 
   const int vectorSize = mVector.size();
   for (int index = 0; index < vectorSize; index++) {
@@ -148,8 +146,7 @@ void WbMFVector3::translate(const WbVector3 &translation) {
   double y = translation.y();
   double z = translation.z();
 
-  if (x == 0.0 && y == 0.0 && z == 0.0)
-    return;
+  if (x == 0.0 && y == 0.0 && z == 0.0) return;
 
   const int vectorSize = mVector.size();
 
@@ -181,8 +178,7 @@ void WbMFVector3::mult(double factor) {
 }
 
 WbMFVector3 &WbMFVector3::operator=(const WbMFVector3 &other) {
-  if (mVector == other.mVector)
-    return *this;
+  if (mVector == other.mVector) return *this;
 
   mVector = other.mVector;
   emit changed();

@@ -32,16 +32,13 @@ WbFieldDoubleSpinBox::WbFieldDoubleSpinBox(QWidget *parent, int mode) : WbDouble
 
   connect(lineEdit(), &QLineEdit::textEdited, this, &WbFieldDoubleSpinBox::findDecimals);
 
-  if (mMode == RGB)
-    setRange(0.0, 1.0);
+  if (mMode == RGB) setRange(0.0, 1.0);
 }
 
-WbFieldDoubleSpinBox::~WbFieldDoubleSpinBox() {
-}
+WbFieldDoubleSpinBox::~WbFieldDoubleSpinBox() {}
 
 void WbFieldDoubleSpinBox::setValueNoSignals(double value) {
-  if (value == this->value())
-    return;
+  if (value == this->value()) return;
 
   blockSignals(true);
   setValue(value);
@@ -52,8 +49,7 @@ void WbFieldDoubleSpinBox::setValueNoSignals(double value) {
 void WbFieldDoubleSpinBox::setMode(int mode) {
   mDecimals = 0;
   mMode = mode;
-  if (mMode == RGB)
-    setRange(0.0, 1.0);
+  if (mMode == RGB) setRange(0.0, 1.0);
   findDecimals(text());
 }
 
@@ -69,8 +65,7 @@ void WbFieldDoubleSpinBox::stepBy(int steps) {
       // angle in radians: change by pi/24 and snap to the nearest multiple of PI
       value += M_PI * steps / 24.0;
       double decpart = fmod(fabs(value) / M_PI, 1.0);
-      if (decpart < 0.01 || decpart > 0.99)
-        value = M_PI * round(value / M_PI);
+      if (decpart < 0.01 || decpart > 0.99) value = M_PI * round(value / M_PI);
       break;
     }
     case AXIS:
@@ -80,8 +75,7 @@ void WbFieldDoubleSpinBox::stepBy(int steps) {
       break;
     case RGB:
       // change the last decimal but only between -1.0 and 1.0
-      if (mDecimals < 1)
-        mDecimals = 1;
+      if (mDecimals < 1) mDecimals = 1;
       value += pow(10, -mDecimals) * steps;
       value = qBound(0.0, value, 1.0);
       break;
@@ -92,8 +86,7 @@ void WbFieldDoubleSpinBox::stepBy(int steps) {
 }
 
 void WbFieldDoubleSpinBox::findDecimals(const QString &text) {
-  if (mMode == RADIANS)
-    return;
+  if (mMode == RADIANS) return;
 
   // find current decimal position
   int index = text.indexOf('.');
@@ -120,8 +113,7 @@ void WbFieldDoubleSpinBox::keyReleaseEvent(QKeyEvent *event) {
   QDoubleSpinBox::keyReleaseEvent(event);
 
   int key = event->key();
-  if (key == Qt::Key_Return || key == Qt::Key_Enter)
-    emit valueApplied();
+  if (key == Qt::Key_Return || key == Qt::Key_Enter) emit valueApplied();
 }
 
 void WbFieldDoubleSpinBox::focusOutEvent(QFocusEvent *event) {

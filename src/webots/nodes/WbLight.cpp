@@ -79,8 +79,7 @@ void WbLight::postFinalize() {
   connect(mOn, &WbSFBool::changed, this, &WbLight::updateOn);
   connect(mCastShadows, &WbSFBool::changed, this, &WbLight::updateCastShadows);
 
-  if (!WbWorld::instance()->isLoading())
-    emit WbWrenRenderingContext::instance()->numberOfOnLightsChanged();
+  if (!WbWorld::instance()->isLoading()) emit WbWrenRenderingContext::instance() -> numberOfOnLightsChanged();
 }
 
 WbLight::~WbLight() {
@@ -88,8 +87,7 @@ WbLight::~WbLight() {
 
   if (areWrenObjectsInitialized()) {
     applySceneAmbientColorToWren();
-    if (!WbWorld::instance()->isCleaning())
-      emit WbWrenRenderingContext::instance()->numberOfOnLightsChanged();
+    if (!WbWorld::instance()->isCleaning()) emit WbWrenRenderingContext::instance() -> numberOfOnLightsChanged();
   }
 }
 
@@ -132,8 +130,7 @@ void WbLight::toggleOn(bool on) {
 int WbLight::numberOfOnLights() {
   int n, i;
   for (i = 0, n = 0; i < cLights.count(); ++i) {
-    if (cLights[i]->isOn())
-      ++n;
+    if (cLights[i]->isOn()) ++n;
   }
 
   return n;
@@ -156,16 +153,13 @@ void WbLight::updateAmbientIntensity() {
                                                                 mAmbientIntensity->value() > 1.0 ? 1.0 : 0.0))
     return;
 
-  if (areWrenObjectsInitialized())
-    applySceneAmbientColorToWren();
+  if (areWrenObjectsInitialized()) applySceneAmbientColorToWren();
 }
 
 void WbLight::updateIntensity() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mIntensity, 1.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mIntensity, 1.0)) return;
 
-  if (areWrenObjectsInitialized())
-    applyLightIntensityToWren();
+  if (areWrenObjectsInitialized()) applyLightIntensityToWren();
 
   emit intensityChanged();
 }
@@ -174,29 +168,25 @@ void WbLight::updateOn() {
   if (areWrenObjectsInitialized()) {
     applyLightVisibilityToWren();
 
-    if (!WbWorld::instance()->isLoading())
-      emit WbWrenRenderingContext::instance()->numberOfOnLightsChanged();
+    if (!WbWorld::instance()->isLoading()) emit WbWrenRenderingContext::instance() -> numberOfOnLightsChanged();
   }
 
   emit isOnChanged();
 }
 
 void WbLight::updateColor() {
-  if (WbFieldChecker::resetColorIfInvalid(this, mColor))
-    return;
+  if (WbFieldChecker::resetColorIfInvalid(this, mColor)) return;
 
-  if (areWrenObjectsInitialized())
-    applyLightColorToWren();
+  if (areWrenObjectsInitialized()) applyLightColorToWren();
 
   emit colorChanged();
 }
 
 void WbLight::updateCastShadows() {
-  if (areWrenObjectsInitialized())
-    applyLightShadowsToWren();
+  if (areWrenObjectsInitialized()) applyLightShadowsToWren();
 
   if (!WbWorld::instance()->isLoading() && numberOfLightsCastingShadows() < 2)
-    emit WbWrenRenderingContext::instance()->shadowsStateChanged();
+    emit WbWrenRenderingContext::instance() -> shadowsStateChanged();
 }
 
 void WbLight::applySceneAmbientColorToWren() {
@@ -220,8 +210,7 @@ void WbLight::computeAmbientLight() {
 int WbLight::numberOfLightsCastingShadows() {
   int counter = 0;
   foreach (const WbLight *light, cLights)
-    if (light->isOn() && light->castShadows())
-      counter++;
+    if (light->isOn() && light->castShadows()) counter++;
   return counter;
 }
 

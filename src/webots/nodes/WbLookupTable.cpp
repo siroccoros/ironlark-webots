@@ -43,10 +43,8 @@ WbLookupTable::WbLookupTable(const WbMFVector3 &lookupTable) {
     mMinOutput = mOutputs[0];
     mMaxOutput = mOutputs[0];
     for (int i = 1; i < mSize; i++) {
-      if (mOutputs[i] < mMinOutput)
-        mMinOutput = mOutputs[i];
-      if (mOutputs[i] > mMaxOutput)
-        mMaxOutput = mOutputs[i];
+      if (mOutputs[i] < mMinOutput) mMinOutput = mOutputs[i];
+      if (mOutputs[i] > mMaxOutput) mMaxOutput = mOutputs[i];
     }
   } else {
     mInputs = NULL;
@@ -65,8 +63,7 @@ WbLookupTable::~WbLookupTable() {
 
 double WbLookupTable::lookup(double value) const {
   // empty lookupTable does not interpolate
-  if (mSize == 0)
-    return value;
+  if (mSize == 0) return value;
 
   // compute activation and noise
   double v1;

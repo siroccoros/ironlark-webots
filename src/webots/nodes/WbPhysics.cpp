@@ -47,14 +47,12 @@ WbPhysics::WbPhysics(const WbNode &other) : WbBaseNode(other) {
   init();
 }
 
-WbPhysics::~WbPhysics() {
-}
+WbPhysics::~WbPhysics() {}
 
 void WbPhysics::preFinalize() {
   WbBaseNode::preFinalize();
 
-  if (damping())
-    damping()->preFinalize();
+  if (damping()) damping()->preFinalize();
 
   checkDensity();
   checkMass();
@@ -87,8 +85,7 @@ void WbPhysics::preFinalize() {
 void WbPhysics::postFinalize() {
   WbBaseNode::postFinalize();
 
-  if (damping())
-    damping()->postFinalize();
+  if (damping()) damping()->postFinalize();
 
   connect(mDensity, &WbSFDouble::changed, this, &WbPhysics::updateDensity);
   connect(mMass, &WbSFDouble::changed, this, &WbPhysics::updateMass);
@@ -101,19 +98,16 @@ void WbPhysics::reset(const QString &id) {
   WbBaseNode::reset(id);
 
   WbNode *const d = mDamping->value();
-  if (d)
-    d->reset(id);
+  if (d) d->reset(id);
 }
 
 void WbPhysics::checkMass() {
-  if (mDensity->value() <= 0.0)
-    WbFieldChecker::resetDoubleIfNonPositive(this, mMass, 1);
+  if (mDensity->value() <= 0.0) WbFieldChecker::resetDoubleIfNonPositive(this, mMass, 1);
   WbFieldChecker::resetDoubleIfNonPositiveAndNotDisabled(this, mMass, -1, -1);
 }
 
 void WbPhysics::checkDensity() {
-  if (mMass->value() <= 0.0)
-    WbFieldChecker::resetDoubleIfNonPositive(this, mDensity, 1000);
+  if (mMass->value() <= 0.0) WbFieldChecker::resetDoubleIfNonPositive(this, mDensity, 1000);
   WbFieldChecker::resetDoubleIfNonPositiveAndNotDisabled(this, mDensity, 1000, -1);
 }
 
@@ -165,14 +159,14 @@ void WbPhysics::checkInertiaMatrix(bool showInfo) {
   if (v0[0] <= 0.0 || v0[1] <= 0.0 || v0[2] <= 0.0) {
     mHasAvalidInertiaMatrix = false;
     if (showInfo)
-      parsingWarn(tr("The first line of 'inertiaMatrix' (principal moments of inertia) must have only positive values."));
+      parsingWarn(
+          tr("The first line of 'inertiaMatrix' (principal moments of inertia) must have only positive values."));
   }
   const WbVector3 &v1 = mInertiaMatrix->item(1);
   const dReal I[12] = {v0[0], v1[0], v1[1], 0.0, v1[0], v0[1], v1[2], 0.0, v1[1], v1[2], v0[2], 0.0};
   if (!dIsPositiveDefinite(I, 3)) {
     mHasAvalidInertiaMatrix = false;
-    if (showInfo)
-      parsingWarn(tr("'inertiaMatrix' must be positive definite."));
+    if (showInfo) parsingWarn(tr("'inertiaMatrix' must be positive definite."));
   } else if (mCenterOfMass->size() == 0 && showInfo)
     parsingWarn(tr("'centerOfmass' must also be specified when using an inertia matrix."));
   else if (mMass->value() < 0.0 && showInfo)
@@ -198,19 +192,16 @@ void WbPhysics::updateMode() {
 }
 
 void WbPhysics::updateDensity() {
-  if (mSkipUpdate)
-    return;
+  if (mSkipUpdate) return;
 
   checkDensity();
   updateMode();
 
-  if (mMode == BOUNDING_OBJECT_BASED)
-    emit massOrDensityChanged();
+  if (mMode == BOUNDING_OBJECT_BASED) emit massOrDensityChanged();
 }
 
 void WbPhysics::updateMass() {
-  if (mSkipUpdate)
-    return;
+  if (mSkipUpdate) return;
 
   checkMass();
   updateMode();
@@ -224,8 +215,7 @@ void WbPhysics::updateMass() {
 void WbPhysics::updateCenterOfMass() {
   assert(mCenterOfMass->size() <= 1);
 
-  if (mSkipUpdate)
-    return;
+  if (mSkipUpdate) return;
 
   checkCenterOfMass();
 
@@ -238,8 +228,7 @@ void WbPhysics::updateCenterOfMass() {
 }
 
 void WbPhysics::updateInertiaMatrix() {
-  if (mSkipUpdate)
-    return;
+  if (mSkipUpdate) return;
 
   checkInertiaMatrix(true);
 
@@ -252,11 +241,9 @@ void WbPhysics::updateInertiaMatrix() {
 }
 
 void WbPhysics::updateDamping() {
-  if (mSkipUpdate)
-    return;
+  if (mSkipUpdate) return;
 
-  if (damping())
-    connect(damping(), &WbDamping::changed, this, &WbPhysics::dampingChanged, Qt::UniqueConnection);
+  if (damping()) connect(damping(), &WbDamping::changed, this, &WbPhysics::dampingChanged, Qt::UniqueConnection);
 
   emit dampingChanged();
 }
@@ -284,7 +271,8 @@ void WbPhysics::setCenterOfMass(double x, double y, double z, bool skipUpdate) {
   mSkipUpdate = false;
 }
 
-void WbPhysics::setInertiaMatrix(double v0x, double v0y, double v0z, double v1x, double v1y, double v1z, bool skipUpdate) {
+void WbPhysics::setInertiaMatrix(double v0x, double v0y, double v0z, double v1x, double v1y, double v1z,
+                                 bool skipUpdate) {
   assert(mInertiaMatrix->size() == 0);
   mSkipUpdate = skipUpdate;
   mInertiaMatrix->insertItem(0, WbVector3(v0x, v0y, v0z));
@@ -293,7 +281,6 @@ void WbPhysics::setInertiaMatrix(double v0x, double v0y, double v0z, double v1x,
 }
 
 bool WbPhysics::exportNodeHeader(WbWriter &writer) const {
-  if (writer.isUrdf())
-    return true;
+  if (writer.isUrdf()) return true;
   return WbNode::exportNodeHeader(writer);
 }

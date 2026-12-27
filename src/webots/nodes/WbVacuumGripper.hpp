@@ -61,7 +61,8 @@ private:
   bool mValue;
   bool mNeedToReconfigure;
   QMap<QString, bool> mIsInitiallyOn;
-  QList<std::pair<WbSolid *, const double>> mCollidedSolidList;  // list of Solid that collided with the deepest contact depth
+  QList<std::pair<WbSolid *, const double>>
+      mCollidedSolidList;  // list of Solid that collided with the deepest contact depth
 
   WbVacuumGripper &operator=(const WbVacuumGripper &);  // non copyable
   WbNode *clone() const override { return new WbVacuumGripper(*this); }

@@ -70,34 +70,30 @@ static int N_MICROSOFT_LANGUAGES = 0;
 static void init_microsoft_languages() {
   HKEY hKey;
   TCHAR ach_key[MAX_KEY_LENGTH], ach_class[MAX_PATH] = "";
-  DWORD class_name = MAX_PATH, sub_keys = 0, max_sub_key, max_class, values, max_value, max_value_data, security_descriptor,
-        name;
+  DWORD class_name = MAX_PATH, sub_keys = 0, max_sub_key, max_class, values, max_value, max_value_data,
+        security_descriptor, name;
   FILETIME ftLastWriteTime;
   char language_code[6];
-  if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens\\", 0, KEY_READ, &hKey) != ERROR_SUCCESS)
+  if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens\\", 0, KEY_READ, &hKey) !=
+      ERROR_SUCCESS)
     return;
   // Get the class name and the value count.
-  RegQueryInfoKey(hKey, ach_class, &class_name, NULL, &sub_keys, &max_sub_key, &max_class, &values, &max_value, &max_value_data,
-                  &security_descriptor, &ftLastWriteTime);
+  RegQueryInfoKey(hKey, ach_class, &class_name, NULL, &sub_keys, &max_sub_key, &max_class, &values, &max_value,
+                  &max_value_data, &security_descriptor, &ftLastWriteTime);
   for (int i = 0; i < sub_keys; i++) {
     name = MAX_KEY_LENGTH;
     DWORD success = RegEnumKeyEx(hKey, i, ach_key, &name, NULL, NULL, NULL, &ftLastWriteTime);
     if (success == ERROR_SUCCESS) {
-      if (strncmp(ach_key, "TTS_MS_", 7))
-        continue;
+      if (strncmp(ach_key, "TTS_MS_", 7)) continue;
       for (int j = 0; j < 5; ++j)
         language_code[j] = ach_key[j + 7];
       language_code[5] = '\0';
       // turn the first two characters to lowercase
-      if (language_code[0] < 'a')
-        language_code[0] += 32;
-      if (language_code[1] < 'a')
-        language_code[1] += 32;
+      if (language_code[0] < 'a') language_code[0] += 32;
+      if (language_code[1] < 'a') language_code[1] += 32;
       // turn the last two characters to uppercase
-      if (language_code[3] > 'Z')
-        language_code[3] -= 32;
-      if (language_code[4] > 'Z')
-        language_code[4] -= 32;
+      if (language_code[3] > 'Z') language_code[3] -= 32;
+      if (language_code[4] > 'Z') language_code[4] -= 32;
       bool super_continue = false;
       for (int j = 0; j < N_MICROSOFT_LANGUAGES; ++j) {
         if (strncmp(language_code, microsoft_languages[j], sizeof(language_code)) == 0) {
@@ -105,8 +101,7 @@ static void init_microsoft_languages() {
           break;
         }
       }
-      if (super_continue)
-        continue;
+      if (super_continue) continue;
       N_MICROSOFT_LANGUAGES++;
       microsoft_languages = (char **)realloc(microsoft_languages, N_MICROSOFT_LANGUAGES * sizeof(char *));
       if (microsoft_languages == NULL) {
@@ -160,8 +155,7 @@ static int speaker_get_sound_to_update_number(Speaker *speaker) {
   int number = 0;
   Sound *sound = speaker->sound_list;
   while (sound) {
-    if (sound->need_update)
-      number++;
+    if (sound->need_update) number++;
     sound = sound->next;
   }
   return number;
@@ -171,8 +165,7 @@ static int speaker_get_sound_to_stop_number(Speaker *speaker) {
   int number = 0;
   Sound *sound = speaker->sound_list;
   while (sound) {
-    if (sound->need_stop)
-      number++;
+    if (sound->need_stop) number++;
     sound = sound->next;
   }
   return number;
@@ -182,8 +175,7 @@ static Sound *speaker_get_sound_if_exist(WbDevice *d, const char *sound_name) {
   Speaker *speaker = (Speaker *)d->pdata;
   Sound *sound = speaker->sound_list;
   while (sound) {
-    if (strcmp(sound->sound_file, sound_name) == 0)
-      return sound;
+    if (strcmp(sound->sound_file, sound_name) == 0) return sound;
     sound = sound->next;
   }
   return NULL;
@@ -201,8 +193,7 @@ static void speaker_read_answer(WbDevice *d, WbRequest *r) {
       char *sound_name = request_read_string(r);
       Sound *sound = speaker_get_sound_if_exist(d, sound_name);
       free(sound_name);
-      if (sound)
-        sound->is_playing = false;
+      if (sound) sound->is_playing = false;
       break;
     }
     case C_SPEAKER_SPEAK_OVER: {
@@ -349,8 +340,8 @@ static void speaker_try_load_sound_local(Sound *sound, const char *sound_file_na
   }
 }
 
-static void speaker_play_sound(WbDevice *device, const char *sound_name, double volume, double pitch, double balance, bool loop,
-                               int side) {
+static void speaker_play_sound(WbDevice *device, const char *sound_name, double volume, double pitch, double balance,
+                               bool loop, int side) {
   Sound *sound = speaker_get_sound_if_exist(device, sound_name);
   if (!sound) {  // sound not in the Speaker sound list
     // insert first in the list
@@ -385,8 +376,8 @@ void wb_speaker_init(WbDevice *d) {
 
 // Public functions (available from the user API)
 
-void wb_speaker_play_sound(WbDeviceTag left, WbDeviceTag right, const char *sound, double volume, double pitch, double balance,
-                           bool loop) {
+void wb_speaker_play_sound(WbDeviceTag left, WbDeviceTag right, const char *sound, double volume, double pitch,
+                           double balance, bool loop) {
   WbDevice *left_device = 0;
   WbDevice *right_device = 0;
 
@@ -405,7 +396,8 @@ void wb_speaker_play_sound(WbDeviceTag left, WbDeviceTag right, const char *soun
     }
   }
   if (volume < 0) {
-    fprintf(stderr, "Warning: %s() called with a negative volume value: %g. Setting volume to 0.\n", __FUNCTION__, volume);
+    fprintf(stderr, "Warning: %s() called with a negative volume value: %g. Setting volume to 0.\n", __FUNCTION__,
+            volume);
     volume = 0;
   }
   if (volume > 1) {
@@ -418,13 +410,13 @@ void wb_speaker_play_sound(WbDeviceTag left, WbDeviceTag right, const char *soun
     pitch = 0;
   }
   if (balance < -1) {
-    fprintf(stderr, "Warning: %s() called with a balance value less than -1: %g. Setting balance to -1.\n", __FUNCTION__,
-            balance);
+    fprintf(stderr, "Warning: %s() called with a balance value less than -1: %g. Setting balance to -1.\n",
+            __FUNCTION__, balance);
     balance = -1;
   }
   if (balance > 1) {
-    fprintf(stderr, "Warning: %s() called with a balance value greater than 1: %g. Setting balance to 1.\n", __FUNCTION__,
-            balance);
+    fprintf(stderr, "Warning: %s() called with a balance value greater than 1: %g. Setting balance to 1.\n",
+            __FUNCTION__, balance);
     balance = 1;
   }
   double left_volume, right_volume;
@@ -438,10 +430,8 @@ void wb_speaker_play_sound(WbDeviceTag left, WbDeviceTag right, const char *soun
   if (left == right && volume > 0 && left_device)
     speaker_play_sound(left_device, sound, volume, pitch, balance, loop, 0);
   else {
-    if (left_volume > 0 && left_device)
-      speaker_play_sound(left_device, sound, left_volume, pitch, 0.0, loop, -1);
-    if (right_volume > 0 && right_device)
-      speaker_play_sound(right_device, sound, right_volume, pitch, 0.0, loop, 1);
+    if (left_volume > 0 && left_device) speaker_play_sound(left_device, sound, left_volume, pitch, 0.0, loop, -1);
+    if (right_volume > 0 && right_device) speaker_play_sound(right_device, sound, right_volume, pitch, 0.0, loop, 1);
   }
 }
 
@@ -485,19 +475,16 @@ bool wb_speaker_is_sound_playing(WbDeviceTag tag, const char *sound) {
 
   if (sound == NULL || sound[0] == '\0') {
     // check for any sound (including TTS)
-    if (speaker->text != NULL)
-      return true;
+    if (speaker->text != NULL) return true;
     Sound *s = speaker->sound_list;
     while (s) {
-      if (s->is_playing)
-        return true;
+      if (s->is_playing) return true;
       s = s->next;
     }
   } else {
     // check for one specific sound
     const Sound *s = speaker_get_sound_if_exist(device, sound);
-    if (s)
-      return s->is_playing;
+    if (s) return s->is_playing;
   }
 
   return false;
@@ -509,8 +496,7 @@ bool wb_speaker_set_engine(WbDeviceTag tag, const char *engine) {
     fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
     return false;
   }
-  if (strncmp(engine, "pico", 5) == 0)
-    strncpy(speaker->engine, "pico", sizeof(speaker->engine));
+  if (strncmp(engine, "pico", 5) == 0) strncpy(speaker->engine, "pico", sizeof(speaker->engine));
 #ifdef _WIN32
   else if (strncmp(engine, "microsoft", 10) == 0)
     strncpy(speaker->engine, "microsoft", sizeof(speaker->engine));
@@ -543,8 +529,9 @@ bool wb_speaker_set_language(WbDeviceTag tag, const char *language) {
   if (strlen(language) > 5 || language[2] != '-' || language[0] < 'a' || language[0] > 'z' || language[1] < 'a' ||
       language[1] > 'z' || language[3] < 'A' || language[3] > 'Z' || language[4] < 'A' || language[4] > 'Z') {
     fprintf(stderr, "Error: %s() called with an invalid 'language' argument: \"%s\".\n", __FUNCTION__, language);
-    fprintf(stderr, "'language' should follow the \"ll-CC\" format where ll is the ISO 639-1 language code and CC is the ISO "
-                    "3166 country code, for example, \"en-US\" or \"fr-FR\".\n");
+    fprintf(stderr,
+            "'language' should follow the \"ll-CC\" format where ll is the ISO 639-1 language code and CC is the ISO "
+            "3166 country code, for example, \"en-US\" or \"fr-FR\".\n");
     fprintf(stderr, "Available languages for \"%s\" engine include:\n", speaker->engine);
     for (i = 0; i < n_languages; ++i)
       fprintf(stderr, " - \"%s\"\n", languages[i]);
@@ -559,8 +546,7 @@ bool wb_speaker_set_language(WbDeviceTag tag, const char *language) {
   }
   if (!found)  // if the language is well formed, but not available, silently return false
     return false;
-  if (strcmp(speaker->language, language) == 0)
-    return true;  // already set
+  if (strcmp(speaker->language, language) == 0) return true;  // already set
   strncpy(speaker->language, language, sizeof(speaker->language));
   speaker->need_language_update = true;
   return true;  // should be all right
@@ -591,11 +577,13 @@ void wb_speaker_speak(WbDeviceTag tag, const char *text, double volume) {
     return;
   }
   if (volume < 0) {
-    fprintf(stderr, "Warning: %s() called with negative volume value: %g. Setting volume to 0.\n", __FUNCTION__, volume);
+    fprintf(stderr, "Warning: %s() called with negative volume value: %g. Setting volume to 0.\n", __FUNCTION__,
+            volume);
     volume = 0;
   }
   if (volume > 1) {
-    fprintf(stderr, "Warning: %s() called with volume value greater than 1: %g. Setting volume to 1.\n", __FUNCTION__, volume);
+    fprintf(stderr, "Warning: %s() called with volume value greater than 1: %g. Setting volume to 1.\n", __FUNCTION__,
+            volume);
     volume = 1;
   }
   free(speaker->text);

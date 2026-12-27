@@ -56,37 +56,38 @@
 #define DOF_FAR_BLUR_CUTOFF 1.5f
 #define DOF_BLUR_TEXTURE_RESOLUTION 320.0f
 
-WbWrenCamera::WbWrenCamera(WrTransform *node, int width, int height, float nearValue, float minRange, float maxRange, float fov,
-                           char type, bool hasAntiAliasing, const QString &projection, float explicitVerticalFov) :
-  mNode(node),
-  mWidth(width),
-  mHeight(height),
-  mNear(nearValue),
-  mExposure(1.0f),
-  mAmbientOcclusionRadius(0.0f),
-  mBloomThreshold(21.0f),
-  mMinRange(minRange),
-  mMaxRange(maxRange),
-  mFieldOfView(fov),
-  mExplicitVerticalFov(explicitVerticalFov),
-  mType(type),
-  mAntiAliasing(hasAntiAliasing),
-  mIsCopyingEnabled(false),
-  mNotifyOnTextureUpdate(false),
-  mPostProcessingEffects(),
-  mSphericalPostProcessingEffect(NULL),
-  mUpdateTextureFormatEffect(NULL),
-  mColorNoiseIntensity(0.0f),
-  mRangeNoiseIntensity(0.0f),
-  mDepthResolution(-1.0f),
-  mFocusDistance(0.0f),
-  mFocusLength(0.0f),
-  mIsLensDistortionEnabled(false),
-  mLensDistortionCenter(0.5, 0.5),
-  mLensDistortionRadialCoeffs(0.0, 0.0),
-  mLensDistortionTangentialCoeffs(0.0, 0.0),
-  mMotionBlurIntensity(0.0f),
-  mNoiseMaskTexture(NULL) {
+WbWrenCamera::WbWrenCamera(WrTransform *node, int width, int height, float nearValue, float minRange, float maxRange,
+                           float fov, char type, bool hasAntiAliasing, const QString &projection,
+                           float explicitVerticalFov)
+    : mNode(node),
+      mWidth(width),
+      mHeight(height),
+      mNear(nearValue),
+      mExposure(1.0f),
+      mAmbientOcclusionRadius(0.0f),
+      mBloomThreshold(21.0f),
+      mMinRange(minRange),
+      mMaxRange(maxRange),
+      mFieldOfView(fov),
+      mExplicitVerticalFov(explicitVerticalFov),
+      mType(type),
+      mAntiAliasing(hasAntiAliasing),
+      mIsCopyingEnabled(false),
+      mNotifyOnTextureUpdate(false),
+      mPostProcessingEffects(),
+      mSphericalPostProcessingEffect(NULL),
+      mUpdateTextureFormatEffect(NULL),
+      mColorNoiseIntensity(0.0f),
+      mRangeNoiseIntensity(0.0f),
+      mDepthResolution(-1.0f),
+      mFocusDistance(0.0f),
+      mFocusLength(0.0f),
+      mIsLensDistortionEnabled(false),
+      mLensDistortionCenter(0.5, 0.5),
+      mLensDistortionRadialCoeffs(0.0, 0.0),
+      mLensDistortionTangentialCoeffs(0.0, 0.0),
+      mMotionBlurIntensity(0.0f),
+      mNoiseMaskTexture(NULL) {
   if (projection == "planar")
     mProjection = PLANAR_PROJECTION;
   else if (projection == "spherical")
@@ -140,8 +141,7 @@ int WbWrenCamera::textureGLId() const {
 }
 
 void WbWrenCamera::setSize(int width, int height) {
-  if (width == mWidth && height == mHeight)
-    return;
+  if (width == mWidth && height == mHeight) return;
 
   mWidth = width;
   mHeight = height;
@@ -153,14 +153,12 @@ void WbWrenCamera::setSize(int width, int height) {
 void WbWrenCamera::setNear(float nearValue) {
   mNear = nearValue;
   for (int i = 0; i < CAMERA_ORIENTATION_COUNT; ++i)
-    if (mIsCameraActive[i])
-      wr_camera_set_near(mCamera[i], mNear);
+    if (mIsCameraActive[i]) wr_camera_set_near(mCamera[i], mNear);
 }
 
 void WbWrenCamera::setFar(float farValue) {
   for (int i = 0; i < CAMERA_ORIENTATION_COUNT; ++i)
-    if (mIsCameraActive[i])
-      wr_camera_set_far(mCamera[i], farValue);
+    if (mIsCameraActive[i]) wr_camera_set_far(mCamera[i], farValue);
 }
 
 void WbWrenCamera::setExposure(float exposure) {
@@ -174,12 +172,10 @@ void WbWrenCamera::setMinRange(float minRange) {
 void WbWrenCamera::setMaxRange(float maxRange) {
   mMaxRange = maxRange;
 
-  if (mIsColor)
-    return;
+  if (mIsColor) return;
 
   for (int i = 0; i < CAMERA_ORIENTATION_COUNT; ++i) {
-    if (mIsCameraActive[i])
-      wr_camera_set_far(mCamera[i], mMaxRange);
+    if (mIsCameraActive[i]) wr_camera_set_far(mCamera[i], mMaxRange);
   }
 
   setBackgroundColor(WbRgb(mMaxRange, mMaxRange, mMaxRange));
@@ -216,8 +212,7 @@ void WbWrenCamera::setFieldOfView(float fov) {
 }
 
 void WbWrenCamera::setMotionBlur(float blur) {
-  if (blur == mMotionBlurIntensity)
-    return;
+  if (blur == mMotionBlurIntensity) return;
 
   const bool hasStatusChanged = mMotionBlurIntensity == 0.0f || blur == 0.0f;
 
@@ -229,11 +224,11 @@ void WbWrenCamera::setMotionBlur(float blur) {
 }
 
 void WbWrenCamera::setFocus(float distance, float length) {
-  if (!isPlanarProjection() || (distance == mFocusDistance && length == mFocusLength))
-    return;
+  if (!isPlanarProjection() || (distance == mFocusDistance && length == mFocusLength)) return;
 
-  const bool hasStatusChanged = ((mFocusDistance == 0.0f || mFocusLength == 0.0f) && (distance > 0.0f && length > 0.0f)) ||
-                                ((mFocusDistance > 0.0f && mFocusLength > 0.0f) && (distance == 0.0f || length == 0.0f));
+  const bool hasStatusChanged =
+      ((mFocusDistance == 0.0f || mFocusLength == 0.0f) && (distance > 0.0f && length > 0.0f)) ||
+      ((mFocusDistance > 0.0f && mFocusLength > 0.0f) && (distance == 0.0f || length == 0.0f));
 
   mFocusDistance = distance;
   mFocusLength = length;
@@ -273,8 +268,7 @@ void WbWrenCamera::setTangentialLensDistortionCoefficients(const WbVector2 &coef
 }
 
 void WbWrenCamera::setColorNoise(float colorNoise) {
-  if (!mIsColor || colorNoise == mColorNoiseIntensity)
-    return;
+  if (!mIsColor || colorNoise == mColorNoiseIntensity) return;
 
   const bool hasStatusChanged = mColorNoiseIntensity == 0.0f || colorNoise == 0.0f;
 
@@ -286,8 +280,7 @@ void WbWrenCamera::setColorNoise(float colorNoise) {
 }
 
 void WbWrenCamera::setAmbientOcclusionRadius(float radius) {
-  if (!mIsColor || radius == mAmbientOcclusionRadius)
-    return;
+  if (!mIsColor || radius == mAmbientOcclusionRadius) return;
 
   const bool hasStatusChanged = mAmbientOcclusionRadius == 0.0f || radius == 0.0f;
 
@@ -299,8 +292,7 @@ void WbWrenCamera::setAmbientOcclusionRadius(float radius) {
 }
 
 void WbWrenCamera::setBloomThreshold(float threshold) {
-  if (!mIsColor || threshold == mBloomThreshold)
-    return;
+  if (!mIsColor || threshold == mBloomThreshold) return;
 
   const bool hasStatusChanged = mBloomThreshold == -1.0f || threshold == -1.0f;
 
@@ -312,8 +304,7 @@ void WbWrenCamera::setBloomThreshold(float threshold) {
 }
 
 void WbWrenCamera::setRangeNoise(float rangeNoise) {
-  if (mIsColor || rangeNoise == mRangeNoiseIntensity)
-    return;
+  if (mIsColor || rangeNoise == mRangeNoiseIntensity) return;
 
   // Non-planar LiDAR applies exact radial Gaussian noise once post-merge on CPU,
   // avoiding 6 redundant cubemap FBO noise passes and startup double-initialization.
@@ -332,8 +323,7 @@ void WbWrenCamera::setRangeNoise(float rangeNoise) {
 }
 
 void WbWrenCamera::setRangeResolution(float resolution) {
-  if (mIsColor || resolution == mDepthResolution)
-    return;
+  if (mIsColor || resolution == mDepthResolution) return;
 
   // A value of -1 signifies disabled, see WbRangeFinder::applyResolutionToWren()
   const bool hasStatusChanged = mDepthResolution == -1.0f || resolution == -1.0f;
@@ -350,18 +340,17 @@ QString WbWrenCamera::setNoiseMask(const QString &noiseMaskUrl) {
   if (extension != "jpg" && extension != "png" && extension != "jpeg")
     return tr("Invalid URL '%1'. The noise mask must be in '.jpeg', '.jpg' or '.png' format.").arg(noiseMaskUrl);
 
-  if (!mIsColor || !isPlanarProjection())
-    return tr("Noise mask can only be applied to RGB planar cameras");
+  if (!mIsColor || !isPlanarProjection()) return tr("Noise mask can only be applied to RGB planar cameras");
 
   cleanup();
 
-  const QString noiseMaskPath = noiseMaskUrl.startsWith("http") ? WbNetwork::instance()->get(noiseMaskUrl) : noiseMaskUrl;
+  const QString noiseMaskPath =
+      noiseMaskUrl.startsWith("http") ? WbNetwork::instance()->get(noiseMaskUrl) : noiseMaskUrl;
   mNoiseMaskTexture = wr_texture_2d_copy_from_cache(noiseMaskPath.toUtf8().constData());
   if (!mNoiseMaskTexture) {
     // if not in wren cache, load from disk (either locally available or cache)
     QFile noiseMask(noiseMaskPath);
-    if (!noiseMask.open(QIODevice::ReadOnly))
-      return tr("Cannot open noise mask file: '%1'").arg(noiseMaskPath);
+    if (!noiseMask.open(QIODevice::ReadOnly)) return tr("Cannot open noise mask file: '%1'").arg(noiseMaskPath);
 
     QImage *image = new QImage();
     QImageReader *imageReader = new QImageReader(noiseMaskPath);
@@ -417,12 +406,12 @@ void WbWrenCamera::setBackgroundColor(const WbRgb &color) {
   else
     mBackgroundColor = WbRgb(INFINITY, INFINITY, INFINITY);
 
-  const float backgroundColor[] = {static_cast<float>(mBackgroundColor.red()), static_cast<float>(mBackgroundColor.green()),
+  const float backgroundColor[] = {static_cast<float>(mBackgroundColor.red()),
+                                   static_cast<float>(mBackgroundColor.green()),
                                    static_cast<float>(mBackgroundColor.blue())};
 
   for (int i = 0; i < CAMERA_ORIENTATION_COUNT; ++i) {
-    if (mIsCameraActive[i])
-      wr_viewport_set_clear_color_rgb(mCameraViewport[i], backgroundColor);
+    if (mIsCameraActive[i]) wr_viewport_set_clear_color_rgb(mCameraViewport[i], backgroundColor);
   }
 }
 
@@ -431,12 +420,10 @@ void WbWrenCamera::render() {
   const uint64_t tRender0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
   int numActiveViewports = 0;
   for (int i = 0; i < CAMERA_ORIENTATION_COUNT; ++i) {
-    if (mIsCameraActive[i])
-      mViewportsToRender[numActiveViewports++] = mCameraViewport[i];
+    if (mIsCameraActive[i]) mViewportsToRender[numActiveViewports++] = mCameraViewport[i];
   }
 
-  if (!numActiveViewports)
-    return;
+  if (!numActiveViewports) return;
 
   if (!mIsColor) {
     wr_shader_program_set_custom_uniform_value(WbWrenShaders::encodeDepthShader(), "minRange",
@@ -450,8 +437,7 @@ void WbWrenCamera::render() {
   WbWrenOpenGlContext::makeWrenCurrent();
   if (!isPlanarProjection()) {
     for (int i = 0; i < CAMERA_ORIENTATION_COUNT; ++i) {
-      if (mIsCameraActive[i])
-        updatePostProcessingParameters(i);
+      if (mIsCameraActive[i]) updatePostProcessingParameters(i);
     }
   } else
     updatePostProcessingParameters(CAMERA_ORIENTATION_FRONT);
@@ -463,15 +449,16 @@ void WbWrenCamera::render() {
   else if (mType == 's')
     materialName = "segmentation";
   wr_scene_enable_depth_reset(wr_scene_get_instance(), false);
-  wr_scene_render_to_viewports(wr_scene_get_instance(), numActiveViewports, mViewportsToRender, materialName, true, false);
+  wr_scene_render_to_viewports(wr_scene_get_instance(), numActiveViewports, mViewportsToRender, materialName, true,
+                               false);
 
   if (!isPlanarProjection())
     applySphericalPostProcessingEffect();
   else if (mUpdateTextureFormatEffect) {
     WrPostProcessingEffectPass *updateTextureFormatPass =
-      wr_post_processing_effect_get_pass(mUpdateTextureFormatEffect, "PassThrough");
-    wr_post_processing_effect_pass_set_input_texture(updateTextureFormatPass, 0,
-                                                     WR_TEXTURE(wr_frame_buffer_get_output_texture(mResultFrameBuffer, 0)));
+        wr_post_processing_effect_get_pass(mUpdateTextureFormatEffect, "PassThrough");
+    wr_post_processing_effect_pass_set_input_texture(
+        updateTextureFormatPass, 0, WR_TEXTURE(wr_frame_buffer_get_output_texture(mResultFrameBuffer, 0)));
     wr_post_processing_effect_apply(mUpdateTextureFormatEffect);
   }
   mFirstRenderingCall = false;
@@ -490,8 +477,7 @@ void WbWrenCamera::render() {
     }
   }
 
-  if (mNotifyOnTextureUpdate)
-    emit textureUpdated();
+  if (mNotifyOnTextureUpdate) emit textureUpdated();
 }
 
 void WbWrenCamera::enableCopying(bool enable) {
@@ -509,8 +495,7 @@ void WbWrenCamera::enableCopying(bool enable) {
 }
 
 WbRgb WbWrenCamera::copyPixelColourValue(int x, int y) {
-  if (mWidth < 1 || mHeight < 1 || !mIsCameraActive[CAMERA_ORIENTATION_FRONT])
-    return WbRgb();
+  if (mWidth < 1 || mHeight < 1 || !mIsCameraActive[CAMERA_ORIENTATION_FRONT]) return WbRgb();
 
   // This method is only called when the user hovers the mouse pointer over the camera overlay
   // in paused mode, so even though it isn't optimal, copying is enabled and then disabled again.
@@ -537,8 +522,7 @@ WbRgb WbWrenCamera::copyPixelColourValue(int x, int y) {
 }
 
 void WbWrenCamera::copyContentsToMemory(void *data) {
-  if (!mIsCopyingEnabled || !data || mWidth < 1 || mHeight < 1)
-    return;
+  if (!mIsCopyingEnabled || !data || mWidth < 1 || mHeight < 1) return;
 
   if (!mIsCameraActive[CAMERA_ORIENTATION_FRONT]) {
     memset(data, 0, mWidth * mHeight * 4);
@@ -552,22 +536,19 @@ void WbWrenCamera::copyContentsToMemory(void *data) {
 
 void WbWrenCamera::rotateRoll(float angle) {
   for (int i = 0; i < CAMERA_ORIENTATION_COUNT; ++i) {
-    if (mIsCameraActive[i])
-      wr_camera_apply_roll(mCamera[i], angle);
+    if (mIsCameraActive[i]) wr_camera_apply_roll(mCamera[i], angle);
   }
 }
 
 void WbWrenCamera::rotatePitch(float angle) {
   for (int i = 0; i < CAMERA_ORIENTATION_COUNT; ++i) {
-    if (mIsCameraActive[i])
-      wr_camera_apply_pitch(mCamera[i], angle);
+    if (mIsCameraActive[i]) wr_camera_apply_pitch(mCamera[i], angle);
   }
 }
 
 void WbWrenCamera::rotateYaw(float angle) {
   for (int i = 0; i < CAMERA_ORIENTATION_COUNT; ++i) {
-    if (mIsCameraActive[i])
-      wr_camera_apply_yaw(mCamera[i], angle);
+    if (mIsCameraActive[i]) wr_camera_apply_yaw(mCamera[i], angle);
   }
 }
 
@@ -640,8 +621,7 @@ void WbWrenCamera::init() {
 }
 
 void WbWrenCamera::cleanup() {
-  if (!mCamera[CAMERA_ORIENTATION_FRONT] || (!isPlanarProjection() && !mSphericalPostProcessingEffect))
-    return;
+  if (!mCamera[CAMERA_ORIENTATION_FRONT] || (!isPlanarProjection() && !mSphericalPostProcessingEffect)) return;
 
   WbWrenOpenGlContext::makeWrenCurrent();
   foreach (WrPostProcessingEffect *const effect, mPostProcessingEffects)
@@ -658,28 +638,17 @@ void WbWrenCamera::cleanup() {
 
   for (int i = 0; i < CAMERA_ORIENTATION_COUNT; ++i) {
     if (mIsCameraActive[i]) {
-      if (mWrenBloom[i])
-        mWrenBloom[i]->detachFromViewport();
-      if (mWrenColorNoise[i])
-        mWrenColorNoise[i]->detachFromViewport();
-      if (mWrenDepthOfField[i])
-        mWrenDepthOfField[i]->detachFromViewport();
-      if (mWrenGtao[i])
-        mWrenGtao[i]->detachFromViewport();
-      if (mWrenHdr[i])
-        mWrenHdr[i]->detachFromViewport();
-      if (mWrenMotionBlur[i])
-        mWrenMotionBlur[i]->detachFromViewport();
-      if (mWrenNoiseMask[i])
-        mWrenNoiseMask[i]->detachFromViewport();
-      if (mWrenLensDistortion[i])
-        mWrenLensDistortion[i]->detachFromViewport();
-      if (mWrenRangeNoise[i])
-        mWrenRangeNoise[i]->detachFromViewport();
-      if (mWrenRangeQuantization[i])
-        mWrenRangeQuantization[i]->detachFromViewport();
-      if (mWrenSmaa[i])
-        mWrenSmaa[i]->detachFromViewport();
+      if (mWrenBloom[i]) mWrenBloom[i]->detachFromViewport();
+      if (mWrenColorNoise[i]) mWrenColorNoise[i]->detachFromViewport();
+      if (mWrenDepthOfField[i]) mWrenDepthOfField[i]->detachFromViewport();
+      if (mWrenGtao[i]) mWrenGtao[i]->detachFromViewport();
+      if (mWrenHdr[i]) mWrenHdr[i]->detachFromViewport();
+      if (mWrenMotionBlur[i]) mWrenMotionBlur[i]->detachFromViewport();
+      if (mWrenNoiseMask[i]) mWrenNoiseMask[i]->detachFromViewport();
+      if (mWrenLensDistortion[i]) mWrenLensDistortion[i]->detachFromViewport();
+      if (mWrenRangeNoise[i]) mWrenRangeNoise[i]->detachFromViewport();
+      if (mWrenRangeQuantization[i]) mWrenRangeQuantization[i]->detachFromViewport();
+      if (mWrenSmaa[i]) mWrenSmaa[i]->detachFromViewport();
 
       wr_node_delete(WR_NODE(mCamera[i]));
       wr_viewport_delete(mCameraViewport[i]);
@@ -688,8 +657,7 @@ void WbWrenCamera::cleanup() {
         wr_texture_delete(WR_TEXTURE(wr_frame_buffer_get_output_texture(mCameraFrameBuffer[i], 0)));
         wr_texture_delete(WR_TEXTURE(wr_frame_buffer_get_depth_texture(mCameraFrameBuffer[i])));
 
-        if (mIsColor)
-          wr_texture_delete(WR_TEXTURE(wr_frame_buffer_get_output_texture(mCameraFrameBuffer[i], 1)));
+        if (mIsColor) wr_texture_delete(WR_TEXTURE(wr_frame_buffer_get_output_texture(mCameraFrameBuffer[i], 1)));
 
         wr_frame_buffer_delete(mCameraFrameBuffer[i]);
       }
@@ -776,7 +744,8 @@ void WbWrenCamera::setupCamera(int index, int width, int height) {
 
 void WbWrenCamera::setupSphericalSubCameras() {
   mSphericalFieldOfViewX = mFieldOfView;
-  const float baseFovY = (mExplicitVerticalFov > 0.0f) ? mExplicitVerticalFov : (mSphericalFieldOfViewX * mHeight / mWidth);
+  const float baseFovY =
+      (mExplicitVerticalFov > 0.0f) ? mExplicitVerticalFov : (mSphericalFieldOfViewX * mHeight / mWidth);
   mSphericalFieldOfViewY = baseFovY;  // fovX -> fovY
 
   // only activate the needed cameras
@@ -787,17 +756,16 @@ void WbWrenCamera::setupSphericalSubCameras() {
     mIsCameraActive[CAMERA_ORIENTATION_LEFT] = true;
     lateralCameraNumber += 2;
   }
-  if (mSphericalFieldOfViewY > 1.230959417) {  // 2.0*asin(1/sqrt(3)) // phi angle of the (Sqrt(3), Sqrt(3), Sqrt(3)) coordinate
+  if (mSphericalFieldOfViewY >
+      1.230959417) {  // 2.0*asin(1/sqrt(3)) // phi angle of the (Sqrt(3), Sqrt(3), Sqrt(3)) coordinate
     mIsCameraActive[CAMERA_ORIENTATION_UP] = true;
     mIsCameraActive[CAMERA_ORIENTATION_DOWN] = true;
     verticalCameraNumber += 2;
   }
   if (mSphericalFieldOfViewX > 3.0 * M_PI_2 || mSphericalFieldOfViewY > 3.0 * M_PI_2) {
     mIsCameraActive[CAMERA_ORIENTATION_BACK] = true;
-    if (mSphericalFieldOfViewX > 3.0 * M_PI_2)
-      lateralCameraNumber += 1;
-    if (mSphericalFieldOfViewY > 3.0 * M_PI_2)
-      verticalCameraNumber += 1;
+    if (mSphericalFieldOfViewX > 3.0 * M_PI_2) lateralCameraNumber += 1;
+    if (mSphericalFieldOfViewY > 3.0 * M_PI_2) verticalCameraNumber += 1;
   }
 
   if (verticalCameraNumber == 1) {
@@ -811,14 +779,15 @@ void WbWrenCamera::setupSphericalSubCameras() {
   // and bound it in order to not to explode if fov is too low
   if (mExplicitVerticalFov > 0.0f) {
     // Keep full isotropic cubemap sub-camera angular fidelity even when mHeight equals the sparse LiDAR layer count.
-    const double equivHeight =
-      (mSphericalFieldOfViewX > 1e-6f) ? ((double)mWidth * (double)baseFovY / (double)mSphericalFieldOfViewX) : (double)mHeight;
+    const double equivHeight = (mSphericalFieldOfViewX > 1e-6f)
+                                   ? ((double)mWidth * (double)baseFovY / (double)mSphericalFieldOfViewX)
+                                   : (double)mHeight;
     mSubCamerasResolutionX = (int)ceil(2.0 / tan(mSphericalFieldOfViewX / mWidth));
-    mSubCamerasResolutionY = (int)ceil(mSphericalFovYCorrectionCoefficient * mSubCamerasResolutionX * equivHeight / mWidth);
+    mSubCamerasResolutionY =
+        (int)ceil(mSphericalFovYCorrectionCoefficient * mSubCamerasResolutionX * equivHeight / mWidth);
     if (mHeight > 1) {
       const int minLayerResY = (int)ceil(2.0 / tan(baseFovY / mHeight));
-      if (mSubCamerasResolutionY < minLayerResY)
-        mSubCamerasResolutionY = minLayerResY;
+      if (mSubCamerasResolutionY < minLayerResY) mSubCamerasResolutionY = minLayerResY;
     }
   } else if (mHeight > mWidth) {
     mSubCamerasResolutionY = (int)ceil(2.0 / tan(mSphericalFieldOfViewY / mHeight));
@@ -841,16 +810,14 @@ void WbWrenCamera::setupCameraPostProcessing(int index) {
   assert(index >= 0 && index < CAMERA_ORIENTATION_COUNT && mIsCameraActive[index]);
 
   if (mBloomThreshold != -1.0f && mType == 'c') {
-    if (!mWrenBloom[index])
-      mWrenBloom[index] = new WbWrenBloom();
+    if (!mWrenBloom[index]) mWrenBloom[index] = new WbWrenBloom();
     mWrenBloom[index]->setup(mCameraViewport[index]);
   }
 
   if (mAmbientOcclusionRadius != 0.0f && mType == 'c') {
     const int qualityLevel = WbPreferences::instance()->value("OpenGL/GTAO", 2).toInt();
     if (qualityLevel > 0) {
-      if (!mWrenGtao[index])
-        mWrenGtao[index] = new WbWrenGtao();
+      if (!mWrenGtao[index]) mWrenGtao[index] = new WbWrenGtao();
       mWrenGtao[index]->setHalfResolution(qualityLevel <= 2);
       mWrenGtao[index]->setFlipNormalY(true);
       mWrenGtao[index]->setup(mCameraViewport[index]);
@@ -859,22 +826,22 @@ void WbWrenCamera::setupCameraPostProcessing(int index) {
 
   // lens distortion
   if (mIsLensDistortionEnabled) {
-    if (!mWrenLensDistortion[index])
-      mWrenLensDistortion[index] = new WbWrenLensDistortion();
+    if (!mWrenLensDistortion[index]) mWrenLensDistortion[index] = new WbWrenLensDistortion();
     mWrenLensDistortion[index]->setTextureFormat(mTextureFormat);
     mWrenLensDistortion[index]->setup(mCameraViewport[index]);
   }
 
   // depth of field
   if (mFocusDistance > 0.0f && mFocusLength > 0.0f) {
-    if (!mWrenDepthOfField[index])
-      mWrenDepthOfField[index] = new WbWrenDepthOfField();
+    if (!mWrenDepthOfField[index]) mWrenDepthOfField[index] = new WbWrenDepthOfField();
     mWrenDepthOfField[index]->setTextureFormat(mTextureFormat);
     mWrenDepthOfField[index]->setTextureWidth(DOF_BLUR_TEXTURE_RESOLUTION);
     mWrenDepthOfField[index]->setTextureHeight(DOF_BLUR_TEXTURE_RESOLUTION);
     if (!isPlanarProjection()) {
-      mWrenDepthOfField[index]->setColorTexture(WR_TEXTURE(wr_frame_buffer_get_output_texture(mCameraFrameBuffer[index], 0)));
-      mWrenDepthOfField[index]->setDepthTexture(WR_TEXTURE(wr_frame_buffer_get_depth_texture(mCameraFrameBuffer[index])));
+      mWrenDepthOfField[index]->setColorTexture(
+          WR_TEXTURE(wr_frame_buffer_get_output_texture(mCameraFrameBuffer[index], 0)));
+      mWrenDepthOfField[index]->setDepthTexture(
+          WR_TEXTURE(wr_frame_buffer_get_depth_texture(mCameraFrameBuffer[index])));
     } else {
       mWrenDepthOfField[index]->setColorTexture(WR_TEXTURE(wr_frame_buffer_get_output_texture(mResultFrameBuffer, 0)));
       mWrenDepthOfField[index]->setDepthTexture(WR_TEXTURE(wr_frame_buffer_get_depth_texture(mResultFrameBuffer)));
@@ -885,108 +852,87 @@ void WbWrenCamera::setupCameraPostProcessing(int index) {
 
   // motion blur
   if (mMotionBlurIntensity > 0.0f) {
-    if (!mWrenMotionBlur[index])
-      mWrenMotionBlur[index] = new WbWrenMotionBlur();
+    if (!mWrenMotionBlur[index]) mWrenMotionBlur[index] = new WbWrenMotionBlur();
     mWrenMotionBlur[index]->setTextureFormat(mTextureFormat);
     mWrenMotionBlur[index]->setup(mCameraViewport[index]);
   }
 
   // hdr resolve
   if (mType == 'c') {
-    if (!mWrenHdr[index])
-      mWrenHdr[index] = new WbWrenHdr();
+    if (!mWrenHdr[index]) mWrenHdr[index] = new WbWrenHdr();
     mWrenHdr[index]->setup(mCameraViewport[index]);
   }
 
   // anti-aliasing
   if (mAntiAliasing && mType == 'c') {
-    if (!mWrenSmaa[index])
-      mWrenSmaa[index] = new WbWrenSmaa();
+    if (!mWrenSmaa[index]) mWrenSmaa[index] = new WbWrenSmaa();
     mWrenSmaa[index]->setup(mCameraViewport[index]);
   }
 
   // color noise
   if (mColorNoiseIntensity > 0.0f && mType == 'c') {
-    if (!mWrenColorNoise[index])
-      mWrenColorNoise[index] = new WbWrenColorNoise();
+    if (!mWrenColorNoise[index]) mWrenColorNoise[index] = new WbWrenColorNoise();
     mWrenColorNoise[index]->setup(mCameraViewport[index]);
   }
 
   // range noise (non-planar LiDAR applies exact radial Gaussian noise on CPU post-merge)
   if (mRangeNoiseIntensity > 0.0f && !mIsColor && !(mType == 'l' && !isPlanarProjection())) {
-    if (!mWrenRangeNoise[index])
-      mWrenRangeNoise[index] = new WbWrenRangeNoise();
+    if (!mWrenRangeNoise[index]) mWrenRangeNoise[index] = new WbWrenRangeNoise();
     mWrenRangeNoise[index]->setup(mCameraViewport[index]);
   }
 
   // depth resolution
   if (mDepthResolution > 0.0f && !mIsColor) {
-    if (!mWrenRangeQuantization[index])
-      mWrenRangeQuantization[index] = new WbWrenRangeQuantization();
+    if (!mWrenRangeQuantization[index]) mWrenRangeQuantization[index] = new WbWrenRangeQuantization();
     mWrenRangeQuantization[index]->setup(mCameraViewport[index]);
   }
 
   // noise masks
   if (mNoiseMaskTexture && mType == 'c') {
-    if (!mWrenNoiseMask[index])
-      mWrenNoiseMask[index] = new WbWrenNoiseMask();
+    if (!mWrenNoiseMask[index]) mWrenNoiseMask[index] = new WbWrenNoiseMask();
     mWrenNoiseMask[index]->setTexture(WR_TEXTURE(mNoiseMaskTexture));
     mWrenNoiseMask[index]->setup(mCameraViewport[index]);
   }
 }
 
 void WbWrenCamera::setupSphericalPostProcessingEffect() {
-  if (isPlanarProjection())
-    return;
+  if (isPlanarProjection()) return;
   mSphericalPostProcessingEffect =
-    WbWrenPostProcessingEffects::sphericalCameraMerge(mWidth, mHeight, CAMERA_ORIENTATION_COUNT, mTextureFormat);
+      WbWrenPostProcessingEffects::sphericalCameraMerge(mWidth, mHeight, CAMERA_ORIENTATION_COUNT, mTextureFormat);
   wr_post_processing_effect_set_result_frame_buffer(mSphericalPostProcessingEffect, mResultFrameBuffer);
   wr_post_processing_effect_setup(mSphericalPostProcessingEffect);
 }
 
 void WbWrenCamera::setCamerasOrientations() {
-  if (mIsCameraActive[CAMERA_ORIENTATION_RIGHT])
-    wr_camera_apply_pitch(mCamera[CAMERA_ORIENTATION_RIGHT], -M_PI_2);
-  if (mIsCameraActive[CAMERA_ORIENTATION_BACK])
-    wr_camera_apply_pitch(mCamera[CAMERA_ORIENTATION_BACK], M_PI);
-  if (mIsCameraActive[CAMERA_ORIENTATION_LEFT])
-    wr_camera_apply_pitch(mCamera[CAMERA_ORIENTATION_LEFT], M_PI_2);
-  if (mIsCameraActive[CAMERA_ORIENTATION_UP])
-    wr_camera_apply_roll(mCamera[CAMERA_ORIENTATION_UP], M_PI_2);
-  if (mIsCameraActive[CAMERA_ORIENTATION_DOWN])
-    wr_camera_apply_roll(mCamera[CAMERA_ORIENTATION_DOWN], -M_PI_2);
+  if (mIsCameraActive[CAMERA_ORIENTATION_RIGHT]) wr_camera_apply_pitch(mCamera[CAMERA_ORIENTATION_RIGHT], -M_PI_2);
+  if (mIsCameraActive[CAMERA_ORIENTATION_BACK]) wr_camera_apply_pitch(mCamera[CAMERA_ORIENTATION_BACK], M_PI);
+  if (mIsCameraActive[CAMERA_ORIENTATION_LEFT]) wr_camera_apply_pitch(mCamera[CAMERA_ORIENTATION_LEFT], M_PI_2);
+  if (mIsCameraActive[CAMERA_ORIENTATION_UP]) wr_camera_apply_roll(mCamera[CAMERA_ORIENTATION_UP], M_PI_2);
+  if (mIsCameraActive[CAMERA_ORIENTATION_DOWN]) wr_camera_apply_roll(mCamera[CAMERA_ORIENTATION_DOWN], -M_PI_2);
 }
 
 void WbWrenCamera::setFovy(float fov) {
   for (int i = 0; i < CAMERA_ORIENTATION_COUNT - 2; ++i) {  // Skip the UP/DOWN camera
-    if (mIsCameraActive[i])
-      wr_camera_set_fovy(mCamera[i], fov);
+    if (mIsCameraActive[i]) wr_camera_set_fovy(mCamera[i], fov);
   }
-  if (mIsCameraActive[CAMERA_ORIENTATION_UP])
-    wr_camera_set_fovy(mCamera[CAMERA_ORIENTATION_UP], M_PI - fov);
-  if (mIsCameraActive[CAMERA_ORIENTATION_DOWN])
-    wr_camera_set_fovy(mCamera[CAMERA_ORIENTATION_DOWN], M_PI - fov);
+  if (mIsCameraActive[CAMERA_ORIENTATION_UP]) wr_camera_set_fovy(mCamera[CAMERA_ORIENTATION_UP], M_PI - fov);
+  if (mIsCameraActive[CAMERA_ORIENTATION_DOWN]) wr_camera_set_fovy(mCamera[CAMERA_ORIENTATION_DOWN], M_PI - fov);
 }
 
 void WbWrenCamera::setAspectRatio(float aspectRatio) {
   for (int i = 0; i < CAMERA_ORIENTATION_COUNT - 2; ++i) {  // Skip the UP/DOWN camera
-    if (mIsCameraActive[i])
-      wr_camera_set_aspect_ratio(mCamera[i], aspectRatio);
+    if (mIsCameraActive[i]) wr_camera_set_aspect_ratio(mCamera[i], aspectRatio);
   }
-  if (mIsCameraActive[CAMERA_ORIENTATION_UP])
-    wr_camera_set_aspect_ratio(mCamera[CAMERA_ORIENTATION_UP], 1.0);
-  if (mIsCameraActive[CAMERA_ORIENTATION_DOWN])
-    wr_camera_set_aspect_ratio(mCamera[CAMERA_ORIENTATION_DOWN], 1.0);
+  if (mIsCameraActive[CAMERA_ORIENTATION_UP]) wr_camera_set_aspect_ratio(mCamera[CAMERA_ORIENTATION_UP], 1.0);
+  if (mIsCameraActive[CAMERA_ORIENTATION_DOWN]) wr_camera_set_aspect_ratio(mCamera[CAMERA_ORIENTATION_DOWN], 1.0);
 }
 
 void WbWrenCamera::updatePostProcessingParameters(int index) {
   assert(index >= 0 && index < CAMERA_ORIENTATION_COUNT && mIsCameraActive[index]);
 
-  if (mWrenHdr[index] && mWrenHdr[index]->hasBeenSetup())
-    mWrenHdr[index]->setExposure(mExposure);
+  if (mWrenHdr[index] && mWrenHdr[index]->hasBeenSetup()) mWrenHdr[index]->setExposure(mExposure);
 
-  if (mWrenBloom[index] && mWrenBloom[index]->hasBeenSetup())
-    mWrenBloom[index]->setThreshold(mBloomThreshold);
+  if (mWrenBloom[index] && mWrenBloom[index]->hasBeenSetup()) mWrenBloom[index]->setThreshold(mBloomThreshold);
 
   if (mWrenGtao[index] && mWrenGtao[index]->hasBeenSetup()) {
     const int qualityLevel = WbPreferences::instance()->value("OpenGL/GTAO", 2).toInt();
@@ -1056,10 +1002,12 @@ void WbWrenCamera::applySphericalPostProcessingEffect() {
                                              reinterpret_cast<const char *>(&isCylindrical));
 
   wr_shader_program_set_custom_uniform_value(WbWrenShaders::mergeSphericalShader(), "minRange",
-                                             WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT, reinterpret_cast<const char *>(&mMinRange));
+                                             WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+                                             reinterpret_cast<const char *>(&mMinRange));
 
   wr_shader_program_set_custom_uniform_value(WbWrenShaders::mergeSphericalShader(), "maxRange",
-                                             WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT, reinterpret_cast<const char *>(&mMaxRange));
+                                             WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
+                                             reinterpret_cast<const char *>(&mMaxRange));
 
   wr_shader_program_set_custom_uniform_value(WbWrenShaders::mergeSphericalShader(), "fovX",
                                              WR_SHADER_PROGRAM_UNIFORM_TYPE_FLOAT,
@@ -1074,12 +1022,12 @@ void WbWrenCamera::applySphericalPostProcessingEffect() {
                                              reinterpret_cast<const char *>(&mSphericalFovYCorrectionCoefficient));
 
   WrPostProcessingEffectPass *mergeSphericalPass =
-    wr_post_processing_effect_get_pass(mSphericalPostProcessingEffect, "MergeSpherical");
+      wr_post_processing_effect_get_pass(mSphericalPostProcessingEffect, "MergeSpherical");
 
   for (int i = 0; i < CAMERA_ORIENTATION_COUNT; ++i) {
     if (mIsCameraActive[i])
       wr_post_processing_effect_pass_set_input_texture(
-        mergeSphericalPass, i, WR_TEXTURE(wr_frame_buffer_get_output_texture(mCameraFrameBuffer[i], 0)));
+          mergeSphericalPass, i, WR_TEXTURE(wr_frame_buffer_get_output_texture(mCameraFrameBuffer[i], 0)));
     else
       wr_post_processing_effect_pass_set_input_texture(mergeSphericalPass, i, NULL);
   }

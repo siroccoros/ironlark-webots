@@ -38,8 +38,7 @@ WbRecentFilesList::WbRecentFilesList(int size, QMenu *parent) : QObject(parent) 
   // update actions according to preferences
   for (int i = 0; i < mMax; i++) {
     const QString file = prefs->value(QString("RecentFiles/file%1").arg(i)).toString();
-    if (file.isEmpty())
-      break;
+    if (file.isEmpty()) break;
     mList->append(file);
 #ifdef __linux__
     mActions[i]->setText(escapedText(file));
@@ -78,27 +77,23 @@ void WbRecentFilesList::makeRecent(const QString &filename) {
   int index = mList->indexOf(filename);
 
   // if this filename is already at the top: do nothing
-  if (index == 0)
-    return;
+  if (index == 0) return;
 
   // remove from middle of list
-  if (index != -1)
-    mList->removeAt(index);
+  if (index != -1) mList->removeAt(index);
 
   // add at the top
   mList->prepend(filename);
 
   // if list too large: remove last element
-  if (mList->size() > mMax)
-    mList->removeLast();
+  if (mList->size() > mMax) mList->removeLast();
 
   update();
 }
 
 void WbRecentFilesList::actionTriggered() {
   const QAction *action = qobject_cast<QAction *>(sender());
-  if (!action)
-    return;
+  if (!action) return;
 
 #ifdef __linux__
   emit fileChosen(unescapedText(action->text()));

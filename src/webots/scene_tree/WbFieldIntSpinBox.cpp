@@ -24,8 +24,7 @@ WbFieldIntSpinBox::WbFieldIntSpinBox(QWidget *parent) : WbIntSpinBox(parent) {
   setRange(std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
 }
 
-WbFieldIntSpinBox::~WbFieldIntSpinBox() {
-}
+WbFieldIntSpinBox::~WbFieldIntSpinBox() {}
 
 void WbFieldIntSpinBox::stepBy(int steps) {
   QSpinBox::stepBy(steps);
@@ -33,8 +32,7 @@ void WbFieldIntSpinBox::stepBy(int steps) {
 }
 
 void WbFieldIntSpinBox::setValueNoSignals(int value) {
-  if (value == this->value())
-    return;
+  if (value == this->value()) return;
 
   blockSignals(true);
   setValue(value);
@@ -54,8 +52,7 @@ void WbFieldIntSpinBox::keyReleaseEvent(QKeyEvent *event) {
   QSpinBox::keyReleaseEvent(event);
 
   int key = event->key();
-  if (key == Qt::Key_Return || key == Qt::Key_Enter)
-    emit valueApplied();
+  if (key == Qt::Key_Return || key == Qt::Key_Enter) emit valueApplied();
 }
 
 void WbFieldIntSpinBox::focusOutEvent(QFocusEvent *event) {

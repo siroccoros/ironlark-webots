@@ -29,8 +29,7 @@ WbIniParser::WbIniParser(const QString &filename) {
 
     if (!line.startsWith(';')) {
       if (line.startsWith('[')) {  // section declaration
-        if (line.contains(';'))
-          line = line.split(';')[0];
+        if (line.contains(';')) line = line.split(';')[0];
         line.remove('[');
         line.remove(']');
         line = line.trimmed();
@@ -83,8 +82,7 @@ QString WbIniParser::resolvedValueAt(int index, const QProcessEnvironment &envir
   for (int j = 0; j < count; ++j) {
     int startIndex = value.indexOf("$(", position);
     // this test avoid errors caused by multiple instances of the same reference
-    if (startIndex == -1)
-      break;
+    if (startIndex == -1) break;
     const int endIndex = value.indexOf(')', startIndex);
     const QString environmentKey = value.mid(startIndex + 2, endIndex - startIndex - 2);
     const QString &environmentValue = environment.value(environmentKey);
@@ -94,16 +92,12 @@ QString WbIniParser::resolvedValueAt(int index, const QProcessEnvironment &envir
         sectionAt(index) == "environment variables with paths") {
 #ifndef _WIN32
       newValue.replace("::", ":");
-      if (newValue.startsWith(':'))
-        newValue.remove(0, 1);
-      if (newValue.endsWith(':'))
-        newValue.remove(newValue.size() - 1, 1);
+      if (newValue.startsWith(':')) newValue.remove(0, 1);
+      if (newValue.endsWith(':')) newValue.remove(newValue.size() - 1, 1);
 #else
       newValue.replace(";;", ";");
-      if (newValue.startsWith(';'))
-        newValue.remove(0, 1);
-      if (newValue.endsWith(';'))
-        newValue.remove(newValue.size() - 1, 1);
+      if (newValue.startsWith(';')) newValue.remove(0, 1);
+      if (newValue.endsWith(';')) newValue.remove(newValue.size() - 1, 1);
 #endif
     }
     value = newValue;

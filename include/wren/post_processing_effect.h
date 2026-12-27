@@ -34,7 +34,8 @@ void wr_post_processing_effect_pass_delete(WrPostProcessingEffectPass *pass);
 void wr_post_processing_effect_pass_set_name(WrPostProcessingEffectPass *pass, const char *name);
 void wr_post_processing_effect_pass_set_program(WrPostProcessingEffectPass *pass, WrShaderProgram *program);
 
-/* This function requires a persistent pointer to the value (it is not copied from the source), otherwise WREN crashes here. */
+/* This function requires a persistent pointer to the value (it is not copied from the source), otherwise WREN crashes
+ * here. */
 void wr_post_processing_effect_pass_set_program_parameter(WrPostProcessingEffectPass *pass, const char *parameter_name,
                                                           const char *value);
 void wr_post_processing_effect_pass_set_output_size(WrPostProcessingEffectPass *pass, int width, int height);
@@ -43,7 +44,8 @@ void wr_post_processing_effect_pass_set_input_texture_count(WrPostProcessingEffe
 void wr_post_processing_effect_pass_set_output_texture_count(WrPostProcessingEffectPass *pass, int count);
 void wr_post_processing_effect_pass_set_input_texture_wrap_mode(WrPostProcessingEffectPass *pass, int index,
                                                                 WrTextureWrapMode mode);
-void wr_post_processing_effect_pass_set_input_texture_interpolation(WrPostProcessingEffectPass *pass, int index, bool enable);
+void wr_post_processing_effect_pass_set_input_texture_interpolation(WrPostProcessingEffectPass *pass, int index,
+                                                                    bool enable);
 void wr_post_processing_effect_pass_set_output_texture_format(WrPostProcessingEffectPass *pass, int index,
                                                               WrTextureInternalFormat format);
 void wr_post_processing_effect_pass_set_input_texture(WrPostProcessingEffectPass *pass, int index, WrTexture *texture);
@@ -61,12 +63,14 @@ void wr_post_processing_effect_delete(WrPostProcessingEffect *post_processing_ef
 void wr_post_processing_effect_set_input_frame_buffer(WrPostProcessingEffect *post_processing_effect,
                                                       WrFrameBuffer *frame_buffer);
 /* At a minimum, one pass needs to be specified */
-void wr_post_processing_effect_append_pass(WrPostProcessingEffect *post_processing_effect, WrPostProcessingEffectPass *pass);
+void wr_post_processing_effect_append_pass(WrPostProcessingEffect *post_processing_effect,
+                                           WrPostProcessingEffectPass *pass);
 /* Sets output texture 'output_index' of pass 'from' as input texture 'input_index' of pass 'to' */
 void wr_post_processing_effect_connect(WrPostProcessingEffect *post_processing_effect, WrPostProcessingEffectPass *from,
                                        int output_index, WrPostProcessingEffectPass *to, int input_index);
 /* Will usually be a pass-through shader, but can be any shader with only one input */
-void wr_post_processing_effect_set_result_program(WrPostProcessingEffect *post_processing_effect, WrShaderProgram *program);
+void wr_post_processing_effect_set_result_program(WrPostProcessingEffect *post_processing_effect,
+                                                  WrShaderProgram *program);
 /* Will hold the result of applying the result program to the first output texture of the last pass */
 void wr_post_processing_effect_set_result_frame_buffer(WrPostProcessingEffect *post_processing_effect,
                                                        WrFrameBuffer *frame_buffer);

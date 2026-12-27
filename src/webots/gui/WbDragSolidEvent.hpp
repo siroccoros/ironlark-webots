@@ -59,8 +59,8 @@ class WbDragTranslateAlongAxisSolidEvent : public WbDragTranslateAlongAxisEvent 
   Q_OBJECT;
 
 public:
-  WbDragTranslateAlongAxisSolidEvent(const QPoint &initialMousePosition, const QSize &widgetSize, WbViewpoint *viewpoint,
-                                     int handleNumber, WbSolid *selectedSolid);
+  WbDragTranslateAlongAxisSolidEvent(const QPoint &initialMousePosition, const QSize &widgetSize,
+                                     WbViewpoint *viewpoint, int handleNumber, WbSolid *selectedSolid);
   virtual ~WbDragTranslateAlongAxisSolidEvent() override;
   void apply(const QPoint &currentMousePosition) override;
 
@@ -70,7 +70,8 @@ private:
 
 class WbDragRotateAroundWorldVerticalAxisSolidEvent : public WbDragRotateAroundWorldVerticalAxisEvent {
 public:
-  WbDragRotateAroundWorldVerticalAxisSolidEvent(const QPoint &initialPosition, WbViewpoint *viewpoint, WbSolid *selectedSolid);
+  WbDragRotateAroundWorldVerticalAxisSolidEvent(const QPoint &initialPosition, WbViewpoint *viewpoint,
+                                                WbSolid *selectedSolid);
   virtual ~WbDragRotateAroundWorldVerticalAxisSolidEvent() override;
   void apply(const QPoint &currentMousePosition) override;
 

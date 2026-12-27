@@ -69,8 +69,7 @@ void WbMFRotation::insertItem(int index, const WbRotation &rot) {
 }
 
 WbMFRotation &WbMFRotation::operator=(const WbMFRotation &other) {
-  if (mVector == other.mVector)
-    return *this;
+  if (mVector == other.mVector) return *this;
 
   mVector = other.mVector;
   emit changed();

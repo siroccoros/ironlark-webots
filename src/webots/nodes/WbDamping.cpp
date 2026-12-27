@@ -32,8 +32,7 @@ WbDamping::WbDamping(const WbNode &other) : WbBaseNode(other) {
   init();
 }
 
-WbDamping::~WbDamping() {
-}
+WbDamping::~WbDamping() {}
 
 void WbDamping::preFinalize() {
   WbBaseNode::preFinalize();

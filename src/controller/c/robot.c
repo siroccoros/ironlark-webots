@@ -153,16 +153,14 @@ static int stream_pipe_create(int stream) {
 }
 
 void stream_pipe_read(int fd, char **buffer) {
-  if (fd == -1)
-    return;
+  if (fd == -1) return;
   assert(*buffer == NULL);
   *buffer = malloc(1024);  // FIXME: buffer is limited to 1024 bytes
 #ifdef _WIN32
   int len = eof(fd) ? 0 : read(fd, *buffer, 1023);
 #else
   int len = read(fd, *buffer, 1023);
-  if (len == -1)
-    len = 0;
+  if (len == -1) len = 0;
 #endif
   if (len != 0)
     (*buffer)[len] = '\0';
@@ -173,8 +171,7 @@ void stream_pipe_read(int fd, char **buffer) {
 }
 
 static void init_robot_window_library() {
-  if (robot_window_is_initialized())
-    return;
+  if (robot_window_is_initialized()) return;
 
   robot_window_init(robot.window_filename);
   if (!robot_window_is_initialized())
@@ -188,8 +185,7 @@ static void quit_controller(int signal_number) {
 }
 
 static void init_remote_control_library() {
-  if (remote_control_is_initialized())
-    return;
+  if (remote_control_is_initialized()) return;
 
   if (strlen(robot.remote_control_filename) > 0) {
     remote_control_init(robot.remote_control_filename);
@@ -216,8 +212,7 @@ static void robot_quit() {  // called when Webots kills a controller
   free(robot.device);
   robot.device = NULL;
   robot.n_device = 0;
-  if (robot.real_robot_cleanup)
-    (*(robot.real_robot_cleanup))();
+  if (robot.real_robot_cleanup) (*(robot.real_robot_cleanup))();
   scheduler_cleanup();
   motion_cleanup();
   free(robot.project_path);
@@ -347,8 +342,7 @@ static void robot_send_request(unsigned int step_duration) {
     remote_control_step(step_duration);
   }
 
-  if (scheduler_is_ipc() || scheduler_is_tcp() || request_get_size(req) != 8)
-    scheduler_send_request(req);
+  if (scheduler_is_ipc() || scheduler_is_tcp() || request_get_size(req) != 8) scheduler_send_request(req);
   request_delete(req);
 }
 
@@ -360,7 +354,8 @@ static void robot_configure(WbRequest *r) {
   WEBOTS_VERSION = request_read_string(r);
   if (strlen(WEBOTS_VERSION) && (strncmp(WEBOTS_VERSION, LIBCONTROLLER_VERSION, 6)))
     fprintf(stderr,
-            "Warning: Webots [%s] and libController [%s] versions are not the same for Robot '%s'! Different versions can lead "
+            "Warning: Webots [%s] and libController [%s] versions are not the same for Robot '%s'! Different versions "
+            "can lead "
             "to undefined behavior.\n",
             WEBOTS_VERSION, LIBCONTROLLER_VERSION, robot.device[0]->name);
 
@@ -391,8 +386,7 @@ static void robot_configure(WbRequest *r) {
 
   switch (robot.device[0]->node) {
     case WB_NODE_ROBOT:
-      if (robot.is_supervisor)
-        wb_supervisor_init(robot.device[0]);
+      if (robot.is_supervisor) wb_supervisor_init(robot.device[0]);
       break;
     default:
       ROBOT_ASSERT(0);
@@ -466,14 +460,11 @@ void robot_read_answer(WbDevice *d, WbRequest *r) {
   int n;
   int message = request_read_uchar(r);
 
-  if (keyboard_read_answer(message, r))
-    return;
+  if (keyboard_read_answer(message, r)) return;
 
-  if (joystick_read_answer(message, r))
-    return;
+  if (joystick_read_answer(message, r)) return;
 
-  if (mouse_read_answer(message, r))
-    return;
+  if (mouse_read_answer(message, r)) return;
 
   switch (message) {
     case C_ROBOT_TIME:
@@ -548,15 +539,13 @@ void robot_read_answer(WbDevice *d, WbRequest *r) {
 // Protected functions available from other files of the client library
 
 const char *robot_get_device_name(WbDeviceTag tag) {
-  if (tag < robot.n_device)
-    return robot.device[tag]->name;
+  if (tag < robot.n_device) return robot.device[tag]->name;
 
   return NULL;
 }
 
 const char *robot_get_device_model(WbDeviceTag tag) {
-  if (tag < robot.n_device)
-    return robot.device[tag]->model;
+  if (tag < robot.n_device) return robot.device[tag]->model;
 
   return NULL;
 }
@@ -570,8 +559,7 @@ WbDevice *robot_get_robot_device() {
 }
 
 int robot_check_supervisor(const char *func_name) {
-  if (robot.is_supervisor)
-    return 1;  // OK
+  if (robot.is_supervisor) return 1;  // OK
 
   fprintf(stderr, "Error: ignoring illegal call to %s() in a 'Robot' controller.\n", func_name);
   fprintf(stderr, "Error: this function can only be used in a 'Supervisor' controller.\n");
@@ -586,8 +574,7 @@ WbDevice *robot_get_device_with_node(WbDeviceTag tag, WbNodeType node, bool warn
     else
       return NULL;
   }
-  if (warning)
-    fprintf(stderr, "Error: device with tag=%d not found.\n", (int)tag);
+  if (warning) fprintf(stderr, "Error: device with tag=%d not found.\n", (int)tag);
   return NULL;
 }
 
@@ -604,11 +591,9 @@ void wb_robot_cleanup() {  // called when the client quits
   html_robot_window_cleanup();
   default_robot_window_cleanup();
 
-  if (robot.n_device == 0)
-    return;
+  if (robot.n_device == 0) return;
 
-  if (wb_robot_get_mode() == WB_MODE_REMOTE_CONTROL)
-    wb_robot_set_mode(0, NULL);
+  if (wb_robot_get_mode() == WB_MODE_REMOTE_CONTROL) wb_robot_set_mode(0, NULL);
 
   robot.client_exit = true;
   wb_robot_step(0);
@@ -626,8 +611,7 @@ void robot_mutex_unlock() {
 WbDeviceTag robot_get_device_tag(const WbDevice *d) {
   WbDeviceTag tag;
   for (tag = 0; tag < robot.n_device; tag++) {
-    if (robot.device[tag] == d)
-      return tag;
+    if (robot.device[tag] == d) return tag;
   }
   return 0;
 }
@@ -645,8 +629,7 @@ void robot_abort(const char *format, ...) {
 }
 
 WbNodeType robot_get_device_type(WbDeviceTag tag) {
-  if (tag < robot.n_device)
-    return robot.device[tag]->node;
+  if (tag < robot.n_device) return robot.device[tag]->node;
   return WB_NODE_NO_NODE;
 }
 
@@ -655,8 +638,7 @@ int robot_is_quitting() {
 }
 
 void robot_toggle_remote(WbDevice *d, WbRequest *r) {
-  if (robot.battery_sampling_period != 0)
-    robot.battery_value = -1;
+  if (robot.battery_sampling_period != 0) robot.battery_value = -1;
 
   if (wb_robot_get_mode() == WB_MODE_REMOTE_CONTROL)
     request_write_uchar(r, C_ROBOT_REMOTE_ON);
@@ -823,8 +805,7 @@ WbDeviceTag wb_robot_get_device(const char *name) {
 
   WbDeviceTag tag;
   for (tag = 0; tag < robot.n_device; tag++) {
-    if (strcmp(robot.device[tag]->name, name) == 0)
-      return tag;
+    if (strcmp(robot.device[tag]->name, name) == 0) return tag;
   }
 
   fprintf(stderr, "Warning: \"%s\" device not found.\n", name);
@@ -848,7 +829,8 @@ void wb_robot_battery_sensor_disable() {
 
 double wb_robot_battery_sensor_get_value() {
   if (robot.battery_sampling_period <= 0)
-    fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_robot_battery_sensor_enable().\n", __FUNCTION__);
+    fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_robot_battery_sensor_enable().\n",
+            __FUNCTION__);
   double result;
   robot_mutex_lock();
   result = robot.battery_value;
@@ -877,8 +859,7 @@ static int robot_step_begin(int duration) {
 
   robot.wwi_reset_reading_head = true;
 
-  if (!robot.client_exit)
-    html_robot_window_step(duration);
+  if (!robot.client_exit) html_robot_window_step(duration);
 
   // transfer state to/from remote (but not when client exit)
   if (robot.toggle_remote_first_step && !robot.client_exit) {
@@ -921,16 +902,14 @@ static int robot_step_end() {
   if (waiting_for_step_begin)
     fprintf(stderr, "Warning: %s() called multiple times before calling wb_robot_step_begin().\n", __FUNCTION__);
 
-  if (robot.webots_exit == WEBOTS_EXIT_NOW)
-    return -1;
+  if (robot.webots_exit == WEBOTS_EXIT_NOW) return -1;
 
   keyboard_step_end();
   joystick_step_end();
   robot_read_data();
 
   int e = -1;
-  if (robot.webots_exit == WEBOTS_EXIT_FALSE)
-    e = scheduler_actual_step;
+  if (robot.webots_exit == WEBOTS_EXIT_FALSE) e = scheduler_actual_step;
 
   if (e != -1 && wb_robot_get_mode() == WB_MODE_REMOTE_CONTROL && remote_control_has_failed())
     wb_robot_set_mode(0, NULL);
@@ -973,11 +952,9 @@ int wb_robot_step(int duration) {
   }
 
   robot_mutex_lock();
-  if (waiting_for_step_end)
-    fprintf(stderr, "Warning: %s() called before calling wb_robot_step_end().\n", __FUNCTION__);
+  if (waiting_for_step_end) fprintf(stderr, "Warning: %s() called before calling wb_robot_step_end().\n", __FUNCTION__);
   int e = robot_step_begin(duration);
-  if (e != -1)
-    e = robot_step_end();
+  if (e != -1) e = robot_step_end();
   robot_mutex_unlock();
 
   return e;
@@ -988,17 +965,19 @@ WbUserInputEvent wb_robot_wait_for_user_input_event(WbUserInputEvent event_type,
   bool valid = event_type == WB_EVENT_NO_EVENT;
   if (event_type & (WB_EVENT_MOUSE_CLICK | WB_EVENT_MOUSE_MOVE)) {
     if (wb_mouse_get_sampling_period() <= 0)
-      fprintf(stderr,
-              "Error: %s() called with an event type including the mouse, but the mouse is disabled, please enable it with "
-              "wb_mouse_enable().\n",
-              __FUNCTION__);
+      fprintf(
+          stderr,
+          "Error: %s() called with an event type including the mouse, but the mouse is disabled, please enable it with "
+          "wb_mouse_enable().\n",
+          __FUNCTION__);
     else
       valid = true;
   }
   if (event_type & WB_EVENT_KEYBOARD) {
     if (wb_keyboard_get_sampling_period() <= 0)
       fprintf(stderr,
-              "Error: %s() called with an event type including the keyboard, but the keyboard is disabled, please enable it "
+              "Error: %s() called with an event type including the keyboard, but the keyboard is disabled, please "
+              "enable it "
               "with wb_keyboard_enable().\n",
               __FUNCTION__);
     else
@@ -1007,15 +986,15 @@ WbUserInputEvent wb_robot_wait_for_user_input_event(WbUserInputEvent event_type,
   if (event_type & (WB_EVENT_JOYSTICK_BUTTON | WB_EVENT_JOYSTICK_AXIS | WB_EVENT_JOYSTICK_POV)) {
     if (wb_joystick_get_sampling_period() <= 0)
       fprintf(stderr,
-              "Error: %s() called with an event type including a joystick, but no joystick is enabled, please enable it with "
+              "Error: %s() called with an event type including a joystick, but no joystick is enabled, please enable "
+              "it with "
               "wb_joystick_enable().\n",
               __FUNCTION__);
     else
       valid = true;
   }
 
-  if (!valid)
-    return WB_EVENT_NO_EVENT;
+  if (!valid) return WB_EVENT_NO_EVENT;
 
   robot_mutex_lock();
   robot.is_waiting_for_user_input_event = true;
@@ -1043,11 +1022,11 @@ WbUserInputEvent wb_robot_wait_for_user_input_event(WbUserInputEvent event_type,
 
 void wb_robot_flush_unlocked(const char *function) {
   if (function && waiting_for_step_end) {
-    fprintf(
-      stderr,
-      "Warning: %s(): functions with immediate requests to Webots cannot be implemented in-between wb_robot_step_begin() and "
-      "wb_robot_step_end()!\n",
-      function);
+    fprintf(stderr,
+            "Warning: %s(): functions with immediate requests to Webots cannot be implemented in-between "
+            "wb_robot_step_begin() and "
+            "wb_robot_step_end()!\n",
+            function);
     return;
   }
 
@@ -1056,13 +1035,11 @@ void wb_robot_flush_unlocked(const char *function) {
     robot_mutex_unlock();
     exit(EXIT_SUCCESS);
   }
-  if (robot.webots_exit == WEBOTS_EXIT_LATER)
-    return;
+  if (robot.webots_exit == WEBOTS_EXIT_LATER) return;
   robot.is_immediate_message = true;
   robot_send_request(0);
   robot_read_data();
-  if (robot.webots_exit == WEBOTS_EXIT_NOW)
-    robot.webots_exit = WEBOTS_EXIT_LATER;
+  if (robot.webots_exit == WEBOTS_EXIT_NOW) robot.webots_exit = WEBOTS_EXIT_LATER;
   robot.is_immediate_message = false;
 }
 
@@ -1074,16 +1051,14 @@ static void wb_robot_cleanup_devices() {
   WbDeviceTag tag;
   for (tag = 1; tag < robot.n_device; tag++) {
     WbDevice *d = robot.device[tag];
-    if (d->node != WB_NODE_CAMERA)
-      continue;
+    if (d->node != WB_NODE_CAMERA) continue;
     wb_device_cleanup(d);
     robot.device[tag] = NULL;
   }
 }
 
 static char *encode_robot_name(const char *robot_name, int chars_used) {
-  if (!robot_name)
-    return NULL;
+  if (!robot_name) return NULL;
 
   char *encoded_name = percent_encode(robot_name);
   int length = strlen(encoded_name);
@@ -1098,8 +1073,7 @@ static char *encode_robot_name(const char *robot_name, int chars_used) {
   // chance of a name collision 1/65536.
   // Note: It is critical that the same logic is used in WbRobot.cpp
   int max_name_length = 91 - chars_used;
-  if (max_name_length < 4)
-    max_name_length = 4;
+  if (max_name_length < 4) max_name_length = 4;
   // Round down to the next multiple of 2 because it makes the code easier.
   max_name_length = max_name_length / 2 * 2;
   if (length > max_name_length) {
@@ -1130,8 +1104,7 @@ static char *compute_socket_filename(char *error_buffer) {
     int i = 0;
     int last = -1;
     while (WEBOTS_INSTANCE_PATH[i] != 0) {
-      if (WEBOTS_INSTANCE_PATH[i++] == '-')
-        last = i;
+      if (WEBOTS_INSTANCE_PATH[i++] == '-') last = i;
     }
     int number = -1;
     sscanf(&WEBOTS_INSTANCE_PATH[last], "%d", &number);
@@ -1215,7 +1188,8 @@ static char *compute_socket_filename(char *error_buffer) {
       snprintf(error_buffer, ERROR_BUFFER_SIZE, "Cannot find any instance of Webots");
       return NULL;
     }
-    if (WEBOTS_CONTROLLER_URL && WEBOTS_CONTROLLER_URL[0]) {  // only the robot name was provided in WEBOTS_CONTROLLER_URL
+    if (WEBOTS_CONTROLLER_URL &&
+        WEBOTS_CONTROLLER_URL[0]) {  // only the robot name was provided in WEBOTS_CONTROLLER_URL
       const int length = 19 + strlen(WEBOTS_CONTROLLER_URL);
       char *tmp = malloc(length);
       snprintf(tmp, length, "ipc://%d/%s", number, WEBOTS_CONTROLLER_URL);
@@ -1242,7 +1216,7 @@ static char *compute_socket_filename(char *error_buffer) {
   const int ipc_path_length = webots_instance_path_length + 4;   // TMP_DIR + "/webots-12345678901/ipc"
 #else
   const int webots_instance_path_length =
-    strlen(TMP_DIR) + strlen(username) + 21;                    // TMP_DIR + '/webots/' + username + '/12345678901'
+      strlen(TMP_DIR) + strlen(username) + 21;                  // TMP_DIR + '/webots/' + username + '/12345678901'
   const int ipc_path_length = webots_instance_path_length + 4;  // TMP_DIR + '/webots/' + username + '/12345678901/ipc'
 #endif
   char *webots_instance_folder = malloc(webots_instance_path_length);
@@ -1313,8 +1287,7 @@ static char *compute_socket_filename(char *error_buffer) {
     int count = 0;
     const struct dirent *de;
     while ((de = readdir(dr)) != NULL) {
-      if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0)
-        continue;
+      if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0) continue;
       bool found = false;
       // search the robot folder for a file named "extern"
       const int l = ipc_path_length + strlen(de->d_name) + 1;
@@ -1331,8 +1304,7 @@ static char *compute_socket_filename(char *error_buffer) {
           }
         }
       }
-      if (!found)
-        continue;
+      if (!found) continue;
       char **r = realloc(filenames, (count + 1) * sizeof(char *));
       if (!r) {
         fprintf(stderr, "Cannot allocate memory for listing \"%s\" folder.\n", ipc_folder);
@@ -1347,9 +1319,10 @@ static char *compute_socket_filename(char *error_buffer) {
                "The Webots simulation has not yet started or there is no robot with an <extern> controller");
       socket_filename = NULL;
     } else if (count > 1) {  // more than one extern controller in the current instance of Webots
-      fprintf(stderr,
-              "No robot name provided, Webots instance %d should have exactly one robot set with an <extern> controller.\n",
-              number);
+      fprintf(
+          stderr,
+          "No robot name provided, Webots instance %d should have exactly one robot set with an <extern> controller.\n",
+          number);
       fprintf(stderr, "Available robots with <extern> controllers are:\n");
       for (int i = 0; i < count; i++)
         fprintf(stderr, " * %s\n", filenames[i]);
@@ -1406,8 +1379,7 @@ int wb_robot_init() {  // API initialization
   fflush(stdout);
   fflush(stderr);
   static bool already_done = false;
-  if (already_done)
-    return true;
+  if (already_done) return true;
   setlocale(LC_NUMERIC, "C");
   // the robot.configuration points to a data structure is made up of the following:
   // one uint8 saying if the robot is synchronized (1) or not (0)
@@ -1483,7 +1455,8 @@ int wb_robot_init() {  // API initialization
         fprintf(stderr, "%s, pending until loading is done...\n", error_message);
       } else if (socket_filename) {
         fprintf(stderr,
-                "The specified robot (at %s) is not in the list of robots with <extern> controllers, retrying for another %d "
+                "The specified robot (at %s) is not in the list of robots with <extern> controllers, retrying for "
+                "another %d "
                 "seconds...\n",
                 socket_filename, 50 - retry);
         free(socket_filename);
@@ -1497,10 +1470,8 @@ int wb_robot_init() {  // API initialization
     }
     sleep(1);
   }
-  if (getenv("WEBOTS_STDOUT_REDIRECT"))
-    stdout_read = stream_pipe_create(1);
-  if (getenv("WEBOTS_STDERR_REDIRECT"))
-    stderr_read = stream_pipe_create(2);
+  if (getenv("WEBOTS_STDOUT_REDIRECT")) stdout_read = stream_pipe_create(1);
+  if (getenv("WEBOTS_STDERR_REDIRECT")) stderr_read = stream_pipe_create(2);
 
   // robot device
   robot.n_device = 1;
@@ -1604,13 +1575,11 @@ void wb_robot_wwi_send(const char *data, int size) {
 
 const char *wb_robot_wwi_receive(int *size) {
   if (robot.wwi_received_messages_size) {
-    if (size)
-      *size = robot.wwi_received_messages_size;
+    if (size) *size = robot.wwi_received_messages_size;
     robot.wwi_received_messages_size = 0;
     return robot.wwi_reception_buffer;
   } else {
-    if (size)
-      *size = 0;
+    if (size) *size = 0;
     return NULL;
   }
 }

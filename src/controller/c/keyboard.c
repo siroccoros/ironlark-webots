@@ -39,8 +39,7 @@ static void keyboard_read_value(WbRequest *r) {
     else
       keyboard.key[i] = request_read_uint32(r);
   }
-  if (max > 7)
-    max = 7;
+  if (max > 7) max = 7;
   keyboard.key[max] = -1;
 }
 
@@ -52,8 +51,8 @@ const int wb_KEYBOARD_END = WB_KEYBOARD_END, wb_KEYBOARD_HOME = WB_KEYBOARD_HOME
           wb_KEYBOARD_NUMPAD_HOME = WB_KEYBOARD_NUMPAD_HOME, wb_KEYBOARD_NUMPAD_LEFT = WB_KEYBOARD_NUMPAD_LEFT,
           wb_KEYBOARD_NUMPAD_UP = WB_KEYBOARD_NUMPAD_UP, wb_KEYBOARD_NUMPAD_RIGHT = WB_KEYBOARD_NUMPAD_RIGHT,
           wb_KEYBOARD_NUMPAD_DOWN = WB_KEYBOARD_NUMPAD_DOWN, wb_KEYBOARD_NUMPAD_END = WB_KEYBOARD_NUMPAD_END,
-          wb_KEYBOARD_KEY = WB_KEYBOARD_KEY, wb_KEYBOARD_SHIFT = WB_KEYBOARD_SHIFT, wb_KEYBOARD_CONTROL = WB_KEYBOARD_CONTROL,
-          wb_KEYBOARD_ALT = WB_KEYBOARD_ALT;
+          wb_KEYBOARD_KEY = WB_KEYBOARD_KEY, wb_KEYBOARD_SHIFT = WB_KEYBOARD_SHIFT,
+          wb_KEYBOARD_CONTROL = WB_KEYBOARD_CONTROL, wb_KEYBOARD_ALT = WB_KEYBOARD_ALT;
 
 void keyboard_write_request(WbRequest *req) {
   if (keyboard.pointer == -1) {  // need to enable or disable
@@ -79,8 +78,7 @@ bool keyboard_read_answer(int message, WbRequest *r) {
 void keyboard_step_end() {
   if (keyboard.sampling_period) {
     keyboard.key[0] = -1;
-    if (keyboard.pointer != -1)
-      keyboard.pointer = 0;
+    if (keyboard.pointer != -1) keyboard.pointer = 0;
   }
 }
 
@@ -120,8 +118,7 @@ int wb_keyboard_get_key() {
   robot_mutex_lock();
   if (keyboard.pointer != -1) {
     r = keyboard.key[(int)keyboard.pointer];
-    if (r >= 0)
-      keyboard.pointer++;
+    if (r >= 0) keyboard.pointer++;
   }
   robot_mutex_unlock();
   return r;

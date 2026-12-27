@@ -26,94 +26,103 @@
 
 namespace wren {
 
-  class StaticMesh;
-  class Texture2d;
+class StaticMesh;
+class Texture2d;
 
-  namespace cache {
+namespace cache {
 
-    uint64_t sipHash13c(const char *bytes, const size_t size);
+uint64_t sipHash13c(const char *bytes, const size_t size);
 
-    // Generic key struct for hashmaps
-    struct Key {
-      Key();
-      explicit Key(const uint64_t hashValue);
-      bool operator==(const Key &other) const;
+// Generic key struct for hashmaps
+struct Key {
+  Key();
+  explicit Key(const uint64_t hashValue);
+  bool operator==(const Key &other) const;
 
-      size_t mHash;
-    };
+  size_t mHash;
+};
 
-    // The actual data necessary to use a cached resource
-    struct PhongMaterialData : public IdPhongMaterial {
-      explicit PhongMaterialData(const GlslLayout::PhongMaterial &material);
+// The actual data necessary to use a cached resource
+struct PhongMaterialData : public IdPhongMaterial {
+  explicit PhongMaterialData(const GlslLayout::PhongMaterial &material);
 
-      size_t mNumUsers;
-      GlslLayout::PhongMaterial mMaterial;
-    };
+  size_t mNumUsers;
+  GlslLayout::PhongMaterial mMaterial;
+};
 
-    // The actual data necessary to use a cached resource
-    struct PbrMaterialData : public IdPbrMaterial {
-      explicit PbrMaterialData(const GlslLayout::PbrMaterial &material);
+// The actual data necessary to use a cached resource
+struct PbrMaterialData : public IdPbrMaterial {
+  explicit PbrMaterialData(const GlslLayout::PbrMaterial &material);
 
-      size_t mNumUsers;
-      GlslLayout::PbrMaterial mMaterial;
-    };
+  size_t mNumUsers;
+  GlslLayout::PbrMaterial mMaterial;
+};
 
-    struct MeshData : public IdMesh {
-      MeshData();
-      MeshData(MeshData &&) = default;
-      MeshData &operator=(MeshData &&) = default;
-      ~MeshData() = default;
+struct MeshData : public IdMesh {
+  MeshData();
+  MeshData(MeshData &&) = default;
+  MeshData &operator=(MeshData &&) = default;
+  ~MeshData() = default;
 
-      size_t mNumUsers;
+  size_t mNumUsers;
 
-      unsigned int mGlNameVertexArrayObject;
-      unsigned int mGlNameBufferCoords;
-      unsigned int mGlNameBufferNormals;
-      unsigned int mGlNameBufferTexCoords;
-      unsigned int mGlNameBufferIndices;
-      unsigned int mGlNameBufferColors;
-      unsigned int mGlNameBufferUnwrappedTexCoords;
+  unsigned int mGlNameVertexArrayObject;
+  unsigned int mGlNameBufferCoords;
+  unsigned int mGlNameBufferNormals;
+  unsigned int mGlNameBufferTexCoords;
+  unsigned int mGlNameBufferIndices;
+  unsigned int mGlNameBufferColors;
+  unsigned int mGlNameBufferUnwrappedTexCoords;
 
-      unsigned int mIndexCount;
-      unsigned int mVertexCount;
-      unsigned int mIndexType;
+  unsigned int mIndexCount;
+  unsigned int mVertexCount;
+  unsigned int mIndexType;
 
-      bool mIsCachePersistent;
-      bool mSharesUnwrappedTexCoords;
+  bool mIsCachePersistent;
+  bool mSharesUnwrappedTexCoords;
 
-      // bounding volumes for unit mesh
-      primitive::Sphere mBoundingSphere;
-      primitive::Aabb mAabb;
+  // bounding volumes for unit mesh
+  primitive::Sphere mBoundingSphere;
+  primitive::Aabb mAabb;
 
-      // CPU triangle geometry + lazy BLAS for analytical LiDAR raycasting
-      std::vector<glm::vec3> mRayCoords;
-      std::vector<unsigned int> mRayIndices;
-      mutable std::unique_ptr<FlatBvh> mBlas;
-    };
+  // CPU triangle geometry + lazy BLAS for analytical LiDAR raycasting
+  std::vector<glm::vec3> mRayCoords;
+  std::vector<unsigned int> mRayIndices;
+  mutable std::unique_ptr<FlatBvh> mBlas;
+};
 
-    struct Texture2dData {
-      explicit Texture2dData(const Texture2d &texture);
+struct Texture2dData {
+  explicit Texture2dData(const Texture2d &texture);
 
-      size_t mNumUsers;
-      unsigned int mGlName;
-      int mWidth;
-      int mHeight;
-      bool mIsTranslucent;
-      bool mIsCachePersistent;
-      bool mHaveMipMapsBeenGenerated;
-    };
+  size_t mNumUsers;
+  unsigned int mGlName;
+  int mWidth;
+  int mHeight;
+  bool mIsTranslucent;
+  bool mIsCachePersistent;
+  bool mHaveMipMapsBeenGenerated;
+};
 
-  }  // namespace cache
+}  // namespace cache
 }  // namespace wren
 
 namespace std {
 
-  // Overloaded methods for std::hash
-  template<> struct hash<wren::cache::Key> { size_t operator()(const wren::cache::Key &key) const; };
+// Overloaded methods for std::hash
+template <>
+struct hash<wren::cache::Key> {
+  size_t operator()(const wren::cache::Key &key) const;
+};
 
-  template<> struct hash<glm::vec3> { size_t operator()(const glm::vec3 &key) const; };
+template <>
+struct hash<glm::vec3> {
+  size_t operator()(const glm::vec3 &key) const;
+};
 
-  template<> struct hash<std::pair<size_t, size_t>> { size_t operator()(const std::pair<size_t, size_t> &key) const; };
+template <>
+struct hash<std::pair<size_t, size_t>> {
+  size_t operator()(const std::pair<size_t, size_t> &key) const;
+};
 
 }  // namespace std
 

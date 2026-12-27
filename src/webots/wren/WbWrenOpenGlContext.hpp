@@ -55,8 +55,9 @@ public:
   // WREN will immediately apply changes to OpenGL state until the context has been marked as inactive.
   static bool makeWrenCurrent();
 
-  // Marks WREN's OpenGL context as inactive, preventing WREN from making OpenGL calls until it is marked as active again.
-  // Any call to makeWrenCurrent should be followed by a call to doneWren before any possible OpenGL context changes.
+  // Marks WREN's OpenGL context as inactive, preventing WREN from making OpenGL calls until it is marked as active
+  // again. Any call to makeWrenCurrent should be followed by a call to doneWren before any possible OpenGL context
+  // changes.
   static void doneWren();
 
   static bool isCurrent();

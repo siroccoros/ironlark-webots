@@ -27,37 +27,35 @@
 
 namespace wren {
 
-  TextureRtt *TextureRtt::copyTextureRtt(const TextureRtt *original) {
-    TextureRtt *copy = TextureRtt::createTextureRtt();
-    copy->setSize(original->mWidth, original->mHeight);
-    copy->mGlFormatParams = original->mGlFormatParams;
-    copy->mIsTranslucent = original->mIsTranslucent;
+TextureRtt *TextureRtt::copyTextureRtt(const TextureRtt *original) {
+  TextureRtt *copy = TextureRtt::createTextureRtt();
+  copy->setSize(original->mWidth, original->mHeight);
+  copy->mGlFormatParams = original->mGlFormatParams;
+  copy->mIsTranslucent = original->mIsTranslucent;
 
-    return copy;
-  }
+  return copy;
+}
 
-  TextureRtt::TextureRtt() : mGlName(0), mInitializeData(false) {
-  }
+TextureRtt::TextureRtt() : mGlName(0), mInitializeData(false) {}
 
-  void TextureRtt::prepareGl() {
-    mGlName = generateNewTexture();
+void TextureRtt::prepareGl() {
+  mGlName = generateNewTexture();
 
-    if (textureUnit() < 0)
-      setTextureUnit(0);
+  if (textureUnit() < 0) setTextureUnit(0);
 
-    Texture::UsageParams params(Texture::DEFAULT_USAGE_PARAMS);
-    params.mAreMipMapsEnabled = false;
-    bind(params);
+  Texture::UsageParams params(Texture::DEFAULT_USAGE_PARAMS);
+  params.mAreMipMapsEnabled = false;
+  bind(params);
 
-    if (mInitializeData) {
-      char *data = Texture::generateBlackData(mGlFormatParams, mWidth, mHeight);
-      glTexImage2D(GL_TEXTURE_2D, 0, mGlFormatParams.mInternalFormat, mWidth, mHeight, 0, mGlFormatParams.mFormat,
-                   mGlFormatParams.mDataType, data);
-      delete[] data;
-    } else
-      glTexImage2D(GL_TEXTURE_2D, 0, mGlFormatParams.mInternalFormat, mWidth, mHeight, 0, mGlFormatParams.mFormat,
-                   mGlFormatParams.mDataType, NULL);
-  }
+  if (mInitializeData) {
+    char *data = Texture::generateBlackData(mGlFormatParams, mWidth, mHeight);
+    glTexImage2D(GL_TEXTURE_2D, 0, mGlFormatParams.mInternalFormat, mWidth, mHeight, 0, mGlFormatParams.mFormat,
+                 mGlFormatParams.mDataType, data);
+    delete[] data;
+  } else
+    glTexImage2D(GL_TEXTURE_2D, 0, mGlFormatParams.mInternalFormat, mWidth, mHeight, 0, mGlFormatParams.mFormat,
+                 mGlFormatParams.mDataType, NULL);
+}
 
 }  // namespace wren
 

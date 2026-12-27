@@ -28,23 +28,23 @@ int WbDataPacket::decodeMediumType(const QString &string) {
     return UNKNOWN;
 }
 
-WbDataPacket::WbDataPacket(WbEmitter *emitter, int channel, const void *data, int size) :
-  mEmitter(emitter),
-  mChannel(channel),
-  mDataSize(size),
-  mEmitterDir(NAN, NAN, NAN),
-  mSignalStrength(std::numeric_limits<double>::infinity()) {
+WbDataPacket::WbDataPacket(WbEmitter *emitter, int channel, const void *data, int size)
+    : mEmitter(emitter),
+      mChannel(channel),
+      mDataSize(size),
+      mEmitterDir(NAN, NAN, NAN),
+      mSignalStrength(std::numeric_limits<double>::infinity()) {
   mData = new char[size];
   memcpy(mData, data, size);
 };
 
-WbDataPacket::WbDataPacket(WbDataPacket &other) :
-  mEmitter(other.mEmitter),
-  mChannel(other.mChannel),
-  mDataSize(other.mDataSize),
-  mEmitterPos(NAN, NAN, NAN),
-  mEmitterDir(NAN, NAN, NAN),
-  mSignalStrength(std::numeric_limits<double>::infinity()) {
+WbDataPacket::WbDataPacket(WbDataPacket &other)
+    : mEmitter(other.mEmitter),
+      mChannel(other.mChannel),
+      mDataSize(other.mDataSize),
+      mEmitterPos(NAN, NAN, NAN),
+      mEmitterDir(NAN, NAN, NAN),
+      mSignalStrength(std::numeric_limits<double>::infinity()) {
   mData = new char[mDataSize];
   memcpy(mData, other.mData, mDataSize);
 }

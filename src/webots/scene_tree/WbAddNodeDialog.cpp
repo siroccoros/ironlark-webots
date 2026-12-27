@@ -56,20 +56,20 @@
 
 enum Category { NEW = 20001, USE = 20002 };
 
-WbAddNodeDialog::WbAddNodeDialog(WbNode *currentNode, WbField *field, int index, QWidget *parent) :
-  QDialog(parent),
-  mCurrentNode(currentNode),
-  mField(field),
-  mIndex(index),
-  mUsesItem(NULL),
-  mNewNodeType(UNKNOWN),
-  mDefNodeIndex(-1),
-  mRetrievalTriggered(false) {
+WbAddNodeDialog::WbAddNodeDialog(WbNode *currentNode, WbField *field, int index, QWidget *parent)
+    : QDialog(parent),
+      mCurrentNode(currentNode),
+      mField(field),
+      mIndex(index),
+      mUsesItem(NULL),
+      mNewNodeType(UNKNOWN),
+      mDefNodeIndex(-1),
+      mRetrievalTriggered(false) {
   assert(mCurrentNode && mField);
 
   // check if top node is a robot node
-  const WbNode *const topNode =
-    field ? WbVrmlNodeUtilities::findTopNode(mCurrentNode) : WbVrmlNodeUtilities::findTopNode(mCurrentNode->parentNode());
+  const WbNode *const topNode = field ? WbVrmlNodeUtilities::findTopNode(mCurrentNode)
+                                      : WbVrmlNodeUtilities::findTopNode(mCurrentNode->parentNode());
   mHasRobotTopNode = topNode ? WbNodeUtilities::isRobotTypeName(topNode->nodeModelName()) : false;
 
   setWindowTitle(tr("Add a node"));
@@ -93,9 +93,10 @@ WbAddNodeDialog::WbAddNodeDialog(WbNode *currentNode, WbField *field, int index,
   filterLayout->addWidget(findLabel);
   filterLayout->addWidget(mFindLineEdit);
 
-  QString toolTip(tr("Filter node names. "
-                     "Only the node names containing the given string are displayed in the tree below. "
-                     "Regular expressions can be used."));
+  QString toolTip(
+      tr("Filter node names. "
+         "Only the node names containing the given string are displayed in the tree below. "
+         "Regular expressions can be used."));
   findLabel->setToolTip(toolTip);
   mFindLineEdit->setToolTip(toolTip);
 
@@ -207,8 +208,7 @@ QString WbAddNodeDialog::modelName() const {
 }
 
 QString WbAddNodeDialog::protoUrl() const {
-  if (mNewNodeType != PROTO)
-    return QString();
+  if (mNewNodeType != PROTO) return QString();
 
   return WbUrl::resolveUrl(mTree->selectedItems().at(0)->text(FILE_NAME));
 }
@@ -219,8 +219,7 @@ WbNode *WbAddNodeDialog::defNode() const {
 }
 
 void WbAddNodeDialog::updateItemInfo() {
-  if (mTree->selectedItems().size() != 1)
-    return;
+  if (mTree->selectedItems().size() != 1) return;
 
   const QTreeWidgetItem *const selectedItem = mTree->selectedItems().at(0);
   const QTreeWidgetItem *topLevel = selectedItem;
@@ -238,25 +237,30 @@ void WbAddNodeDialog::updateItemInfo() {
 
     switch (topLevel->type()) {
       case Category::NEW:
-        mInfoText->setPlainText(tr("This folder lists all Webots base nodes that are suitable to insert at (or below) the "
-                                   "currently selected Scene Tree line."));
+        mInfoText->setPlainText(
+            tr("This folder lists all Webots base nodes that are suitable to insert at (or below) the "
+               "currently selected Scene Tree line."));
         break;
       case Category::USE:
         mInfoText->setPlainText(
-          tr("This folder lists all suitable node that were defined (using DEF) above the current line of the Scene Tree."));
+            tr("This folder lists all suitable node that were defined (using DEF) above the current line of the Scene "
+               "Tree."));
         break;
       case WbProtoManager::PROTO_WORLD: {
         const QString &worldFile = WbWorld::instance()->fileName();
-        mInfoText->setPlainText(tr("This folder lists all suitable PROTO nodes from the world file: '%1'.").arg(worldFile));
+        mInfoText->setPlainText(
+            tr("This folder lists all suitable PROTO nodes from the world file: '%1'.").arg(worldFile));
         break;
       }
       case WbProtoManager::PROTO_PROJECT:
-        mInfoText->setPlainText(tr("This folder lists all suitable PROTO nodes from the local 'protos' directory: '%1'.")
-                                  .arg(WbProject::current()->protosPath()));
+        mInfoText->setPlainText(
+            tr("This folder lists all suitable PROTO nodes from the local 'protos' directory: '%1'.")
+                .arg(WbProject::current()->protosPath()));
         break;
       case WbProtoManager::PROTO_EXTRA: {
-        QString title("This folder lists all suitable PROTO nodes from the preferences Extra project path and "
-                      "the 'WEBOTS_EXTRA_PROJECT_PATH' environment variable:\n");
+        QString title(
+            "This folder lists all suitable PROTO nodes from the preferences Extra project path and "
+            "the 'WEBOTS_EXTRA_PROJECT_PATH' environment variable:\n");
         foreach (const WbProject *project, *WbProject::extraProjects())
           title.append(QString("- " + project->path() + "\n"));
         mInfoText->setPlainText(title);
@@ -340,13 +344,13 @@ void WbAddNodeDialog::showNodeInfo(const QString &nodeFileName, NodeType nodeTyp
     if (!info->documentationUrl().isEmpty()) {
       mDocumentationLabel->show();
       mDocumentationLabel->setText(
-        tr("Documentation: <a style='color: #5DADE2;' href='%1'>%1</a>").arg(info->documentationUrl()));
+          tr("Documentation: <a style='color: #5DADE2;' href='%1'>%1</a>").arg(info->documentationUrl()));
     }
 
     // set license
     if (!info->license().isEmpty()) {
       QString license =
-        info->license() + tr(" <a style='color: #5DADE2;' href='%1'>More information.</a>").arg(info->licenseUrl());
+          info->license() + tr(" <a style='color: #5DADE2;' href='%1'>More information.</a>").arg(info->licenseUrl());
       mLicenseLabel->show();
       mLicenseLabel->setText(tr("License: ") + license);
     }
@@ -357,8 +361,9 @@ void WbAddNodeDialog::showNodeInfo(const QString &nodeFileName, NodeType nodeTyp
   mInfoText->clear();
 
   if (!boundingObjectInfo.isEmpty())
-    mInfoText->appendHtml(tr("<font color=\"red\">WARNING: this node contains a Geometry with non-positive dimensions and "
-                             "hence cannot be inserted in a bounding object.</font><br/>"));
+    mInfoText->appendHtml(
+        tr("<font color=\"red\">WARNING: this node contains a Geometry with non-positive dimensions and "
+           "hence cannot be inserted in a bounding object.</font><br/>"));
 
   if (description.isEmpty())
     mInfoText->setPlainText(tr("No info available."));
@@ -396,8 +401,7 @@ void WbAddNodeDialog::showNodeInfo(const QString &nodeFileName, NodeType nodeTyp
 
 bool WbAddNodeDialog::doFieldRestrictionsAllowNode(const WbNode *node) const {
   foreach (const WbFieldValueRestriction restriction, mField->acceptedValues()) {
-    if (restriction.isNodeAccepted(node))
-      return true;
+    if (restriction.isNodeAccepted(node)) return true;
   }
   return false;
 }
@@ -412,21 +416,21 @@ void WbAddNodeDialog::buildTree() {
 
   QTreeWidgetItem *const nodesItem = new QTreeWidgetItem(QStringList(tr("Base nodes")), Category::NEW);
   QTreeWidgetItem *const worldFileProtosItem =
-    new QTreeWidgetItem(QStringList("PROTO nodes (Current World File)"), WbProtoManager::PROTO_WORLD);
+      new QTreeWidgetItem(QStringList("PROTO nodes (Current World File)"), WbProtoManager::PROTO_WORLD);
   QTreeWidgetItem *const projectProtosItem =
-    new QTreeWidgetItem(QStringList("PROTO nodes (Current Project)"), WbProtoManager::PROTO_PROJECT);
+      new QTreeWidgetItem(QStringList("PROTO nodes (Current Project)"), WbProtoManager::PROTO_PROJECT);
   QTreeWidgetItem *const extraProtosItem =
-    new QTreeWidgetItem(QStringList(tr("PROTO nodes (Extra Projects)")), WbProtoManager::PROTO_EXTRA);
+      new QTreeWidgetItem(QStringList(tr("PROTO nodes (Extra Projects)")), WbProtoManager::PROTO_EXTRA);
   QTreeWidgetItem *const webotsProtosItem =
-    new QTreeWidgetItem(QStringList("PROTO nodes (Webots Projects)"), WbProtoManager::PROTO_WEBOTS);
+      new QTreeWidgetItem(QStringList("PROTO nodes (Webots Projects)"), WbProtoManager::PROTO_WEBOTS);
   mUsesItem = new QTreeWidgetItem(QStringList("USE"), Category::USE);
 
   const QStringList basicNodes = WbNodeModel::baseModelNames();
   QTreeWidgetItem *item = NULL;
 
-  const QRegularExpression regexp(
-    QRegularExpression::wildcardToRegularExpression(mFindLineEdit->text(), QRegularExpression::UnanchoredWildcardConversion),
-    QRegularExpression::CaseInsensitiveOption);
+  const QRegularExpression regexp(QRegularExpression::wildcardToRegularExpression(
+                                      mFindLineEdit->text(), QRegularExpression::UnanchoredWildcardConversion),
+                                  QRegularExpression::CaseInsensitiveOption);
 
   // add valid basic nodes
   const WbNode::NodeUse nodeUse = static_cast<WbBaseNode *>(mCurrentNode)->nodeUse();
@@ -447,10 +451,9 @@ void WbAddNodeDialog::buildTree() {
     static const QString INVALID_FOR_INSERTION_IN_BOUNDING_OBJECT("N");
 
     const WbField *const actualField =
-      (!mField->internalFields().isEmpty() && !mField->alias().isEmpty()) ? mField->internalFields().at(0) : mField;
+        (!mField->internalFields().isEmpty() && !mField->alias().isEmpty()) ? mField->internalFields().at(0) : mField;
     bool boInfo = actualField->name() == "boundingObject";
-    if (!boInfo)
-      boInfo = nodeUse & WbNode::BOUNDING_OBJECT_USE;
+    if (!boInfo) boInfo = nodeUse & WbNode::BOUNDING_OBJECT_USE;
 
     // populates the DEF-USE dictionary with suitable definitions located above mCurrentNode
     mDefNodes = WbDictionary::instance()->computeDefForInsertion(mCurrentNode, mField, mIndex, true);
@@ -458,15 +461,12 @@ void WbAddNodeDialog::buildTree() {
       const QString &currentDefName = node->defName();
       const QString &currentModelName = node->modelName();
       const QString &currentFullDefName = currentDefName + " (" + currentModelName + ")";
-      if (!currentFullDefName.contains(regexp))
-        continue;
-      if (mField->hasRestrictedValues() && !doFieldRestrictionsAllowNode(node))
-        continue;
+      if (!currentFullDefName.contains(regexp)) continue;
+      if (mField->hasRestrictedValues() && !doFieldRestrictionsAllowNode(node)) continue;
       QString nodeFilePath(currentModelName);
       if (!WbNodeModel::isBaseModelName(currentModelName)) {
         nodeFilePath = WbProtoManager::instance()->externProtoUrl(node);
-        if (WbUrl::isWeb(nodeFilePath))
-          nodeFilePath = WbNetwork::instance()->get(nodeFilePath);
+        if (WbUrl::isWeb(nodeFilePath)) nodeFilePath = WbNetwork::instance()->get(nodeFilePath);
       }
       QStringList strl(QStringList() << currentFullDefName << nodeFilePath);
 
@@ -482,41 +482,39 @@ void WbAddNodeDialog::buildTree() {
   // when filtering, don't regenerate WbProtoInfo
   const bool regenerate = qobject_cast<QLineEdit *>(sender()) ? false : true;
 
-  // note: the dialog must be populated in this order so as to ensure the correct priority is enforced (ex: PROTO in current
-  // project shadows a similarly named PROTO in the extra projects path)
+  // note: the dialog must be populated in this order so as to ensure the correct priority is enforced (ex: PROTO in
+  // current project shadows a similarly named PROTO in the extra projects path)
   mUniqueLocalProto.clear();
   // add World PROTO (i.e. referenced as EXTERNPROTO by the world file)
-  int nWorldFileProtosNodes = addProtosFromProtoList(worldFileProtosItem, WbProtoManager::PROTO_WORLD, regexp, regenerate);
+  int nWorldFileProtosNodes =
+      addProtosFromProtoList(worldFileProtosItem, WbProtoManager::PROTO_WORLD, regexp, regenerate);
   // add Current Project PROTO (all PROTO locally available in the project location)
-  int nProjectProtosNodes = addProtosFromProtoList(projectProtosItem, WbProtoManager::PROTO_PROJECT, regexp, regenerate);
+  int nProjectProtosNodes =
+      addProtosFromProtoList(projectProtosItem, WbProtoManager::PROTO_PROJECT, regexp, regenerate);
   // add Extra PROTO (all PROTO available in the extra location)
   int nExtraProtosNodes = addProtosFromProtoList(extraProtosItem, WbProtoManager::PROTO_EXTRA, regexp, regenerate);
   // add Webots PROTO
   int nWebotsProtosNodes = addProtosFromProtoList(webotsProtosItem, WbProtoManager::PROTO_WEBOTS, regexp, false);
 
-  if (nodesItem->childCount() > 0)
-    mTree->addTopLevelItem(nodesItem);
-  if (mUsesItem->childCount() > 0)
-    mTree->addTopLevelItem(mUsesItem);
-  if (worldFileProtosItem->childCount() > 0)
-    mTree->addTopLevelItem(worldFileProtosItem);
-  if (projectProtosItem->childCount() > 0)
-    mTree->addTopLevelItem(projectProtosItem);
-  if (extraProtosItem->childCount() > 0)
-    mTree->addTopLevelItem(extraProtosItem);
-  if (webotsProtosItem->childCount() > 0)
-    mTree->addTopLevelItem(webotsProtosItem);
+  if (nodesItem->childCount() > 0) mTree->addTopLevelItem(nodesItem);
+  if (mUsesItem->childCount() > 0) mTree->addTopLevelItem(mUsesItem);
+  if (worldFileProtosItem->childCount() > 0) mTree->addTopLevelItem(worldFileProtosItem);
+  if (projectProtosItem->childCount() > 0) mTree->addTopLevelItem(projectProtosItem);
+  if (extraProtosItem->childCount() > 0) mTree->addTopLevelItem(extraProtosItem);
+  if (webotsProtosItem->childCount() > 0) mTree->addTopLevelItem(webotsProtosItem);
 
   // initial selection
   const int nBasicNodes = nodesItem->childCount();
   const int nUseNodes = mUsesItem ? mUsesItem->childCount() : 0;
 
   // if everything can fit in the tree height then show all
-  if (nBasicNodes + nUseNodes + nWorldFileProtosNodes + nProjectProtosNodes + nExtraProtosNodes + nWebotsProtosNodes < 20)
+  if (nBasicNodes + nUseNodes + nWorldFileProtosNodes + nProjectProtosNodes + nExtraProtosNodes + nWebotsProtosNodes <
+      20)
     mTree->expandAll();
 
   // if no USE nor PROTO items
-  if (nBasicNodes && !nUseNodes && !nWorldFileProtosNodes && !nProjectProtosNodes && !nExtraProtosNodes && !nWebotsProtosNodes)
+  if (nBasicNodes && !nUseNodes && !nWorldFileProtosNodes && !nProjectProtosNodes && !nExtraProtosNodes &&
+      !nWebotsProtosNodes)
     // then select first basic node
     mTree->setCurrentItem(nodesItem->child(0));
   else
@@ -541,24 +539,22 @@ int WbAddNodeDialog::addProtosFromProtoList(QTreeWidgetItem *parentItem, int typ
 
     // don't display PROTOs which contain a "hidden" or a "deprecated" tag
     const QStringList tags = info->tags();
-    if (tags.contains("deprecated", Qt::CaseInsensitive) || tags.contains("hidden", Qt::CaseInsensitive))
-      continue;
+    if (tags.contains("deprecated", Qt::CaseInsensitive) || tags.contains("hidden", Qt::CaseInsensitive)) continue;
 
     // don't display PROTO nodes which have been filtered-out by the user's "filter" widget.
     const QString &baseType = info->baseType();
     QString path = info->url();
-    const QString cleanPath = path.replace("webots://", "").replace(re, "").replace(WbStandardPaths::webotsHomePath(), "");
-    if (!cleanPath.contains(regexp) && !baseType.contains(regexp))
-      continue;
+    const QString cleanPath =
+        path.replace("webots://", "").replace(re, "").replace(WbStandardPaths::webotsHomePath(), "");
+    if (!cleanPath.contains(regexp) && !baseType.contains(regexp)) continue;
 
     // don't display non-Robot PROTO nodes containing devices (e.g. Kinect) about to be inserted outside a robot.
-    if (!mHasRobotTopNode && !WbNodeUtilities::isRobotTypeName(baseType) && info->needsRobotAncestor())
-      continue;
+    if (!mHasRobotTopNode && !WbNodeUtilities::isRobotTypeName(baseType) && info->needsRobotAncestor()) continue;
 
     QString errorMessage;
     const QString nodeName = it.key();
-    if (!WbNodeUtilities::isAllowedToInsert(mField, mCurrentNode, errorMessage, nodeUse, info->slotType(), baseType, nodeName,
-                                            info->parents()))
+    if (!WbNodeUtilities::isAllowedToInsert(mField, mCurrentNode, errorMessage, nodeUse, info->slotType(), baseType,
+                                            nodeName, info->parents()))
       continue;
 
     // keep track of unique local proto that may clash
@@ -580,8 +576,7 @@ int WbAddNodeDialog::addProtosFromProtoList(QTreeWidgetItem *parentItem, int typ
       QStringList categories = path.split('/', Qt::SkipEmptyParts);
       categories.removeLast();
       foreach (const QString &category, categories) {
-        if (category == "projects" || category == "protos")
-          continue;
+        if (category == "projects" || category == "protos") continue;
 
         bool exists = false;
         for (int i = 0; i < parent->childCount(); ++i) {
@@ -603,16 +598,16 @@ int WbAddNodeDialog::addProtosFromProtoList(QTreeWidgetItem *parentItem, int typ
     // insert proto itself
     const WbProtoInfo *info = WbProtoManager::instance()->protoInfo(protoName, type);
     QTreeWidgetItem *protoItem =
-      new QTreeWidgetItem(QStringList() << QString("%1 (%2)").arg(protoName).arg(info->baseType()) << info->url());
+        new QTreeWidgetItem(QStringList() << QString("%1 (%2)").arg(protoName).arg(info->baseType()) << info->url());
     protoItem->setIcon(0, QIcon("enabledIcons:proto.png"));
     if (isDeclarationConflicting(protoName, info->url())) {
       protoItem->setDisabled(true);
       protoItem->setToolTip(
-        0, tr("PROTO node not available because another with the same name and different URL already exists.") +
-             QString("\nEXTERNPROTO \"%1\"").arg(WbProtoManager::instance()->formatExternProtoPath(info->url())));
+          0, tr("PROTO node not available because another with the same name and different URL already exists.") +
+                 QString("\nEXTERNPROTO \"%1\"").arg(WbProtoManager::instance()->formatExternProtoPath(info->url())));
     } else
-      protoItem->setToolTip(0,
-                            QString("EXTERNPROTO \"%1\"").arg(WbProtoManager::instance()->formatExternProtoPath(info->url())));
+      protoItem->setToolTip(
+          0, QString("EXTERNPROTO \"%1\"").arg(WbProtoManager::instance()->formatExternProtoPath(info->url())));
 
     parent->addChild(protoItem);
     ++nAddedNodes;
@@ -625,8 +620,7 @@ bool WbAddNodeDialog::isDeclarationConflicting(const QString &protoName, const Q
   // checks if the provided proto name / URL conflicts with the declared EXTERNPROTOs
   foreach (const WbExternProto *declaration, WbProtoManager::instance()->externProto()) {
     // the URL might differ, but they might point to the same object (ex: one is webots://, the other absolute)
-    if (declaration->name() != protoName || WbUrl::resolveUrl(declaration->url()) == WbUrl::resolveUrl(url))
-      continue;
+    if (declaration->name() != protoName || WbUrl::resolveUrl(declaration->url()) == WbUrl::resolveUrl(url)) continue;
 
     return true;
   }
@@ -635,8 +629,7 @@ bool WbAddNodeDialog::isDeclarationConflicting(const QString &protoName, const Q
 }
 
 void WbAddNodeDialog::checkAndAddSelectedItem() {
-  if (!mAddButton->isEnabled())
-    return;
+  if (!mAddButton->isEnabled()) return;
 
   accept();
 }
@@ -649,7 +642,7 @@ void WbAddNodeDialog::accept() {
 
   const QList<WbExternProto *> &clipboardBuffer = WbProtoManager::instance()->externProtoClipboardBuffer();
   const QString protoName =
-    QUrl(mTree->selectedItems().at(0)->text(FILE_NAME)).fileName().replace(".proto", "", Qt::CaseInsensitive);
+      QUrl(mTree->selectedItems().at(0)->text(FILE_NAME)).fileName().replace(".proto", "", Qt::CaseInsensitive);
 
   bool conflict = false;
   foreach (const WbExternProto *proto, clipboardBuffer) {
@@ -661,9 +654,10 @@ void WbAddNodeDialog::accept() {
 
   if (conflict) {
     const QMessageBox::StandardButton clipboardBufferWarningDialog = WbMessageBox::warning(
-      "One or more PROTO nodes with the same name as the one you are about to insert is contained in the clipboard. Do "
-      "you want to continue? This operation will clear the clipboard.",
-      this, "Warning", QMessageBox::Cancel, QMessageBox::Ok | QMessageBox::Cancel);
+        "One or more PROTO nodes with the same name as the one you are about to insert is contained in the clipboard. "
+        "Do "
+        "you want to continue? This operation will clear the clipboard.",
+        this, "Warning", QMessageBox::Cancel, QMessageBox::Ok | QMessageBox::Cancel);
 
     if (clipboardBufferWarningDialog == QMessageBox::Ok) {
       WbProtoManager::instance()->clearExternProtoClipboardBuffer();
@@ -672,11 +666,11 @@ void WbAddNodeDialog::accept() {
       return;
   }
 
-  // Before inserting a PROTO, it is necessary to ensure it is available locally (both itself and all the sub-proto it depends
-  // on). This is not typically the case, so it must be assumed that nothing is available (the root proto might be available,
-  // but not necessarily all its subs, or vice-versa); then trigger the cascaded download and only when the retriever gives
-  // the go ahead the dialog's accept method can actually be executed entirely. In short, two passes are unavoidable for any
-  // inserted proto.
+  // Before inserting a PROTO, it is necessary to ensure it is available locally (both itself and all the sub-proto it
+  // depends on). This is not typically the case, so it must be assumed that nothing is available (the root proto might
+  // be available, but not necessarily all its subs, or vice-versa); then trigger the cascaded download and only when
+  // the retriever gives the go ahead the dialog's accept method can actually be executed entirely. In short, two passes
+  // are unavoidable for any inserted proto.
   if (!mRetrievalTriggered) {
     mSelectionPath = mTree->selectedItems().at(0)->text(FILE_NAME);  // selection may change during download, store it
     connect(WbProtoManager::instance(), &WbProtoManager::retrievalCompleted, this, &WbAddNodeDialog::accept);
@@ -685,17 +679,18 @@ void WbAddNodeDialog::accept() {
     return;
   }
 
-  // this point should only be reached after the retrieval and therefore from this point the PROTO must be available locally
+  // this point should only be reached after the retrieval and therefore from this point the PROTO must be available
+  // locally
   if (WbUrl::isWeb(mSelectionPath) && !WbNetwork::instance()->isCachedWithMapUpdate(mSelectionPath)) {
     WbLog::error(tr("Retrieval of PROTO '%1' was unsuccessful, the asset should be cached but it is not.")
-                   .arg(QUrl(mSelectionPath).fileName()));
+                     .arg(QUrl(mSelectionPath).fileName()));
     QDialog::reject();
     return;
   }
 
   // the insertion must be declared as EXTERNPROTO so that it is added to the world file when saving
-  WbProtoManager::instance()->declareExternProto(QUrl(mSelectionPath).fileName().replace(".proto", "", Qt::CaseInsensitive),
-                                                 mSelectionPath, false);
+  WbProtoManager::instance()->declareExternProto(
+      QUrl(mSelectionPath).fileName().replace(".proto", "", Qt::CaseInsensitive), mSelectionPath, false);
 
   QDialog::accept();
 }

@@ -20,27 +20,27 @@ struct WrPostProcessingEffect;
 #include <wren/texture.h>
 
 namespace WbWrenPostProcessingEffects {
-  void clearResources();
-  WrPostProcessingEffect *lensFlare(float width, float height, int blurIterations);
-  WrPostProcessingEffect *sphericalCameraMerge(float width, float height, int cameraCount,
-                                               WrTextureInternalFormat textureFormat);
+void clearResources();
+WrPostProcessingEffect *lensFlare(float width, float height, int blurIterations);
+WrPostProcessingEffect *sphericalCameraMerge(float width, float height, int cameraCount,
+                                             WrTextureInternalFormat textureFormat);
 
-  WrPostProcessingEffect *lensDistortion(float width, float height, WrTextureInternalFormat textureFormat);
-  WrPostProcessingEffect *depthOfField(float width, float height, float depthOfFieldTextureWidth,
-                                       float depthOfFieldTextureHeight, WrTextureInternalFormat textureFormat,
-                                       WrTexture *colorTexture, WrTexture *depthTexture);
-  WrPostProcessingEffect *motionBlur(float width, float height, WrTextureInternalFormat textureFormat);
-  WrPostProcessingEffect *colorNoise(float width, float height, WrTextureInternalFormat textureFormat);
-  WrPostProcessingEffect *rangeNoise(float width, float height, WrTextureInternalFormat textureFormat);
-  WrPostProcessingEffect *depthResolution(float width, float height, WrTextureInternalFormat textureFormat);
-  WrPostProcessingEffect *noiseMask(float width, float height, WrTextureInternalFormat textureFormat,
-                                    WrTexture *noiseMaskTexture);
-  WrPostProcessingEffect *smaa(float width, float height, WrTextureInternalFormat textureFormat);
-  WrPostProcessingEffect *gtao(float width, float height, WrTextureInternalFormat textureFormat, WrTexture *depthTexture,
-                               WrTexture *normalTexture, bool halfRes);
-  WrPostProcessingEffect *bloom(float width, float height, WrTextureInternalFormat textureFormat);
-  WrPostProcessingEffect *hdrResolve(float width, float height);
-  WrPostProcessingEffect *passThrough(float width, float height);
+WrPostProcessingEffect *lensDistortion(float width, float height, WrTextureInternalFormat textureFormat);
+WrPostProcessingEffect *depthOfField(float width, float height, float depthOfFieldTextureWidth,
+                                     float depthOfFieldTextureHeight, WrTextureInternalFormat textureFormat,
+                                     WrTexture *colorTexture, WrTexture *depthTexture);
+WrPostProcessingEffect *motionBlur(float width, float height, WrTextureInternalFormat textureFormat);
+WrPostProcessingEffect *colorNoise(float width, float height, WrTextureInternalFormat textureFormat);
+WrPostProcessingEffect *rangeNoise(float width, float height, WrTextureInternalFormat textureFormat);
+WrPostProcessingEffect *depthResolution(float width, float height, WrTextureInternalFormat textureFormat);
+WrPostProcessingEffect *noiseMask(float width, float height, WrTextureInternalFormat textureFormat,
+                                  WrTexture *noiseMaskTexture);
+WrPostProcessingEffect *smaa(float width, float height, WrTextureInternalFormat textureFormat);
+WrPostProcessingEffect *gtao(float width, float height, WrTextureInternalFormat textureFormat, WrTexture *depthTexture,
+                             WrTexture *normalTexture, bool halfRes);
+WrPostProcessingEffect *bloom(float width, float height, WrTextureInternalFormat textureFormat);
+WrPostProcessingEffect *hdrResolve(float width, float height);
+WrPostProcessingEffect *passThrough(float width, float height);
 };  // namespace WbWrenPostProcessingEffects
 
 #endif

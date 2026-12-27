@@ -66,8 +66,7 @@ WbRotationEditor::WbRotationEditor(QWidget *parent) : WbValueEditor(parent), mAp
   connect(mNormalizeButton, &QPushButton::pressed, this, &WbRotationEditor::normalize);
 }
 
-WbRotationEditor::~WbRotationEditor() {
-}
+WbRotationEditor::~WbRotationEditor() {}
 
 void WbRotationEditor::recursiveBlockSignals(bool block) {
   blockSignals(block);
@@ -83,8 +82,7 @@ void WbRotationEditor::edit(bool copyOriginalValue) {
   // don't show the results if the rotation editor
   // is edited manually (applied) in order to prevent
   // automatic normalization
-  if (mApplied)
-    return;
+  if (mApplied) return;
 
   if (copyOriginalValue) {
     if (singleValue())
@@ -126,7 +124,7 @@ void WbRotationEditor::takeKeyboardFocus() {
 WbRotation WbRotationEditor::computeRotation() {
   if (mCurrentRotationType == QUATERNIONS) {
     WbQuaternion quaternion =
-      WbQuaternion(mSpinBoxes[0]->value(), mSpinBoxes[1]->value(), mSpinBoxes[2]->value(), mSpinBoxes[3]->value());
+        WbQuaternion(mSpinBoxes[0]->value(), mSpinBoxes[1]->value(), mSpinBoxes[2]->value(), mSpinBoxes[3]->value());
     quaternion.normalize();
     return WbRotation(quaternion);
   }
@@ -144,20 +142,17 @@ void WbRotationEditor::apply() {
   mRotation = computeRotation();
   mRotation.normalize();
 
-  if (field()->hasRestrictedValues())
-    mRotation = WbRotation(mComboBox->currentText());
+  if (field()->hasRestrictedValues()) mRotation = WbRotation(mComboBox->currentText());
 
   if (singleValue()) {
     const WbSFRotation *const sfRotation = static_cast<WbSFRotation *>(singleValue());
-    if (sfRotation->value() == mRotation)
-      return;
+    if (sfRotation->value() == mRotation) return;
 
     mPreviousValue->setRotation(sfRotation->value());
 
   } else if (multipleValue()) {
     const WbMFRotation *const mfRotation = static_cast<WbMFRotation *>(multipleValue());
-    if (mfRotation->item(index()) == mRotation)
-      return;
+    if (mfRotation->item(index()) == mRotation) return;
 
     mPreviousValue->setRotation(mfRotation->item(index()));
   }

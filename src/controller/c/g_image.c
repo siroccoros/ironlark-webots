@@ -59,14 +59,12 @@ static int g_image_file_not_found(const char *filename, GImage *image) {
 }
 
 static int g_image_png_load(const char *filename, GImage *image) {
-  if (access(filename, F_OK) == -1)
-    return g_image_file_not_found(filename, image);
+  if (access(filename, F_OK) == -1) return g_image_file_not_found(filename, image);
 
   int number_of_components;
   image->data = stbi_load(filename, &image->width, &image->height, &number_of_components, 0);
 
-  if (!image->data)
-    return false;
+  if (!image->data) return false;
 
   if (number_of_components == STBI_rgb)
     image->data_format = G_IMAGE_DATA_FORMAT_RGB;
@@ -76,14 +74,12 @@ static int g_image_png_load(const char *filename, GImage *image) {
 }
 
 static int g_image_jpeg_load(const char *filename, GImage *image) {
-  if (access(filename, F_OK) == -1)
-    return g_image_file_not_found(filename, image);
+  if (access(filename, F_OK) == -1) return g_image_file_not_found(filename, image);
 
   int number_of_components;
   image->data = stbi_load(filename, &image->width, &image->height, &number_of_components, 0);
 
-  if (!image->data)
-    return false;
+  if (!image->data) return false;
 
   image->data_format = G_IMAGE_DATA_FORMAT_RGB;
 
@@ -150,18 +146,17 @@ static int g_image_png_save(GImage *img, const char *filename) {
       image[4 * i + 2] = img->data[4 * i];
       image[4 * i + 3] = img->data[4 * i + 3];
     }
-    const int ret = stbi_write_png(filename, img->width, img->height, STBI_rgb_alpha, image, img->width * STBI_rgb_alpha);
+    const int ret =
+        stbi_write_png(filename, img->width, img->height, STBI_rgb_alpha, image, img->width * STBI_rgb_alpha);
     free(image);
-    if (ret != 1)
-      return -1;
+    if (ret != 1) return -1;
     return 0;
   }
 
   int number_of_components = STBI_rgb_alpha;
-  if (img->data_format == G_IMAGE_DATA_FORMAT_RGB)
-    number_of_components = STBI_rgb;
-  if (stbi_write_png(filename, img->width, img->height, number_of_components, img->data, img->width * number_of_components) !=
-      1)
+  if (img->data_format == G_IMAGE_DATA_FORMAT_RGB) number_of_components = STBI_rgb;
+  if (stbi_write_png(filename, img->width, img->height, number_of_components, img->data,
+                     img->width * number_of_components) != 1)
     return -1;
   return 0;
 }
@@ -184,13 +179,11 @@ static int g_image_jpeg_save(GImage *img, char quality, const char *filename) {
     }
     const int ret = stbi_write_jpg(filename, img->width, img->height, STBI_rgb, image, quality);
     free(image);
-    if (ret != 1)
-      return -1;
+    if (ret != 1) return -1;
     return 0;
   }
 
-  if (stbi_write_jpg(filename, img->width, img->height, STBI_rgb, img->data, quality) != 1)
-    return -1;
+  if (stbi_write_jpg(filename, img->width, img->height, STBI_rgb, img->data, quality) != 1) return -1;
   return 0;
 }
 
@@ -202,8 +195,7 @@ static int g_image_hdr_save(GImage *img, const char *filename) {
   }
   fclose(fd);
 
-  if (stbi_write_hdr(filename, img->width, img->height, STBI_grey, img->float_data) != 1)
-    return -1;
+  if (stbi_write_hdr(filename, img->width, img->height, STBI_grey, img->float_data) != 1) return -1;
   return 0;
 }
 
@@ -231,19 +223,21 @@ void g_image_save_to_jpeg_buffer_callback(void *context, void *data, int size) {
     *(((struct ImageData *)context)->target_data) = (unsigned char *)malloc(size);
   else
     *(((struct ImageData *)context)->target_data) = (unsigned char *)realloc(
-      *(((struct ImageData *)context)->target_data), *(((struct ImageData *)context)->target_data_size) + size);
-  memcpy(*(((struct ImageData *)context)->target_data) + *(((struct ImageData *)context)->target_data_size), data, size);
+        *(((struct ImageData *)context)->target_data), *(((struct ImageData *)context)->target_data_size) + size);
+  memcpy(*(((struct ImageData *)context)->target_data) + *(((struct ImageData *)context)->target_data_size), data,
+         size);
   *(((struct ImageData *)context)->target_data_size) += size;
 }
 
-int g_image_save_to_jpeg_buffer(GImage *img, unsigned char **target_data, unsigned long *target_data_size, char quality) {
+int g_image_save_to_jpeg_buffer(GImage *img, unsigned char **target_data, unsigned long *target_data_size,
+                                char quality) {
   struct ImageData imageData;
   imageData.target_data = target_data;
   imageData.target_data_size = target_data_size;
   *target_data_size = 0;
 
-  if (stbi_write_jpg_to_func((stbi_write_func *)&g_image_save_to_jpeg_buffer_callback, &imageData, img->width, img->height,
-                             STBI_rgb, img->data, quality) != 1)
+  if (stbi_write_jpg_to_func((stbi_write_func *)&g_image_save_to_jpeg_buffer_callback, &imageData, img->width,
+                             img->height, STBI_rgb, img->data, quality) != 1)
     return -1;
 
   return 0;
@@ -271,16 +265,14 @@ void g_image_flip(GImage *im) {
   const int width = im->width;
   const int height = im->height;
   unsigned char channel = im->data_format == G_IMAGE_DATA_FORMAT_RGB ? 3 : 4;
-  if (im->data == NULL)
-    return;
+  if (im->data == NULL) return;
   unsigned char *flipped_im = malloc(width * height * channel);
   for (i = 0; i < height; ++i) {
     for (j = 0; j < width; ++j) {
       flipped_im[(i * width + width - 1 - j) * channel] = im->data[(i * width + j) * channel];
       flipped_im[(i * width + width - 1 - j) * channel + 1] = im->data[(i * width + j) * channel + 1];
       flipped_im[(i * width + width - 1 - j) * channel + 2] = im->data[(i * width + j) * channel + 2];
-      if (channel == 4)
-        flipped_im[(i * width + width - 1 - j) * channel + 3] = im->data[(i * width + j) * channel + 3];
+      if (channel == 4) flipped_im[(i * width + width - 1 - j) * channel + 3] = im->data[(i * width + j) * channel + 3];
     }
   }
   free(im->data);
@@ -294,14 +286,14 @@ int g_image_downscale(GImage *img, int new_width, int new_height, float max_rang
   // - (G_IMAGE_DATA_FORMAT_BGRA || G_IMAGE_DATA_FORMAT_F) -> G_IMAGE_DATA_FORMAT_RGB conversion.
   // - new dimension is smaller than or equals to the old dimension.
   assert(img->data_format == G_IMAGE_DATA_FORMAT_BGRA || img->data_format == G_IMAGE_DATA_FORMAT_F);
-  assert((new_width < img->width && new_height < img->height) || (new_width < img->width && new_height == img->height) ||
+  assert((new_width < img->width && new_height < img->height) ||
+         (new_width < img->width && new_height == img->height) ||
          (new_width == img->width && new_height < img->height) ||
          (new_width == img->width && new_height == img->height)  // do only a BGRA -> RGB conversion.
   );
 
   unsigned char *new_data = malloc(new_width * new_height * 3);
-  if (!new_data)
-    return -1;
+  if (!new_data) return -1;
 
   const float width_ratio = (float)img->width / (float)new_width;
   const float height_ratio = (float)img->height / (float)new_height;

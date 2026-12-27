@@ -96,8 +96,7 @@ void WbPointLight::postFinalize() {
 WbVector3 WbPointLight::computeAbsoluteLocation() const {
   WbVector3 location = mLocation->value();
   const WbPose *const up = upperPose();
-  if (up)
-    location = up->matrix() * location;
+  if (up) location = up->matrix() * location;
   return location;
 }
 
@@ -124,31 +123,27 @@ void WbPointLight::updateOptionalRendering(int option) {
 }
 
 void WbPointLight::updateAttenuation() {
-  if (WbFieldChecker::resetVector3IfNegative(this, mAttenuation, WbVector3()))
-    return;
+  if (WbFieldChecker::resetVector3IfNegative(this, mAttenuation, WbVector3())) return;
 
   if (mAttenuation->value().x() > 0.0 || mAttenuation->value().y() > 0.0)
-    parsingWarn(tr("A quadratic 'attenuation' should be preferred to have a realistic simulation of light. "
-                   "Only the third component of the 'attenuation' field should be greater than 0."));
+    parsingWarn(
+        tr("A quadratic 'attenuation' should be preferred to have a realistic simulation of light. "
+           "Only the third component of the 'attenuation' field should be greater than 0."));
 
   checkAmbientAndAttenuationExclusivity();
 
-  if (areWrenObjectsInitialized())
-    applyLightAttenuationToWren();
+  if (areWrenObjectsInitialized()) applyLightAttenuationToWren();
 }
 
 void WbPointLight::updateLocation() {
-  if (areWrenObjectsInitialized())
-    applyNodeLocationToWren();
+  if (areWrenObjectsInitialized()) applyNodeLocationToWren();
   emit locationChanged();
 }
 
 void WbPointLight::updateRadius() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mRadius, 0.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mRadius, 0.0)) return;
 
-  if (areWrenObjectsInitialized())
-    applyLightAttenuationToWren();
+  if (areWrenObjectsInitialized()) applyLightAttenuationToWren();
 }
 
 void WbPointLight::updateAmbientIntensity() {
@@ -163,30 +158,28 @@ void WbPointLight::updateIntensity() {
 
 void WbPointLight::updateOn() {
   WbLight::updateOn();
-  if (areWrenObjectsInitialized())
-    applyBillboardVisibilityToWren();
+  if (areWrenObjectsInitialized()) applyBillboardVisibilityToWren();
 }
 
 void WbPointLight::checkAmbientAndAttenuationExclusivity() {
   if (mAttenuation->value() != WbVector3(1.0, 0.0, 0.0) && ambientIntensity() != 0.0) {
     parsingWarn(
-      tr("'ambientIntensity' and 'attenuation' cannot differ from their default values at the same time. 'ambientIntensity' "
-         "was changed to 0."));
+        tr("'ambientIntensity' and 'attenuation' cannot differ from their default values at the same time. "
+           "'ambientIntensity' "
+           "was changed to 0."));
     setAmbientIntensity(0.0);
   }
 }
 
 void WbPointLight::attachToUpperPose() {
   const WbPose *const upperPose = WbNodeUtilities::findUpperPose(this);
-  if (upperPose)
-    wr_transform_attach_child(upperPose->wrenNode(), WR_NODE(mWrenLight));
+  if (upperPose) wr_transform_attach_child(upperPose->wrenNode(), WR_NODE(mWrenLight));
 }
 
 void WbPointLight::detachFromUpperPose() {
   WrNode *node = WR_NODE(mWrenLight);
   WrTransform *parent = wr_node_get_parent(node);
-  if (parent)
-    wr_transform_detach_child(parent, node);
+  if (parent) wr_transform_detach_child(parent, node);
 }
 
 void WbPointLight::applyLightIntensityToWren() {
@@ -205,8 +198,8 @@ void WbPointLight::applyLightVisibilityToWren() {
   const int maxCount = wr_config_get_max_active_point_light_count();
   const int activeCount = wr_scene_get_active_point_light_count(wr_scene_get_instance());
   if (activeCount == maxCount)
-    parsingWarn(
-      tr("Maximum number of active point lights (%1) has been reached, newly added lights won't be rendered.").arg(maxCount));
+    parsingWarn(tr("Maximum number of active point lights (%1) has been reached, newly added lights won't be rendered.")
+                    .arg(maxCount));
 }
 
 void WbPointLight::applyLightShadowsToWren() {
@@ -227,7 +220,7 @@ void WbPointLight::applyNodeLocationToWren() {
 
 void WbPointLight::applyBillboardVisibilityToWren() {
   const bool enabled =
-    WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_LIGHTS_POSITIONS);
+      WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_LIGHTS_POSITIONS);
   mLightRepresentation->setVisible(isOn() && enabled);
 }
 

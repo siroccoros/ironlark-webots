@@ -171,8 +171,7 @@ void WbSkin::sanitizeScale() {
     invalid = true;
   }
 
-  if (invalid)
-    mScale->setValue(scale);
+  if (invalid) mScale->setValue(scale);
 }
 
 void WbSkin::postFinalize() {
@@ -214,14 +213,12 @@ void WbSkin::postFinalize() {
 
 void WbSkin::updateTranslation() {
   WbAbstractPose::updateTranslation();
-  if (mSkeleton && mBonesField->size() > 0)
-    wr_skeleton_update_offset(mSkeleton);
+  if (mSkeleton && mBonesField->size() > 0) wr_skeleton_update_offset(mSkeleton);
 }
 
 void WbSkin::updateRotation() {
   WbAbstractPose::updateRotation();
-  if (mSkeleton && mBonesField->size() > 0)
-    wr_skeleton_update_offset(mSkeleton);
+  if (mSkeleton && mBonesField->size() > 0) wr_skeleton_update_offset(mSkeleton);
 }
 
 void WbSkin::updateScale() {
@@ -229,22 +226,19 @@ void WbSkin::updateScale() {
 
   applyToScale();
 
-  if (mSkeleton && mBonesField->size() > 0)
-    wr_skeleton_update_offset(mSkeleton);
+  if (mSkeleton && mBonesField->size() > 0) wr_skeleton_update_offset(mSkeleton);
 }
 
 void WbSkin::applyToScale() {
   mBaseNode->setMatrixNeedUpdate();
   mBaseNode->setScaleNeedUpdate();
 
-  if (mBaseNode->areWrenObjectsInitialized())
-    applyScaleToWren();
+  if (mBaseNode->areWrenObjectsInitialized()) applyScaleToWren();
 
   if (WbSimulationState::instance()->isRayTracingEnabled() && mBaseNode->boundingSphere())
     mBaseNode->boundingSphere()->setOwnerSizeChanged();
 
-  if (mTranslateRotateManipulator && mTranslateRotateManipulator->isAttached())
-    updateTranslateRotateHandlesSize();
+  if (mTranslateRotateManipulator && mTranslateRotateManipulator->isAttached()) updateTranslateRotateHandlesSize();
 }
 
 void WbSkin::applyScaleToWren() {
@@ -254,8 +248,7 @@ void WbSkin::applyScaleToWren() {
 }
 
 void WbSkin::setScaleNeedUpdate() {
-  if (mAbsoluteScaleNeedUpdate)
-    return;
+  if (mAbsoluteScaleNeedUpdate) return;
 
   mAbsoluteScaleNeedUpdate = true;
 }
@@ -264,15 +257,13 @@ void WbSkin::updateAbsoluteScale() const {
   mAbsoluteScale = mScale->value();
   // multiply with upper transform scale if any
   const WbTransform *const up = mBaseNode->upperTransform();
-  if (up)
-    mAbsoluteScale *= up->absoluteScale();
+  if (up) mAbsoluteScale *= up->absoluteScale();
 
   mAbsoluteScaleNeedUpdate = false;
 }
 
 QString WbSkin::modelPath() const {
-  if (mModelUrl->value().isEmpty())
-    return QString();
+  if (mModelUrl->value().isEmpty()) return QString();
   return WbUrl::computePath(this, "modelUrl", mModelUrl->value(), true);
 }
 
@@ -280,18 +271,15 @@ void WbSkin::setSegmentationColor(const WbRgb &color) {
   const float segmentationColor[3] = {(float)color.red(), (float)color.green(), (float)color.blue()};
 
   for (int i = 0; i < mSegmentationMaterials.size(); ++i) {
-    if (!mSegmentationMaterials[i])
-      continue;
+    if (!mSegmentationMaterials[i]) continue;
     wr_phong_material_set_linear_diffuse(mSegmentationMaterials[i], segmentationColor);
   }
 }
 
 void WbSkin::updateModelUrl() {
-  if (!isPostFinalizedCalled())
-    return;
+  if (!isPostFinalizedCalled()) return;
 
-  if (!mDownloader)
-    mIsModelUrlValid = false;
+  if (!mDownloader) mIsModelUrlValid = false;
 
   if (!mModelUrl->value().isEmpty()) {
     // we want to replace the windows backslash path separators (if any) with cross-platform forward slashes
@@ -304,8 +292,8 @@ void WbSkin::updateModelUrl() {
     const QStringList supportedExtensions = {"FBX"};
     if (!supportedExtensions.contains(modelInfo.completeSuffix(), Qt::CaseInsensitive)) {
       warn(tr("Invalid modelUrl '%1'. Supported formats are: '%2'.")
-             .arg(mModelUrl->value())
-             .arg(supportedExtensions.join("', '")));
+               .arg(mModelUrl->value())
+               .arg(supportedExtensions.join("', '")));
       return;
     }
 
@@ -324,8 +312,7 @@ void WbSkin::updateModelUrl() {
 }
 
 void WbSkin::updateAppearance() {
-  if (!mSkeleton)
-    return;
+  if (!mSkeleton) return;
 
   WbAbstractAppearance *appearance = NULL;
   QStringList undefinedList(mMaterialNames);
@@ -337,7 +324,8 @@ void WbSkin::updateAppearance() {
     appearance = dynamic_cast<WbAbstractAppearance *>(it.next());
     assert(appearance);
     if (appearance) {
-      connect(appearance, &WbAbstractAppearance::nameChanged, this, &WbSkin::updateAppearanceName, Qt::UniqueConnection);
+      connect(appearance, &WbAbstractAppearance::nameChanged, this, &WbSkin::updateAppearanceName,
+              Qt::UniqueConnection);
       appearanceName = appearance->name();
       index = mMaterialNames.indexOf(appearanceName);
       if (index >= 0 && undefinedList.contains(appearanceName)) {
@@ -356,7 +344,7 @@ void WbSkin::updateAppearance() {
     else
       parsingWarn(tr("Duplicated Appearance with name '%1' in 'appearance' field. "
                      "Only the first instance will be used.")
-                    .arg(appearanceName));
+                      .arg(appearanceName));
   }
 
   for (int i = 0; i < undefinedList.size(); ++i) {
@@ -386,8 +374,7 @@ void WbSkin::updateMaterial() {
 void WbSkin::updateAppearanceName(const QString &newName, const QString &prevName) {
   const bool newNameDefined = mMaterialNames.contains(newName);
   const bool prevNameDefined = mMaterialNames.contains(prevName);
-  if (!newNameDefined && !prevNameDefined)
-    return;  // nothing to do
+  if (!newNameDefined && !prevNameDefined) return;  // nothing to do
 
   // look for other definition of prevName and newName materials
   WbAbstractAppearance *appearance = dynamic_cast<WbAbstractAppearance *>(sender());
@@ -405,11 +392,9 @@ void WbSkin::updateAppearanceName(const QString &newName, const QString &prevNam
     }
 
     if (isAfter) {
-      if (!prevNameExistsBefore && other == NULL && node->name() == prevName)
-        other = node;
+      if (!prevNameExistsBefore && other == NULL && node->name() == prevName) other = node;
       newNameExistsAfter |= node->name() == newName;
-      if (other != NULL && newNameExistsAfter)
-        return;
+      if (other != NULL && newNameExistsAfter) return;
     } else {
       newNameExistsBefore |= node->name() == newName;
       prevNameExistsBefore |= node->name() == prevName;
@@ -420,7 +405,7 @@ void WbSkin::updateAppearanceName(const QString &newName, const QString &prevNam
     // another definition of newName material is specified before this one
     parsingWarn(tr("Duplicated Appearance with name '%1' in 'appearance' field. "
                    "Only the first instance will be used.")
-                  .arg(newName));
+                    .arg(newName));
 
   if (newNameDefined && !newNameExistsBefore) {
     // modify newName material
@@ -460,8 +445,7 @@ void WbSkin::updateBones() {
     }
   }
 
-  if (isPostFinalizedCalled())
-    updateModel();
+  if (isPostFinalizedCalled()) updateModel();
 }
 
 void WbSkin::updateCastShadows() {
@@ -476,19 +460,19 @@ void WbSkin::createWrenObjects() {
   while (it.hasNext()) {
     WbAbstractAppearance *appearance = dynamic_cast<WbAbstractAppearance *>(it.next());
     assert(appearance);
-    if (appearance)
-      appearance->createWrenObjects();
+    if (appearance) appearance->createWrenObjects();
   }
 
   connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::optionalRenderingChanged, this,
           &WbSkin::updateOptionalRendering);
 
   // Create bone mesh
-  const float vertices[72] = {
-    0.0f, 0.0f,  0.0f,  -0.1f, 0.1f,  0.25f, 0.0f,  0.0f,  0.0f,  -0.1f, -0.1f, 0.25f, 0.0f,  0.0f, 0.0f,  0.1f,  -0.1f, 0.25f,
-    0.0f, 0.0f,  0.0f,  0.1f,  0.1f,  0.25f, 0.0f,  0.0f,  1.0f,  -0.1f, 0.1f,  0.25f, 0.0f,  0.0f, 1.0f,  -0.1f, -0.1f, 0.25f,
-    0.0f, 0.0f,  1.0f,  0.1f,  -0.1f, 0.25f, 0.0f,  0.0f,  1.0f,  0.1f,  0.1f,  0.25f, 0.1f,  0.1f, 0.25f, 0.1f,  -0.1f, 0.25f,
-    0.1f, -0.1f, 0.25f, -0.1f, -0.1f, 0.25f, -0.1f, -0.1f, 0.25f, -0.1f, 0.1f,  0.25f, -0.1f, 0.1f, 0.25f, 0.1f,  0.1f,  0.25f};
+  const float vertices[72] = {0.0f,  0.0f,  0.0f,  -0.1f, 0.1f,  0.25f, 0.0f,  0.0f,  0.0f,  -0.1f, -0.1f, 0.25f,
+                              0.0f,  0.0f,  0.0f,  0.1f,  -0.1f, 0.25f, 0.0f,  0.0f,  0.0f,  0.1f,  0.1f,  0.25f,
+                              0.0f,  0.0f,  1.0f,  -0.1f, 0.1f,  0.25f, 0.0f,  0.0f,  1.0f,  -0.1f, -0.1f, 0.25f,
+                              0.0f,  0.0f,  1.0f,  0.1f,  -0.1f, 0.25f, 0.0f,  0.0f,  1.0f,  0.1f,  0.1f,  0.25f,
+                              0.1f,  0.1f,  0.25f, 0.1f,  -0.1f, 0.25f, 0.1f,  -0.1f, 0.25f, -0.1f, -0.1f, 0.25f,
+                              -0.1f, -0.1f, 0.25f, -0.1f, 0.1f,  0.25f, -0.1f, 0.1f,  0.25f, 0.1f,  0.1f,  0.25f};
 
   mBoneMesh = wr_static_mesh_line_set_new(24, vertices, NULL);
 
@@ -501,8 +485,7 @@ void WbSkin::createWrenObjects() {
   wr_transform_attach_child(wrenNode(), WR_NODE(mSkeletonTransform));
   setWrenNode(mSkeletonTransform);
 
-  if (mBonesField->size() > 0)
-    updateBones();
+  if (mBonesField->size() > 0) updateBones();
 
   updateModel();
 }
@@ -542,12 +525,10 @@ void WbSkin::updateModel() {
 void WbSkin::createWrenSkeleton() {
   deleteWrenSkeleton();
 
-  if (!mIsModelUrlValid || mModelUrl->value().isEmpty())
-    return;
+  if (!mIsModelUrlValid || mModelUrl->value().isEmpty()) return;
 
   const QString meshFilePath(modelPath());
-  if (meshFilePath.isEmpty())
-    return;
+  if (meshFilePath.isEmpty()) return;
 
   WrDynamicMesh **meshes = NULL;
   const char **materialNames = NULL;
@@ -556,8 +537,7 @@ void WbSkin::createWrenSkeleton() {
   if (WbUrl::isWeb(meshFilePath)) {
     if (WbNetwork::instance()->isCachedWithMapUpdate(meshFilePath)) {
       QFile file(WbNetwork::instance()->get(meshFilePath));
-      if (!file.open(QIODevice::ReadOnly))
-        return;
+      if (!file.open(QIODevice::ReadOnly)) return;
       const QByteArray &data = file.readAll();
       const QByteArray hint = meshFilePath.mid(meshFilePath.lastIndexOf('.') + 1).toUtf8();
       error = wr_import_skeleton_from_memory(data.constData(), data.size(), hint.constData(), &mSkeleton, &meshes,
@@ -565,7 +545,8 @@ void WbSkin::createWrenSkeleton() {
     } else
       return;
   } else
-    error = wr_import_skeleton_from_file(meshFilePath.toStdString().c_str(), &mSkeleton, &meshes, &materialNames, &count);
+    error =
+        wr_import_skeleton_from_file(meshFilePath.toStdString().c_str(), &mSkeleton, &meshes, &materialNames, &count);
 
   if (error) {
     parsingWarn(tr("Unable to read mesh file '%1': %2").arg(meshFilePath).arg(error));
@@ -621,7 +602,7 @@ void WbSkin::createWrenSkeleton() {
     wr_transform_attach_child(wrenNode(), WR_NODE(mRenderablesTransform));
 
     const bool visible =
-      WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_SKIN_SKELETON);
+        WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_SKIN_SKELETON);
     // Create skeleton representation (special handling for pure visual skeleton)
     for (int i = 0; i < wr_skeleton_get_bone_count(mSkeleton); ++i) {
       WrTransform *bone = WR_TRANSFORM(wr_skeleton_get_bone_by_index(mSkeleton, i));
@@ -655,11 +636,9 @@ void WbSkin::createWrenSkeleton() {
     }
   }
 
-  if (isPostFinalizedCalled())
-    mNeedConfigureAfterModelChanged = true;
+  if (isPostFinalizedCalled()) mNeedConfigureAfterModelChanged = true;
 
-  if (mBoundingSphere)
-    recomputeBoundingSphere();
+  if (mBoundingSphere) recomputeBoundingSphere();
 }
 
 WrTransform *WbSkin::createBoneRepresentation(const float *scale, const float *orientation, bool visible) {
@@ -731,16 +710,15 @@ bool WbSkin::createSkeletonFromWebotsNodes() {
   int validBoneCount = 0;
   for (int i = 0; i < mBonesField->size(); ++i) {
     const WbSolidReference *ref = dynamic_cast<WbSolidReference *>(mBonesField->item(i));
-    if (ref->solid() == NULL)
-      continue;
+    if (ref->solid() == NULL) continue;
 
     WbSolid *solid = ref->solid();
     QString boneName = solid->name();
     if (boneNames.contains(boneName)) {
       parsingWarn(tr("Invalid item %1 in 'bones' field: "
                      "duplicated reference to Solid with name '%2'.")
-                    .arg(i)
-                    .arg(solid->name()));
+                      .arg(i)
+                      .arg(solid->name()));
       continue;
     }
 
@@ -760,12 +738,13 @@ bool WbSkin::createSkeletonFromWebotsNodes() {
   if (validBoneCount != skeletonBoneCount) {
     parsingWarn(tr("Number of valid bones defined in 'bones' field does not match with skeleton file. "
                    "Expected: %1, was: %2.")
-                  .arg(skeletonBoneCount)
-                  .arg(validBoneCount));
+                    .arg(skeletonBoneCount)
+                    .arg(validBoneCount));
     return false;
   }
 
-  const bool visible = WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_SKIN_SKELETON);
+  const bool visible =
+      WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_SKIN_SKELETON);
   // Once we're sure bones are valid, attach them to solids & create skeleton representation
   QMap<WrTransform *, WbSolid *>::const_iterator it = boneToSolidMap.constBegin();
   while (it != boneToSolidMap.constEnd()) {
@@ -773,7 +752,8 @@ bool WbSkin::createSkeletonFromWebotsNodes() {
     const WbSolid *solid = it.value();
 
     WrTransform *parentBone = wr_node_get_parent(WR_NODE(wrenBone));
-    WrTransform *parentWrenNode = parentBone && boneToSolidMap[parentBone] ? boneToSolidMap[parentBone]->wrenNode() : NULL;
+    WrTransform *parentWrenNode =
+        parentBone && boneToSolidMap[parentBone] ? boneToSolidMap[parentBone]->wrenNode() : NULL;
     if (parentWrenNode) {
       // Attach bone representation
       const WbVector3 &offset = solid->translation();
@@ -810,15 +790,13 @@ void WbSkin::setBoneOrientation(int boneIndex, double ax, double ay, double az, 
 
   WrTransform *boneRepresentation = mBonesMap[bone];
   const bool skinSkeletonEnabled =
-    WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_SKIN_SKELETON);
+      WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_SKIN_SKELETON);
   if (absolute) {
     wr_transform_set_absolute_orientation(bone, orientation);
-    if (skinSkeletonEnabled)
-      wr_transform_set_absolute_orientation(boneRepresentation, orientation);
+    if (skinSkeletonEnabled) wr_transform_set_absolute_orientation(boneRepresentation, orientation);
   } else {
     wr_transform_set_orientation(bone, orientation);
-    if (skinSkeletonEnabled)
-      wr_transform_set_orientation(boneRepresentation, orientation);
+    if (skinSkeletonEnabled) wr_transform_set_orientation(boneRepresentation, orientation);
   }
 
   mBoundingSphere->setOwnerSizeChanged();
@@ -831,15 +809,13 @@ void WbSkin::setBonePosition(int boneIndex, double x, double y, double z, bool a
 
   WrTransform *boneRepresentation = mBonesMap[bone];
   const bool skinSkeletonEnabled =
-    WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_SKIN_SKELETON);
+      WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_SKIN_SKELETON);
   if (absolute) {
     wr_transform_set_absolute_position(bone, position);
-    if (skinSkeletonEnabled)
-      wr_transform_set_absolute_position(boneRepresentation, position);
+    if (skinSkeletonEnabled) wr_transform_set_absolute_position(boneRepresentation, position);
   } else {
     wr_transform_set_position(bone, position);
-    if (skinSkeletonEnabled)
-      wr_transform_set_position(boneRepresentation, position);
+    if (skinSkeletonEnabled) wr_transform_set_position(boneRepresentation, position);
   }
 
   mBoundingSphere->setOwnerSizeChanged();
@@ -935,7 +911,7 @@ void WbSkin::handleMessage(QDataStream &stream) {
   if (webotsSkeletonWarning && !mBonesWarningPrinted) {
     parsingWarn(tr("Skin animation control using %1 is disabled if a Webots "
                    "skeleton is used.\n")
-                  .arg(functionName));
+                    .arg(functionName));
     mBonesWarningPrinted = true;
   }
 }
@@ -1006,8 +982,7 @@ void WbSkin::recomputeBoundingSphere() const {
   assert(mBoundingSphere);
   mBoundingSphere->empty();
 
-  if (!mSkeleton)
-    return;
+  if (!mSkeleton) return;
 
   const bool convertToLocal = mBonesField->size() > 0;
   WbMatrix4 m;
@@ -1021,7 +996,8 @@ void WbSkin::recomputeBoundingSphere() const {
   float *meshBoundingSphereList = wr_skeleton_compute_bounding_spheres(mSkeleton, meshCount);
   int index = 0;
   for (int c = 0; c < meshCount; ++c) {
-    WbVector3 center(meshBoundingSphereList[index], meshBoundingSphereList[index + 1], meshBoundingSphereList[index + 2]);
+    WbVector3 center(meshBoundingSphereList[index], meshBoundingSphereList[index + 1],
+                     meshBoundingSphereList[index + 2]);
     double radius = meshBoundingSphereList[index + 3];
     if (convertToLocal) {
       const WbVector3 &scale = absoluteScale();
@@ -1036,8 +1012,7 @@ void WbSkin::recomputeBoundingSphere() const {
 }
 
 const WbVector3 &WbSkin::absoluteScale() const {
-  if (mAbsoluteScaleNeedUpdate)
-    updateAbsoluteScale();
+  if (mAbsoluteScaleNeedUpdate) updateAbsoluteScale();
 
   return mAbsoluteScale;
 }

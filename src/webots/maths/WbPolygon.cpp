@@ -18,13 +18,11 @@ WbPolygon::WbPolygon() : QVarLengthArray<WbVector2, 32>(), mSize(0) {
   resize(3);
 }
 
-WbPolygon::~WbPolygon() {
-}
+WbPolygon::~WbPolygon() {}
 
 bool WbPolygon::contains(double x, double y) const {
   // The vertices of the polygon are ordered counter clockwise, except if there are only 3 vertices
-  if (mSize == 1)
-    return (x == value(0).x() && y == value(0).y());
+  if (mSize == 1) return (x == value(0).x() && y == value(0).y());
 
   double dx, dy, sideX, sideY, det;
 
@@ -52,8 +50,7 @@ bool WbPolygon::contains(double x, double y) const {
     dy = y - value(1).y();
     const double det2 = sideX * dy - sideY * dx;
 
-    if ((det1 < 0.0) != (det2 < 0.0))
-      return false;
+    if ((det1 < 0.0) != (det2 < 0.0)) return false;
 
     // Side A_2 A_0 of the polygon
     sideX = value(0).x() - value(2).x();
@@ -62,8 +59,7 @@ bool WbPolygon::contains(double x, double y) const {
     dy = y - value(2).y();
     const double det3 = sideX * dy - sideY * dx;
 
-    if ((det2 < 0.0) != (det3 < 0.0))
-      return false;
+    if ((det2 < 0.0) != (det3 < 0.0)) return false;
 
     return true;
   }
@@ -77,8 +73,7 @@ bool WbPolygon::contains(double x, double y) const {
     dx = x - value(i).x();
     dy = y - value(i).y();
     det = sideX * dy - sideY * dx;
-    if (det < 0.0)
-      return false;
+    if (det < 0.0) return false;
   }
 
   // Side A_n A_0 of the polygon
@@ -87,8 +82,7 @@ bool WbPolygon::contains(double x, double y) const {
   dx = x - value(sizeMinusOne).x();
   dy = y - value(sizeMinusOne).y();
   det = sideX * dy - sideY * dx;
-  if (det < 0.0)
-    return false;
+  if (det < 0.0) return false;
 
   return true;
 }

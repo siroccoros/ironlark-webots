@@ -22,15 +22,15 @@ void WbMFColor::readAndAddItem(WbTokenizer *tokenizer, const QString &worldPath)
   const double b = tokenizer->nextToken()->toDouble();
   WbRgb color(r, g, b);
   if (color.clampValuesIfNeeded())
-    tokenizer->reportError(
-      tr("Expected positive color values in range [0.0, 1.0], found [%1 %2 %3]. MFColor field item %4 reset to [%5 %6 %7]")
-        .arg(r)
-        .arg(g)
-        .arg(b)
-        .arg(mVector.size())
-        .arg(color.red())
-        .arg(color.green())
-        .arg(color.blue()));
+    tokenizer->reportError(tr("Expected positive color values in range [0.0, 1.0], found [%1 %2 %3]. MFColor field "
+                              "item %4 reset to [%5 %6 %7]")
+                               .arg(r)
+                               .arg(g)
+                               .arg(b)
+                               .arg(mVector.size())
+                               .arg(color.red())
+                               .arg(color.green())
+                               .arg(color.blue()));
   mVector.append(color);
 }
 
@@ -81,8 +81,7 @@ void WbMFColor::insertItem(int index, const WbRgb &value) {
 }
 
 WbMFColor &WbMFColor::operator=(const WbMFColor &other) {
-  if (mVector == other.mVector)
-    return *this;
+  if (mVector == other.mVector) return *this;
 
   mVector = other.mVector;
   emit changed();

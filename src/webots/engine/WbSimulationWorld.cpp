@@ -52,17 +52,16 @@ WbSimulationWorld *WbSimulationWorld::instance() {
   return static_cast<WbSimulationWorld *>(WbWorld::instance());
 }
 
-WbSimulationWorld::WbSimulationWorld(WbTokenizer *tokenizer) :
-  WbWorld(tokenizer),
-  mCluster(NULL),
-  mOdeContext(new WbOdeContext()),  // create ODE worlds and spaces
-  mPhysicsPlugin(NULL),
-  mTimer(new QTimer(this)),
-  mRealTimeDeadlineActive(false),
-  mSimulationHasRunAfterSave(false) {
+WbSimulationWorld::WbSimulationWorld(WbTokenizer *tokenizer)
+    : WbWorld(tokenizer),
+      mCluster(NULL),
+      mOdeContext(new WbOdeContext()),  // create ODE worlds and spaces
+      mPhysicsPlugin(NULL),
+      mTimer(new QTimer(this)),
+      mRealTimeDeadlineActive(false),
+      mSimulationHasRunAfterSave(false) {
   mTimer->setTimerType(Qt::PreciseTimer);
-  if (mWorldLoadingCanceled)
-    return;
+  if (mWorldLoadingCanceled) return;
 
   emit worldLoadingStatusHasChanged(tr("Downloading assets"));
   emit worldLoadingHasProgressed(0);
@@ -81,8 +80,7 @@ WbSimulationWorld::WbSimulationWorld(WbTokenizer *tokenizer) :
   mSleepRealTime = basicTimeStep();
 
   WbPerformanceLog *log = WbPerformanceLog::instance();
-  if (log)
-    log->setTimeStep(basicTimeStep());
+  if (log) log->setTimeStep(basicTimeStep());
 
   WbSimulationState::instance()->resetTime();
   // Reset random seed to ensure reproducible simulations.
@@ -112,23 +110,21 @@ WbSimulationWorld::WbSimulationWorld(WbTokenizer *tokenizer) :
   // Concurrently decode & BC1/BC3-compress world textures across worker cores while main thread finalizes.
   // Keep WREN OpenGL context current across finalize() to eliminate ~1500 redundant glXMakeCurrent driver calls.
   const bool preloadTextures = WbSimulationState::instance()->isRendering();
-  if (preloadTextures)
-    WbFastImageDecoder::PreloadPool::instance().start(root());
+  if (preloadTextures) WbFastImageDecoder::PreloadPool::instance().start(root());
   WbWrenOpenGlContext::makeWrenCurrent();
   root()->finalize();
   WbWrenOpenGlContext::doneWren();
-  if (preloadTextures)
-    WbFastImageDecoder::PreloadPool::instance().finish();
+  if (preloadTextures) WbFastImageDecoder::PreloadPool::instance().finish();
   finalize();
   if (WbIronlarkProf::instance().enabled) {
     fprintf(stderr, "[ironlark-prof] world finalize=%.1fms RSS=%.1fMiB (before=%.1fMiB, topSolids=%d)\n",
-            (WbIronlarkProf::now_ns() - tFin0) * 1e-6, WbIronlarkProf::rss_mib(), rssBeforeFinalize, (int)topSolids().size());
+            (WbIronlarkProf::now_ns() - tFin0) * 1e-6, WbIronlarkProf::rss_mib(), rssBeforeFinalize,
+            (int)topSolids().size());
     fflush(stderr);
   }
   setIsLoading(false);
 
-  if (mWorldLoadingCanceled)
-    return;
+  if (mWorldLoadingCanceled) return;
 
   WbMassChecker::instance()->checkMasses();
 
@@ -144,8 +140,7 @@ WbSimulationWorld::WbSimulationWorld(WbTokenizer *tokenizer) :
   WbPaintTexture::init();
   WbRadio::createAndSetupPluginObjects();
 
-  if (log)
-    log->stopMeasure(WbPerformanceLog::LOADING);
+  if (log) log->stopMeasure(WbPerformanceLog::LOADING);
 
   connect(mTimer, &QTimer::timeout, this, &WbSimulationWorld::triggerStepFromTimer);
   const WbSimulationState *const s = WbSimulationState::instance();
@@ -159,9 +154,10 @@ WbSimulationWorld::WbSimulationWorld(WbTokenizer *tokenizer) :
   connect(worldInfo(), &WbWorldInfo::randomSeedChanged, this, &WbSimulationWorld::updateRandomSeed);
 
   if (WbTokenizer::worldFileVersion() < WbVersion(2021, 1, 1))
-    WbLog::info(tr("You are using a world from an old version of Webots. The backwards compability algorithm will try to "
-                   "convert it. Refer to the wiki for more information: "
-                   "https://cyberbotics.com/doc/guide/upgrading-webots"));
+    WbLog::info(
+        tr("You are using a world from an old version of Webots. The backwards compability algorithm will try to "
+           "convert it. Refer to the wiki for more information: "
+           "https://cyberbotics.com/doc/guide/upgrading-webots"));
 
   WbNodeUtilities::fixBackwardCompatibility(WbWorld::instance()->root());
 }
@@ -170,8 +166,7 @@ WbSimulationWorld::~WbSimulationWorld() {
   setIsCleaning(true);
 
   WbPerformanceLog *log = WbPerformanceLog::instance();
-  if (log)
-    log->worldClosed(fileName(), logWorldMetrics());
+  if (log) log->worldClosed(fileName(), logWorldMetrics());
 
   delete mTimer;
 
@@ -198,8 +193,7 @@ WbSimulationWorld::~WbSimulationWorld() {
 
 void WbSimulationWorld::step() {
   WbPerformanceLog *log = WbPerformanceLog::instance();
-  if (log)
-    log->stepChanged();
+  if (log) log->stepChanged();
 
   const double timeStep = basicTimeStep();
 
@@ -213,16 +207,14 @@ void WbSimulationWorld::step() {
     }
     mNextStepDeadline += stepDur;
     const auto maxLag = std::chrono::milliseconds(50);
-    if (now - mNextStepDeadline > maxLag)
-      mNextStepDeadline = now;
+    if (now - mNextStepDeadline > maxLag) mNextStepDeadline = now;
   }
 
   emit physicsStepStarted();
 
   WbIronlarkProf &prof = WbIronlarkProf::instance();
   const uint64_t tPre0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
-  if (log)
-    log->startMeasure(WbPerformanceLog::PRE_PHYSICS_STEP);
+  if (log) log->startMeasure(WbPerformanceLog::PRE_PHYSICS_STEP);
   mOdeContacts.clear();
   const int size = mImmersionGeoms.size();
   for (int i = 0; i < size; ++i)
@@ -233,8 +225,7 @@ void WbSimulationWorld::step() {
   for (int i = 0; i < robotListPre.size(); ++i) {
     WbRobot *const robot = robotListPre[i];
     robot->processImmediateMessages();
-    if (i >= robots().size())
-      break;
+    if (i >= robots().size()) break;
   }
 
   // Only step active top solids (dynamic, robots, moving kinematics, or jerked)
@@ -244,21 +235,18 @@ void WbSimulationWorld::step() {
 
   WbPaintTexture::prePhysicsStep(timeStep);
 
-  if (mPhysicsPlugin)
-    mPhysicsPlugin->step();
+  if (mPhysicsPlugin) mPhysicsPlugin->step();
 
   WbRadio::runPlugin(timeStep);
   const uint64_t tOde0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
-  if (prof.enabled)
-    prof.pre_ns += (tOde0 - tPre0);
+  if (prof.enabled) prof.pre_ns += (tOde0 - tPre0);
   if (log) {
     log->stopMeasure(WbPerformanceLog::PRE_PHYSICS_STEP);
     log->startMeasure(WbPerformanceLog::PHYSICS_STEP);
   }
   mCluster->step();
   const uint64_t tPost0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
-  if (prof.enabled)
-    prof.ode_ns += (tPost0 - tOde0);
+  if (prof.enabled) prof.ode_ns += (tPost0 - tOde0);
   if (log) {
     log->stopMeasure(WbPerformanceLog::PHYSICS_STEP);
     log->startMeasure(WbPerformanceLog::POST_PHYSICS_STEP);
@@ -267,8 +255,7 @@ void WbSimulationWorld::step() {
   WbOdeDebugger::instance()->step();
 
   // give a chance to read the dJointFeedback structs
-  if (mPhysicsPlugin)
-    mPhysicsPlugin->stepEnd();
+  if (mPhysicsPlugin) mPhysicsPlugin->stepEnd();
 
   // call postPhysicsStep on active Solids to assign new coordinates
   for (int i = 0; i < l.size(); ++i)
@@ -285,17 +272,14 @@ void WbSimulationWorld::step() {
   viewpoint()->updateFollowUp();
 
   const uint64_t tCam0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
-  if (prof.enabled)
-    prof.post_ns += (tCam0 - tPost0);
-  if (log)
-    log->stopMeasure(WbPerformanceLog::POST_PHYSICS_STEP);
+  if (prof.enabled) prof.post_ns += (tCam0 - tPost0);
+  if (log) log->stopMeasure(WbPerformanceLog::POST_PHYSICS_STEP);
 
   // update camera textures before main rendering
   const QList<WbRobot *> robotList = robots();
   for (int i = 0; i < robotList.size(); ++i) {
     WbRobot *robot = robotList[i];
-    if (robot->isControllerStarted())
-      robot->renderCameras();
+    if (robot->isControllerStarted()) robot->renderCameras();
   }
   if (prof.enabled) {
     prof.cam_step_ns += (WbIronlarkProf::now_ns() - tCam0);
@@ -305,10 +289,9 @@ void WbSimulationWorld::step() {
   if (WbSimulationState::instance()->isRealTime()) {
     const auto after = std::chrono::steady_clock::now();
     const auto remaining = mNextStepDeadline - after;
-    const int delayMs =
-      (remaining > std::chrono::nanoseconds(0)) ?
-        static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(remaining).count()) :
-        0;
+    const int delayMs = (remaining > std::chrono::nanoseconds(0))
+                            ? static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(remaining).count())
+                            : 0;
     mTimer->start(delayMs);
   }
 
@@ -343,8 +326,7 @@ void WbSimulationWorld::modeChanged() {
     case WbSimulationState::PAUSE:
       mTimer->stop();
       mRealTimeDeadlineActive = false;
-      if (log)
-        log->stopMeasure(WbPerformanceLog::SPEED_FACTOR);
+      if (log) log->stopMeasure(WbPerformanceLog::SPEED_FACTOR);
       break;
     case WbSimulationState::STEP:
       break;
@@ -371,10 +353,10 @@ void WbSimulationWorld::propagateBoundingObjectMaterialUpdate(bool onMenuAction)
 
 void WbSimulationWorld::checkNeedForBoundingMaterialUpdate() {
   const WbWrenRenderingContext *const context = WbWrenRenderingContext::instance();
-  const int showAllBoundingObjects = context->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_ALL_BOUNDING_OBJECTS);
+  const int showAllBoundingObjects =
+      context->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_ALL_BOUNDING_OBJECTS);
 
-  if (!showAllBoundingObjects && !WbSimulationState::instance()->isRendering())
-    return;
+  if (!showAllBoundingObjects && !WbSimulationState::instance()->isRendering()) return;
 
   if (showAllBoundingObjects && WbSimulationState::instance()->isRendering()) {
     connect(this, &WbSimulationWorld::physicsStepEnded, this, &WbSimulationWorld::propagateBoundingObjectUpdate,
@@ -389,16 +371,15 @@ void WbSimulationWorld::rayTracingEnabled() {
 }
 
 void WbSimulationWorld::updateNumberOfThreads() {
-  int numberOfthreads =
-    qMin(WbPreferences::instance()->value("General/numberOfThreads", 1).toInt(), WbWorld::instance()->optimalThreadCount());
+  int numberOfthreads = qMin(WbPreferences::instance()->value("General/numberOfThreads", 1).toInt(),
+                             WbWorld::instance()->optimalThreadCount());
   mOdeContext->setNumberOfThreads(numberOfthreads);
 }
 
 void WbSimulationWorld::updateRandomSeed() {
   assert(worldInfo());
   int seed = worldInfo()->randomSeed();
-  if (seed < 0)
-    seed = QDateTime::currentMSecsSinceEpoch() + QCoreApplication::applicationPid();
+  if (seed < 0) seed = QDateTime::currentMSecsSinceEpoch() + QCoreApplication::applicationPid();
   WbRandom::setSeed(seed);  // Webots random seed
   dRandSetSeed(seed);       // ODE random seed
 }
@@ -416,10 +397,10 @@ void WbSimulationWorld::reset(bool restartControllers) {
   WbSimulationState::instance()->pauseSimulation();
   WbSimulationState::instance()->resetTime();
   WbTemplateManager::instance()->blockRegeneration(true);
-  if (mPhysicsPlugin && mPhysicsPlugin->isLoaded())
-    mPhysicsPlugin->cleanup();
+  if (mPhysicsPlugin && mPhysicsPlugin->isLoaded()) mPhysicsPlugin->cleanup();
   foreach (WbNode *node, mAddedNode) {
-    if (mAddedNode.contains(node))  // the node may already have been remove if it is a children of another previously removed
+    if (mAddedNode.contains(
+            node))  // the node may already have been remove if it is a children of another previously removed
       WbNodeOperations::instance()->deleteNode(node, true);
   }
   mAddedNode.clear();
@@ -430,15 +411,12 @@ void WbSimulationWorld::reset(bool restartControllers) {
   dImmersionLinkGroupEmpty(mCluster->immersionLinkGroup());
   if (restartControllers) {
     foreach (WbRobot *const robot, robots()) {
-      if (robot->isControllerStarted())
-        robot->restartController();
+      if (robot->isControllerStarted()) robot->restartController();
     }
   }
   updateRandomSeed();
-  if (WbDownloadManager::instance()->progress() == 100)
-    WbSimulationState::instance()->resumeSimulation();
-  if (mPhysicsPlugin)
-    mPhysicsPlugin->init();
+  if (WbDownloadManager::instance()->progress() == 100) WbSimulationState::instance()->resumeSimulation();
+  if (mPhysicsPlugin) mPhysicsPlugin->init();
   storeLastSaveTime();
   setModified(false);
 }

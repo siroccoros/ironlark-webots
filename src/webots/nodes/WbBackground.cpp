@@ -121,8 +121,7 @@ void WbBackground::init() {
 
 WbBackground::WbBackground(WbTokenizer *tokenizer) : WbBaseNode("Background", tokenizer) {
   init();
-  if (tokenizer == NULL)
-    mSkyColor->setItem(0, WbRgb(0.15, 0.45, 1), false);
+  if (tokenizer == NULL) mSkyColor->setItem(0, WbRgb(0.15, 0.45, 1), false);
 }
 
 WbBackground::WbBackground(const WbBackground &other) : WbBaseNode(other) {
@@ -150,16 +149,14 @@ WbBackground::~WbBackground() {
       newFirstInstance->activate();
   }
 
-  if (!WbWorld::instance()->isCleaning())
-    emit WbWrenRenderingContext::instance()->backgroundColorChanged();
+  if (!WbWorld::instance()->isCleaning()) emit WbWrenRenderingContext::instance() -> backgroundColorChanged();
 
   wr_scene_set_hdr_clear_quad(wr_scene_get_instance(), NULL);
   // Delete skybox
   // Shader program is not deleted, a singleton instance is kept in WbWrenShaders
   wr_node_delete(WR_NODE(mSkyboxRenderable));
 
-  if (mSkyboxMaterial)
-    wr_material_delete(mSkyboxMaterial);
+  if (mSkyboxMaterial) wr_material_delete(mSkyboxMaterial);
 
   wr_node_delete(WR_NODE(mSkyboxTransform));
   wr_static_mesh_delete(mSkyboxMesh);
@@ -170,23 +167,21 @@ WbBackground::~WbBackground() {
   mHdrClearRenderable = NULL;
   wr_scene_set_hdr_clear_quad(wr_scene_get_instance(), mHdrClearRenderable);
 
-  if (mHdrClearMaterial)
-    wr_material_delete(mHdrClearMaterial);
+  if (mHdrClearMaterial) wr_material_delete(mHdrClearMaterial);
 
   wr_node_delete(WR_NODE(mHdrClearTransform));
   wr_static_mesh_delete(mHdrClearMesh);
 
   for (int i = 0; i < 6; i++) {
     delete mTexture[i];
-    if (mIrradianceTexture[i])
-      stbi_image_free(mIrradianceTexture[i]);
+    if (mIrradianceTexture[i]) stbi_image_free(mIrradianceTexture[i]);
   }
 }
 
 void WbBackground::downloadAsset(const QString &url, int index, bool postpone) {
-  const QString &completeUrl = WbUrl::computePath(this, index < 6 ? gUrlNames(index) : gIrradianceUrlNames(index - 6), url);
-  if (!WbUrl::isWeb(completeUrl))
-    return;
+  const QString &completeUrl =
+      WbUrl::computePath(this, index < 6 ? gUrlNames(index) : gIrradianceUrlNames(index - 6), url);
+  if (!WbUrl::isWeb(completeUrl)) return;
 
   if (index < 6) {
     delete mTexture[index];
@@ -198,8 +193,7 @@ void WbBackground::downloadAsset(const QString &url, int index, bool postpone) {
 
   delete mDownloader[index];
   mDownloader[index] = WbDownloadManager::instance()->createDownloader(QUrl(completeUrl), this);
-  if (postpone)
-    connect(mDownloader[index], &WbDownloader::complete, this, &WbBackground::downloadUpdate);
+  if (postpone) connect(mDownloader[index], &WbDownloader::complete, this, &WbBackground::downloadUpdate);
   mDownloader[index]->download();
 }
 
@@ -207,7 +201,8 @@ void WbBackground::downloadAssets() {
   for (int i = 0; i < 6; ++i) {
     if (mUrlFields[i]->size() && !WbNetwork::instance()->isCachedWithMapUpdate(mUrlFields[i]->item(0)))
       downloadAsset(mUrlFields[i]->item(0), i, false);
-    if (mIrradianceUrlFields[i]->size() && !WbNetwork::instance()->isCachedWithMapUpdate(mIrradianceUrlFields[i]->item(0)))
+    if (mIrradianceUrlFields[i]->size() &&
+        !WbNetwork::instance()->isCachedWithMapUpdate(mIrradianceUrlFields[i]->item(0)))
       downloadAsset(mIrradianceUrlFields[i]->item(0), i + 6, false);
   }
 }
@@ -215,8 +210,7 @@ void WbBackground::downloadAssets() {
 void WbBackground::downloadUpdate() {
   // we need that all downloads are complete before proceeding with the update of the cube map
   for (int i = 0; i < 12; ++i) {
-    if (mDownloader[i] && !mDownloader[i]->hasFinished())
-      return;
+    if (mDownloader[i] && !mDownloader[i]->hasFinished()) return;
   }
 
   updateCubemap();
@@ -238,8 +232,7 @@ void WbBackground::postFinalize() {
 }
 
 void WbBackground::activate() {
-  if (!areWrenObjectsInitialized())
-    createWrenObjects();
+  if (!areWrenObjectsInitialized()) createWrenObjects();
 
   connect(mLuminosity, &WbSFDouble::changed, this, &WbBackground::updateLuminosity);
   connect(mSkyColor, &WbMFColor::changed, this, &WbBackground::updateColor);
@@ -288,15 +281,13 @@ void WbBackground::createWrenObjects() {
   mHdrClearTransform = wr_transform_new();
   wr_transform_attach_child(mHdrClearTransform, WR_NODE(mHdrClearRenderable));
 
-  if (isFirstInstance())
-    applyColorToWren(skyColor());
+  if (isFirstInstance()) applyColorToWren(skyColor());
 }
 
 void WbBackground::destroySkyBox() {
   wr_scene_set_skybox(wr_scene_get_instance(), NULL);
 
-  if (mSkyboxMaterial)
-    wr_material_set_texture_cubemap(mSkyboxMaterial, NULL, 0);
+  if (mSkyboxMaterial) wr_material_set_texture_cubemap(mSkyboxMaterial, NULL, 0);
 
   if (mCubeMapTexture) {
     wr_texture_delete(WR_TEXTURE(mCubeMapTexture));
@@ -310,16 +301,13 @@ void WbBackground::destroySkyBox() {
 }
 
 void WbBackground::updateColor() {
-  if (WbFieldChecker::resetMultipleColorIfInvalid(this, mSkyColor))
-    return;
+  if (WbFieldChecker::resetMultipleColorIfInvalid(this, mSkyColor)) return;
 
-  if (areWrenObjectsInitialized())
-    applyColorToWren(skyColor());
+  if (areWrenObjectsInitialized()) applyColorToWren(skyColor());
 
-  if (mUrlCount == 0)
-    applySkyBoxToWren();
+  if (mUrlCount == 0) applySkyBoxToWren();
 
-  emit WbWrenRenderingContext::instance()->backgroundColorChanged();
+  emit WbWrenRenderingContext::instance() -> backgroundColorChanged();
 }
 
 void WbBackground::updateCubemap() {
@@ -330,10 +318,8 @@ void WbBackground::updateCubemap() {
     mUrlCount = 0;
     int irradianceUrlCount = 0;
     for (int i = 0; i < 6; i++) {
-      if (mUrlFields[i]->size())
-        mUrlCount++;
-      if (mIrradianceUrlFields[i]->size())
-        irradianceUrlCount++;
+      if (mUrlFields[i]->size()) mUrlCount++;
+      if (mIrradianceUrlFields[i]->size()) irradianceUrlCount++;
     }
     const bool hasCompleteBackground = mUrlCount == 6;
     if (isPostFinalizedCalled()) {
@@ -350,7 +336,8 @@ void WbBackground::updateCubemap() {
           }
         }
         if (mIrradianceUrlFields[i]->size() > 0) {
-          const QString &completeUrl = WbUrl::computePath(this, gIrradianceUrlNames(i), mIrradianceUrlFields[i]->item(0));
+          const QString &completeUrl =
+              WbUrl::computePath(this, gIrradianceUrlNames(i), mIrradianceUrlFields[i]->item(0));
           if (WbUrl::isWeb(completeUrl) && !WbNetwork::instance()->isCachedWithMapUpdate(completeUrl) &&
               mDownloader[i + 6] == NULL) {
             downloadAsset(completeUrl, i + 6, true);
@@ -389,7 +376,7 @@ void WbBackground::updateCubemap() {
       if (destroy) {
         destroySkyBox();
         applyColorToWren(skyColor());
-        emit WbWrenRenderingContext::instance()->backgroundColorChanged();
+        emit WbWrenRenderingContext::instance() -> backgroundColorChanged();
       } else if (hasCompleteBackground || mUrlCount == 0)
         applySkyBoxToWren();
       if (WbIronlarkProf::instance().enabled)
@@ -399,14 +386,14 @@ void WbBackground::updateCubemap() {
 }
 
 void WbBackground::updateLuminosity() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mLuminosity, 1.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mLuminosity, 1.0)) return;
 
   emit luminosityChanged();
 }
 
 void WbBackground::applyColorToWren(const WbRgb &color) {
-  const float value[] = {static_cast<float>(color.red()), static_cast<float>(color.green()), static_cast<float>(color.blue())};
+  const float value[] = {static_cast<float>(color.red()), static_cast<float>(color.green()),
+                         static_cast<float>(color.blue())};
   wr_viewport_set_clear_color_rgb(wr_scene_get_viewport(wr_scene_get_instance()), value);
   if (areWrenObjectsInitialized()) {
     // use wren's set_diffuse to transform to linear color space
@@ -426,23 +413,20 @@ void WbBackground::applyColorToWren(const WbRgb &color) {
 }
 
 bool WbBackground::loadTexture(int i) {
-  if (mTexture[i])
-    return true;
+  if (mTexture[i]) return true;
 
   const int urlFieldIndex = gCoordinateSystemSwap(i);
   // if a side is not defined, it should not even attempt to load the texture
   assert(mUrlFields[urlFieldIndex]->size() != 0);
 
   QString url = WbUrl::computePath(this, gUrlNames(i), mUrlFields[urlFieldIndex]->item(0), true);
-  if (url == WbUrl::missingTexture() || url.isEmpty())
-    return false;
+  if (url == WbUrl::missingTexture() || url.isEmpty()) return false;
 
   if (WbUrl::isWeb(url)) {
     if (WbNetwork::instance()->isCachedWithMapUpdate(url))
       url = WbNetwork::instance()->get(url);  // get reference to the corresponding file in the cache
     else {
-      if (mDownloader[i] && !mDownloader[i]->error().isEmpty())
-        warn(mDownloader[i]->error());
+      if (mDownloader[i] && !mDownloader[i]->error().isEmpty()) warn(mDownloader[i]->error());
       return false;  // should not move past this point unless the file is available in the cache
     }
   }
@@ -478,8 +462,7 @@ bool WbBackground::loadTexture(int i) {
 
   for (int j = 0; j < 6; j++) {
     if (mTexture[j] && j != i) {
-      if (mTexture[i]->hasAlphaChannel() == mTextureHasAlpha)
-        break;
+      if (mTexture[i]->hasAlphaChannel() == mTextureHasAlpha) break;
       warn(tr("Alpha channel mismatch with %1Url.").arg(gDirections[i]));
       delete mTexture[i];
       mTexture[i] = NULL;
@@ -512,23 +495,19 @@ bool WbBackground::loadTexture(int i) {
 }
 
 bool WbBackground::loadIrradianceTexture(int i) {
-  if (mIrradianceTexture[i])
-    return true;
+  if (mIrradianceTexture[i]) return true;
 
   const int urlFieldIndex = gCoordinateSystemSwap(i);
-  if (mIrradianceUrlFields[urlFieldIndex]->size() == 0)
-    return true;
+  if (mIrradianceUrlFields[urlFieldIndex]->size() == 0) return true;
 
   QString url = WbUrl::computePath(this, gIrradianceUrlNames(i), mIrradianceUrlFields[urlFieldIndex]->item(0), true);
-  if (url == WbUrl::missingTexture() || url.isEmpty())
-    return false;
+  if (url == WbUrl::missingTexture() || url.isEmpty()) return false;
 
   if (WbUrl::isWeb(url)) {
     if (WbNetwork::instance()->isCachedWithMapUpdate(url))
       url = WbNetwork::instance()->get(url);
     else {
-      if (mDownloader[i + 6] && !mDownloader[i + 6]->error().isEmpty())
-        warn(mDownloader[i + 6]->error());
+      if (mDownloader[i + 6] && !mDownloader[i + 6]->error().isEmpty()) warn(mDownloader[i + 6]->error());
       return false;  // should not move past this point unless the file is available in the cache
     }
   }
@@ -552,7 +531,8 @@ bool WbBackground::loadIrradianceTexture(int i) {
   const int rotate = gCoordinateSystemRotate(i);
   // FIXME: this texture rotation should be performed by OpenGL or in the shader to get a better performance
   if (rotate != 0) {
-    float *rotated = static_cast<float *>(stbi__malloc(sizeof(float) * mIrradianceWidth * mIrradianceHeight * components));
+    float *rotated =
+        static_cast<float *>(stbi__malloc(sizeof(float) * mIrradianceWidth * mIrradianceHeight * components));
     if (rotate == 90) {
       for (int x = 0; x < mIrradianceWidth; x++) {
         for (int y = 0; y < mIrradianceHeight; y++) {
@@ -581,7 +561,8 @@ bool WbBackground::loadIrradianceTexture(int i) {
       for (int x = 0; x < mIrradianceWidth; x++) {
         for (int y = 0; y < mIrradianceHeight; y++) {
           const int u = y * mIrradianceWidth * components + x * components;
-          const int v = (mIrradianceHeight - 1 - y) * mIrradianceWidth * components + (mIrradianceWidth - 1 - x) * components;
+          const int v =
+              (mIrradianceHeight - 1 - y) * mIrradianceWidth * components + (mIrradianceWidth - 1 - x) * components;
           for (int c = 0; c < components; c++)
             rotated[u + c] = data[v + c];
         }
@@ -634,7 +615,8 @@ void WbBackground::applySkyBoxToWren() {
       missing = true;
       break;
     }
-  if (missing) {  // If missing, bake a small irradiance map to have the right colors (reflections won't be good in that case)
+  if (missing) {  // If missing, bake a small irradiance map to have the right colors (reflections won't be good in that
+                  // case)
     int size;
     if (mCubeMapTexture) {  // if a cubemap is available, use it
       cm = mCubeMapTexture;
@@ -655,9 +637,8 @@ void WbBackground::applySkyBoxToWren() {
       wr_texture_setup(WR_TEXTURE(cm));
     }
     mIrradianceCubeTexture =
-      wr_texture_cubemap_bake_specular_irradiance(cm, WbWrenShaders::iblSpecularIrradianceBakingShader(), size);
-    if (!mCubeMapTexture)
-      wr_texture_delete(WR_TEXTURE(cm));
+        wr_texture_cubemap_bake_specular_irradiance(cm, WbWrenShaders::iblSpecularIrradianceBakingShader(), size);
+    if (!mCubeMapTexture) wr_texture_delete(WR_TEXTURE(cm));
   } else {
     cm = wr_texture_cubemap_new();
     wr_texture_set_internal_format(WR_TEXTURE(cm), WR_TEXTURE_INTERNAL_FORMAT_RGB32F);
@@ -667,8 +648,8 @@ void WbBackground::applySkyBoxToWren() {
     wr_texture_set_size(WR_TEXTURE(cm), mIrradianceWidth, mIrradianceHeight);
     wr_texture_set_texture_unit(WR_TEXTURE(cm), 13);
     wr_texture_setup(WR_TEXTURE(cm));
-    mIrradianceCubeTexture =
-      wr_texture_cubemap_bake_specular_irradiance(cm, WbWrenShaders::iblSpecularIrradianceBakingShader(), mIrradianceWidth);
+    mIrradianceCubeTexture = wr_texture_cubemap_bake_specular_irradiance(
+        cm, WbWrenShaders::iblSpecularIrradianceBakingShader(), mIrradianceWidth);
     wr_texture_delete(WR_TEXTURE(cm));
   }
   wr_texture_cubemap_disable_automatic_mip_map_generation(mIrradianceCubeTexture);
@@ -701,8 +682,7 @@ void WbBackground::exportNodeFields(WbWriter &writer) const {
   if (writer.isW3d()) {
     QString backgroundFileNames[6];
     for (int i = 0; i < 6; ++i) {
-      if (mUrlFields[i]->size() == 0)
-        continue;
+      if (mUrlFields[i]->size() == 0) continue;
 
       WbField urlFieldCopy(*findField(gUrlNames(i), true));
       const QString &imagePath = WbUrl::computePath(this, gUrlNames(i), mUrlFields[i]->item(0));
@@ -712,7 +692,8 @@ void WbBackground::exportNodeFields(WbWriter &writer) const {
         backgroundFileNames[i] = imagePath;
       else {
         if (writer.isWritingToFile())
-          backgroundFileNames[i] = WbUrl::exportResource(this, imagePath, imagePath, writer.relativeTexturesPath(), writer);
+          backgroundFileNames[i] =
+              WbUrl::exportResource(this, imagePath, imagePath, writer.relativeTexturesPath(), writer);
         else
           backgroundFileNames[i] = WbUrl::expressRelativeToWorld(imagePath);
       }
@@ -720,10 +701,10 @@ void WbBackground::exportNodeFields(WbWriter &writer) const {
 
     QString irradianceFileNames[6];
     for (int i = 0; i < 6; ++i) {
-      if (mIrradianceUrlFields[i]->size() == 0)
-        continue;
+      if (mIrradianceUrlFields[i]->size() == 0) continue;
 
-      const QString &irradiancePath = WbUrl::computePath(this, gIrradianceUrlNames(i), mIrradianceUrlFields[i]->item(0));
+      const QString &irradiancePath =
+          WbUrl::computePath(this, gIrradianceUrlNames(i), mIrradianceUrlFields[i]->item(0));
       if (WbUrl::isLocalUrl(irradiancePath))
         irradianceFileNames[i] = WbUrl::computeLocalAssetUrl(irradiancePath, writer.isW3d());
       else if (WbUrl::isWeb(irradiancePath))
@@ -731,7 +712,7 @@ void WbBackground::exportNodeFields(WbWriter &writer) const {
       else {
         if (writer.isWritingToFile())
           irradianceFileNames[i] =
-            WbUrl::exportResource(this, irradiancePath, irradiancePath, writer.relativeTexturesPath(), writer);
+              WbUrl::exportResource(this, irradiancePath, irradiancePath, writer.relativeTexturesPath(), writer);
         else
           irradianceFileNames[i] = WbUrl::expressRelativeToWorld(irradiancePath);
       }
@@ -739,8 +720,7 @@ void WbBackground::exportNodeFields(WbWriter &writer) const {
 
     writer << " ";
     for (int i = 0; i < 6; ++i) {
-      if (!backgroundFileNames[i].isEmpty())
-        writer << gUrlNames(i) << "='\"" << backgroundFileNames[i] << "\"' ";
+      if (!backgroundFileNames[i].isEmpty()) writer << gUrlNames(i) << "='\"" << backgroundFileNames[i] << "\"' ";
       if (!irradianceFileNames[i].isEmpty())
         writer << gIrradianceUrlNames(i) << "='\"" << irradianceFileNames[i] << "\"' ";
     }

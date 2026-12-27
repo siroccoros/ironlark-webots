@@ -29,8 +29,8 @@
 namespace {
 class WbLazyIconEngine : public QIconEngine {
 public:
-  WbLazyIconEngine(const QString &normalPath, const QString &disabledPath = QString()) :
-    mNormalPath(normalPath), mDisabledPath(disabledPath), mLoaded(false) {}
+  WbLazyIconEngine(const QString &normalPath, const QString &disabledPath = QString())
+      : mNormalPath(normalPath), mDisabledPath(disabledPath), mLoaded(false) {}
 
   void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State state) override {
     ensureLoaded();
@@ -51,13 +51,10 @@ public:
 
 private:
   void ensureLoaded() {
-    if (mLoaded)
-      return;
+    if (mLoaded) return;
     mLoaded = true;
-    if (!mNormalPath.isEmpty())
-      mInner.addFile(mNormalPath, QSize(), QIcon::Normal);
-    if (!mDisabledPath.isEmpty())
-      mInner.addFile(mDisabledPath, QSize(), QIcon::Disabled);
+    if (!mNormalPath.isEmpty()) mInner.addFile(mNormalPath, QSize(), QIcon::Normal);
+    if (!mDisabledPath.isEmpty()) mInner.addFile(mDisabledPath, QSize(), QIcon::Disabled);
   }
 
   QString mNormalPath;
@@ -67,7 +64,6 @@ private:
 };
 }  // namespace
 
-
 #include <cassert>
 
 using namespace WbAction;
@@ -75,7 +71,8 @@ using namespace WbAction;
 WbActionManager *WbActionManager::cInstance = NULL;
 
 QIcon WbActionManager::buttonIcon(const QString &fileName) {
-  return QIcon(new WbLazyIconEngine(QStringLiteral("enabledIcons:") + fileName, QStringLiteral("disabledIcons:") + fileName));
+  return QIcon(
+      new WbLazyIconEngine(QStringLiteral("enabledIcons:") + fileName, QStringLiteral("disabledIcons:") + fileName));
 }
 
 QIcon WbActionManager::singleIcon(const QString &path) {
@@ -100,8 +97,7 @@ WbActionManager::WbActionManager() : QObject(), mFocusObject(NULL) {
   connectActions();
 }
 
-WbActionManager::~WbActionManager() {
-}
+WbActionManager::~WbActionManager() {}
 
 QAction *WbActionManager::action(WbActionKind kind) {
   return mActions[kind];
@@ -154,7 +150,7 @@ void WbActionManager::populateActions() {
   newAction = new QAction(this);
   newAction->setText(tr("&Reload World"));
   newAction->setStatusTip(
-    tr("Reload World.\nReload the current world file and restart the simulation. (%1+Shift+R)").arg(mapControlKey()));
+      tr("Reload World.\nReload the current world file and restart the simulation. (%1+Shift+R)").arg(mapControlKey()));
   newAction->setToolTip(newAction->statusTip());
   newAction->setIcon(icon);
   newAction->setShortcut(Qt::SHIFT | Qt::CTRL | Qt::Key_R);
@@ -163,7 +159,8 @@ void WbActionManager::populateActions() {
   icon = buttonIcon("reset_simulation_button.png");
   newAction = new QAction(this);
   newAction->setText(tr("Reset Simulation"));
-  newAction->setStatusTip(tr("Reset Simulation.\nRestore initial state of the simulation. (%1+Shift+T)").arg(mapControlKey()));
+  newAction->setStatusTip(
+      tr("Reset Simulation.\nRestore initial state of the simulation. (%1+Shift+T)").arg(mapControlKey()));
   newAction->setToolTip(newAction->statusTip());
   newAction->setShortcut(Qt::SHIFT | Qt::CTRL | Qt::Key_T);
   newAction->setIcon(icon);
@@ -549,7 +546,8 @@ void WbActionManager::populateActions() {
 
   newAction = new QAction(this);
   newAction->setText(tr("&Undo"));
-  newAction->setStatusTip(tr("Undo manual modification to the simulation world and edited text. (%1+Z)").arg(mapControlKey()));
+  newAction->setStatusTip(
+      tr("Undo manual modification to the simulation world and edited text. (%1+Z)").arg(mapControlKey()));
   newAction->setToolTip(newAction->statusTip());
   newAction->setShortcuts(QKeySequence::Undo);
   newAction->setProperty("kind", UNDO);
@@ -558,7 +556,8 @@ void WbActionManager::populateActions() {
 
   newAction = new QAction(this);
   newAction->setText(tr("Redo"));
-  newAction->setStatusTip(tr("Redo manual modification to the simulation world and edited text. (%1+Y)").arg(mapControlKey()));
+  newAction->setStatusTip(
+      tr("Redo manual modification to the simulation world and edited text. (%1+Y)").arg(mapControlKey()));
   newAction->setToolTip(newAction->statusTip());
   newAction->setShortcuts(QKeySequence::Redo);
   newAction->setProperty("kind", REDO);
@@ -1095,25 +1094,21 @@ void WbActionManager::updateRenderingButton() {
 
 void WbActionManager::forwardTransformToActionToSceneTree() {
   const QAction *senderAction = static_cast<QAction *>(sender());
-  if (!senderAction)
-    return;
+  if (!senderAction) return;
 
   emit transformRequested(senderAction->text());
 }
 
 void WbActionManager::dispatchUserCommand() {
   const QAction *senderAction = static_cast<QAction *>(sender());
-  if (!senderAction)
-    return;
+  if (!senderAction) return;
 
   QObject *currentFocusObject = mFocusObject;
-  if (currentFocusObject == NULL)
-    return;
+  if (currentFocusObject == NULL) return;
 
   const QString focusObjectName = currentFocusObject->objectName();
   WbActionKind actionKind = (WbActionKind)senderAction->property("kind").toInt();
-  if (focusObjectName.isEmpty())
-    return;
+  if (focusObjectName.isEmpty()) return;
   if (focusObjectName == "TextEditor")
     // focus on text editor
     emit userTextEditCommandReceived(actionKind);

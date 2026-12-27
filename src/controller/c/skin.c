@@ -99,8 +99,7 @@ static void skin_write_request(WbDevice *d, WbRequest *r) {
       request_write_double(r, request->values[0]);
       request_write_double(r, request->values[1]);
       request_write_double(r, request->values[2]);
-      if (request->type == C_SKIN_SET_BONE_ORIENTATION)
-        request_write_double(r, request->values[3]);  // angle
+      if (request->type == C_SKIN_SET_BONE_ORIENTATION) request_write_double(r, request->values[3]);  // angle
     }
     request_write_uchar(r, request->absolute);
     BoneRequest *previous = request;
@@ -113,8 +112,7 @@ static void skin_write_request(WbDevice *d, WbRequest *r) {
 
 static void skin_cleanup(WbDevice *d) {
   Skin *skin = (Skin *)d->pdata;
-  if (skin == NULL)
-    return;
+  if (skin == NULL) return;
   BoneRequest *request = skin->root_request;
   while (request != NULL) {
     BoneRequest *previous = request;
@@ -134,10 +132,8 @@ static void skin_cleanup(WbDevice *d) {
 }
 
 static void add_request(Skin *skin, BoneRequest *request) {
-  if (skin->root_request == NULL)
-    skin->root_request = request;
-  if (skin->last_request != NULL)
-    skin->last_request->next = request;
+  if (skin->root_request == NULL) skin->root_request = request;
+  if (skin->last_request != NULL) skin->last_request->next = request;
   skin->last_request = request;
 }
 

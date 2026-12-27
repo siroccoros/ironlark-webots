@@ -31,11 +31,8 @@
 #include <windows.h>
 #endif
 
-WbPerspective::WbPerspective(const QString &worldPath) :
-  mMaximizedDockId(-1),
-  mCentralWidgetVisible(true),
-  mSelectedTab(-1),
-  mOrthographicViewHeight(1.0) {
+WbPerspective::WbPerspective(const QString &worldPath)
+    : mMaximizedDockId(-1), mCentralWidgetVisible(true), mSelectedTab(-1), mOrthographicViewHeight(1.0) {
   const QFileInfo info(worldPath);
   mBaseName = info.absolutePath() + "/." + info.completeBaseName();
   mVersion = WbApplicationInfo::version();
@@ -47,8 +44,7 @@ WbPerspective::~WbPerspective() {
 
 bool WbPerspective::readContent(QTextStream &in, bool reloading) {
   // only version later than v6 are currently supported
-  if (mVersion.majorNumber() < 6)
-    return false;
+  if (mVersion.majorNumber() < 6) return false;
 
   const bool skipNodeIdsOptions = mVersion.majorNumber() < 2018;
   mConsolesSettings.clear();
@@ -81,28 +77,23 @@ bool WbPerspective::readContent(QTextStream &in, bool reloading) {
       ls >> i;
       mCentralWidgetVisible = i;
     } else if (key == "projectionMode:") {
-      if (reloading)
-        continue;
+      if (reloading) continue;
       ls >> mProjectionMode;
     } else if (key == "renderingMode:") {
-      if (reloading)
-        continue;
+      if (reloading) continue;
       ls >> mRenderingMode;
     } else if (key == "selectionDisabled:") {  // backward compatibility < R2020b
-      if (reloading)
-        continue;
+      if (reloading) continue;
       int i;
       ls >> i;
       mDisabledUserInteractionsMap[WbAction::DISABLE_SELECTION] = i;
     } else if (key == "viewpointLocked:") {  // backward compatibility < R2020b
-      if (reloading)
-        continue;
+      if (reloading) continue;
       int i;
       ls >> i;
       mDisabledUserInteractionsMap[WbAction::LOCK_VIEWPOINT] = i;
     } else if (key == "userInteractions:") {
-      if (!mDisabledUserInteractionsMap.isEmpty() || reloading)
-        continue;
+      if (!mDisabledUserInteractionsMap.isEmpty() || reloading) continue;
       const QString s = line.right(line.length() - 17).trimmed();  // remove label
       QStringList actionNamesList;
       splitUniqueNameList(s, actionNamesList);
@@ -123,28 +114,23 @@ bool WbPerspective::readContent(QTextStream &in, bool reloading) {
         match = rx.match(line, match.capturedEnd());
       }
     } else if (key == "robotWindow:") {
-      if (!mRobotWindowNodeNames.isEmpty() || skipNodeIdsOptions)
-        continue;
+      if (!mRobotWindowNodeNames.isEmpty() || skipNodeIdsOptions) continue;
       QString s = line.right(line.length() - 12).trimmed();  // remove label
       splitUniqueNameList(s, mRobotWindowNodeNames);
     } else if (key == "globalOptionalRendering:") {
-      if (!mEnabledOptionalRenderingList.isEmpty() || reloading)
-        continue;
+      if (!mEnabledOptionalRenderingList.isEmpty() || reloading) continue;
       const QString s = line.right(line.length() - 24).trimmed();  // remove label
       splitUniqueNameList(s, mEnabledOptionalRenderingList);
     } else if (key == "centerOfMass:") {
-      if (!mCenterOfMassNodeNames.isEmpty() || skipNodeIdsOptions)
-        continue;
+      if (!mCenterOfMassNodeNames.isEmpty() || skipNodeIdsOptions) continue;
       QString s = line.right(line.length() - 13).trimmed();  // remove label
       splitUniqueNameList(s, mCenterOfMassNodeNames);
     } else if (key == "centerOfBuoyancy:") {
-      if (!mCenterOfBuoyancyNodeNames.isEmpty() || skipNodeIdsOptions)
-        continue;
+      if (!mCenterOfBuoyancyNodeNames.isEmpty() || skipNodeIdsOptions) continue;
       QString s = line.right(line.length() - 17).trimmed();  // remove label
       splitUniqueNameList(s, mCenterOfBuoyancyNodeNames);
     } else if (key == "supportPolygon:") {
-      if (!mSupportPolygonNodeNames.isEmpty() || skipNodeIdsOptions)
-        continue;
+      if (!mSupportPolygonNodeNames.isEmpty() || skipNodeIdsOptions) continue;
       QString s = line.right(line.length() - 15).trimmed();  // remove label
       splitUniqueNameList(s, mSupportPolygonNodeNames);
     } else if (key == "consoles:") {
@@ -156,8 +142,7 @@ bool WbPerspective::readContent(QTextStream &in, bool reloading) {
       settings.enabledLevels = s[2].split(';');
       mConsolesSettings.append(settings);
     } else if (key == "renderingDevicePerspectives:") {
-      if (skipNodeIdsOptions)
-        continue;
+      if (skipNodeIdsOptions) continue;
 
       QString s = line.right(line.length() - 29).trimmed();  // remove label
       QStringList values = s.split(";");
@@ -176,8 +161,7 @@ bool WbPerspective::readContent(QTextStream &in, bool reloading) {
   }
 
   // Backward compatibility with < R2020b
-  if (mConsolesSettings.isEmpty() && mVersion < WbVersion(2020, 1, 0))
-    addDefaultConsole();
+  if (mConsolesSettings.isEmpty() && mVersion < WbVersion(2020, 1, 0)) addDefaultConsole();
 
   return true;
 }
@@ -195,20 +179,17 @@ bool WbPerspective::load(bool reloading) {
   mVersion = WbApplicationInfo::version();
 
   mRobotWindowNodeNames.clear();
-  if (!reloading)
-    mEnabledOptionalRenderingList.clear();
+  if (!reloading) mEnabledOptionalRenderingList.clear();
   mConsolesSettings.clear();
   addDefaultConsole();
   clearRenderingDevicesPerspectiveList();
   clearEnabledOptionalRenderings();
 
   QFile file(fileName());
-  if (!file.open(QIODevice::ReadOnly))
-    return false;
+  if (!file.open(QIODevice::ReadOnly)) return false;
 
   QTextStream in(&file);
-  if (in.atEnd())
-    return false;
+  if (in.atEnd()) return false;
 
   const QString header(in.readLine());
 
@@ -227,8 +208,7 @@ bool WbPerspective::load(bool reloading) {
 
 bool WbPerspective::save() const {
   QFile outputFile(fileName());
-  if (!outputFile.open(QIODevice::WriteOnly))
-    return false;
+  if (!outputFile.open(QIODevice::WriteOnly)) return false;
 
   QTextStream out(&outputFile);
   out << "Webots Project File version " << WbApplicationInfo::version().toString(false) << "\n";
@@ -238,24 +218,19 @@ bool WbPerspective::save() const {
   out << "simulationViewPerspectives: " << mSimulationViewState.toHex() << "\n";
   assert(!mSceneTreeState.isEmpty());
   out << "sceneTreePerspectives: " << mSceneTreeState.toHex() << "\n";
-  if (!mMinimizedState.isEmpty())
-    out << "minimizedPerspectives: " << mMinimizedState.toHex() << "\n";
+  if (!mMinimizedState.isEmpty()) out << "minimizedPerspectives: " << mMinimizedState.toHex() << "\n";
   out << "maximizedDockId: " << mMaximizedDockId << "\n";
   out << "centralWidgetVisible: " << (int)mCentralWidgetVisible << "\n";
-  if (!mProjectionMode.isEmpty())
-    out << "projectionMode: " << mProjectionMode << "\n";
-  if (!mRenderingMode.isEmpty())
-    out << "renderingMode: " << mRenderingMode << "\n";
+  if (!mProjectionMode.isEmpty()) out << "projectionMode: " << mProjectionMode << "\n";
+  if (!mRenderingMode.isEmpty()) out << "renderingMode: " << mRenderingMode << "\n";
 
   // save disabled user interaction options
   QStringList userInteractionList;
   QList<WbAction::WbActionKind> actions(mDisabledUserInteractionsMap.keys());
   foreach (WbAction::WbActionKind action, actions) {
-    if (mDisabledUserInteractionsMap.value(action))
-      userInteractionList << getActionName(action);
+    if (mDisabledUserInteractionsMap.value(action)) userInteractionList << getActionName(action);
   }
-  if (!userInteractionList.isEmpty())
-    out << "userInteractions: " << joinUniqueNameList(userInteractionList) << "\n";
+  if (!userInteractionList.isEmpty()) out << "userInteractions: " << joinUniqueNameList(userInteractionList) << "\n";
 
   out << "orthographicViewHeight: " << (double)mOrthographicViewHeight << "\n";
   out << "textFiles: " << mSelectedTab;
@@ -264,20 +239,18 @@ bool WbPerspective::save() const {
   foreach (const QString &file, mFilesList)
     out << " \"" << dir.relativeFilePath(file) << "\"";
   out << "\n";
-  if (!mRobotWindowNodeNames.isEmpty())
-    out << "robotWindow: " << joinUniqueNameList(mRobotWindowNodeNames) << "\n";
+  if (!mRobotWindowNodeNames.isEmpty()) out << "robotWindow: " << joinUniqueNameList(mRobotWindowNodeNames) << "\n";
   if (!mEnabledOptionalRenderingList.isEmpty())
     out << "globalOptionalRendering: " << joinUniqueNameList(mEnabledOptionalRenderingList) << "\n";
-  if (!mCenterOfMassNodeNames.isEmpty())
-    out << "centerOfMass: " << joinUniqueNameList(mCenterOfMassNodeNames) << "\n";
+  if (!mCenterOfMassNodeNames.isEmpty()) out << "centerOfMass: " << joinUniqueNameList(mCenterOfMassNodeNames) << "\n";
   if (!mCenterOfBuoyancyNodeNames.isEmpty())
     out << "centerOfBuoyancy: " << joinUniqueNameList(mCenterOfBuoyancyNodeNames) << "\n";
   if (!mSupportPolygonNodeNames.isEmpty())
     out << "supportPolygon: " << joinUniqueNameList(mSupportPolygonNodeNames) << "\n";
 
   for (int i = 0; i < mConsolesSettings.size(); ++i)
-    out << "consoles: " << mConsolesSettings.at(i).name << ":" << mConsolesSettings.at(i).enabledFilters.join(";") << ":"
-        << mConsolesSettings.at(i).enabledLevels.join(";") << "\n";
+    out << "consoles: " << mConsolesSettings.at(i).name << ":" << mConsolesSettings.at(i).enabledFilters.join(";")
+        << ":" << mConsolesSettings.at(i).enabledLevels.join(";") << "\n";
 
   QMap<QString, QStringList>::const_iterator it;
   for (it = mRenderingDevicesPerspectiveList.constBegin(); it != mRenderingDevicesPerspectiveList.constEnd(); ++it)
@@ -348,8 +321,7 @@ QString WbPerspective::joinUniqueNameList(const QStringList &nameList) {
 
 void WbPerspective::splitUniqueNameList(const QString &text, QStringList &targetList) {
   targetList.clear();
-  if (text.isEmpty())
-    return;
+  if (text.isEmpty()) return;
   // extract solid unique names joined by '::'
   targetList = WbSolid::splitUniqueNamesByEscapedPattern(text, "::");
 }
@@ -374,18 +346,12 @@ QString WbPerspective::getActionName(WbAction::WbActionKind action) {
 }
 
 WbAction::WbActionKind WbPerspective::getActionFromString(const QString &actionString) {
-  if (actionString == "selectionDisabled")
-    return WbAction::DISABLE_SELECTION;
-  if (actionString == "viewpointLocked")
-    return WbAction::LOCK_VIEWPOINT;
-  if (actionString == "3dContextMenuDisabled")
-    return WbAction::DISABLE_3D_VIEW_CONTEXT_MENU;
-  if (actionString == "objectMoveDisabled")
-    return WbAction::DISABLE_OBJECT_MOVE;
-  if (actionString == "forceAndTorqueDisabled")
-    return WbAction::DISABLE_FORCE_AND_TORQUE;
-  if (actionString == "renderingDisabled")
-    return WbAction::DISABLE_RENDERING;
+  if (actionString == "selectionDisabled") return WbAction::DISABLE_SELECTION;
+  if (actionString == "viewpointLocked") return WbAction::LOCK_VIEWPOINT;
+  if (actionString == "3dContextMenuDisabled") return WbAction::DISABLE_3D_VIEW_CONTEXT_MENU;
+  if (actionString == "objectMoveDisabled") return WbAction::DISABLE_OBJECT_MOVE;
+  if (actionString == "forceAndTorqueDisabled") return WbAction::DISABLE_FORCE_AND_TORQUE;
+  if (actionString == "renderingDisabled") return WbAction::DISABLE_RENDERING;
 
   assert(false);
   return WbAction::NACTIONS;

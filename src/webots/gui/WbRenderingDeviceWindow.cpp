@@ -28,67 +28,72 @@
 #include <QtOpenGL/QOpenGLShaderProgram>
 #include <QtOpenGL/QOpenGLVersionFunctionsFactory>
 
-static const char *gVertexShaderSource = "#version 330\n"
-                                         "layout (location = 0) in vec4 posAttr;\n"
-                                         "layout (location = 1) in vec2 uvAttr;\n"
-                                         "out vec2 uv0;\n"
-                                         "void main() {\n"
-                                         "  uv0 = uvAttr;\n"
-                                         "  gl_Position = posAttr;\n"
-                                         "}\n";
+static const char *gVertexShaderSource =
+    "#version 330\n"
+    "layout (location = 0) in vec4 posAttr;\n"
+    "layout (location = 1) in vec2 uvAttr;\n"
+    "out vec2 uv0;\n"
+    "void main() {\n"
+    "  uv0 = uvAttr;\n"
+    "  gl_Position = posAttr;\n"
+    "}\n";
 
-static const char *gStdFragmentShaderSource = "#version 330\n"
-                                              "uniform sampler2D image;\n"
-                                              "in vec2 uv0;\n"
-                                              "out vec4 fragColor;\n"
-                                              "void main() {\n"
-                                              "  vec2 deviceUv0 = uv0;\n"
-                                              "  fragColor = texture(image, deviceUv0);\n"
-                                              "}\n";
+static const char *gStdFragmentShaderSource =
+    "#version 330\n"
+    "uniform sampler2D image;\n"
+    "in vec2 uv0;\n"
+    "out vec4 fragColor;\n"
+    "void main() {\n"
+    "  vec2 deviceUv0 = uv0;\n"
+    "  fragColor = texture(image, deviceUv0);\n"
+    "}\n";
 
-static const char *gBackgroundFragmentShaderSource = "#version 330\n"
-                                                     "uniform sampler2D image;\n"
-                                                     "uniform sampler2D background;\n"
-                                                     "in vec2 uv0;\n"
-                                                     "out vec4 fragColor;\n"
-                                                     "void main() {\n"
-                                                     "  vec4 backgroundColor = texture(background, uv0);\n"
-                                                     "  vec2 deviceUv0 = uv0;\n"
-                                                     "  vec4 color = texture(image, deviceUv0);\n"
-                                                     "  fragColor = mix(backgroundColor, color, color.a);\n"
-                                                     "}\n";
+static const char *gBackgroundFragmentShaderSource =
+    "#version 330\n"
+    "uniform sampler2D image;\n"
+    "uniform sampler2D background;\n"
+    "in vec2 uv0;\n"
+    "out vec4 fragColor;\n"
+    "void main() {\n"
+    "  vec4 backgroundColor = texture(background, uv0);\n"
+    "  vec2 deviceUv0 = uv0;\n"
+    "  vec4 color = texture(image, deviceUv0);\n"
+    "  fragColor = mix(backgroundColor, color, color.a);\n"
+    "}\n";
 
-static const char *gForegroundFragmentShaderSource = "#version 330\n"
-                                                     "uniform sampler2D image;\n"
-                                                     "uniform sampler2D mask;\n"
-                                                     "uniform sampler2D foreground;\n"
-                                                     "uniform int activeTextures;\n"
-                                                     "in vec2 uv0;\n"
-                                                     "out vec4 fragColor;\n"
-                                                     "void main() {\n"
-                                                     "  fragColor = texture(image, uv0);\n"
-                                                     "  if ((activeTextures & 0x01) != 0) {\n"  // mask is active
-                                                     "    vec4 maskColor = texture(mask, uv0);\n"
-                                                     "    if (maskColor.x > 0.01 || maskColor.y > 0.01 || maskColor.z > 0.01)\n"
-                                                     "      fragColor = mix(fragColor, maskColor, 0.8);\n"
-                                                     "    else\n"
-                                                     "      fragColor = mix(fragColor, vec4(1.0, 1.0, 1.0, 1.0), 0.4);\n"
-                                                     "  }\n"
-                                                     "  if ((activeTextures & 0x10) != 0) {\n"  // foreground is active
-                                                     "    vec4 foregroundColor = texture(foreground, uv0);\n"
-                                                     "    fragColor = mix(fragColor, foregroundColor, foregroundColor.a);\n"
-                                                     "  }\n"
-                                                     "}\n";
+static const char *gForegroundFragmentShaderSource =
+    "#version 330\n"
+    "uniform sampler2D image;\n"
+    "uniform sampler2D mask;\n"
+    "uniform sampler2D foreground;\n"
+    "uniform int activeTextures;\n"
+    "in vec2 uv0;\n"
+    "out vec4 fragColor;\n"
+    "void main() {\n"
+    "  fragColor = texture(image, uv0);\n"
+    "  if ((activeTextures & 0x01) != 0) {\n"  // mask is active
+    "    vec4 maskColor = texture(mask, uv0);\n"
+    "    if (maskColor.x > 0.01 || maskColor.y > 0.01 || maskColor.z > 0.01)\n"
+    "      fragColor = mix(fragColor, maskColor, 0.8);\n"
+    "    else\n"
+    "      fragColor = mix(fragColor, vec4(1.0, 1.0, 1.0, 1.0), 0.4);\n"
+    "  }\n"
+    "  if ((activeTextures & 0x10) != 0) {\n"  // foreground is active
+    "    vec4 foregroundColor = texture(foreground, uv0);\n"
+    "    fragColor = mix(fragColor, foregroundColor, foregroundColor.a);\n"
+    "  }\n"
+    "}\n";
 
-static const char *gDepthFragmentShaderSource = "#version 330\n"
-                                                "uniform sampler2D image;\n"
-                                                "uniform float maxRange;\n"
-                                                "in vec2 uv0;\n"
-                                                "out vec4 fragColor;\n"
-                                                "void main() {\n"
-                                                "   float normalizedDepth = texture(image, uv0).x / maxRange;\n"
-                                                "   fragColor = vec4(normalizedDepth, normalizedDepth, normalizedDepth, 1.0);\n"
-                                                "}\n";
+static const char *gDepthFragmentShaderSource =
+    "#version 330\n"
+    "uniform sampler2D image;\n"
+    "uniform float maxRange;\n"
+    "in vec2 uv0;\n"
+    "out vec4 fragColor;\n"
+    "void main() {\n"
+    "   float normalizedDepth = texture(image, uv0).x / maxRange;\n"
+    "   fragColor = vec4(normalizedDepth, normalizedDepth, normalizedDepth, 1.0);\n"
+    "}\n";
 
 QOpenGLContext *WbRenderingDeviceWindow::cMainOpenGLContext = NULL;
 
@@ -96,21 +101,21 @@ void WbRenderingDeviceWindow::storeOpenGLContext(QOpenGLContext *context) {
   cMainOpenGLContext = context;
 }
 
-WbRenderingDeviceWindow::WbRenderingDeviceWindow(WbRenderingDevice *device) :
-  QWindow(),
-  mContext(NULL),
-  mProgram(NULL),
-  mDevice(device),
-  mTextureGLId(device->textureGLId()),
-  mBackgroundTextureGLId(device->backgroundTextureGLId()),
-  mMaskTextureGLId(device->maskTextureGLId()),
-  mForegroundTextureGLId(device->foregroundTextureGLId()),
-  mVboId(NULL),
-  mInitialized(false),
-  mXFactor(0.0f),
-  mYFactor(0.0f),
-  mUpdateRequested(true),
-  mShowOverlayOnClose(true) {
+WbRenderingDeviceWindow::WbRenderingDeviceWindow(WbRenderingDevice *device)
+    : QWindow(),
+      mContext(NULL),
+      mProgram(NULL),
+      mDevice(device),
+      mTextureGLId(device->textureGLId()),
+      mBackgroundTextureGLId(device->backgroundTextureGLId()),
+      mMaskTextureGLId(device->maskTextureGLId()),
+      mForegroundTextureGLId(device->foregroundTextureGLId()),
+      mVboId(NULL),
+      mInitialized(false),
+      mXFactor(0.0f),
+      mYFactor(0.0f),
+      mUpdateRequested(true),
+      mShowOverlayOnClose(true) {
   setSurfaceType(QWindow::OpenGLSurface);
   assert(cMainOpenGLContext);
   QSurfaceFormat surfaceFormat = cMainOpenGLContext->format();
@@ -154,16 +159,13 @@ WbRenderingDeviceWindow::WbRenderingDeviceWindow(WbRenderingDevice *device) :
 }
 
 WbRenderingDeviceWindow::~WbRenderingDeviceWindow() {
-  if (!mContext)
-    return;
+  if (!mContext) return;
 
-  if (!isVisible())
-    show();  // if the window is not exposed mContext->makeCurrent() doesn't work
+  if (!isVisible()) show();  // if the window is not exposed mContext->makeCurrent() doesn't work
 
   const bool success = mContext->makeCurrent(this);
   assert(success);
-  if (!success)
-    return;
+  if (!success) return;
   QOpenGLFunctions_3_3_Core *f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_3_3_Core>(mContext);
   f->glDeleteVertexArrays(1, &mVaoId);
   f->glDeleteBuffers(2, reinterpret_cast<GLuint *>(&mVboId));
@@ -193,8 +195,7 @@ void WbRenderingDeviceWindow::initialize() {
   mMaskTextureUniform = mProgram->uniformLocation("mask");
   mActiveTexturesUniform = mProgram->uniformLocation("activeTextures");
 
-  if (!mDevice->hasBeenSetup())
-    return;
+  if (!mDevice->hasBeenSetup()) return;
 
   QOpenGLFunctions_3_3_Core *f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_3_3_Core>(mContext);
   if (mAbstractCamera == NULL) {
@@ -293,12 +294,10 @@ void WbRenderingDeviceWindow::render() {
 }
 
 void WbRenderingDeviceWindow::renderNow() {
-  if (!mUpdateRequested || !isExposed())
-    return;
+  if (!mUpdateRequested || !isExposed()) return;
 
   WbPerformanceLog *log = WbPerformanceLog::instance();
-  if (log)
-    log->startMeasure(WbPerformanceLog::DEVICE_WINDOW_RENDERING, mDevice->deviceName() + " window");
+  if (log) log->startMeasure(WbPerformanceLog::DEVICE_WINDOW_RENDERING, mDevice->deviceName() + " window");
 
   if (!mContext) {
     mContext = new QOpenGLContext(this);
@@ -310,11 +309,10 @@ void WbRenderingDeviceWindow::renderNow() {
 #ifndef NDEBUG
   const bool success =
 #endif  // NDEBUG
-    mContext->makeCurrent(this);
+      mContext->makeCurrent(this);
   assert(success);
 
-  if (!mInitialized)
-    initialize();
+  if (!mInitialized) initialize();
 
   render();
 
@@ -324,8 +322,7 @@ void WbRenderingDeviceWindow::renderNow() {
 
   mUpdateRequested = false;
 
-  if (log)
-    log->stopMeasure(WbPerformanceLog::DEVICE_WINDOW_RENDERING, mDevice->deviceName() + " window");
+  if (log) log->stopMeasure(WbPerformanceLog::DEVICE_WINDOW_RENDERING, mDevice->deviceName() + " window");
 }
 
 bool WbRenderingDeviceWindow::event(QEvent *event) {
@@ -338,13 +335,11 @@ bool WbRenderingDeviceWindow::event(QEvent *event) {
     case QEvent::Show:
       mShowOverlayOnClose = true;
       mDevice->enableExternalWindow(true);
-      if (!mPreviousGeometry.isNull())
-        setGeometry(mPreviousGeometry);
+      if (!mPreviousGeometry.isNull()) setGeometry(mPreviousGeometry);
       return QWindow::event(event);
     case QEvent::Close:
       mPreviousGeometry = geometry();
-      if (mShowOverlayOnClose)
-        mDevice->enableExternalWindow(false);
+      if (mShowOverlayOnClose) mDevice->enableExternalWindow(false);
     default:
       return QWindow::event(event);
   }
@@ -387,7 +382,8 @@ void WbRenderingDeviceWindow::updateTextureGLId(int id, WbRenderingDevice::Textu
 void WbRenderingDeviceWindow::listenToBackgroundImageChanges(const WbRenderingDevice *previousAttachedDevice,
                                                              const WbRenderingDevice *newAttachedDevice) {
   if (previousAttachedDevice)
-    disconnect(previousAttachedDevice, &WbRenderingDevice::textureUpdated, this, &WbRenderingDeviceWindow::requestUpdate);
+    disconnect(previousAttachedDevice, &WbRenderingDevice::textureUpdated, this,
+               &WbRenderingDeviceWindow::requestUpdate);
   if (newAttachedDevice)
     connect(newAttachedDevice, &WbRenderingDevice::textureUpdated, this, &WbRenderingDeviceWindow::requestUpdate);
 }

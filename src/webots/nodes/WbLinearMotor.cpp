@@ -38,8 +38,7 @@ WbLinearMotor::WbLinearMotor(const WbNode &other) : WbMotor(other) {
   init();
 }
 
-WbLinearMotor::~WbLinearMotor() {
-}
+WbLinearMotor::~WbLinearMotor() {}
 
 void WbLinearMotor::turnOffMotor() {
   WbJoint *j = joint();

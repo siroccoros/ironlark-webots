@@ -50,8 +50,7 @@ void WbCharger::init() {
   mParentRobot = NULL;
   mRobot = NULL;
   mElementsUpdateRequired = true;
-  if (mBattery->size() > CURRENT_ENERGY)
-    mSavedEnergies[stateId()] = mBattery->item(CURRENT_ENERGY);
+  if (mBattery->size() > CURRENT_ENERGY) mSavedEnergies[stateId()] = mBattery->item(CURRENT_ENERGY);
 }
 
 WbCharger::WbCharger(WbTokenizer *tokenizer) : WbSolid("Charger", tokenizer) {
@@ -66,8 +65,7 @@ WbCharger::WbCharger(const WbNode &other) : WbSolid(other) {
   init();
 }
 
-WbCharger::~WbCharger() {
-}
+WbCharger::~WbCharger() {}
 
 void WbCharger::postFinalize() {
   WbSolid::postFinalize();
@@ -141,7 +139,8 @@ void WbCharger::findMaterialsAndLights(const WbGroup *const g) {
       const WbAppearance *const appearance = shape->appearance();
       WbPbrAppearance *const pbrAppearance = shape->pbrAppearance();
       if (appearance) {
-        connect(appearance, &WbAppearance::destroyed, this, &WbCharger::updateElementsWhenRequired, Qt::UniqueConnection);
+        connect(appearance, &WbAppearance::destroyed, this, &WbCharger::updateElementsWhenRequired,
+                Qt::UniqueConnection);
         connect(appearance, &WbAppearance::changed, this, &WbCharger::updateElementsWhenRequired, Qt::UniqueConnection);
         WbMaterial *const material = appearance->material();
         if (material) {
@@ -151,15 +150,16 @@ void WbCharger::findMaterialsAndLights(const WbGroup *const g) {
                                                    material->initialEmissiveColor().blue()));
         }
       } else if (pbrAppearance) {
-        connect(pbrAppearance, &WbMaterial::destroyed, this, &WbCharger::updateElementsWhenRequired, Qt::UniqueConnection);
+        connect(pbrAppearance, &WbMaterial::destroyed, this, &WbCharger::updateElementsWhenRequired,
+                Qt::UniqueConnection);
         mVisualElements.append(new VisualElement(pbrAppearance, pbrAppearance->initialEmissiveColor().red(),
                                                  pbrAppearance->initialEmissiveColor().green(),
                                                  pbrAppearance->initialEmissiveColor().blue()));
       }
     } else if (light) {
       connect(light, &WbLight::destroyed, this, &WbCharger::updateElementsWhenRequired, Qt::UniqueConnection);
-      mVisualElements.append(
-        new VisualElement(light, light->initialColor().red(), light->initialColor().green(), light->initialColor().blue()));
+      mVisualElements.append(new VisualElement(light, light->initialColor().red(), light->initialColor().green(),
+                                               light->initialColor().blue()));
     } else if (group) {
       connect(group, &WbGroup::childAdded, this, &WbCharger::updateElementsWhenRequired, Qt::UniqueConnection);
       connect(group, &WbGroup::destroyed, this, &WbCharger::updateElementsWhenRequired, Qt::UniqueConnection);
@@ -167,20 +167,19 @@ void WbCharger::findMaterialsAndLights(const WbGroup *const g) {
     }
   }
   if (g == this && !isAnyMaterialOrLightFound()) {
-    parsingWarn(tr("No Material and no Light found. "
-                   "The first child of a Charger should be either a Shape, a Light "
-                   "or a Group containing Shape and Light nodes."));
+    parsingWarn(
+        tr("No Material and no Light found. "
+           "The first child of a Charger should be either a Shape, a Light "
+           "or a Group containing Shape and Light nodes."));
   }
 }
 
 void WbCharger::prePhysicsStep(double ms) {
   WbSolid::prePhysicsStep(ms);
 
-  if (mBattery->size() < 3)
-    return;
+  if (mBattery->size() < 3) return;
 
-  if (mElementsUpdateRequired)
-    findMaterialsAndLights(this);
+  if (mElementsUpdateRequired) findMaterialsAndLights(this);
 
   const QList<WbRobot *> &robots = WbWorld::instance()->robots();
   foreach (WbRobot *const robot, robots)
@@ -194,8 +193,7 @@ void WbCharger::prePhysicsStep(double ms) {
   // The Charger collects energy from the Nature (Sun, Earth, Water, etc.)
   if (mRobot == NULL || mRobot->battery().size() < 3) {
     newEnergy += energyUploadSpeed * ms / 1000;
-    if (newEnergy > maxEnergy)
-      newEnergy = maxEnergy;
+    if (newEnergy > maxEnergy) newEnergy = maxEnergy;
   } else {  // exchange of energy from the Charger to the Robot
     double e = (mRobot->energyUploadSpeed() * ms) / 1000.0;
     if (e > currentEnergy) {  // robot cannot take more than available
@@ -212,8 +210,7 @@ void WbCharger::prePhysicsStep(double ms) {
       newEnergy = currentEnergy;  // no energy is transferred
     else {
       robotCurrentEnergy += e;
-      if (robotCurrentEnergy > mRobot->maxEnergy())
-        robotCurrentEnergy = mRobot->maxEnergy();
+      if (robotCurrentEnergy > mRobot->maxEnergy()) robotCurrentEnergy = mRobot->maxEnergy();
     }
     mRobot->setCurrentEnergy(robotCurrentEnergy);
   }
@@ -231,14 +228,12 @@ void WbCharger::checkContact(WbRobot *const r) {
     // do not charge itself
     return;
 
-  if (mRobot && mRobot != r)
-    return;  // Charger is already busy
+  if (mRobot && mRobot != r) return;  // Charger is already busy
 
   const WbVector3 &dist = matrix().translation() - r->translation();
   const double norm2 = dist.length2();
   double r2 = mRadius->value();
-  if (mRobot)
-    r2 *= 1.1;  // tolerance to maintain contact
+  if (mRobot) r2 *= 1.1;  // tolerance to maintain contact
   r2 *= r2;
   // printf("range^2: %g <= %g\n", norm2, r2);
   if (norm2 > r2)
@@ -254,14 +249,12 @@ void WbCharger::checkContact(WbRobot *const r) {
 void WbCharger::reset(const QString &id) {
   WbSolid::reset(id);
   mRobot = NULL;
-  if (mBattery->size() > CURRENT_ENERGY)
-    mBattery->setItem(CURRENT_ENERGY, mSavedEnergies[id]);
+  if (mBattery->size() > CURRENT_ENERGY) mBattery->setItem(CURRENT_ENERGY, mSavedEnergies[id]);
   if (mBattery->size() > MAX_ENERGY)
     updateMaterialsAndLights(mBattery->item(CURRENT_ENERGY) / mBattery->item(MAX_ENERGY));
 }
 
 void WbCharger::save(const QString &id) {
   WbSolid::save(id);
-  if (mBattery->size() > CURRENT_ENERGY)
-    mSavedEnergies[id] = mBattery->item(CURRENT_ENERGY);
+  if (mBattery->size() > CURRENT_ENERGY) mSavedEnergies[id] = mBattery->item(CURRENT_ENERGY);
 }

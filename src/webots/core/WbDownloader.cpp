@@ -19,13 +19,8 @@
 #include <QtNetwork/QNetworkReply>
 #include <QtNetwork/QNetworkRequest>
 
-WbDownloader::WbDownloader(const QUrl &url, const WbDownloader *existingDownload, QObject *parent) :
-  QObject(parent),
-  mUrl(url),
-  mNetworkReply(NULL),
-  mExistingDownload(existingDownload),
-  mFinished(false) {
-}
+WbDownloader::WbDownloader(const QUrl &url, const WbDownloader *existingDownload, QObject *parent)
+    : QObject(parent), mUrl(url), mNetworkReply(NULL), mExistingDownload(existingDownload), mFinished(false) {}
 
 WbDownloader::~WbDownloader() {
   if (mNetworkReply) {
@@ -40,7 +35,8 @@ WbDownloader::~WbDownloader() {
 void WbDownloader::download() {
   if (mExistingDownload) {
     if (!mExistingDownload->hasFinished())
-      connect(mExistingDownload->networkReply(), &QNetworkReply::finished, this, &WbDownloader::finished, Qt::UniqueConnection);
+      connect(mExistingDownload->networkReply(), &QNetworkReply::finished, this, &WbDownloader::finished,
+              Qt::UniqueConnection);
     else
       finished();
 
@@ -63,9 +59,9 @@ void WbDownloader::finished() {
   if (mNetworkReply) {
     if (mNetworkReply->error()) {
       mError = tr("Cannot download '%1', error code: %2: %3")
-                 .arg(mUrl.toString())
-                 .arg(mNetworkReply->error())
-                 .arg(mNetworkReply->errorString());
+                   .arg(mUrl.toString())
+                   .arg(mNetworkReply->error())
+                   .arg(mNetworkReply->errorString());
     } else {  // only save to disk the primary download, copies don't need to
       assert(mNetworkReply != NULL);
       WbNetwork::instance()->save(mUrl.toString(), mNetworkReply->readAll());
@@ -77,6 +73,5 @@ void WbDownloader::finished() {
 }
 
 void WbDownloader::abort() {
-  if (mNetworkReply)
-    mNetworkReply->abort();
+  if (mNetworkReply) mNetworkReply->abort();
 };

@@ -26,8 +26,8 @@ void WbAbstractAppearance::init() {
   mNameValue = mName->value();
 }
 
-WbAbstractAppearance::WbAbstractAppearance(const QString &modelName, WbTokenizer *tokenizer) :
-  WbBaseNode(modelName, tokenizer) {
+WbAbstractAppearance::WbAbstractAppearance(const QString &modelName, WbTokenizer *tokenizer)
+    : WbBaseNode(modelName, tokenizer) {
   init();
 }
 
@@ -39,7 +39,8 @@ WbAbstractAppearance::WbAbstractAppearance(const WbNode &other) : WbBaseNode(oth
   init();
 }
 
-WbAbstractAppearance::WbAbstractAppearance(const QString &modelName, const aiMaterial *material) : WbBaseNode(modelName) {
+WbAbstractAppearance::WbAbstractAppearance(const QString &modelName, const aiMaterial *material)
+    : WbBaseNode(modelName) {
   aiString nameString("PBRAppearance");
   material->Get(AI_MATKEY_NAME, nameString);
   mName = new WbSFString(QString(nameString.C_Str()));
@@ -57,8 +58,7 @@ WbAbstractAppearance::~WbAbstractAppearance() {
 
 void WbAbstractAppearance::preFinalize() {
   WbBaseNode::preFinalize();
-  if (textureTransform())
-    textureTransform()->preFinalize();
+  if (textureTransform()) textureTransform()->preFinalize();
 
   updateTextureTransform();
 }
@@ -66,8 +66,7 @@ void WbAbstractAppearance::preFinalize() {
 void WbAbstractAppearance::postFinalize() {
   WbBaseNode::postFinalize();
 
-  if (textureTransform())
-    textureTransform()->postFinalize();
+  if (textureTransform()) textureTransform()->postFinalize();
 
   connect(mName, &WbSFString::changed, this, &WbAbstractAppearance::updateName);
   connect(mTextureTransform, &WbSFNode::changed, this, &WbAbstractAppearance::updateTextureTransform);
@@ -75,16 +74,14 @@ void WbAbstractAppearance::postFinalize() {
 
 void WbAbstractAppearance::reset(const QString &id) {
   WbBaseNode::reset(id);
-  if (textureTransform())
-    textureTransform()->reset(id);
+  if (textureTransform()) textureTransform()->reset(id);
 }
 
 void WbAbstractAppearance::createWrenObjects() {
   WbBaseNode::createWrenObjects();
   updateName();
 
-  if (textureTransform())
-    textureTransform()->createWrenObjects();
+  if (textureTransform()) textureTransform()->createWrenObjects();
 }
 
 void WbAbstractAppearance::updateTextureTransform() {
@@ -92,13 +89,11 @@ void WbAbstractAppearance::updateTextureTransform() {
     connect(textureTransform(), &WbTextureTransform::changed, this, &WbAbstractAppearance::updateTextureTransform,
             Qt::UniqueConnection);
 
-  if (isPostFinalizedCalled())
-    emit changed();
+  if (isPostFinalizedCalled()) emit changed();
 }
 
 void WbAbstractAppearance::updateName() {
-  if (isPostFinalizedCalled())
-    emit nameChanged(mName->value(), mNameValue);
+  if (isPostFinalizedCalled()) emit nameChanged(mName->value(), mNameValue);
   mNameValue = mName->value();
 }
 
@@ -108,7 +103,6 @@ WbTextureTransform *WbAbstractAppearance::textureTransform() const {
 
 WbVector2 WbAbstractAppearance::transformUVCoordinate(const WbVector2 &uv) const {
   const WbTextureTransform *tt = textureTransform();
-  if (tt)
-    return tt->transformUVCoordinate(uv);
+  if (tt) return tt->transformUVCoordinate(uv);
   return uv;
 }

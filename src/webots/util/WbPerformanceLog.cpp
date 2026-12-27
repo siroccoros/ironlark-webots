@@ -47,22 +47,19 @@ Measurement::~Measurement() {
 }
 
 void Measurement::start() {
-  if (mTimer->isValid())
-    return;
+  if (mTimer->isValid()) return;
   mTimer->start();
 }
 
 void Measurement::stop() {
-  if (!mTimer->isValid())
-    return;
+  if (!mTimer->isValid()) return;
   mTotalValue += (unsigned int)(mTimer->nsecsElapsed() * 1e-3);  // micro seconds precision
   mValuesCount++;
   mTimer->invalidate();
 }
 
 double Measurement::averageValue() const {
-  if (mValuesCount == 0)
-    return 0.0;
+  if (mValuesCount == 0) return 0.0;
   return 1e-3 * (mTotalValue / mValuesCount);
 }
 
@@ -71,18 +68,14 @@ double Measurement::totalValue() const {
 }
 
 static bool gLogSystemInfo = false;
-static const char *const gInfoLabels[] = {"loading",           "prePhysics",
-                                          "physics",           "postPhysics",
-                                          "mainRendering",
-                                          "gpuMemoryTransfer", "trianglesCount",
-                                          "deviceRendering",   "deviceWindowRendering",
-                                          "controller"};
+static const char *const gInfoLabels[] = {
+    "loading",           "prePhysics",     "physics",         "postPhysics",           "mainRendering",
+    "gpuMemoryTransfer", "trianglesCount", "deviceRendering", "deviceWindowRendering", "controller"};
 
 WbPerformanceLog *WbPerformanceLog::cInstance = NULL;
 
 void WbPerformanceLog::createInstance(const QString &fileName, int stepsCount) {
-  if (cInstance)
-    return;
+  if (cInstance) return;
 
   cInstance = new WbPerformanceLog(fileName, stepsCount);
 }
@@ -96,17 +89,17 @@ void WbPerformanceLog::enableSystemInfoLog(bool enabled) {
   gLogSystemInfo = enabled;
 }
 
-WbPerformanceLog::WbPerformanceLog(const QString &fileName, int stepsCount) :
-  mFileName(fileName),
-  mFile(NULL),
-  mStepsCountToBeLogged(stepsCount),
-  mStepsCount(0),
-  mValues(INFO_COUNT, 0.0),
-  mValuesCount(INFO_COUNT, 0),
-  mTimers(INFO_COUNT),
-  mAverageFPS(0.0),
-  mTimeStep(0),
-  mIsLogCompleted(false) {
+WbPerformanceLog::WbPerformanceLog(const QString &fileName, int stepsCount)
+    : mFileName(fileName),
+      mFile(NULL),
+      mStepsCountToBeLogged(stepsCount),
+      mStepsCount(0),
+      mValues(INFO_COUNT, 0.0),
+      mValuesCount(INFO_COUNT, 0),
+      mTimers(INFO_COUNT),
+      mAverageFPS(0.0),
+      mTimeStep(0),
+      mIsLogCompleted(false) {
   mFile = new QFile(mFileName);
   for (int i = 0; i < INFO_COUNT; ++i)
     mTimers[i] = new QElapsedTimer();
@@ -120,13 +113,11 @@ WbPerformanceLog::~WbPerformanceLog() {
 }
 
 void WbPerformanceLog::worldClosed(const QString &worldName, const QString &worldMetrics) {
-  if (mStepsCount == 0)
-    return;
+  if (mStepsCount == 0) return;
 
   // log the system info only once per file if requested
   bool logSysInfo = gLogSystemInfo && !mFile->exists();
-  if (!openFile())
-    return;
+  if (!openFile()) return;
 
   QTextStream out(mFile);
   if (logSysInfo) {
@@ -165,8 +156,7 @@ void WbPerformanceLog::worldClosed(const QString &worldName, const QString &worl
 }
 
 void WbPerformanceLog::writeTotalValues() {
-  if (!openFile())
-    return;
+  if (!openFile()) return;
   QTextStream out(mFile);
 
   out << "Threads count: " << WbOdeContext::instance()->numberOfThreads() << "\n";
@@ -197,7 +187,8 @@ void WbPerformanceLog::writeTotalValues() {
     headers.append("<controller:" + key + "(ms)>");
   out << "<mode> <stepsCount> " << headers.join(" ");
 
-  out << "\n" << QString("AVG").leftJustified(6, ' ') << " " << QString::number(mStepsCount).rightJustified(12, ' ') << " ";
+  out << "\n"
+      << QString("AVG").leftJustified(6, ' ') << " " << QString::number(mStepsCount).rightJustified(12, ' ') << " ";
   int i = 0;
   for (; i < INFO_COUNT - 4; ++i) {
     double value = 0.0;
@@ -217,7 +208,8 @@ void WbPerformanceLog::writeTotalValues() {
     out << justifiedNumber(mControllersValues.value(key)->averageValue(), headers[i++].size()) << " ";
 
   // total
-  out << "\n" << QString("TOT").leftJustified(6, ' ') << " " << QString::number(mStepsCount).rightJustified(12, ' ') << " ";
+  out << "\n"
+      << QString("TOT").leftJustified(6, ' ') << " " << QString::number(mStepsCount).rightJustified(12, ' ') << " ";
   for (i = 0; i < INFO_COUNT - 4; ++i) {
     double value = 0.0;
     if (i == MAIN_TRIANGLES_COUNT)
@@ -238,8 +230,7 @@ void WbPerformanceLog::writeTotalValues() {
 }
 
 void WbPerformanceLog::stepChanged() {
-  if (mIsLogCompleted)
-    return;
+  if (mIsLogCompleted) return;
 
   if (mStepsCountToBeLogged > 0 && mStepsCount == mStepsCountToBeLogged)
     mIsLogCompleted = true;
@@ -256,8 +247,7 @@ void WbPerformanceLog::stepChanged() {
 }
 
 void WbPerformanceLog::startMeasure(InfoType type, const QString &object) {
-  if (mIsLogCompleted)
-    return;
+  if (mIsLogCompleted) return;
 
   if (!object.isEmpty()) {
     Measurement *measurement = NULL;
@@ -281,8 +271,7 @@ void WbPerformanceLog::startMeasure(InfoType type, const QString &object) {
 }
 
 void WbPerformanceLog::stopMeasure(InfoType type, const QString &object) {
-  if (mIsLogCompleted)
-    return;
+  if (mIsLogCompleted) return;
 
   if (!object.isEmpty()) {
     Measurement *measurement = NULL;
@@ -290,8 +279,7 @@ void WbPerformanceLog::stopMeasure(InfoType type, const QString &object) {
       measurement = mRenderingDevicesValues.value(object);
     else if (type == CONTROLLER)
       measurement = mControllersValues.value(object);
-    if (measurement)
-      measurement->stop();
+    if (measurement) measurement->stop();
   } else if (mTimers[type]->isValid()) {
     mValues[type] += mTimers[type]->nsecsElapsed() * 1e-3;
     mValuesCount[type] += 1;
@@ -305,8 +293,7 @@ void WbPerformanceLog::reportStepRenderingStats(int trianglesCount) {
 }
 
 void WbPerformanceLog::writeLog(const QString &text) {
-  if (!openFile())
-    return;
+  if (!openFile()) return;
   QTextStream out(mFile);
   out << text;
   closeFile();

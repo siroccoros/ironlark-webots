@@ -91,8 +91,7 @@ static void inertial_unit_cleanup(WbDevice *d) {
 
 static void inertial_unit_toggle_remote(WbDevice *d, WbRequest *r) {
   InertialUnit *inertial_unit = d->pdata;
-  if (inertial_unit->sampling_period != 0)
-    inertial_unit->enable = true;
+  if (inertial_unit->sampling_period != 0) inertial_unit->enable = true;
 }
 
 void wb_inertial_unit_init(WbDevice *);
@@ -149,7 +148,8 @@ const double *wb_inertial_unit_get_roll_pitch_yaw(WbDeviceTag tag) {
   const InertialUnit *inertial_unit = inertial_unit_get_struct(tag);
   if (inertial_unit) {
     if (inertial_unit->sampling_period <= 0)
-      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_inertial_unit_enable().\n", __FUNCTION__);
+      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_inertial_unit_enable().\n",
+              __FUNCTION__);
 
     const double *q = inertial_unit->quaternion;
 
@@ -186,7 +186,8 @@ const double *wb_inertial_unit_get_quaternion(WbDeviceTag tag) {
   const InertialUnit *inertial_unit = inertial_unit_get_struct(tag);
   if (inertial_unit) {
     if (inertial_unit->sampling_period <= 0)
-      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_inertial_unit_enable().\n", __FUNCTION__);
+      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_inertial_unit_enable().\n",
+              __FUNCTION__);
     result = inertial_unit->quaternion;
   } else
     fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);

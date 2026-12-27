@@ -18,8 +18,8 @@
 
 // Resize manipulator of the sphere
 
-WbRegularResizeManipulator::WbRegularResizeManipulator(int uniqueId, ResizeConstraint constraint) :
-  WbWrenAbstractResizeManipulator(constraint) {
+WbRegularResizeManipulator::WbRegularResizeManipulator(int uniqueId, ResizeConstraint constraint)
+    : WbWrenAbstractResizeManipulator(constraint) {
   initializeHandlesEntities();
 }
 
@@ -33,8 +33,8 @@ WbPlaneResizeManipulator::WbPlaneResizeManipulator(int uniqueId) : WbWrenAbstrac
 // Scale Manipulator //
 ///////////////////////
 
-WbScaleManipulator::WbScaleManipulator(int uniqueId, ResizeConstraint constraint) :
-  WbWrenAbstractResizeManipulator(constraint) {
+WbScaleManipulator::WbScaleManipulator(int uniqueId, ResizeConstraint constraint)
+    : WbWrenAbstractResizeManipulator(constraint) {
   mUniformMaterialIndex = Z;
   initializeHandlesEntities(false);
 }

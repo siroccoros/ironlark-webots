@@ -88,36 +88,33 @@ void WbCone::setResizeManipulatorDimensions() {
   WbVector3 scale(mBottomRadius->value(), mBottomRadius->value(), mHeight->value());
 
   const WbTransform *const up = upperTransform();
-  if (up)
-    scale *= up->absoluteScale();
+  if (up) scale *= up->absoluteScale();
 
   resizeManipulator()->updateHandleScale(scale.ptr());
   updateResizeHandlesSize();
 }
 
 void WbCone::createResizeManipulator() {
-  mResizeManipulator = new WbRegularResizeManipulator(uniqueId(), WbWrenAbstractResizeManipulator::ResizeConstraint::X_EQUAL_Y);
+  mResizeManipulator =
+      new WbRegularResizeManipulator(uniqueId(), WbWrenAbstractResizeManipulator::ResizeConstraint::X_EQUAL_Y);
 }
 
 bool WbCone::areSizeFieldsVisibleAndNotRegenerator() const {
   const WbField *const heightField = findField("height", true);
   const WbField *const radiusField = findField("bottomRadius", true);
   return WbVrmlNodeUtilities::isVisible(heightField) && WbVrmlNodeUtilities::isVisible(radiusField) &&
-         !WbNodeUtilities::isTemplateRegeneratorField(heightField) && !WbNodeUtilities::isTemplateRegeneratorField(radiusField);
+         !WbNodeUtilities::isTemplateRegeneratorField(heightField) &&
+         !WbNodeUtilities::isTemplateRegeneratorField(radiusField);
 }
 
 bool WbCone::sanitizeFields() {
-  if (isInBoundingObject())
-    return false;
+  if (isInBoundingObject()) return false;
 
-  if (WbFieldChecker::resetIntIfNotInRangeWithIncludedBounds(this, mSubdivision, 3, 1000, 3))
-    return false;
+  if (WbFieldChecker::resetIntIfNotInRangeWithIncludedBounds(this, mSubdivision, 3, 1000, 3)) return false;
 
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mBottomRadius, 1.0))
-    return false;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mBottomRadius, 1.0)) return false;
 
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mHeight, 1.0))
-    return false;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mHeight, 1.0)) return false;
 
   return true;
 }
@@ -128,8 +125,7 @@ void WbCone::buildWrenMesh() {
   wr_static_mesh_delete(mWrenMesh);
   mWrenMesh = NULL;
 
-  if (mBottom->isFalse() && mSide->isFalse())
-    return;
+  if (mBottom->isFalse() && mSide->isFalse()) return;
 
   WbGeometry::computeWrenRenderable();
 
@@ -149,8 +145,7 @@ void WbCone::rescale(const WbVector3 &scale) {
   else if (scale.z() != 1.0)
     setBottomRadius(bottomRadius() * scale.z());
 
-  if (scale.y() != 1.0)
-    setHeight(height() * scale.y());
+  if (scale.y() != 1.0) setHeight(height() * scale.y());
 }
 
 double WbCone::height() const {
@@ -170,68 +165,55 @@ void WbCone::setBottomRadius(double r) {
 }
 
 void WbCone::updateBottomRadius() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   updateScale();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbCone::updateHeight() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   updateScale();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbCone::updateSide() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbCone::updateBottom() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
-  if (mBoundingSphere && !isInBoundingObject())
-    mBoundingSphere->setOwnerSizeChanged();
+  if (mBoundingSphere && !isInBoundingObject()) mBoundingSphere->setOwnerSizeChanged();
 
-  if (resizeManipulator() && resizeManipulator()->isAttached())
-    setResizeManipulatorDimensions();
+  if (resizeManipulator() && resizeManipulator()->isAttached()) setResizeManipulatorDimensions();
 
   emit changed();
 }
 
 void WbCone::updateSubdivision() {
-  if (!sanitizeFields())
-    return;
+  if (!sanitizeFields()) return;
 
   buildWrenMesh();
 
@@ -270,8 +252,7 @@ QStringList WbCone::fieldsToSynchronizeWithW3d() const {
 bool WbCone::pickUVCoordinate(WbVector2 &uv, const WbRay &ray, int textureCoordSet) const {
   WbVector3 localCollisionPoint;
   const double collisionDistance = computeLocalCollisionPoint(localCollisionPoint, ray);
-  if (collisionDistance < 0.0)
-    return false;
+  if (collisionDistance < 0.0) return false;
 
   const double h = scaledHeight();
   const double r = scaledBottomRadius() * (0.5 - localCollisionPoint.z() / h);
@@ -305,8 +286,7 @@ bool WbCone::pickUVCoordinate(WbVector2 &uv, const WbRay &ray, int textureCoordS
     u = theta / (2.0 * M_PI);
     v = 1.0 - (localCollisionPoint.z() + h / 2.0) / h;
 
-    if (textureCoordSet == 1)
-      u *= 0.5;
+    if (textureCoordSet == 1) u *= 0.5;
   }
 
   uv.setXy(u, v);
@@ -363,7 +343,8 @@ double WbCone::computeLocalCollisionPoint(WbVector3 &point, const WbRay &ray) co
   // distance from bottom face
   if (mBottom->value()) {
     std::pair<bool, double> intersection =
-      WbRay(origin, direction).intersects(WbAffinePlane(WbVector3(0.0, 0.0, -1.0), WbVector3(0.0, 0.0, -h / 2.0)), true);
+        WbRay(origin, direction)
+            .intersects(WbAffinePlane(WbVector3(0.0, 0.0, -1.0), WbVector3(0.0, 0.0, -h / 2.0)), true);
     if (intersection.first && intersection.second > 0.0 && intersection.second < d) {
       const WbVector3 &p = origin + intersection.second * direction;
       if (p.x() * p.x() + p.y() * p.y() <= radius2) {
@@ -372,8 +353,7 @@ double WbCone::computeLocalCollisionPoint(WbVector3 &point, const WbRay &ray) co
     }
   }
 
-  if (d == std::numeric_limits<double>::infinity())
-    return -1;
+  if (d == std::numeric_limits<double>::infinity()) return -1;
 
   point = origin + d * direction;
   return d;
@@ -401,7 +381,7 @@ void WbCone::recomputeBoundingSphere() const {
 ////////////////////////
 
 WbVector3 WbCone::computeFrictionDirection(const WbVector3 &normal) const {
-  parsingWarn(
-    tr("A Cone is used in a Bounding object using an asymmetric friction. Cone does not support asymmetric friction"));
+  parsingWarn(tr(
+      "A Cone is used in a Bounding object using an asymmetric friction. Cone does not support asymmetric friction"));
   return WbVector3(0, 0, 0);
 }

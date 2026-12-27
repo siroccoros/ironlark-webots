@@ -18,8 +18,8 @@
 
 #include <QtWidgets/QCheckBox>
 
-WbSaveWarningDialog::WbSaveWarningDialog(const QString &world, bool hideCheckBox, bool reloading, QWidget *parent) :
-  QMessageBox(parent) {
+WbSaveWarningDialog::WbSaveWarningDialog(const QString &world, bool hideCheckBox, bool reloading, QWidget *parent)
+    : QMessageBox(parent) {
   setIcon(QMessageBox::Warning);
   setStandardButtons(QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
   if (reloading) {
@@ -32,7 +32,7 @@ WbSaveWarningDialog::WbSaveWarningDialog(const QString &world, bool hideCheckBox
   if (!hideCheckBox) {
     bool check = WbPreferences::instance()->value("General/checkWebotsUpdateOnStartup").toBool();
     QCheckBox *disableCheckBox =
-      new QCheckBox(tr("Don't display this dialog again (you can re-enable it from the preferences)"), this);
+        new QCheckBox(tr("Don't display this dialog again (you can re-enable it from the preferences)"), this);
     disableCheckBox->setChecked(!check);
     connect(disableCheckBox, &QCheckBox::toggled, this, &WbSaveWarningDialog::disableSaveWarning);
     setCheckBox(disableCheckBox);

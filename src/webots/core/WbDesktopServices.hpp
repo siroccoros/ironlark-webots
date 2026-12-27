@@ -22,7 +22,7 @@
 #include <QtCore/QString>
 
 namespace WbDesktopServices {
-  bool openUrl(const QString &url);
+bool openUrl(const QString &url);
 };
 
 #endif

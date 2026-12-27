@@ -30,21 +30,20 @@ void WbWrenRenderingContext::cleanup() {
 
 const double WbWrenRenderingContext::SOLID_LINE_SCALE_FACTOR = 0.1;
 
-WbWrenRenderingContext::WbWrenRenderingContext(int width, int height) :
-  QObject(),
-  mWidth(width),
-  mHeight(height),
-  mLineScale(0.0),
-  mSolidLineScale(0.0),
-  mRenderingMode(RM_PLAIN),
-  mProjectionMode(PM_PERSPECTIVE),
-  mOptionalRenderingsMask(VM_MAIN) {
+WbWrenRenderingContext::WbWrenRenderingContext(int width, int height)
+    : QObject(),
+      mWidth(width),
+      mHeight(height),
+      mLineScale(0.0),
+      mSolidLineScale(0.0),
+      mRenderingMode(RM_PLAIN),
+      mProjectionMode(PM_PERSPECTIVE),
+      mOptionalRenderingsMask(VM_MAIN) {
   assert(VM_WEBOTS_RANGE_CAMERA == VM_REGULAR + (unsigned int)VF_LASER_BEAM);
 }
 
 WbWrenRenderingContext::~WbWrenRenderingContext() {
-  if (cRenderingContext)
-    cRenderingContext = NULL;
+  if (cRenderingContext) cRenderingContext = NULL;
 }
 
 void WbWrenRenderingContext::setDimension(int width, int height) {
@@ -78,22 +77,19 @@ void WbWrenRenderingContext::enableOptionalRendering(int optionalRendering, bool
     mOptionalRenderingsMask &= ~optionalRendering;
 
   emit optionalRenderingChanged(optionalRendering);
-  if (userAction)
-    emit view3dRefreshRequired();
+  if (userAction) emit view3dRefreshRequired();
 }
 
 void WbWrenRenderingContext::setRenderingMode(int renderingMode, bool userAction) {
   mRenderingMode = renderingMode;
   emit renderingModeChanged();
-  if (userAction)
-    emit view3dRefreshRequired();
+  if (userAction) emit view3dRefreshRequired();
 }
 
 void WbWrenRenderingContext::setProjectionMode(int projectionMode, bool userAction) {
   mProjectionMode = projectionMode;
   emit projectionModeChanged();
-  if (userAction)
-    emit view3dRefreshRequired();
+  if (userAction) emit view3dRefreshRequired();
 }
 
 void WbWrenRenderingContext::requestView3dRefresh() {
@@ -101,40 +97,35 @@ void WbWrenRenderingContext::requestView3dRefresh() {
 }
 
 bool WbWrenRenderingContext::isIntelRenderer() const {
-  if (!wr_gl_state_is_initialized())
-    return false;
+  if (!wr_gl_state_is_initialized()) return false;
 
   const char *vendor = wr_gl_state_get_vendor();
   return (strncasecmp(vendor, "Intel", 5) == 0);
 }
 
 bool WbWrenRenderingContext::isAmdRenderer() const {
-  if (!wr_gl_state_is_initialized())
-    return false;
+  if (!wr_gl_state_is_initialized()) return false;
 
   const char *vendor = wr_gl_state_get_vendor();
   return (strncasecmp(vendor, "Amd", 3) == 0 || strncasecmp(vendor, "ATI", 3) == 0);
 }
 
 bool WbWrenRenderingContext::isNvidiaRenderer() const {
-  if (!wr_gl_state_is_initialized())
-    return false;
+  if (!wr_gl_state_is_initialized()) return false;
 
   const char *vendor = wr_gl_state_get_vendor();
   return (strncasecmp(vendor, "Nvidia", 6) == 0);
 }
 
 bool WbWrenRenderingContext::isMesaRenderer() const {
-  if (!wr_gl_state_is_initialized())
-    return false;
+  if (!wr_gl_state_is_initialized()) return false;
 
   const char *vendor = wr_gl_state_get_vendor();
   return (strncasecmp(vendor, "Mesa", 4) == 0);
 }
 
 bool WbWrenRenderingContext::isMicrosoftRenderer() const {
-  if (!wr_gl_state_is_initialized())
-    return false;
+  if (!wr_gl_state_is_initialized()) return false;
 
   const char *vendor = wr_gl_state_get_vendor();
   return (strncasecmp(vendor, "Microsoft", 9) == 0);

@@ -17,11 +17,11 @@
 #define JSHELPER_HPP
 
 namespace wren {  // namespace wren
-  namespace JSHelper {
-    static bool extension_texture_filter_anisotropic_on = false;
-    void initContext(int width, int height);
-    bool isTextureFilterAnisotropicOn();
-  }  // namespace JSHelper
+namespace JSHelper {
+static bool extension_texture_filter_anisotropic_on = false;
+void initContext(int width, int height);
+bool isTextureFilterAnisotropicOn();
+}  // namespace JSHelper
 }  // namespace wren
 #endif  // JSHELPER_HPP
 

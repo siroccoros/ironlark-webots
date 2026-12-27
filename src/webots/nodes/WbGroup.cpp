@@ -79,21 +79,18 @@ void WbGroup::preFinalize() {
     WbBaseNode *const n = static_cast<WbBaseNode *>(it.next());
     if (!mHasNoSolidAncestor) {
       WbGroup *group = dynamic_cast<WbGroup *>(n);
-      if (group)
-        group->mHasNoSolidAncestor = false;
+      if (group) group->mHasNoSolidAncestor = false;
     }
     n->preFinalize();
     emit childFinalizationHasProgressed(mLoadProgress * 100 / (4 * childCount()));
-    if (mFinalizationCanceled)
-      return;
+    if (mFinalizationCanceled) return;
   }
 }
 
 void WbGroup::postFinalize() {
   WbBaseNode::postFinalize();
 
-  if (isWorldRoot())
-    emit worldLoadingStatusHasChanged(tr("Post-finalizing nodes"));
+  if (isWorldRoot()) emit worldLoadingStatusHasChanged(tr("Post-finalizing nodes"));
 
   recomputeBoundingSphere();
 
@@ -102,12 +99,10 @@ void WbGroup::postFinalize() {
   connect(mChildren, &WbMFNode::itemChanged, this, &WbGroup::insertChildPrivate);
   // if parent is a slot, it needs to be notified when a new node is inserted
   WbSlot *ps = dynamic_cast<WbSlot *>(parentNode());
-  if (ps)
-    connect(this, &WbGroup::notifyParentSlot, ps, &WbSlot::endPointInserted);
+  if (ps) connect(this, &WbGroup::notifyParentSlot, ps, &WbSlot::endPointInserted);
   // if parent is a joint, it needs to be notified when a new node is inserted
   const WbBasicJoint *pj = dynamic_cast<WbBasicJoint *>(parentNode());
-  if (pj)
-    connect(this, &WbGroup::notifyParentJoint, pj, &WbBasicJoint::endPointChanged);
+  if (pj) connect(this, &WbGroup::notifyParentJoint, pj, &WbBasicJoint::endPointChanged);
 
   const WbGroup *const parent = dynamic_cast<const WbGroup *const>(parentNode());
   if (parent && parent->mHasNoSolidAncestor) {
@@ -125,12 +120,10 @@ void WbGroup::recomputeBoundingSphere() {
   while (it.hasNext()) {
     mLoadProgress++;
     WbBaseNode *const n = static_cast<WbBaseNode *>(it.next());
-    if (!n->isPostFinalizedCalled())
-      n->postFinalize();
+    if (!n->isPostFinalizedCalled()) n->postFinalize();
     mBoundingSphere->addSubBoundingSphere(n->boundingSphere());
     emit childFinalizationHasProgressed(mLoadProgress * 100 / (4 * childCount()));
-    if (mFinalizationCanceled)
-      return;
+    if (mFinalizationCanceled) return;
   }
 }
 
@@ -173,8 +166,7 @@ void WbGroup::deleteAllSolids() {
       solids << s;
     else {
       WbGroup *g = dynamic_cast<WbGroup *>(n);
-      if (g)
-        g->deleteAllSolids();
+      if (g) g->deleteAllSolids();
     }
   }
   foreach (WbSolid *s, solids)
@@ -192,32 +184,28 @@ int WbGroup::nodeIndex(WbNode *child) const {
 void WbGroup::createOdeObjects() {
   WbBaseNode::createOdeObjects();
 
-  if (isWorldRoot())
-    emit worldLoadingStatusHasChanged(tr("Creating ODE objects"));
+  if (isWorldRoot()) emit worldLoadingStatusHasChanged(tr("Creating ODE objects"));
 
   WbMFNode::Iterator it(*mChildren);
   while (it.hasNext()) {
     mLoadProgress++;
     static_cast<WbBaseNode *>(it.next())->createOdeObjects();
     emit childFinalizationHasProgressed(mLoadProgress * 100 / (4 * childCount()));
-    if (mFinalizationCanceled)
-      return;
+    if (mFinalizationCanceled) return;
   }
 }
 
 void WbGroup::createWrenObjects() {
   WbBaseNode::createWrenObjects();
 
-  if (isWorldRoot())
-    emit worldLoadingStatusHasChanged(tr("Creating WREN objects"));
+  if (isWorldRoot()) emit worldLoadingStatusHasChanged(tr("Creating WREN objects"));
 
   WbMFNode::Iterator it(*mChildren);
   while (it.hasNext()) {
     mLoadProgress++;
     static_cast<WbBaseNode *>(it.next())->createWrenObjects();
     emit childFinalizationHasProgressed(mLoadProgress * 100 / (4 * childCount()));
-    if (mFinalizationCanceled)
-      return;
+    if (mFinalizationCanceled) return;
   }
 }
 
@@ -261,8 +249,7 @@ bool WbGroup::isSuitableForInsertionInBoundingObject(bool warning) const {
   WbMFNode::Iterator it(*mChildren);
   while (it.hasNext()) {
     const WbBaseNode *const n = static_cast<WbBaseNode *>(it.next());
-    if (n->isSuitableForInsertionInBoundingObject(warning) == false)
-      return false;
+    if (n->isSuitableForInsertionInBoundingObject(warning) == false) return false;
   }
 
   return true;
@@ -270,23 +257,20 @@ bool WbGroup::isSuitableForInsertionInBoundingObject(bool warning) const {
 
 bool WbGroup::isAValidBoundingObject(bool checkOde, bool warning) const {
   // Checks dimensions of bounding Geometries
-  if (isSuitableForInsertionInBoundingObject(warning) == false)
-    return false;
+  if (isSuitableForInsertionInBoundingObject(warning) == false) return false;
 
   WbMFNode::Iterator it(*mChildren);
   // Checks if there is at least one Geometry (with valid dimensions)
   while (it.hasNext()) {
     const WbBaseNode *const n = static_cast<WbBaseNode *>(it.next());
-    if (n->isAValidBoundingObject(checkOde, false))
-      return true;
+    if (n->isAValidBoundingObject(checkOde, false)) return true;
   }
 
   return false;
 }
 
 void WbGroup::descendantNodeInserted(WbBaseNode *decendant) {
-  if (!parentNode())
-    return;
+  if (!parentNode()) return;
 
   WbGroup *pg = dynamic_cast<WbGroup *>(parentNode());
   if (pg) {
@@ -318,8 +302,7 @@ void WbGroup::insertChildPrivate(int index) {
 
 void WbGroup::monitorChildFinalization(WbBaseNode *child) {
   disconnect(child, &WbBaseNode::finalizationCompleted, this, &WbGroup::monitorChildFinalization);
-  if (mBoundingSphere)
-    mBoundingSphere->addSubBoundingSphere(child->boundingSphere());
+  if (mBoundingSphere) mBoundingSphere->addSubBoundingSphere(child->boundingSphere());
   emit finalizedChildAdded(child);
 }
 
@@ -345,8 +328,7 @@ void WbGroup::forwardJerk() {
   WbMFNode::Iterator it(*mChildren);
   while (it.hasNext()) {
     WbGroup *const childGroup = dynamic_cast<WbGroup *>(it.next());
-    if (childGroup)
-      childGroup->forwardJerk();
+    if (childGroup) childGroup->forwardJerk();
   }
 }
 
@@ -365,8 +347,7 @@ void WbGroup::updateSegmentationColor(const WbRgb &color) {
   WbMFNode::Iterator it(*mChildren);
   while (it.hasNext()) {
     WbBaseNode *const childNode = dynamic_cast<WbBaseNode *>(it.next());
-    if (childNode)
-      childNode->updateSegmentationColor(color);
+    if (childNode) childNode->updateSegmentationColor(color);
   }
 }
 
@@ -378,11 +359,9 @@ bool WbGroup::restoreHiddenKinematicParameters(const HiddenKinematicParametersMa
   WbMFNode::Iterator it(*mChildren);
   while (it.hasNext()) {
     WbGroup *const g = dynamic_cast<WbGroup *>(it.next());
-    if (!g)
-      continue;
+    if (!g) continue;
 
-    if (!g->restoreHiddenKinematicParameters(map, counter))
-      return false;
+    if (!g->restoreHiddenKinematicParameters(map, counter)) return false;
   }
 
   return true;
@@ -392,10 +371,8 @@ bool WbGroup::resetHiddenKinematicParameters() {
   WbMFNode::Iterator it(*mChildren);
   while (it.hasNext()) {
     WbGroup *const g = dynamic_cast<WbGroup *>(it.next());
-    if (!g)
-      continue;
-    if (!g->resetHiddenKinematicParameters())
-      return false;
+    if (!g) continue;
+    if (!g->resetHiddenKinematicParameters()) return false;
   }
 
   return true;
@@ -405,8 +382,7 @@ void WbGroup::collectHiddenKinematicParameters(HiddenKinematicParametersMap &map
   WbMFNode::Iterator it(*mChildren);
   while (it.hasNext()) {
     const WbGroup *const g = dynamic_cast<WbGroup *>(it.next());
-    if (g)
-      g->collectHiddenKinematicParameters(map, counter);
+    if (g) g->collectHiddenKinematicParameters(map, counter);
   }
 }
 
@@ -443,9 +419,9 @@ void WbGroup::writeParameters(WbWriter &writer) const {
             const double pj = (*p)[j];
             if (!std::isnan(pj)) {
               QString axisIndex;
-              if (j > 0)
-                axisIndex.setNum(j + 1);
-              writer.writeFieldStart(QString("hidden position%1_%2_%3").arg(axisIndex).arg(solidIndex).arg(jointIndex), true);
+              if (j > 0) axisIndex.setNum(j + 1);
+              writer.writeFieldStart(QString("hidden position%1_%2_%3").arg(axisIndex).arg(solidIndex).arg(jointIndex),
+                                     true);
               writer << WbPrecision::doubleToString(pj, WbPrecision::DOUBLE_MAX);
               writer.writeFieldEnd(true);
             }

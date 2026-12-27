@@ -94,8 +94,7 @@ void WbLensFlare::detachFromViewport() {
 }
 
 void WbLensFlare::updateTransparency() {
-  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mTransparency, 0.0, 1.0, 0.5))
-    return;
+  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mTransparency, 0.0, 1.0, 0.5)) return;
 
   QMapIterator<WrViewport *, WbWrenLensFlare *> it(mWrenLensFlares);
   while (it.hasNext()) {
@@ -129,8 +128,7 @@ void WbLensFlare::updateDispersal() {
 }
 
 void WbLensFlare::updateHaloWidth() {
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mHaloWidth, 0.5))
-    return;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mHaloWidth, 0.5)) return;
 
   QMapIterator<WrViewport *, WbWrenLensFlare *> it(mWrenLensFlares);
   while (it.hasNext()) {
@@ -148,8 +146,7 @@ void WbLensFlare::updateChromaDistortion() {
 }
 
 void WbLensFlare::updateSamples() {
-  if (WbFieldChecker::resetIntIfNegative(this, mSamples, 1))
-    return;
+  if (WbFieldChecker::resetIntIfNegative(this, mSamples, 1)) return;
 
   QMapIterator<WrViewport *, WbWrenLensFlare *> it(mWrenLensFlares);
   while (it.hasNext()) {
@@ -159,8 +156,7 @@ void WbLensFlare::updateSamples() {
 }
 
 void WbLensFlare::updateBlur() {
-  if (WbFieldChecker::resetIntIfNegative(this, mBlurIterations, 2))
-    return;
+  if (WbFieldChecker::resetIntIfNegative(this, mBlurIterations, 2)) return;
 
   QMapIterator<WrViewport *, WbWrenLensFlare *> it(mWrenLensFlares);
   while (it.hasNext()) {

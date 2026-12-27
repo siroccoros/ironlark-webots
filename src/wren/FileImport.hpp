@@ -19,23 +19,23 @@ struct aiScene;
 
 namespace wren {
 
-  class StaticMesh;
-  class DynamicMesh;
-  class Skeleton;
+class StaticMesh;
+class DynamicMesh;
+class Skeleton;
 
-  namespace fileImport {
+namespace fileImport {
 
-    // Load a mesh from OBJ file
-    // Returns false in case of failure
-    bool importStaticMeshFromObj(const char *fileName, StaticMesh *mesh);
+// Load a mesh from OBJ file
+// Returns false in case of failure
+bool importStaticMeshFromObj(const char *fileName, StaticMesh *mesh);
 
-    const char *importRiggedMeshFromFile(const char *fileName, Skeleton **outputSkeleton, DynamicMesh ***outputMeshes,
-                                         const char ***materialNames, int *count);
-    const char *importRiggedMeshFromMemory(const char *data, int size, const char *hint, Skeleton **outputSkeleton,
-                                           DynamicMesh ***outputMeshes, const char ***materialNames, int *count);
-    const char *importRiggedMesh(const aiScene *scene, Skeleton **outputSkeleton, DynamicMesh ***outputMeshes,
-                                 const char ***materialNames, int *count);
-  };  // namespace fileImport
+const char *importRiggedMeshFromFile(const char *fileName, Skeleton **outputSkeleton, DynamicMesh ***outputMeshes,
+                                     const char ***materialNames, int *count);
+const char *importRiggedMeshFromMemory(const char *data, int size, const char *hint, Skeleton **outputSkeleton,
+                                       DynamicMesh ***outputMeshes, const char ***materialNames, int *count);
+const char *importRiggedMesh(const aiScene *scene, Skeleton **outputSkeleton, DynamicMesh ***outputMeshes,
+                             const char ***materialNames, int *count);
+};  // namespace fileImport
 
 }  // namespace wren
 

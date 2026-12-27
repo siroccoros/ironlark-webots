@@ -33,8 +33,7 @@ void WbDisplayFont::loadFallbackFaces(unsigned int size) {
         QString line = in.readLine();
         if (!line.startsWith("#") && !line.isEmpty()) {
           QString fontPath = WbStandardPaths::fontsPath() + QString(line) + ".ttf";
-          if (QFileInfo(fontPath).exists())
-            fontFilenames << fontPath;
+          if (QFileInfo(fontPath).exists()) fontFilenames << fontPath;
         }
       }
       fallbackFontsFile.close();
@@ -59,8 +58,7 @@ void WbDisplayFont::cleanupFallbackFaces() {
 }
 
 WbDisplayFont::WbDisplayFont() : mFallbackFacesSize(0), mFaceIsInitialized(false), mError(""), mFontSize(0) {
-  if (FT_Init_FreeType(&mLibrary))
-    mError = "An error occurred while initializing the freetype library.";
+  if (FT_Init_FreeType(&mLibrary)) mError = "An error occurred while initializing the freetype library.";
 }
 
 WbDisplayFont::~WbDisplayFont() {
@@ -97,8 +95,7 @@ unsigned char *WbDisplayFont::generateCharBuffer(unsigned long character, bool a
 
 void WbDisplayFont::setFont(const QString &filename, unsigned int size) {
   mFontSize = size;
-  if (mFaceIsInitialized)
-    FT_Done_Face(mFace);
+  if (mFaceIsInitialized) FT_Done_Face(mFace);
   loadFace(&mFace, filename, size);
   if (mFontSize != mFallbackFacesSize) {
     cleanupFallbackFaces();
@@ -133,8 +130,7 @@ void WbDisplayFont::loadFace(FT_Face *face, const QString &filename, unsigned in
   else if (loadingError)
     mError = "The font file could not be opened or read, or is broken.";
   loadingError = FT_Set_Char_Size(*face, size * 64, 0, 100, 0);
-  if (loadingError)
-    mError = "An error occurred when setting the font size.";
+  if (loadingError) mError = "An error occurred when setting the font size.";
 }
 
 unsigned int WbDisplayFont::verticalSpace() const {

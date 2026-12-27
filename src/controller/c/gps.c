@@ -87,8 +87,7 @@ static void gps_cleanup(WbDevice *d) {
 
 static void gps_toggle_remote(WbDevice *d, WbRequest *r) {
   GPS *gps = d->pdata;
-  if (gps->sampling_period != 0)
-    gps->enable = true;
+  if (gps->sampling_period != 0) gps->enable = true;
 }
 
 void wbr_gps_set_values(WbDeviceTag t, const double *values) {

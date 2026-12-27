@@ -22,18 +22,13 @@
 #include <wren/texture.h>
 #include <wren/viewport.h>
 
-WbWrenNoiseMask::WbWrenNoiseMask() :
-  WbWrenAbstractPostProcessingEffect(),
-  mTexture(NULL),
-  mTextureOffset{0.0f, 0.0f},
-  mTextureFactor{0.0f, 0.0f} {
-}
+WbWrenNoiseMask::WbWrenNoiseMask()
+    : WbWrenAbstractPostProcessingEffect(), mTexture(NULL), mTextureOffset{0.0f, 0.0f}, mTextureFactor{0.0f, 0.0f} {}
 
 void WbWrenNoiseMask::setup(WrViewport *viewport) {
   if (mWrenPostProcessingEffect) {
     // In case we want to update the viewport, the old postProcessingEffect has to be removed first
-    if (mWrenViewport == viewport)
-      wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
+    if (mWrenViewport == viewport) wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
 
     wr_post_processing_effect_delete(mWrenPostProcessingEffect);
   }
@@ -43,7 +38,8 @@ void WbWrenNoiseMask::setup(WrViewport *viewport) {
   const float width = wr_viewport_get_width(mWrenViewport);
   const float height = wr_viewport_get_height(mWrenViewport);
 
-  mWrenPostProcessingEffect = WbWrenPostProcessingEffects::noiseMask(width, height, WR_TEXTURE_INTERNAL_FORMAT_RGBA8, mTexture);
+  mWrenPostProcessingEffect =
+      WbWrenPostProcessingEffects::noiseMask(width, height, WR_TEXTURE_INTERNAL_FORMAT_RGBA8, mTexture);
 
   applyParametersToWren();
 
@@ -75,12 +71,13 @@ void WbWrenNoiseMask::setTextureFactor(float x, float y) {
 }
 
 void WbWrenNoiseMask::applyParametersToWren() {
-  if (!mWrenPostProcessingEffect)
-    return;
+  if (!mWrenPostProcessingEffect) return;
 
-  wr_post_processing_effect_pass_set_program_parameter(wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect),
-                                                       "textureOffset", reinterpret_cast<const char *>(&mTextureOffset));
+  wr_post_processing_effect_pass_set_program_parameter(
+      wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect), "textureOffset",
+      reinterpret_cast<const char *>(&mTextureOffset));
 
-  wr_post_processing_effect_pass_set_program_parameter(wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect),
-                                                       "textureFactor", reinterpret_cast<const char *>(&mTextureFactor));
+  wr_post_processing_effect_pass_set_program_parameter(
+      wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect), "textureFactor",
+      reinterpret_cast<const char *>(&mTextureFactor));
 }

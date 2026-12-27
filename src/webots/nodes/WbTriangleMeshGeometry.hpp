@@ -27,7 +27,7 @@ typedef struct dxTriMeshData *dTriMeshDataID;
 
 typedef std::unordered_map<WbTriangleMeshCache::TriangleMeshGeometryKey, WbTriangleMeshCache::TriangleMeshInfo,
                            WbTriangleMeshCache::TriangleMeshGeometryKeyHasher>
-  WbTriangleMeshMap;
+    WbTriangleMeshMap;
 
 class WbTriangleMeshGeometry : public WbGeometry {
   Q_OBJECT
@@ -45,7 +45,8 @@ public:
   dGeomID createOdeGeom(dSpaceID space) override;
   bool isAValidBoundingObject(bool checkOde = false, bool warning = true) const override;
   bool isSuitableForInsertionInBoundingObject(bool warning = false) const override;
-  void buildGeomIntoBuffers(WbWrenMeshBuffers *buffers, const WbMatrix4 &m, bool generateUserTexCoords = true) const override;
+  void buildGeomIntoBuffers(WbWrenMeshBuffers *buffers, const WbMatrix4 &m,
+                            bool generateUserTexCoords = true) const override;
 
   // Rescaling and translating
   double max(int coordinate) const;

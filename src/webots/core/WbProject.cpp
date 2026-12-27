@@ -79,9 +79,9 @@ QList<WbProject *> *WbProject::extraProjects() {
 
     if (!WbPreferences::instance()->value("General/extraProjectPath").toString().isEmpty()) {
       foreach (const QString &pathString, WbPreferences::instance()
-                                            ->value("General/extraProjectPath")
-                                            .toString()
-                                            .split(QDir::listSeparator(), Qt::SkipEmptyParts))
+                                              ->value("General/extraProjectPath")
+                                              .toString()
+                                              .split(QDir::listSeparator(), Qt::SkipEmptyParts))
         projectPaths << pathString;
     }
 
@@ -147,8 +147,7 @@ QString WbProject::computeBestPathForSaveAs(const QString &fileName) {
 
   QFileInfo fileInfo(fileName);
   if (fileInfo.fileName() != fileName && fileInfo.absoluteDir().exists()) {
-    if (!WbFileUtil::isLocatedInInstallationDirectory(fileName))
-      return fileName;
+    if (!WbFileUtil::isLocatedInInstallationDirectory(fileName)) return fileName;
   } else {
     const QString projectPath = WbProject::current() ? WbProject::current()->path() : "";
     if (!projectPath.isEmpty() && !WbFileUtil::isLocatedInInstallationDirectory(projectPath))
@@ -170,8 +169,7 @@ WbProject::~WbProject() {
 }
 
 void WbProject::setPath(const QString &path) {
-  if (!mPath.isEmpty())
-    gPreviousPath = mPath;
+  if (!mPath.isEmpty()) gPreviousPath = mPath;
   QString oldPath = mPath;
   mPath = QDir(path).absolutePath() + "/";
   emit pathChanged(oldPath, mPath);
@@ -256,12 +254,10 @@ bool WbProject::isReadOnly() const {
 }
 
 QString WbProject::controllerPathFromDir(const QString &dirPath) {
-  if (dirPath.isEmpty())
-    return QString();
+  if (dirPath.isEmpty()) return QString();
 
   QDir controllersDir(dirPath);
-  if (!controllersDir.exists())
-    return QString();
+  if (!controllersDir.exists()) return QString();
 
   QString controllersName = controllersDir.dirName();
   QStringList fileNameFilters = WbLanguage::sourceFileExtensions();
@@ -270,20 +266,17 @@ QString WbProject::controllerPathFromDir(const QString &dirPath) {
   // Search into the current controllers directory (perfect match)
   // case sensitive
   QStringList fileList = controllersDir.entryList(fileNameFilters, QDir::Files | QDir::CaseSensitive);
-  if (!fileList.isEmpty())
-    return controllersDir.absoluteFilePath(fileList.at(0));
+  if (!fileList.isEmpty()) return controllersDir.absoluteFilePath(fileList.at(0));
 
   // case insensitive
   fileList = controllersDir.entryList(fileNameFilters, QDir::Files);
-  if (!fileList.isEmpty())
-    return controllersDir.absoluteFilePath(fileList.at(0));
+  if (!fileList.isEmpty()) return controllersDir.absoluteFilePath(fileList.at(0));
 
   // any source file
   QStringList sourceFileFilters = WbLanguage::sourceFileExtensions();
   sourceFileFilters.replaceInStrings(QRegularExpression("^"), "*");     // prepend "*" to each item
   fileList = controllersDir.entryList(sourceFileFilters, QDir::Files);  // case insensitive
-  if (!fileList.isEmpty())
-    return controllersDir.absoluteFilePath(fileList.at(0));
+  if (!fileList.isEmpty()) return controllersDir.absoluteFilePath(fileList.at(0));
 
   return QString();
 }

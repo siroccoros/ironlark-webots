@@ -89,10 +89,8 @@ WbPreferencesDialog::WbPreferencesDialog(QWidget *parent, const QString &default
   mEditorFontEdit->setText(prefs->value("Editor/font").toString());
   mNumberOfThreads = prefs->value("General/numberOfThreads", 1).toInt();
   mNumberOfThreadsCombo->setCurrentIndex(mNumberOfThreads - 1);
-  if (mPythonCommand)
-    mPythonCommand->setText(prefs->value("General/pythonCommand").toString());
-  if (mMatlabCommand)
-    mMatlabCommand->setText(prefs->value("General/matlabCommand").toString());
+  if (mPythonCommand) mPythonCommand->setText(prefs->value("General/pythonCommand").toString());
+  if (mMatlabCommand) mMatlabCommand->setText(prefs->value("General/matlabCommand").toString());
   mExtraProjectPath->setText(prefs->value("General/extraProjectPath").toString());
   mTelemetryCheckBox->setChecked(prefs->value("General/telemetry").toBool());
   mCheckWebotsUpdateCheckBox->setChecked(prefs->value("General/checkWebotsUpdateOnStartup").toBool());
@@ -112,8 +110,7 @@ WbPreferencesDialog::WbPreferencesDialog(QWidget *parent, const QString &default
   mHttpProxySocks5CheckBox->setChecked(prefs->value("Network/httpProxyType").toInt() == QNetworkProxy::Socks5Proxy);
   mHttpProxyHostName->setText(prefs->value("Network/httpProxyHostName").toString());
   const int port = prefs->value("Network/httpProxyPort", 0).toInt();
-  if (port > 0)
-    mHttpProxyPort->setText(QString::number(port));
+  if (port > 0) mHttpProxyPort->setText(QString::number(port));
   mHttpProxyUsername->setText(prefs->value("Network/httpProxyUsername").toString());
   mHttpProxyPassword->setText(prefs->value("Network/httpProxyPassword").toString());
   mLanguageCombo->setFocus();
@@ -128,12 +125,10 @@ WbPreferencesDialog::WbPreferencesDialog(QWidget *parent, const QString &default
   }
 }
 
-WbPreferencesDialog::~WbPreferencesDialog() {
-}
+WbPreferencesDialog::~WbPreferencesDialog() {}
 
 void WbPreferencesDialog::keyPressEvent(QKeyEvent *event) {
-  if (event->key() == Qt::Key_Enter || event->key() == Qt::Key_Return)
-    return;
+  if (event->key() == Qt::Key_Enter || event->key() == Qt::Key_Return) return;
   QDialog::keyPressEvent(event);
 }
 
@@ -147,35 +142,34 @@ void WbPreferencesDialog::accept() {
       prefs->value("General/theme").toString() != mValidThemeFilenames.at(mThemeCombo->currentIndex()) ||
       prefs->value("General/extraProjectPath").toString() != mExtraProjectPath->text() ||
       prefs->value("OpenGL/disableAntiAliasing").toBool() != mDisableAntiAliasingCheckBox->isChecked()) {
-    willRestart = WbMessageBox::question(
-                    tr("You have changed some settings which require Webots to be restarted. Restart Webots Now?"), this,
-                    tr("Restart Now?"), QMessageBox::Yes, QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes;
+    willRestart =
+        WbMessageBox::question(
+            tr("You have changed some settings which require Webots to be restarted. Restart Webots Now?"), this,
+            tr("Restart Now?"), QMessageBox::Yes, QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes;
   }
   if (!willRestart && prefs->value("OpenGL/textureQuality", 4).toInt() != mTextureQualityCombo->currentIndex())
     WbMessageBox::info(tr("The new texture quality will be applied next time the world is loaded."), this);
   // Inform the user about possible issues with multi-threading
   if (mNumberOfThreadsCombo->currentIndex() + 1 != mNumberOfThreads && mNumberOfThreadsCombo->currentIndex() != 0)
-    WbMessageBox::warning(
-      tr("Physics multi-threading is enabled. "
-         "This can have a noticeable impact on the simulation speed (negative or positive depending on the simulated world). "
-         "In case of multi-threading, simulation replicability is not guaranteed. "),
-      this);
+    WbMessageBox::warning(tr("Physics multi-threading is enabled. "
+                             "This can have a noticeable impact on the simulation speed (negative or positive "
+                             "depending on the simulated world). "
+                             "In case of multi-threading, simulation replicability is not guaranteed. "),
+                          this);
   const bool propagate =
-    !willRestart && (prefs->value("Editor/font").toString() != mEditorFontEdit->text() ||
-                     mNumberOfThreadsCombo->currentIndex() + 1 != mNumberOfThreads ||
-                     prefs->value("OpenGL/disableShadows").toBool() != mDisableShadowsCheckBox->isChecked() ||
-                     prefs->value("OpenGL/textureFiltering").toInt() != mTextureFilteringCombo->currentIndex() ||
-                     prefs->value("OpenGL/GTAO").toInt() != mAmbientOcclusionCombo->currentIndex());
+      !willRestart && (prefs->value("Editor/font").toString() != mEditorFontEdit->text() ||
+                       mNumberOfThreadsCombo->currentIndex() + 1 != mNumberOfThreads ||
+                       prefs->value("OpenGL/disableShadows").toBool() != mDisableShadowsCheckBox->isChecked() ||
+                       prefs->value("OpenGL/textureFiltering").toInt() != mTextureFilteringCombo->currentIndex() ||
+                       prefs->value("OpenGL/GTAO").toInt() != mAmbientOcclusionCombo->currentIndex());
   // general tab
   prefs->setValue("General/startupMode", gStartupModes.value(mStartupModeCombo->currentIndex()));
   prefs->setValue("Editor/font", mEditorFontEdit->text());
   prefs->setValue("General/language", languageKey);
   prefs->setValue("General/theme", mValidThemeFilenames.at(mThemeCombo->currentIndex()));
   prefs->setValue("General/numberOfThreads", mNumberOfThreadsCombo->currentIndex() + 1);
-  if (mPythonCommand)
-    prefs->setValue("General/pythonCommand", mPythonCommand->text());
-  if (mMatlabCommand)
-    prefs->setValue("General/matlabCommand", mMatlabCommand->text());
+  if (mPythonCommand) prefs->setValue("General/pythonCommand", mPythonCommand->text());
+  if (mMatlabCommand) prefs->setValue("General/matlabCommand", mMatlabCommand->text());
   prefs->setValue("General/extraProjectPath", mExtraProjectPath->text());
   prefs->setValue("General/telemetry", mTelemetryCheckBox->isChecked());
   prefs->setValue("General/checkWebotsUpdateOnStartup", mCheckWebotsUpdateCheckBox->isChecked());
@@ -192,13 +186,14 @@ void WbPreferencesDialog::accept() {
 
   // network
   enum QNetworkProxy::ProxyType type;
-  const bool changed =
-    (prefs->value("Network/httpProxyHostName").toString() != mHttpProxyHostName->text()) ||
-    (prefs->value("Network/httpProxyPort").toString() != mHttpProxyPort->text()) ||
-    (prefs->value("Network/httpProxyUsername").toString() != mHttpProxyUsername->text()) ||
-    (prefs->value("Network/httpProxyPassword").toString() != mHttpProxyPassword->text()) ||
-    ((prefs->value("Network/httpProxyType").toInt() == QNetworkProxy::Socks5Proxy) != mHttpProxySocks5CheckBox->isChecked());
-  if (mHttpProxyHostName->text().isEmpty())  // if any setting was changed and hostname is empty, init from default system proxy
+  const bool changed = (prefs->value("Network/httpProxyHostName").toString() != mHttpProxyHostName->text()) ||
+                       (prefs->value("Network/httpProxyPort").toString() != mHttpProxyPort->text()) ||
+                       (prefs->value("Network/httpProxyUsername").toString() != mHttpProxyUsername->text()) ||
+                       (prefs->value("Network/httpProxyPassword").toString() != mHttpProxyPassword->text()) ||
+                       ((prefs->value("Network/httpProxyType").toInt() == QNetworkProxy::Socks5Proxy) !=
+                        mHttpProxySocks5CheckBox->isChecked());
+  if (mHttpProxyHostName->text()
+          .isEmpty())  // if any setting was changed and hostname is empty, init from default system proxy
     type = changed ? QNetworkProxy::DefaultProxy : QNetworkProxy::NoProxy;  // otherwise, don't use any proxy
   else if (mHttpProxySocks5CheckBox->isChecked())
     type = QNetworkProxy::Socks5Proxy;
@@ -208,19 +203,16 @@ void WbPreferencesDialog::accept() {
   prefs->setValue("Network/httpProxyHostName", mHttpProxyHostName->text());
   bool ok;
   int port = mHttpProxyPort->text().toInt(&ok);
-  if (!ok)
-    port = 0;
+  if (!ok) port = 0;
   prefs->setValue("Network/httpProxyPort", port);
   prefs->setValue("Network/httpProxyUsername", mHttpProxyUsername->text());
   prefs->setValue("Network/httpProxyPassword", mHttpProxyPassword->text());
   prefs->sync();
-  if (changed)
-    WbNetwork::instance()->setProxy();
+  if (changed) WbNetwork::instance()->setProxy();
 
   prefs->setValue("Network/cacheSize", mCacheSize->value());
 
-  if (!mUploadUrl->text().isEmpty())
-    prefs->setValue("Network/uploadUrl", mUploadUrl->text());
+  if (!mUploadUrl->text().isEmpty()) prefs->setValue("Network/uploadUrl", mUploadUrl->text());
   prefs->setValue("RobotWindow/newBrowserWindow", mNewBrowserWindow->isChecked());
   prefs->setValue("RobotWindow/browser", mBrowserProgram->text());
 
@@ -230,11 +222,9 @@ void WbPreferencesDialog::accept() {
     prefs->setValue(IpKey, mAllowedIps->item(i)->data(Qt::DisplayRole));
   }
 
-  if (propagate)
-    emit changedByUser();
+  if (propagate) emit changedByUser();
   QDialog::accept();
-  if (willRestart)
-    emit restartRequested();
+  if (willRestart) emit restartRequested();
 }
 
 void WbPreferencesDialog::openFontDialog() {
@@ -243,8 +233,7 @@ void WbPreferencesDialog::openFontDialog() {
 
   bool ok;
   QFont font = QFontDialog::getFont(&ok, initial, this);
-  if (ok)
-    mEditorFontEdit->setText(font.toString());
+  if (ok) mEditorFontEdit->setText(font.toString());
 }
 
 void WbPreferencesDialog::clearCache() {
@@ -255,11 +244,10 @@ void WbPreferencesDialog::clearCache() {
 
 void WbPreferencesDialog::addNewIp() {
   bool ok;
-  const QString text =
-    QInputDialog::getText(this, tr("Add IP address(es)"), tr("New allowed IP address(es) (<X.X.X.X> or <X.X.X.X>/<netmask>):"),
-                          QLineEdit::Normal, tr(""), &ok);
-  if (ok && !text.isEmpty())
-    mAllowedIps->insertItem(0, text);
+  const QString text = QInputDialog::getText(this, tr("Add IP address(es)"),
+                                             tr("New allowed IP address(es) (<X.X.X.X> or <X.X.X.X>/<netmask>):"),
+                                             QLineEdit::Normal, tr(""), &ok);
+  if (ok && !text.isEmpty()) mAllowedIps->insertItem(0, text);
 }
 
 void WbPreferencesDialog::removeSelectedIp() {
@@ -312,15 +300,14 @@ QWidget *WbPreferencesDialog::createGeneralTab() {
   int def = WbSysInfo::coreCount();
   for (int i = 1; i <= max; i++) {
     QString item = QString::number(i);
-    if (i == def)
-      item += " " + tr("(recommended)");
+    if (i == def) item += " " + tr("(recommended)");
     mNumberOfThreadsCombo->addItem(item);
   }
 
   mEditorFontEdit = new WbLineEdit(this);
   mExtraProjectPath = new WbLineEdit(this);
   mExtraProjectPath->setToolTip(
-    tr("Extra projects may include PROTOs, controllers, plugins, etc. that you can use in your current project."));
+      tr("Extra projects may include PROTOs, controllers, plugins, etc. that you can use in your current project."));
 
   // row 0
   layout->addWidget(new QLabel(tr("Language:"), this), 0, 0);
@@ -356,8 +343,7 @@ QWidget *WbPreferencesDialog::createGeneralTab() {
   mBrowserProgram->setObjectName("defaultBrowser");
   mBrowserProgram->setText(WbPreferences::instance()->value("RobotWindow/browser").toString());
   if (WbPreferences::instance()->value("General/theme").toString() != "webots_classic.qss") {
-    if (mBrowserProgram->text().isEmpty())
-      mBrowserProgram->setStyleSheet("#defaultBrowser { color: gray;}");
+    if (mBrowserProgram->text().isEmpty()) mBrowserProgram->setStyleSheet("#defaultBrowser { color: gray;}");
     connect(mBrowserProgram, &QLineEdit::textChanged, [=] {
       if (mBrowserProgram->text().isEmpty())
         mBrowserProgram->setStyleSheet("#defaultBrowser { color: gray;}");
@@ -381,18 +367,17 @@ QWidget *WbPreferencesDialog::createGeneralTab() {
   mNewBrowserWindow->setDisabled(mBrowserProgram->text().isEmpty());
   connect(mBrowserProgram, &QLineEdit::textChanged, mNewBrowserWindow, [=]() {
     mNewBrowserWindow->setDisabled(mBrowserProgram->text().isEmpty());
-    if (mBrowserProgram->text().isEmpty())
-      mNewBrowserWindow->setChecked(false);
+    if (mBrowserProgram->text().isEmpty()) mNewBrowserWindow->setChecked(false);
   });
   layout->addWidget(mNewBrowserWindow, 6, 1);
 
   // row 7
   layout->addWidget(new QLabel(tr("Python command:"), this), 7, 0);
   if (WbSysInfo::isSnap()) {
-    QLabel *label = new QLabel(
-      tr("built-in python (snap), see <a href=\"https://cyberbotics.com/doc/guide/running-extern-robot-controllers\">extern "
-         "controllers</a> for alternatives."),
-      this);
+    QLabel *label = new QLabel(tr("built-in python (snap), see <a "
+                                  "href=\"https://cyberbotics.com/doc/guide/running-extern-robot-controllers\">extern "
+                                  "controllers</a> for alternatives."),
+                               this);
     layout->addWidget(label, 7, 1);
     connect(label, &QLabel::linkActivated, &WbDesktopServices::openUrl);
     mPythonCommand = NULL;
@@ -409,34 +394,39 @@ QWidget *WbPreferencesDialog::createGeneralTab() {
 
   // row 10
   mDisableSaveWarningCheckBox = new QCheckBox(tr("Display save warning only for scene tree edit"), this);
-  mDisableSaveWarningCheckBox->setToolTip(
-    tr("If this option is enabled, Webots will not display any warning when you quit, reload\nor load a new world after the "
-       "current world was modified by either changing the viewpoint,\ndragging, rotating, applying a force or applying a "
-       "torque to an object. It will however\nstill display a warning if the world was modified from the scene tree."));
+  mDisableSaveWarningCheckBox->setToolTip(tr(
+      "If this option is enabled, Webots will not display any warning when you quit, reload\nor load a new world after "
+      "the "
+      "current world was modified by either changing the viewpoint,\ndragging, rotating, applying a force or applying "
+      "a "
+      "torque to an object. It will however\nstill display a warning if the world was modified from the scene tree."));
   layout->addWidget(new QLabel(tr("Warnings:"), this), 10, 0);
   layout->addWidget(mDisableSaveWarningCheckBox, 10, 1);
 
   // row 11
   mThumnailCheckBox = new QCheckBox(tr("Capture thumbnail on world save or share"), this);
-  mThumnailCheckBox->setToolTip(tr("If this option is enabled, Webots will take and store a 768px by 432px (16:9)\nscreenshot "
-                                   "of the world in .jpg format when the it is saved, shared or exported."));
+  mThumnailCheckBox->setToolTip(
+      tr("If this option is enabled, Webots will take and store a 768px by 432px (16:9)\nscreenshot "
+         "of the world in .jpg format when the it is saved, shared or exported."));
   layout->addWidget(new QLabel(tr("Thumbnail:"), this), 11, 0);
   layout->addWidget(mThumnailCheckBox, 11, 1);
 
   // row 12
   mTelemetryCheckBox = new QCheckBox(tr("Send technical data to Webots developers"), this);
-  mTelemetryCheckBox->setToolTip(tr("We need your help to continue to improve Webots: more information at:\n"
-                                    "https://cyberbotics.com/doc/guide/telemetry"));
-  QLabel *label =
-    new QLabel(tr("Telemetry (<a style='color: #5DADE2;' href='https://cyberbotics.com/doc/guide/telemetry'>info</a>):"), this);
+  mTelemetryCheckBox->setToolTip(
+      tr("We need your help to continue to improve Webots: more information at:\n"
+         "https://cyberbotics.com/doc/guide/telemetry"));
+  QLabel *label = new QLabel(
+      tr("Telemetry (<a style='color: #5DADE2;' href='https://cyberbotics.com/doc/guide/telemetry'>info</a>):"), this);
   connect(label, &QLabel::linkActivated, &WbDesktopServices::openUrl);
   layout->addWidget(label, 12, 0);
   layout->addWidget(mTelemetryCheckBox, 12, 1);
 
   // row 13
   mCheckWebotsUpdateCheckBox = new QCheckBox(tr("Check for Webots updates on startup"), this);
-  mCheckWebotsUpdateCheckBox->setToolTip(tr("If this option is enabled, Webots will check if a new version is available for "
-                                            "download\nat every startup. If available, it will inform you about it."));
+  mCheckWebotsUpdateCheckBox->setToolTip(
+      tr("If this option is enabled, Webots will check if a new version is available for "
+         "download\nat every startup. If available, it will inform you about it."));
   layout->addWidget(new QLabel(tr("Update policy:"), this), 13, 0);
   layout->addWidget(mCheckWebotsUpdateCheckBox, 13, 1);
 
@@ -570,7 +560,7 @@ QWidget *WbPreferencesDialog::createNetworkTab() {
   QPushButton *clearCacheButton = new QPushButton(QString("Clear the cache"), this);
   connect(clearCacheButton, &QPushButton::pressed, this, &WbPreferencesDialog::clearCache);
   mCacheSizeLabel =
-    new QLabel(tr("Amount of cache used: %1 MB.").arg(WbNetwork::instance()->cacheSize() / (1024 * 1024)), this);
+      new QLabel(tr("Amount of cache used: %1 MB.").arg(WbNetwork::instance()->cacheSize() / (1024 * 1024)), this);
   layout->addWidget(mCacheSizeLabel, 1, 0);
   layout->addWidget(clearCacheButton, 1, 1);
 

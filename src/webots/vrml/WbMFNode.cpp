@@ -54,8 +54,7 @@ void WbMFNode::readAndAddItem(WbTokenizer *tokenizer, const QString &worldPath) 
 }
 
 void WbMFNode::clear() {
-  if (mVector.empty())
-    return;
+  if (mVector.empty()) return;
 
   QVector<WbNode *> tmp = mVector;
   mVector.clear();
@@ -84,8 +83,7 @@ void WbMFNode::removeItem(int index) {
 
 bool WbMFNode::removeNode(WbNode *node) {
   const int index = mVector.indexOf(node);
-  if (index == -1)
-    return false;
+  if (index == -1) return false;
 
   mVector.remove(index);
   emit itemRemoved(index);
@@ -130,8 +128,7 @@ void WbMFNode::insertItem(int index, WbNode *node) {
 }
 
 WbMFNode &WbMFNode::operator=(const WbMFNode &other) {
-  if (mVector == other.mVector)
-    return *this;
+  if (mVector == other.mVector) return *this;
 
   while (mVector.size() > 0)
     removeItem(0);
@@ -148,18 +145,15 @@ WbMFNode &WbMFNode::operator=(const WbMFNode &other) {
 }
 
 bool WbMFNode::operator==(const WbMFNode &other) const {
-  if (this == &other)
-    return true;
+  if (this == &other) return true;
 
-  if (size() != other.size())
-    return false;
+  if (size() != other.size()) return false;
 
   const int vectorSize = mVector.size();
   for (int i = 0; i < vectorSize; ++i) {
     const WbNode *const n1 = mVector[i];
     const WbNode *const n2 = other.mVector[i];
-    if (*n1 != *n2)
-      return false;
+    if (*n1 != *n2) return false;
   }
 
   return true;
@@ -187,8 +181,7 @@ void WbMFNode::defHasChanged() {
 }
 
 int WbMFNode::nodeIndex(const WbNode *node) const {
-  if (mVector.contains(const_cast<WbNode *>(node)))
-    return mVector.indexOf(const_cast<WbNode *>(node));
+  if (mVector.contains(const_cast<WbNode *>(node))) return mVector.indexOf(const_cast<WbNode *>(node));
   return -1;
 }
 
@@ -198,8 +191,7 @@ void WbMFNode::write(WbWriter &writer) const {
   const int vectorSize = mVector.size();
   for (int i = 0; i < vectorSize; ++i) {
     if (writer.isWebots() || writer.isUrdf() || mVector[i]->shallExport()) {
-      if (!writer.isW3d())
-        writer.writeMFSeparator(c == 0, smallSeparator(i));
+      if (!writer.isW3d()) writer.writeMFSeparator(c == 0, smallSeparator(i));
       writeItem(writer, i);
       ++c;
     }

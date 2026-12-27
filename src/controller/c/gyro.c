@@ -114,8 +114,7 @@ static void gyro_cleanup(WbDevice *d) {
 
 static void gyro_toggle_remote(WbDevice *d, WbRequest *r) {
   Gyro *gyro = d->pdata;
-  if (gyro->sampling_period != 0)
-    gyro->enable = true;
+  if (gyro->sampling_period != 0) gyro->enable = true;
 }
 
 void wbr_gyro_set_values(WbDeviceTag t, const double *values) {

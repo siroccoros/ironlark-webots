@@ -33,8 +33,7 @@ void WbNetwork::cleanup() {
 }
 
 WbNetwork *WbNetwork::instance() {
-  if (gInstance == NULL)
-    gInstance = new WbNetwork();
+  if (gInstance == NULL) gInstance = new WbNetwork();
   return gInstance;
 }
 
@@ -43,12 +42,10 @@ WbNetwork::WbNetwork() {
 
   // delete previous caching system folder (< R2022b)
   QDir oldCache(QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/network/");
-  if (oldCache.exists())
-    oldCache.removeRecursively();
+  if (oldCache.exists()) oldCache.removeRecursively();
 
   QDir dir(WbStandardPaths::cachedAssetsPath());
-  if (!dir.exists())
-    dir.mkpath(".");
+  if (!dir.exists()) dir.mkpath(".");
 
   // calculate cache size
   recomputeCacheSize();
@@ -75,7 +72,7 @@ void WbNetwork::setProxy() {
   QNetworkProxy proxy;
   WbPreferences *prefs = WbPreferences::instance();
   const QNetworkProxy::ProxyType type =
-    (QNetworkProxy::ProxyType)prefs->value("Network/httpProxyType", QNetworkProxy::DefaultProxy).toInt();
+      (QNetworkProxy::ProxyType)prefs->value("Network/httpProxyType", QNetworkProxy::DefaultProxy).toInt();
 
   if (type == QNetworkProxy::DefaultProxy) {
     // QNetworkProxyFactory::systemProxyForQuery() takes between 2.5 and 15 seconds on Windows.
@@ -99,8 +96,7 @@ void WbNetwork::setProxy() {
     proxy = QNetworkProxy(type, hostName, port, user, password);
   }
   QNetworkProxy::setApplicationProxy(proxy);
-  if (mNetworkAccessManager)
-    mNetworkAccessManager->setProxy(proxy);
+  if (mNetworkAccessManager) mNetworkAccessManager->setProxy(proxy);
 }
 
 void WbNetwork::save(const QString &url, const QByteArray &content) {
@@ -124,13 +120,15 @@ const QString &WbNetwork::get(const QString &url) {
     const QString filePath = WbStandardPaths::cachedAssetsPath() + urlToHash(url);
     mCacheMap.insert(url, filePath);
     mReverseCacheMap.insert(filePath, url);
-    assert(QFileInfo(filePath).exists());  // the 'get' function should not be called unless we know that the file is cached
+    assert(QFileInfo(filePath)
+               .exists());  // the 'get' function should not be called unless we know that the file is cached
   }
   return mCacheMap[url];
 }
 
 bool WbNetwork::isCachedWithMapUpdate(const QString &url) {
-  if (mCacheMap.contains(url))  // avoid checking for file existence (and computing hash again) if asset is known to be cached
+  if (mCacheMap.contains(
+          url))  // avoid checking for file existence (and computing hash again) if asset is known to be cached
     return true;
 
   // if URL is not in the internal representation, check for file existence on disk
@@ -145,13 +143,13 @@ bool WbNetwork::isCachedWithMapUpdate(const QString &url) {
 }
 
 bool WbNetwork::isCachedNoMapUpdate(const QString &url) const {
-  if (mCacheMap.contains(url))  // avoid checking for file existence (and computing hash again) if asset is known to be cached
+  if (mCacheMap.contains(
+          url))  // avoid checking for file existence (and computing hash again) if asset is known to be cached
     return true;
 
   // if URL is not in the internal representation, check for file existence on disk
   const QString filePath = WbStandardPaths::cachedAssetsPath() + urlToHash(url);
-  if (QFileInfo(filePath).exists())
-    return true;
+  if (QFileInfo(filePath).exists()) return true;
 
   return false;
 }
@@ -162,8 +160,7 @@ const QString WbNetwork::urlToHash(const QString &url) {
 
 void WbNetwork::reduceCacheUsage() {
   const qint64 maxCacheSizeInBytes = WbPreferences::instance()->value("Network/cacheSize", 1024).toInt() * 1024 * 1024;
-  if (maxCacheSizeInBytes > mCacheSizeInBytes)
-    return;  // unnecessary to purge any cached assets
+  if (maxCacheSizeInBytes > mCacheSizeInBytes) return;  // unnecessary to purge any cached assets
 
   QFileInfoList assets;
 
@@ -184,8 +181,7 @@ void WbNetwork::reduceCacheUsage() {
 
     // find key (url) corresponding to path, and remove it from the internal representation
     const QString key = mReverseCacheMap.take(fi.absoluteFilePath());
-    if (!key.isEmpty())
-      mCacheMap.remove(key);
+    if (!key.isEmpty()) mCacheMap.remove(key);
 
     mCacheSizeInBytes -= fi.size();
   }
@@ -220,7 +216,6 @@ void WbNetwork::recomputeCacheSize() {
 
 const QString WbNetwork::getUrlFromEphemeralCache(const QString &cachePath) const {
   auto it = mReverseCacheMap.constFind(cachePath);
-  if (it != mReverseCacheMap.constEnd())
-    return it.value();
+  if (it != mReverseCacheMap.constEnd()) return it.value();
   return mCacheMap.key(cachePath);
 }

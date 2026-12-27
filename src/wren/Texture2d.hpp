@@ -24,52 +24,52 @@
 
 namespace wren {
 
-  class Transform;
+class Transform;
 
-  // Basic 2d texture which takes its data in BGRA format.
-  class Texture2d : public Texture {
-  public:
-    // Encapsulate memory management
-    static Texture2d *createTexture2d() { return new Texture2d(); }
-    // Return an instance if cached, NULL otherwise
-    static Texture2d *copyFromCache(const std::string &filePath);
+// Basic 2d texture which takes its data in BGRA format.
+class Texture2d : public Texture {
+public:
+  // Encapsulate memory management
+  static Texture2d *createTexture2d() { return new Texture2d(); }
+  // Return an instance if cached, NULL otherwise
+  static Texture2d *copyFromCache(const std::string &filePath);
 
-    static size_t cachedItemCount();
-    static void printCacheContents();
+  static size_t cachedItemCount();
+  static void printCacheContents();
 
-    void setCachePersistency(bool persistent) { mIsCachePersistent = persistent; }
+  void setCachePersistency(bool persistent) { mIsCachePersistent = persistent; }
 
-    bool isCachePersistent() const { return mIsCachePersistent; }
+  bool isCachePersistent() const { return mIsCachePersistent; }
 
-    void setData(const char *data) { mData = data; }
-    // The file path is used to produce a hash instead of hashing the texture data,
-    // which can be unbearably slow if there are many/big textures.
-    // The user must ensure to always provide a file path, otherwise an assert will be triggered.
-    void setFilePath(const std::string &filePath) { mFilePath.assign(filePath); }
+  void setData(const char *data) { mData = data; }
+  // The file path is used to produce a hash instead of hashing the texture data,
+  // which can be unbearably slow if there are many/big textures.
+  // The user must ensure to always provide a file path, otherwise an assert will be triggered.
+  void setFilePath(const std::string &filePath) { mFilePath.assign(filePath); }
 
-    void setup() override;
-    WrTextureType type() const override { return WR_TEXTURE_TYPE_2D; }
-    unsigned int glName() const override { return mCacheData ? mCacheData->mGlName : 0; }
+  void setup() override;
+  WrTextureType type() const override { return WR_TEXTURE_TYPE_2D; }
+  unsigned int glName() const override { return mCacheData ? mCacheData->mGlName : 0; }
 
-  private:
-    static std::unordered_map<cache::Key, cache::Texture2dData> cCache;
+private:
+  static std::unordered_map<cache::Key, cache::Texture2dData> cCache;
 
-    Texture2d();
-    virtual ~Texture2d() override {}
+  Texture2d();
+  virtual ~Texture2d() override {}
 
-    void setGlName(unsigned int glName) override { mCacheData->mGlName = glName; };
-    void prepareGl() override;
-    void cleanupGl() override;
+  void setGlName(unsigned int glName) override { mCacheData->mGlName = glName; };
+  void prepareGl() override;
+  void cleanupGl() override;
 
-    const void *mData;
+  const void *mData;
 
-    std::string mFilePath;
+  std::string mFilePath;
 
-    bool mIsCachePersistent;
+  bool mIsCachePersistent;
 
-    cache::Key mCacheKey;
-    cache::Texture2dData *mCacheData;
-  };
+  cache::Key mCacheKey;
+  cache::Texture2dData *mCacheData;
+};
 
 }  // namespace wren
 

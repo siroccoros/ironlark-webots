@@ -44,42 +44,41 @@ void WbBoundingSphere::enableUpdates(bool enabled, WbBoundingSphere *root) {
   }
 }
 
-WbBoundingSphere::WbBoundingSphere(const WbBaseNode *owner) :
-  mRadius(0.0),
-  mParentBoundingSphere(NULL),
-  mOwner(NULL),
-  mGeomOwner(NULL),
-  mSkinOwner(NULL),
-  mPoseOwner(NULL),
-  mBoundSpaceDirty(false),
-  mParentCoordinatesDirty(true),
-  mRadiusInParentCoordinates(0.0),
-  mGlobalCoordinatesUpdateTime(-1.0),
-  mRadiusInGlobalCoordinates(0.0) {
+WbBoundingSphere::WbBoundingSphere(const WbBaseNode *owner)
+    : mRadius(0.0),
+      mParentBoundingSphere(NULL),
+      mOwner(NULL),
+      mGeomOwner(NULL),
+      mSkinOwner(NULL),
+      mPoseOwner(NULL),
+      mBoundSpaceDirty(false),
+      mParentCoordinatesDirty(true),
+      mRadiusInParentCoordinates(0.0),
+      mGlobalCoordinatesUpdateTime(-1.0),
+      mRadiusInGlobalCoordinates(0.0) {
   setOwner(owner);
 }
 
-WbBoundingSphere::WbBoundingSphere(const WbBaseNode *owner, const WbVector3 &center, double radius) :
-  mCenter(center),
-  mRadius(radius),
-  mParentBoundingSphere(NULL),
-  mOwner(NULL),
-  mGeomOwner(NULL),
-  mSkinOwner(NULL),
-  mPoseOwner(NULL),
-  mBoundSpaceDirty(true),
-  mParentCoordinatesDirty(true),
-  mRadiusInParentCoordinates(0.0),
-  mGlobalCoordinatesUpdateTime(-1.0),
-  mRadiusInGlobalCoordinates(0.0) {
+WbBoundingSphere::WbBoundingSphere(const WbBaseNode *owner, const WbVector3 &center, double radius)
+    : mCenter(center),
+      mRadius(radius),
+      mParentBoundingSphere(NULL),
+      mOwner(NULL),
+      mGeomOwner(NULL),
+      mSkinOwner(NULL),
+      mPoseOwner(NULL),
+      mBoundSpaceDirty(true),
+      mParentCoordinatesDirty(true),
+      mRadiusInParentCoordinates(0.0),
+      mGlobalCoordinatesUpdateTime(-1.0),
+      mRadiusInGlobalCoordinates(0.0) {
   setOwner(owner);
 }
 
 WbBoundingSphere::~WbBoundingSphere() {
   foreach (WbBoundingSphere *sub, mSubBoundingSpheres)
     sub->setParentBoundingSphere(NULL);
-  if (mParentBoundingSphere)
-    mParentBoundingSphere->removeSubBoundingSphere(this);
+  if (mParentBoundingSphere) mParentBoundingSphere->removeSubBoundingSphere(this);
 }
 
 void WbBoundingSphere::setOwner(const WbBaseNode *owner) {
@@ -90,8 +89,7 @@ void WbBoundingSphere::setOwner(const WbBaseNode *owner) {
 }
 
 double WbBoundingSphere::scaledRadius() {
-  if (mBoundSpaceDirty)
-    recomputeIfNeeded();
+  if (mBoundSpaceDirty) recomputeIfNeeded();
   double globalRadius;
   WbVector3 globalCenter;
   computeSphereInGlobalCoordinates(globalCenter, globalRadius);
@@ -99,24 +97,19 @@ double WbBoundingSphere::scaledRadius() {
 }
 
 double WbBoundingSphere::radiusInParentCoordinates() {
-  if (mBoundSpaceDirty)
-    recomputeIfNeeded();
-  if (mParentCoordinatesDirty)
-    recomputeSphereInParentCoordinates();
+  if (mBoundSpaceDirty) recomputeIfNeeded();
+  if (mParentCoordinatesDirty) recomputeSphereInParentCoordinates();
   return mRadiusInParentCoordinates;
 }
 
 const WbVector3 &WbBoundingSphere::center() {
-  if (mBoundSpaceDirty)
-    recomputeIfNeeded();
+  if (mBoundSpaceDirty) recomputeIfNeeded();
   return mCenter;
 }
 
 const WbVector3 &WbBoundingSphere::centerInParentCoordinates() {
-  if (mBoundSpaceDirty)
-    recomputeIfNeeded();
-  if (mParentCoordinatesDirty)
-    recomputeSphereInParentCoordinates();
+  if (mBoundSpaceDirty) recomputeIfNeeded();
+  if (mParentCoordinatesDirty) recomputeSphereInParentCoordinates();
   return mCenterInParentCoordinates;
 }
 
@@ -129,15 +122,13 @@ bool WbBoundingSphere::isEmpty() const {
 }
 
 void WbBoundingSphere::set(const WbVector3 &center, const double radius) {
-  if (mCenter == center && mRadius == radius)
-    return;
+  if (mCenter == center && mRadius == radius) return;
   mCenter = center;
   mRadius = radius;
   if (!gRayTracingEnabled && !mBoundSpaceDirty) {
     mBoundSpaceDirty = true;
     mParentCoordinatesDirty = true;
-    if (gUpdatesEnabled)
-      parentUpdateNotification();
+    if (gUpdatesEnabled) parentUpdateNotification();
   }
 }
 
@@ -153,29 +144,25 @@ void WbBoundingSphere::addSubBoundingSphereToParentNode(const WbBaseNode *node) 
 }
 
 void WbBoundingSphere::addSubBoundingSphere(WbBoundingSphere *subBoundingSphere) {
-  if (!subBoundingSphere || mSubBoundingSpheres.contains(subBoundingSphere))
-    return;
+  if (!subBoundingSphere || mSubBoundingSpheres.contains(subBoundingSphere)) return;
   mSubBoundingSpheres.append(subBoundingSphere);
   subBoundingSphere->setParentBoundingSphere(this);
   if (!mBoundSpaceDirty) {
     mBoundSpaceDirty = true;
     mParentCoordinatesDirty = true;
-    if (gUpdatesEnabled)
-      parentUpdateNotification();
+    if (gUpdatesEnabled) parentUpdateNotification();
   }
 }
 
 void WbBoundingSphere::removeSubBoundingSphere(WbBoundingSphere *boundingSphere) {
-  if (!mSubBoundingSpheres.contains(boundingSphere))
-    return;
+  if (!mSubBoundingSpheres.contains(boundingSphere)) return;
   mSubBoundingSpheres.removeOne(boundingSphere);
   if (mSubBoundingSpheres.isEmpty())
     empty();
   else if (!mBoundSpaceDirty) {
     mBoundSpaceDirty = true;
     mParentCoordinatesDirty = true;
-    if (gUpdatesEnabled)
-      parentUpdateNotification();
+    if (gUpdatesEnabled) parentUpdateNotification();
   }
 }
 
@@ -185,8 +172,7 @@ void WbBoundingSphere::enclose(const WbVector3 &point) {
     return;
   }
   // Test if the sphere contains the point.
-  if ((point - mCenter).length() <= mRadius)
-    return;
+  if ((point - mCenter).length() <= mRadius) return;
 
   const WbVector3 delta = mCenter - point;
   const double newRadius = (delta.length() + mRadius) / 2.0;
@@ -194,8 +180,7 @@ void WbBoundingSphere::enclose(const WbVector3 &point) {
 }
 
 bool WbBoundingSphere::enclose(const WbBoundingSphere *other) {
-  if (other->isEmpty())
-    return false;
+  if (other->isEmpty()) return false;
 
   const WbVector3 &otherCenter = const_cast<WbBoundingSphere *>(other)->centerInParentCoordinates();
   const double otherRadius = const_cast<WbBoundingSphere *>(other)->radiusInParentCoordinates();
@@ -218,8 +203,7 @@ bool WbBoundingSphere::enclose(const WbBoundingSphere *other) {
   const double sum = mRadius + distance + otherRadius;
 
   // Other is inside the instance
-  if (sum <= mRadius * 2)
-    return false;
+  if (sum <= mRadius * 2) return false;
   // Other contains the instance
   if (sum <= otherRadius * 2) {
     set(otherCenter, otherRadius);
@@ -234,8 +218,7 @@ bool WbBoundingSphere::enclose(const WbBoundingSphere *other) {
 }
 
 void WbBoundingSphere::recomputeSphereInParentCoordinates() {
-  if (!mParentCoordinatesDirty)
-    return;
+  if (!mParentCoordinatesDirty) return;
 
   if (mPoseOwner != NULL) {
     const WbTransform *const t = dynamic_cast<const WbTransform *const>(mPoseOwner);
@@ -251,12 +234,10 @@ void WbBoundingSphere::recomputeSphereInParentCoordinates() {
 
 void WbBoundingSphere::computeSphereInGlobalCoordinates(WbVector3 &center, double &radius) const {
   const WbPose *upperPose = dynamic_cast<const WbPose *>(mPoseOwner);
-  if (upperPose == NULL)
-    upperPose = WbNodeUtilities::findUpperPose(mOwner);
+  if (upperPose == NULL) upperPose = WbNodeUtilities::findUpperPose(mOwner);
   if (upperPose) {
     const WbTransform *t = dynamic_cast<const WbTransform *>(upperPose);
-    if (t == NULL)
-      t = upperPose->upperTransform();
+    if (t == NULL) t = upperPose->upperTransform();
     if (t) {
       const WbVector3 &scale = t->absoluteScale();
       radius = std::max(std::max(scale.x(), scale.y()), scale.z()) * mRadius;
@@ -276,12 +257,10 @@ void WbBoundingSphere::recomputeIfNeeded(bool dirtyOnly) {
 
 void WbBoundingSphere::recomputeIfNeededInternal(bool dirtyOnly, QSet<const WbBoundingSphere *> &visited) {
   // prevent infinite loop in case of SolidReference nodes
-  if (visited.contains(this))
-    return;
+  if (visited.contains(this)) return;
   visited << this;
 
-  if ((dirtyOnly || gUpdatesEnabled) && !mBoundSpaceDirty)
-    return;
+  if ((dirtyOnly || gUpdatesEnabled) && !mBoundSpaceDirty) return;
 
   if (mSubBoundingSpheres.empty()) {
     // geometry or empty bounding sphere
@@ -302,14 +281,12 @@ void WbBoundingSphere::recomputeIfNeededInternal(bool dirtyOnly, QSet<const WbBo
   gRayTracingEnabled = true;
   foreach (WbBoundingSphere *sub, mSubBoundingSpheres) {
     sub->recomputeIfNeededInternal(true, visited);
-    if (sub->isEmpty())
-      continue;
+    if (sub->isEmpty()) continue;
     enclose(sub);
   }
   gRayTracingEnabled = prevState;
 
-  if (mParentBoundingSphere && (mCenter != prevCenter || mRadius != prevRadius))
-    mParentCoordinatesDirty = true;
+  if (mParentBoundingSphere && (mCenter != prevCenter || mRadius != prevRadius)) mParentCoordinatesDirty = true;
   mBoundSpaceDirty = false;
 }
 
@@ -327,8 +304,7 @@ void WbBoundingSphere::parentUpdateNotification() const {
 void WbBoundingSphere::setOwnerMoved() {
   if (mParentBoundingSphere && !mParentCoordinatesDirty) {
     mParentCoordinatesDirty = true;
-    if (gUpdatesEnabled)
-      parentUpdateNotification();
+    if (gUpdatesEnabled) parentUpdateNotification();
   }
 }
 
@@ -337,8 +313,7 @@ void WbBoundingSphere::setOwnerSizeChanged() {
   if (!mBoundSpaceDirty) {
     mBoundSpaceDirty = true;
     mParentCoordinatesDirty = true;
-    if (gUpdatesEnabled)
-      parentUpdateNotification();
+    if (gUpdatesEnabled) parentUpdateNotification();
   }
 }
 
@@ -350,13 +325,11 @@ WbBoundingSphere::IntersectingShape WbBoundingSphere::computeIntersection(const 
   }
 
   IntersectingShape res(0.0, NULL);
-  if (isEmpty())
-    return res;
+  if (isEmpty()) return res;
 
   std::pair<bool, double> intersectionPair = ray.intersects(mCenterInGlobalCoordinates, mRadiusInGlobalCoordinates);
 
-  if (!intersectionPair.first)
-    return res;
+  if (!intersectionPair.first) return res;
 
   // This sphere is intersected, therefore, test if one sub sphere is intersected
   if (mSubBoundingSpheres.isEmpty()) {

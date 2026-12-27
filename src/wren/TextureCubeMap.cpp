@@ -29,69 +29,65 @@
 
 namespace wren {
 
-  TextureCubeMap::TextureCubeMap() : mGlName(0) {
-    for (int i = 0; i < WR_TEXTURE_CUBEMAP_COUNT; ++i)
-      mDatas[i] = NULL;
-  }
+TextureCubeMap::TextureCubeMap() : mGlName(0) {
+  for (int i = 0; i < WR_TEXTURE_CUBEMAP_COUNT; ++i)
+    mDatas[i] = NULL;
+}
 
-  void TextureCubeMap::generateMipMaps(bool regenerate) {
-    if (!glName() || (mHaveMipMapsBeenGenerated && !regenerate))
-      return;
+void TextureCubeMap::generateMipMaps(bool regenerate) {
+  if (!glName() || (mHaveMipMapsBeenGenerated && !regenerate)) return;
 
-    glstate::activateTextureUnit(mTextureUnit);
-    glstate::bindTextureCubeMap(mGlName, mTextureUnit);
+  glstate::activateTextureUnit(mTextureUnit);
+  glstate::bindTextureCubeMap(mGlName, mTextureUnit);
 
-    glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
-    mHaveMipMapsBeenGenerated = true;
-  }
+  glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
+  mHaveMipMapsBeenGenerated = true;
+}
 
-  void TextureCubeMap::bind(const Texture::UsageParams &params) {
-    glstate::activateTextureUnit(mTextureUnit);
-    glstate::bindTextureCubeMap(mGlName, mTextureUnit);
+void TextureCubeMap::bind(const Texture::UsageParams &params) {
+  glstate::activateTextureUnit(mTextureUnit);
+  glstate::bindTextureCubeMap(mGlName, mTextureUnit);
 
-    if (params.mAreMipMapsEnabled)
-      generateMipMaps();
+  if (params.mAreMipMapsEnabled) generateMipMaps();
 
-    int minFilter = params.mAreMipMapsEnabled ? GL_NEAREST_MIPMAP_LINEAR : GL_NEAREST;
-    if (params.mIsInterpolationEnabled)
-      minFilter = params.mAreMipMapsEnabled ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR;
+  int minFilter = params.mAreMipMapsEnabled ? GL_NEAREST_MIPMAP_LINEAR : GL_NEAREST;
+  if (params.mIsInterpolationEnabled) minFilter = params.mAreMipMapsEnabled ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR;
 
-    const int magFilter = params.mIsInterpolationEnabled ? GL_LINEAR : GL_NEAREST;
+  const int magFilter = params.mIsInterpolationEnabled ? GL_LINEAR : GL_NEAREST;
 
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, minFilter);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, magFilter);
+  glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, minFilter);
+  glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, magFilter);
 
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, params.mWrapR);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, params.mWrapS);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, params.mWrapT);
+  glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, params.mWrapR);
+  glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, params.mWrapS);
+  glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, params.mWrapT);
 
-    if (wr_gl_state_is_anisotropic_texture_filtering_supported())
-      glTexParameterf(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAX_ANISOTROPY_EXT, params.mAnisotropy);
-  }
+  if (wr_gl_state_is_anisotropic_texture_filtering_supported())
+    glTexParameterf(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAX_ANISOTROPY_EXT, params.mAnisotropy);
+}
 
-  void TextureCubeMap::release() {
-    glstate::releaseTextureCubeMap(mGlName, mTextureUnit);
-  }
+void TextureCubeMap::release() {
+  glstate::releaseTextureCubeMap(mGlName, mTextureUnit);
+}
 
-  void TextureCubeMap::prepareGl() {
-    assert(mWidth);
-    assert(mHeight);
-    for (int i = 0; i < WR_TEXTURE_CUBEMAP_COUNT; ++i)
-      assert(mDatas[i]);
+void TextureCubeMap::prepareGl() {
+  assert(mWidth);
+  assert(mHeight);
+  for (int i = 0; i < WR_TEXTURE_CUBEMAP_COUNT; ++i)
+    assert(mDatas[i]);
 
-    mGlName = generateNewTexture();
+  mGlName = generateNewTexture();
 
-    if (textureUnit() < 0)
-      setTextureUnit(0);
+  if (textureUnit() < 0) setTextureUnit(0);
 
-    bind(Texture::DEFAULT_USAGE_PARAMS);
+  bind(Texture::DEFAULT_USAGE_PARAMS);
 
-    for (unsigned int i = 0; i < WR_TEXTURE_CUBEMAP_COUNT; ++i)
-      glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, mGlFormatParams.mInternalFormat, mWidth, mHeight, 0,
-                   mGlFormatParams.mFormat, mGlFormatParams.mDataType, mDatas[i]);
+  for (unsigned int i = 0; i < WR_TEXTURE_CUBEMAP_COUNT; ++i)
+    glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, mGlFormatParams.mInternalFormat, mWidth, mHeight, 0,
+                 mGlFormatParams.mFormat, mGlFormatParams.mDataType, mDatas[i]);
 
-    mHaveMipMapsBeenGenerated = false;
-  }
+  mHaveMipMapsBeenGenerated = false;
+}
 
 }  // namespace wren
 

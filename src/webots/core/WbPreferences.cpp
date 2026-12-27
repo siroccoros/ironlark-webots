@@ -31,12 +31,10 @@ static WbPreferences *gInstance = NULL;
 
 WbPreferences *WbPreferences::createInstance(const QString &companyName, const QString &applicationName,
                                              const WbVersion &version) {
-  if (gInstance)
-    delete gInstance;
+  if (gInstance) delete gInstance;
 
 #ifdef __linux__
-  if (WbSysInfo::isRootUser())
-    QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, "/root/.config/");
+  if (WbSysInfo::isRootUser()) QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, "/root/.config/");
 #endif
   gInstance = new WbPreferences(companyName, applicationName, version);
   return gInstance;
@@ -51,12 +49,12 @@ void WbPreferences::cleanup() {
   gInstance = NULL;
 }
 
-WbPreferences::WbPreferences(const QString &companyName, const QString &applicationName, const WbVersion &version) :
-  QSettings(QSettings::NativeFormat, QSettings::UserScope, companyName,
-            QString("%1-%2").arg(applicationName).arg(version.toString(false))),
-  mCompanyName(companyName),
-  mApplicationName(applicationName),
-  mVersion(version) {
+WbPreferences::WbPreferences(const QString &companyName, const QString &applicationName, const WbVersion &version)
+    : QSettings(QSettings::NativeFormat, QSettings::UserScope, companyName,
+                QString("%1-%2").arg(applicationName).arg(version.toString(false))),
+      mCompanyName(companyName),
+      mApplicationName(applicationName),
+      mVersion(version) {
   // use only one preferences file
   setFallbacksEnabled(false);
   // set defaults for preferences that are accessed from several locations
@@ -134,8 +132,7 @@ void WbPreferences::setDefaultPythonCommand() {
 }
 
 void WbPreferences::setDefault(const QString &key, const QVariant &value) {
-  if (!contains(key))
-    setValue(key, value);
+  if (!contains(key)) setValue(key, value);
 }
 
 void WbPreferences::setMoviePreferences(int resolutionIndex, int quality, double acceleration, bool caption) {
@@ -226,7 +223,7 @@ void WbPreferences::checkIsWritable() {
     WbLog::warning(tr("\nPreferences file cannot be overwritten.\n"
                       "Any change to the current settings won't be restored at next Webots start.\n\n"
                       "Please check the write permissions on file:\n\"%1\"")
-                     .arg(fileName()),
+                       .arg(fileName()),
                    true);
 }
 #endif

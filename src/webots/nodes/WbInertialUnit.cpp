@@ -101,8 +101,7 @@ void WbInertialUnit::writeAnswer(WbDataStream &stream) {
     mSensor->resetPendingValue();
   }
 
-  if (mNeedToReconfigure)
-    addConfigure(stream);
+  if (mNeedToReconfigure) addConfigure(stream);
 }
 
 void WbInertialUnit::addConfigure(WbDataStream &stream) {
@@ -125,8 +124,7 @@ void WbInertialUnit::configureInproc() {
 }
 
 void WbInertialUnit::stepInproc() {
-  if (refreshSensorIfNeeded() || mSensor->hasPendingValue())
-    mSensor->resetPendingValue();
+  if (refreshSensorIfNeeded() || mSensor->hasPendingValue()) mSensor->resetPendingValue();
   mNeedToReconfigure = false;
 }
 
@@ -149,17 +147,15 @@ void WbInertialUnit::computeValue() {
 
   if (mNoise->value() != 0.0) {
     const double noise = mNoise->value() * M_PI;
-    e *= WbMatrix3(noise * WbRandom::nextGaussian(), noise * WbRandom::nextGaussian(), noise * WbRandom::nextGaussian());
+    e *=
+        WbMatrix3(noise * WbRandom::nextGaussian(), noise * WbRandom::nextGaussian(), noise * WbRandom::nextGaussian());
   }
 
   if (!mXAxis->isTrue() || !mYAxis->isTrue() || !mZAxis->isTrue()) {
     WbRotation rotation(e);
-    if (!mXAxis->isTrue())
-      rotation.setX(0);
-    if (!mYAxis->isTrue())
-      rotation.setZ(0);
-    if (!mZAxis->isTrue())
-      rotation.setY(0);
+    if (!mXAxis->isTrue()) rotation.setX(0);
+    if (!mYAxis->isTrue()) rotation.setZ(0);
+    if (!mZAxis->isTrue()) rotation.setY(0);
     rotation.normalizeAxis();
     e = rotation.toMatrix3();
   }

@@ -31,8 +31,8 @@ WbOdeDebugger::~WbOdeDebugger() {
   cOdeDebugger = NULL;
 }
 
-// Ogre::ManualObject* WbOdeDebugger::makeClusterCell(const Ogre::String name, WbSFVector3 *_position, WbSFVector3 *_size,
-// WbSFVector3 *_color)
+// Ogre::ManualObject* WbOdeDebugger::makeClusterCell(const Ogre::String name, WbSFVector3 *_position, WbSFVector3
+// *_size, WbSFVector3 *_color)
 // {
 // TODO_WREN
 // Ogre::Material *mOgreMaterial = WbWrenMaterialManager::material(WbWrenMaterialManager::MAT_BASE_WHITE_NO_LIGHTING);

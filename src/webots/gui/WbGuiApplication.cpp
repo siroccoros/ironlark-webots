@@ -65,11 +65,8 @@ using namespace std;
 // cf:
 // - http://lists-archives.org/kde-devel/20232-qt-4-5-related-crash-on-kdm-startup.html
 // - http://www.qtcentre.org/archive/index.php/t-28785.html
-WbGuiApplication::WbGuiApplication(int &argc, char **argv) :
-  QApplication(argc, argv),
-  mMainWindow(NULL),
-  mHeartbeat(0),
-  mTask(NORMAL) {
+WbGuiApplication::WbGuiApplication(int &argc, char **argv)
+    : QApplication(argc, argv), mMainWindow(NULL), mHeartbeat(0), mTask(NORMAL) {
   setApplicationName("Webots");
   setApplicationVersion(WbApplicationInfo::version().toString(true, false, true));
   setOrganizationName("Cyberbotics");
@@ -79,7 +76,8 @@ WbGuiApplication::WbGuiApplication(int &argc, char **argv) :
 #endif
 
   mApplication = new WbApplication();  // creates WbApplication singleton
-  connect(mApplication, &WbApplication::createWorldLoadingProgressDialog, this, &WbGuiApplication::closeSplashScreenIfNeeded);
+  connect(mApplication, &WbApplication::createWorldLoadingProgressDialog, this,
+          &WbGuiApplication::closeSplashScreenIfNeeded);
   // translation settings is the first thing to do in order
   // to have all the messages in the right language
   // (even the first failure messages)
@@ -127,8 +125,7 @@ void WbGuiApplication::restart() {
 void WbGuiApplication::commandLineError(const QString &message, bool fatal) {
   cerr << "webots: " << message.toUtf8().constData() << endl;
   cerr << tr("Try 'webots --help' for more information.").toUtf8().constData() << endl;
-  if (fatal)
-    mTask = FAILURE;
+  if (fatal) mTask = FAILURE;
 }
 
 void WbGuiApplication::parseArguments() {
@@ -181,7 +178,8 @@ void WbGuiApplication::parseArguments() {
       else {
         port = arg.mid(index + 1).toInt();
         if (port < 1 || port > 65535) {
-          commandLineError(tr("webots: port value %1 out of range [1;65535], reverting to 1234 default value").arg(port));
+          commandLineError(
+              tr("webots: port value %1 out of range [1;65535], reverting to 1234 default value").arg(port));
           port = 1234;
         }
       }
@@ -213,10 +211,8 @@ void WbGuiApplication::parseArguments() {
     else if (arg.startsWith("--log-performance=")) {
       QString logArgument = arg.mid(arg.indexOf('=') + 1);
       // remove starting/trailing double quotes
-      if (logArgument.startsWith('"'))
-        logArgument = logArgument.right(logArgument.size() - 1);
-      if (logArgument.endsWith('"'))
-        logArgument = logArgument.left(logArgument.size() - 1);
+      if (logArgument.startsWith('"')) logArgument = logArgument.right(logArgument.size() - 1);
+      if (logArgument.endsWith('"')) logArgument = logArgument.left(logArgument.size() - 1);
       if (logArgument.contains(",")) {
         QStringList argumentsList = logArgument.split(",");
         WbPerformanceLog::createInstance(argumentsList[0], argumentsList[1].trimmed().toInt());
@@ -265,11 +261,10 @@ int WbGuiApplication::exec() {
     }
   }
 
-  // with the addition of EXTERNPROTO, the load of a world is not linear anymore and takes two passes hence the task must be
-  // invoked only when the loading effectively takes place
+  // with the addition of EXTERNPROTO, the load of a world is not linear anymore and takes two passes hence the task
+  // must be invoked only when the loading effectively takes place
   const WbSingleTaskApplication *task = NULL;
-  if (mTask != NORMAL && mTask != UPDATE_WORLD)
-    task = taskExecutor();
+  if (mTask != NORMAL && mTask != UPDATE_WORLD) task = taskExecutor();
 
   const int status = QApplication::exec();
   delete task;
@@ -282,7 +277,8 @@ const WbSingleTaskApplication *WbGuiApplication::taskExecutor() {
   if (mTask == UPDATE_WORLD)
     disconnect(mApplication, &WbApplication::worldLoadCompleted, this, &WbGuiApplication::taskExecutor);
 
-  const WbSingleTaskApplication *task = new WbSingleTaskApplication(mTask, mTaskArguments, this, mApplication->startupPath());
+  const WbSingleTaskApplication *task =
+      new WbSingleTaskApplication(mTask, mTaskArguments, this, mApplication->startupPath());
   if (mMainWindow)
     connect(task, &WbSingleTaskApplication::finished, mMainWindow, &WbMainWindow::close);
   else
@@ -295,10 +291,8 @@ const WbSingleTaskApplication *WbGuiApplication::taskExecutor() {
 
 bool WbGuiApplication::setup() {
   WbPreferences *const prefs = WbPreferences::instance();
-  if (mStartupMode == WbSimulationState::NONE)
-    mStartupMode = startupModeFromPreferences();
-  if (mShouldDoRendering)
-    mShouldDoRendering = renderingFromPreferences();
+  if (mStartupMode == WbSimulationState::NONE) mStartupMode = startupModeFromPreferences();
+  if (mShouldDoRendering) mShouldDoRendering = renderingFromPreferences();
 
   WbSimulationState::instance()->setMode(mStartupMode);
   WbSimulationState::instance()->setRendering(mShouldDoRendering);
@@ -306,12 +300,10 @@ bool WbGuiApplication::setup() {
   // check specified world file if any
   if (!mStartWorldName.isEmpty()) {
     // if relative, make absolute
-    if (QDir::isRelativePath(mStartWorldName))
-      mStartWorldName = mApplication->startupPath() + '/' + mStartWorldName;
+    if (QDir::isRelativePath(mStartWorldName)) mStartWorldName = mApplication->startupPath() + '/' + mStartWorldName;
 
     QFileInfo info(mStartWorldName);
-    if (!info.isReadable())
-      commandLineError(tr("could not open file: '%1'.").arg(mStartWorldName));
+    if (!info.isReadable()) commandLineError(tr("could not open file: '%1'.").arg(mStartWorldName));
   }
 
   // Skip first-launch telemetry/theme dialogs & guided tour in Ironlark Webots.
@@ -328,8 +320,8 @@ bool WbGuiApplication::setup() {
   prof.phase("new WbMainWindow", tMainWin);
 #endif
 
-  const bool noWindow =
-    (std::getenv("IRONLARK_NO_WINDOW") && std::getenv("IRONLARK_NO_WINDOW")[0] == '1') || (mShouldMinimize && !mShouldDoRendering);
+  const bool noWindow = (std::getenv("IRONLARK_NO_WINDOW") && std::getenv("IRONLARK_NO_WINDOW")[0] == '1') ||
+                        (mShouldMinimize && !mShouldDoRendering);
   mSplash = NULL;
   // otherwise get it from the list of recent files
   if (mStartWorldName.isEmpty() || showGuidedTour)
@@ -380,8 +372,7 @@ bool WbGuiApplication::setup() {
   if (prefs->value("Internal/firstLaunch", true).toBool()) {
     // delete previous desktop application info file in order to update it to the current installation data
     const QString desktopFilePath = QDir::homePath() + "/.local/share/applications/webots.desktop";
-    if (QFile::exists(desktopFilePath))
-      QFile::remove(desktopFilePath);
+    if (QFile::exists(desktopFilePath)) QFile::remove(desktopFilePath);
   }
 #endif
 
@@ -389,8 +380,7 @@ bool WbGuiApplication::setup() {
   WbSysInfo::initializeOpenGlInfo();
   WbWrenOpenGlContext::doneWren();
 
-  if (showGuidedTour)
-    mMainWindow->showUpdatedDialog();  // the guided tour will be shown after the updated dialog
+  if (showGuidedTour) mMainWindow->showUpdatedDialog();  // the guided tour will be shown after the updated dialog
 
   return true;
 }
@@ -399,10 +389,8 @@ WbSimulationState::Mode WbGuiApplication::startupModeFromPreferences() const {
   WbPreferences *const prefs = WbPreferences::instance();
   const QString startupMode(prefs->value("General/startupMode").toString());
 
-  if (startupMode == "Real-time")
-    return WbSimulationState::REALTIME;
-  if (startupMode == "Fast")
-    return WbSimulationState::FAST;
+  if (startupMode == "Real-time") return WbSimulationState::REALTIME;
+  if (startupMode == "Fast") return WbSimulationState::FAST;
   return WbSimulationState::PAUSE;
 }
 
@@ -428,14 +416,12 @@ void WbGuiApplication::setSplashMessage(const QString &message) {
   (void)message;
 }
 
-void WbGuiApplication::closeSplashScreenIfNeeded() {
-}
+void WbGuiApplication::closeSplashScreenIfNeeded() {}
 
 void WbGuiApplication::loadInitialWorld() {
-  const bool noWindow =
-    (std::getenv("IRONLARK_NO_WINDOW") && std::getenv("IRONLARK_NO_WINDOW")[0] == '1') || (mShouldMinimize && !mShouldDoRendering);
-  if (!noWindow && !mShouldMinimize && mShouldStartFullscreen)
-    mMainWindow->setFullScreen(true, false, false, true);
+  const bool noWindow = (std::getenv("IRONLARK_NO_WINDOW") && std::getenv("IRONLARK_NO_WINDOW")[0] == '1') ||
+                        (mShouldMinimize && !mShouldDoRendering);
+  if (!noWindow && !mShouldMinimize && mShouldStartFullscreen) mMainWindow->setFullScreen(true, false, false, true);
 
   mMainWindow->loadWorld(mStartWorldName);
 }
@@ -493,11 +479,12 @@ static void setDarkTitlebar(HWND hwnd) {
   if (!AllowDarkModeForWindow) {  // first call
     HMODULE hUxtheme = LoadLibraryExW(L"uxtheme.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     HMODULE hUser32 = GetModuleHandleW(L"user32.dll");
-    AllowDarkModeForWindow = reinterpret_cast<fnAllowDarkModeForWindow>(GetProcAddress(hUxtheme, MAKEINTRESOURCEA(133)));
+    AllowDarkModeForWindow =
+        reinterpret_cast<fnAllowDarkModeForWindow>(GetProcAddress(hUxtheme, MAKEINTRESOURCEA(133)));
     SetWindowCompositionAttribute =
-      reinterpret_cast<fnSetWindowCompositionAttribute>(GetProcAddress(hUser32, "SetWindowCompositionAttribute"));
+        reinterpret_cast<fnSetWindowCompositionAttribute>(GetProcAddress(hUser32, "SetWindowCompositionAttribute"));
     fnSetPreferredAppMode SetPreferredAppMode =
-      reinterpret_cast<fnSetPreferredAppMode>(GetProcAddress(hUxtheme, MAKEINTRESOURCEA(135)));
+        reinterpret_cast<fnSetPreferredAppMode>(GetProcAddress(hUxtheme, MAKEINTRESOURCEA(135)));
     SetPreferredAppMode(AllowDark);
   }
   BOOL dark = TRUE;
@@ -531,19 +518,16 @@ void WbGuiApplication::updateStyleSheet() {
 
   qApp->setStyleSheet(styleSheet);
 #ifdef _WIN32
-  if (mThemeLoaded != "webots_classic.qss")
-    windowsDarkMode = true;
+  if (mThemeLoaded != "webots_classic.qss") windowsDarkMode = true;
 #endif
 }
 
 void WbGuiApplication::setWindowsDarkMode(QWidget *window) {
 #ifdef _WIN32
-  if (windowsDarkMode)
-    setDarkTitlebar(reinterpret_cast<HWND>(window->winId()));
+  if (windowsDarkMode) setDarkTitlebar(reinterpret_cast<HWND>(window->winId()));
 #endif
 }
 
 void WbGuiApplication::timerEvent(QTimerEvent *event) {
-  if (event->timerId() == mHeartbeat)
-    cout << "." << endl;
+  if (event->timerId() == mHeartbeat) cout << "." << endl;
 }

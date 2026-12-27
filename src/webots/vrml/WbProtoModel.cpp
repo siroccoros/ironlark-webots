@@ -46,13 +46,13 @@ static inline bool isIdentChar(QChar c) {
   return (u >= 'a' && u <= 'z') || (u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9') || u == '_';
 }
 
-static void markTemplateRegeneratorsInSpan(const QString &s, int from, int to, const QVector<WbFieldModel *> &fieldModels) {
+static void markTemplateRegeneratorsInSpan(const QString &s, int from, int to,
+                                           const QVector<WbFieldModel *> &fieldModels) {
   static const QString kFieldsDot = QStringLiteral("fields.");
   int pos = from;
   while (pos < to) {
     const int idx = s.indexOf(kFieldsDot, pos);
-    if (idx < 0 || idx >= to)
-      break;
+    if (idx < 0 || idx >= to) break;
     if (idx == from || !isIdentChar(s.at(idx - 1))) {
       const int nameStart = idx + kFieldsDot.size();
       int nameEnd = nameStart;
@@ -72,15 +72,15 @@ static void markTemplateRegeneratorsInSpan(const QString &s, int from, int to, c
 }
 
 WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, const QString &url, const QString &prefix,
-                           QStringList baseTypeList) :
-  mTemplate(false),
-  mIsDeterministic(true),
-  mHasIndirectFieldAccess(false),
-  mRefCount(0),
-  mAncestorRefCount(0),
-  mContentStartingLine(0),
-  mDerived(false),
-  mAncestorProtoModel(NULL) {
+                           QStringList baseTypeList)
+    : mTemplate(false),
+      mIsDeterministic(true),
+      mHasIndirectFieldAccess(false),
+      mRefCount(0),
+      mAncestorRefCount(0),
+      mContentStartingLine(0),
+      mDerived(false),
+      mAncestorProtoModel(NULL) {
   // nodes in proto parameters or proto body should not be instantiated
   assert(!WbNode::instantiateMode());
 
@@ -108,10 +108,10 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
   mHasIndirectFieldAccess = mTags.contains("indirectFieldAccess");
 
   WbParser parser(tokenizer);
-  while (!tokenizer->hasError() && (tokenizer->peekWord() == "EXTERNPROTO" || tokenizer->peekWord() == "IMPORTABLE"))  // consume EXTERNPROTO declarations
+  while (!tokenizer->hasError() && (tokenizer->peekWord() == "EXTERNPROTO" ||
+                                    tokenizer->peekWord() == "IMPORTABLE"))  // consume EXTERNPROTO declarations
     parser.skipExternProto();
-  if (tokenizer->hasError())
-    return;
+  if (tokenizer->hasError()) return;
 
   while (tokenizer->hasMoreTokens() && !tokenizer->peekToken()->isEof() && tokenizer->peekWord() != "PROTO")
     tokenizer->nextToken();
@@ -151,8 +151,7 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
 
   // start proto parameters list
   tokenizer->skipToken("[");
-  if (tokenizer->hasError())
-    return;
+  if (tokenizer->hasError()) return;
 
   // read proto parameters
   while (tokenizer->hasMoreTokens() && !tokenizer->peekToken()->isEof() && tokenizer->peekWord() != "]") {
@@ -163,8 +162,8 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
                              tokenizer->hasMoreTokens() ? tokenizer->peekToken() : tokenizer->lastToken());
       return;
     }
-    // qDebug() << parameter->name() << ((parameter->defaultValue() != NULL) ? parameter->defaultValue()->vrmlTypeName() :
-    // "NULL");
+    // qDebug() << parameter->name() << ((parameter->defaultValue() != NULL) ? parameter->defaultValue()->vrmlTypeName()
+    // : "NULL");
     if (findFieldModel(parameter->name())) {
       tokenizer->reportError(tr("Ignoring duplicate '%1' PROTO parameter declaration").arg(parameter->name()),
                              parameter->nameToken());
@@ -176,11 +175,9 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
   }
 
   tokenizer->skipToken("]");
-  if (tokenizer->hasError())
-    return;
+  if (tokenizer->hasError()) return;
   tokenizer->skipToken("{");
-  if (tokenizer->hasError() || !tokenizer->hasMoreTokens())
-    return;
+  if (tokenizer->hasError() || !tokenizer->hasMoreTokens()) return;
 
   const WbToken *token = tokenizer->peekToken();
   int contentLine = token->line() - 1;
@@ -242,8 +239,7 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
   }
 
   // inject the prefix prior to tokenizing the content
-  if (!mPrefix.isEmpty() && mPrefix != "webots://")
-    mContent.replace(QString("webots://").toUtf8(), mPrefix.toUtf8());
+  if (!mPrefix.isEmpty() && mPrefix != "webots://") mContent.replace(QString("webots://").toUtf8(), mPrefix.toUtf8());
 
   // read the remaining tokens in order to
   // - determine if it's a template
@@ -298,8 +294,7 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
           QStringList baseParameterNames = baseProtoModel->parameterNames();
           baseTypeSlotType = baseProtoModel->slotType();
           foreach (const QString &derivedName, derivedParameterNames) {
-            if (baseParameterNames.contains(derivedName))
-              sharedParameterNames.append(derivedName);
+            if (baseParameterNames.contains(derivedName)) sharedParameterNames.append(derivedName);
           }
         }
         baseTypeList.removeLast();
@@ -316,8 +311,8 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
       QString parameterName = token->word();
       if (previousRedirectedFieldName != token->word()) {
         tokenizer->reportError(
-          tr("Derived and base PROTO can use the same parameter name only if it is linked directly, like '%1 IS %1'")
-            .arg(parameterName));
+            tr("Derived and base PROTO can use the same parameter name only if it is linked directly, like '%1 IS %1'")
+                .arg(parameterName));
         tokenizer->setError();
         return;
       }
@@ -329,14 +324,12 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
         while ((p = w.indexOf(open, p)) >= 0) {
           const int spanStart = p + open.size();
           const int spanEnd = w.indexOf(close, spanStart);
-          if (spanEnd < 0)
-            break;
+          if (spanEnd < 0) break;
           int seg = spanStart;
           bool inQ = false;
           for (int k = spanStart; k <= spanEnd; ++k) {
             if (k == spanEnd || w.at(k) == '"') {
-              if (!inQ && k > seg)
-                markTemplateRegeneratorsInSpan(w, seg, k, mFieldModels);
+              if (!inQ && k > seg) markTemplateRegeneratorsInSpan(w, seg, k, mFieldModels);
               inQ = !inQ;
               seg = k + 1;
             }
@@ -348,8 +341,7 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
 
     if (mSlotType.isEmpty() && mBaseType == "Slot") {
       if (hasPreviousSlotTypeFieldName) {
-        if (token->isString())
-          mSlotType = token->toString();
+        if (token->isString()) mSlotType = token->toString();
         hasPreviousSlotTypeFieldName = false;
       } else if (insideBrackets == 0 && token->word() == "type") {
         hasPreviousSlotTypeFieldName = true;
@@ -368,14 +360,13 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
     }
   }
 
-  if (mSlotType.isEmpty() && mBaseType == "Slot" && mDerived)
-    mSlotType = baseTypeSlotType;
+  if (mSlotType.isEmpty() && mBaseType == "Slot" && mDerived) mSlotType = baseTypeSlotType;
 
   if (mDocumentationUrl.isEmpty()) {
     const QStringList &bookAndPage = documentationBookAndPage(mBaseType == "Robot", true);
     if (!bookAndPage.isEmpty())
       mDocumentationUrl =
-        QString("%1/doc/%2/%3").arg(WbStandardPaths::cyberboticsUrl()).arg(bookAndPage[0]).arg(bookAndPage[1]);
+          QString("%1/doc/%2/%3").arg(WbStandardPaths::cyberboticsUrl()).arg(bookAndPage[0]).arg(bookAndPage[1]);
   }
 }
 
@@ -394,24 +385,19 @@ void WbProtoModel::releaseTransientParseData() {
 }
 
 static bool hasNestedProtoInstance(const WbNode *root) {
-  if (!root)
-    return false;
-  if (root->isProtoInstance())
-    return true;
+  if (!root) return false;
+  if (root->isProtoInstance()) return true;
   const QList<WbNode *> subs = root->subNodes(true, true, false);
   for (int i = 0; i < subs.size(); ++i) {
-    if (subs[i]->isProtoInstance())
-      return true;
+    if (subs[i]->isProtoInstance()) return true;
   }
   return false;
 }
 
 WbNode *WbProtoModel::generateRoot(const QVector<WbField *> &parameters, const QString &worldPath, int uniqueId,
                                    bool *borrowedPrototype) {
-  if (borrowedPrototype)
-    *borrowedPrototype = false;
-  if (mContent.isEmpty())
-    return NULL;
+  if (borrowedPrototype) *borrowedPrototype = false;
+  if (mContent.isEmpty()) return NULL;
 
   assert(!WbNode::instantiateMode());
 
@@ -422,7 +408,8 @@ WbNode *WbProtoModel::generateRoot(const QVector<WbField *> &parameters, const Q
   WbTokenizer *activeTokenizer = NULL;
   WbTokenizer localTokenizer;
 
-  bool canUsePrototype = (borrowedPrototype != NULL) && mIsDeterministic && !mDerived && !mContent.contains("context.id");
+  bool canUsePrototype =
+      (borrowedPrototype != NULL) && mIsDeterministic && !mDerived && !mContent.contains("context.id");
   if (canUsePrototype) {
     for (int i = 0; i < mFieldModels.size(); ++i) {
       const WbFieldType t = mFieldModels[i]->type();
@@ -490,21 +477,18 @@ WbNode *WbProtoModel::generateRoot(const QVector<WbField *> &parameters, const Q
     tok->setReferralFile(mUrl);
     if (tok->tokenizeString(content) > 0) {
       tok->reportFileError(tr("Failed to load due to syntax error(s)"));
-      if (mIsDeterministic)
-        delete tok;
+      if (mIsDeterministic) delete tok;
       return NULL;
     }
 
     // parse & validate generated PROTO once
     WbParser parser(tok);
     if (!parser.parseProtoBody(worldPath)) {
-      if (mIsDeterministic)
-        delete tok;
+      if (mIsDeterministic) delete tok;
       return NULL;
     }
     tok->rewind();
-    if (mIsDeterministic)
-      mDeterministicTokenizerMap.insert(key, tok);
+    if (mIsDeterministic) mDeterministicTokenizerMap.insert(key, tok);
     activeTokenizer = tok;
   }
 
@@ -538,8 +522,7 @@ WbNode *WbProtoModel::generateRoot(const QVector<WbField *> &parameters, const Q
   }
 
   if (mTemplate) {
-    if (rootUniqueId >= 0 && rootUniqueId != uniqueId)
-      root->setUniqueId(rootUniqueId);
+    if (rootUniqueId >= 0 && rootUniqueId != uniqueId) root->setUniqueId(rootUniqueId);
   }
 
   return root;
@@ -555,19 +538,16 @@ QStringList WbProtoModel::parentProtoNames() const {
 
 void WbProtoModel::ref(bool isFromProtoInstanceCreation) {
   mRefCount++;
-  if (isFromProtoInstanceCreation)
-    mAncestorRefCount++;
+  if (isFromProtoInstanceCreation) mAncestorRefCount++;
 }
 
 void WbProtoModel::unref() {
   mRefCount--;
   if (mRefCount < mAncestorRefCount) {
     mAncestorRefCount--;
-    if (isDerived() && mAncestorProtoModel)
-      mAncestorProtoModel->unref();
+    if (isDerived() && mAncestorProtoModel) mAncestorProtoModel->unref();
   }
-  if (mRefCount == 0)
-    delete this;
+  if (mRefCount == 0) delete this;
 }
 
 void WbProtoModel::destroy() {
@@ -577,8 +557,7 @@ void WbProtoModel::destroy() {
 
 WbFieldModel *WbProtoModel::findFieldModel(const QString &fieldName) const {
   foreach (WbFieldModel *fieldModel, mFieldModels)
-    if (fieldModel->name() == fieldName)
-      return fieldModel;
+    if (fieldModel->name() == fieldName) return fieldModel;
 
   return NULL;  // not found
 }
@@ -589,8 +568,7 @@ const QString WbProtoModel::projectPath() const {
   if (!protoPath.isEmpty()) {
     if (WbUrl::isWeb(protoPath)) {
       const QString pfx = WbUrl::computePrefix(protoPath);
-      if (!pfx.isEmpty())
-        protoPath.replace(0, pfx.size(), WbStandardPaths::webotsHomePath());
+      if (!pfx.isEmpty()) protoPath.replace(0, pfx.size(), WbStandardPaths::webotsHomePath());
     }
 #ifdef __APPLE__
     if (WbFileUtil::isLocatedInInstallationDirectory(protoPath, true))
@@ -604,8 +582,7 @@ const QString WbProtoModel::projectPath() const {
       dir.chop(protoProjectDir.dirName().size());
       assert(!dir.isEmpty());
       protoProjectDir.setPath(dir);
-      if (protoProjectDir.isRoot())
-        return QString();
+      if (protoProjectDir.isRoot()) return QString();
     }
     // cppcheck-suppress ignoredReturnErrorCode
     protoProjectDir.cdUp();
@@ -628,8 +605,8 @@ void WbProtoModel::setIsTemplate(bool value) {
     mIsDeterministic = mAncestorProtoModel->isDeterministic();
 }
 
-void WbProtoModel::verifyNodeAliasing(WbNode *node, WbFieldModel *param, WbTokenizer *tokenizer, bool searchInParameters,
-                                      bool &ok) const {
+void WbProtoModel::verifyNodeAliasing(WbNode *node, WbFieldModel *param, WbTokenizer *tokenizer,
+                                      bool searchInParameters, bool &ok) const {
   QVector<WbField *> fields;
   if (searchInParameters)
     fields = node->parameters();
@@ -643,8 +620,8 @@ void WbProtoModel::verifyNodeAliasing(WbNode *node, WbFieldModel *param, WbToken
         ok = true;
       else
         tokenizer->reportError(
-          tr("Type mismatch between '%1' PROTO parameter and field '%2'").arg(param->name(), field->name()),
-          param->nameToken());
+            tr("Type mismatch between '%1' PROTO parameter and field '%2'").arg(param->name(), field->name()),
+            param->nameToken());
     }
   }
 
@@ -661,16 +638,15 @@ void WbProtoModel::verifyNodeAliasing(WbNode *node, WbFieldModel *param, WbToken
 
 // verify that each proto parameter has at least one matching IS parameter
 void WbProtoModel::verifyAliasing(WbNode *root, WbTokenizer *tokenizer) const {
-  if (!root)
-    return;
+  if (!root) return;
 
   foreach (WbFieldModel *param, mFieldModels) {
-    if (param->isUnconnected())
-      continue;
+    if (param->isUnconnected()) continue;
     bool ok = false;
     verifyNodeAliasing(root, param, tokenizer, isDerived(), ok);
     if (!isTemplate() && !ok)
-      tokenizer->reportError(tr("PROTO parameter '%1' has no matching IS field").arg(param->name()), param->nameToken());
+      tokenizer->reportError(tr("PROTO parameter '%1' has no matching IS field").arg(param->name()),
+                             param->nameToken());
   }
 }
 
@@ -701,8 +677,7 @@ QStringList WbProtoModel::documentationBookAndPage(bool isRobot, bool skipProtoT
         break;
       }
       directoryName = dir.dirName().replace('_', '-');
-      if (!dir.cdUp())
-        break;
+      if (!dir.cdUp()) break;
     }
   }
   if (!skipProtoTag) {
@@ -714,8 +689,7 @@ QStringList WbProtoModel::documentationBookAndPage(bool isRobot, bool skipProtoT
         const QString page(file + ".md");
         if (checkIfDocumentationPageExist(page)) {
           bookAndPage = file.split('/');
-          if (splittedPath[1].contains('#'))
-            bookAndPage[1] += '#' + splittedPath[1].split('#')[1];
+          if (splittedPath[1].contains('#')) bookAndPage[1] += '#' + splittedPath[1].split('#')[1];
           return bookAndPage;
         }
       }
@@ -728,8 +702,7 @@ QStringList WbProtoModel::documentationBookAndPage(bool isRobot, bool skipProtoT
 bool WbProtoModel::checkIfDocumentationPageExist(const QString &page) const {
   bool exist = false;
   QFile file(WbStandardPaths::webotsHomePath() + "docs/list.txt");
-  if (!file.open(QIODevice::ReadOnly))
-    return false;
+  if (!file.open(QIODevice::ReadOnly)) return false;
   QTextStream in(&file);
   QString line = in.readLine();
   while (!line.isNull()) {
@@ -746,15 +719,13 @@ bool WbProtoModel::checkIfDocumentationPageExist(const QString &page) const {
 }
 
 const QString WbProtoModel::diskPath() const {
-  if (WbUrl::isWeb(mUrl))
-    return WbNetwork::instance()->get(mUrl);
+  if (WbUrl::isWeb(mUrl)) return WbNetwork::instance()->get(mUrl);
 
   return mUrl;
 }
 
 const QString WbProtoModel::path() const {
-  if (WbUrl::isWeb(mUrl))
-    return QUrl(mUrl).adjusted(QUrl::RemoveFilename).toString();
+  if (WbUrl::isWeb(mUrl)) return QUrl(mUrl).adjusted(QUrl::RemoveFilename).toString();
 
   return QFileInfo(mUrl).absolutePath() + "/";
 }

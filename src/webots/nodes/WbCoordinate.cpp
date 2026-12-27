@@ -31,8 +31,7 @@ WbCoordinate::WbCoordinate(const WbNode &other) : WbBaseNode(other) {
   init();
 }
 
-WbCoordinate::~WbCoordinate() {
-}
+WbCoordinate::~WbCoordinate() {}
 
 QStringList WbCoordinate::fieldsToSynchronizeWithW3d() const {
   QStringList fields;

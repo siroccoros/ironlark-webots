@@ -60,28 +60,24 @@ static void joystick_read_value(WbRequest *r) {
       joystick.pressed_button[i] = request_read_uint32(r);
     // fprintf(stdout, "Pressed button %d / %d.\n", joystick.pressed_button[i], number_of_pressed_button);
   }
-  if (number_of_pressed_button > joystick.number_of_buttons)
-    number_of_pressed_button = joystick.number_of_buttons;
+  if (number_of_pressed_button > joystick.number_of_buttons) number_of_pressed_button = joystick.number_of_buttons;
   if (joystick.pressed_button) {
     joystick.pressed_button[number_of_pressed_button] = -1;
-    if (joystick.button_pointer != -1)
-      joystick.button_pointer = 0;
+    if (joystick.button_pointer != -1) joystick.button_pointer = 0;
   }
   // read axes
   joystick.number_of_axes = request_read_uint32(r);
   for (i = 0; i < joystick.number_of_axes; ++i) {
     int value = request_read_uint32(r);
     // fprintf(stdout, "Received %d for axis %d.\n", value, i);
-    if (i < joystick.number_of_axes && joystick.axis_value)
-      joystick.axis_value[i] = value;
+    if (i < joystick.number_of_axes && joystick.axis_value) joystick.axis_value[i] = value;
   }
   // read povs
   joystick.number_of_povs = request_read_uint32(r);
   for (i = 0; i < joystick.number_of_povs; ++i) {
     int value = request_read_uint32(r);
     // fprintf(stdout, "Received %d for pov %d.\n", value, i);
-    if (i < joystick.number_of_povs && joystick.pov_value)
-      joystick.pov_value[i] = value;
+    if (i < joystick.number_of_povs && joystick.pov_value) joystick.pov_value[i] = value;
   }
 }
 
@@ -172,10 +168,8 @@ bool joystick_read_answer(int message, WbRequest *r) {
 
 void joystick_step_end() {
   if (joystick.sampling_period) {
-    if (joystick.pressed_button)
-      joystick.pressed_button[0] = -1;
-    if (joystick.button_pointer != -1)
-      joystick.button_pointer = 0;
+    if (joystick.pressed_button) joystick.pressed_button[0] = -1;
+    if (joystick.button_pointer != -1) joystick.button_pointer = 0;
   }
 }
 
@@ -235,7 +229,8 @@ int wb_joystick_get_axis_value(int axis) {
     fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_joystick_enable().\n", __FUNCTION__);
 
   if (axis >= joystick.number_of_axes)
-    fprintf(stderr, "Error: %s() called with an 'axis' argument (%d) bigger than or equal to the number of axes (%d).\n",
+    fprintf(stderr,
+            "Error: %s() called with an 'axis' argument (%d) bigger than or equal to the number of axes (%d).\n",
             __FUNCTION__, axis, joystick.number_of_axes);
 
   if (joystick.axis_value)
@@ -269,11 +264,9 @@ int wb_joystick_get_pressed_button() {
   if (joystick.sampling_period <= 0)
     fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_joystick_enable().\n", __FUNCTION__);
 
-  if (joystick.button_pointer == -1 || joystick.pressed_button == NULL)
-    return -1;
+  if (joystick.button_pointer == -1 || joystick.pressed_button == NULL) return -1;
   int button = joystick.pressed_button[(int)joystick.button_pointer];
-  if (button >= 0)
-    joystick.button_pointer++;
+  if (button >= 0) joystick.button_pointer++;
   return button;
 }
 
@@ -329,7 +322,8 @@ void wb_joystick_set_force_axis(int axis) {
   }
 
   if (axis >= joystick.number_of_axes) {
-    fprintf(stderr, "Error: %s() called with an 'axis' argument (%d) bigger than or equal to the number of axes (%d).\n",
+    fprintf(stderr,
+            "Error: %s() called with an 'axis' argument (%d) bigger than or equal to the number of axes (%d).\n",
             __FUNCTION__, axis, joystick.number_of_axes);
     return;
   }

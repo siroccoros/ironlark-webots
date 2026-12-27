@@ -25,44 +25,44 @@ class WbVector3;
 
 namespace WbMathsUtilities {
 
-  static const double EPSILON = 0.0001;
+static const double EPSILON = 0.0001;
 
-  enum { X, Y, Z };
+enum { X, Y, Z };
 
-  bool isPowerOf2(unsigned int n);
-  unsigned int nextPowerOf2(unsigned int n);
-  int round(double n);
-  inline double discretize(double value, double resolution) {
-    return ((int)(value / resolution + 0.5)) * resolution;
-  }
-  inline double discretize(float value, float resolution) {
-    return ((int)(value / resolution + 0.5f)) * ((double)resolution);
-  }
+bool isPowerOf2(unsigned int n);
+unsigned int nextPowerOf2(unsigned int n);
+int round(double n);
+inline double discretize(double value, double resolution) {
+  return ((int)(value / resolution + 0.5)) * resolution;
+}
+inline double discretize(float value, float resolution) {
+  return ((int)(value / resolution + 0.5f)) * ((double)resolution);
+}
 
-  // performs two Graham scan and returns the indices of points in the convex hull
-  int twoStepsConvexHull(const QVector<WbVector2> &points, QVector<int> &hullIndices);
-  int convexHull(const QVector<WbVector2> &points, QVector<int> &hullIndices);
-  // builds a direct orthonormal basis (b[X], b[Y] = vY.normalized(), b[Z])
-  void orthoBasis(const WbVector3 &vY, WbVector3 b[3]);
-  bool isConvex(const WbPolygon &p);
+// performs two Graham scan and returns the indices of points in the convex hull
+int twoStepsConvexHull(const QVector<WbVector2> &points, QVector<int> &hullIndices);
+int convexHull(const QVector<WbVector2> &points, QVector<int> &hullIndices);
+// builds a direct orthonormal basis (b[X], b[Y] = vY.normalized(), b[Z])
+void orthoBasis(const WbVector3 &vY, WbVector3 b[3]);
+bool isConvex(const WbPolygon &p);
 
-  // Angles
-  // find alpha such that |alpha - lastSpot| <= pi and alpha = angle mod 2 * pi
-  inline double normalizeAngle(double angle, double lastSpot);
-  bool isZeroAngle(double angle);
-  // clamps angles in the -pi..pi range and possibly swap clamped angles to comply with min <= max.
-  void clampAngles(double &min, double &max);
-  // Vectors
-  bool isZeroVector3(const double *v);
-  void printVector3(const char *str, const double *v);
-  void printMatrix3x4(const char *str, const double *m);
-  // Find rational approximation of given real number
-  // returns false if no approximation is found
-  bool computeRationalApproximation(double value, int maxDenominator, int &numerator, int &denominator);
-  // This will clamp value between -1 and 1 to avoid NaN generation
-  inline double clampedAcos(double value);
-  // This will clamp value between -1 and 1 to avoid indefinite value being generated
-  inline double clampedAsin(double value);
+// Angles
+// find alpha such that |alpha - lastSpot| <= pi and alpha = angle mod 2 * pi
+inline double normalizeAngle(double angle, double lastSpot);
+bool isZeroAngle(double angle);
+// clamps angles in the -pi..pi range and possibly swap clamped angles to comply with min <= max.
+void clampAngles(double &min, double &max);
+// Vectors
+bool isZeroVector3(const double *v);
+void printVector3(const char *str, const double *v);
+void printMatrix3x4(const char *str, const double *m);
+// Find rational approximation of given real number
+// returns false if no approximation is found
+bool computeRationalApproximation(double value, int maxDenominator, int &numerator, int &denominator);
+// This will clamp value between -1 and 1 to avoid NaN generation
+inline double clampedAcos(double value);
+// This will clamp value between -1 and 1 to avoid indefinite value being generated
+inline double clampedAsin(double value);
 };  // namespace WbMathsUtilities
 
 // Normalize angle to be within +/-pi of lastSpot.
@@ -70,8 +70,7 @@ inline double WbMathsUtilities::normalizeAngle(double angle, double lastSpot = 0
   static const double INV_TWO_PI = 0.5 / M_PI;
   double d = angle - lastSpot;
   d -= floor(d * INV_TWO_PI) * 2.0 * M_PI;
-  if (d > M_PI)
-    d -= 2.0 * M_PI;
+  if (d > M_PI) d -= 2.0 * M_PI;
   return d + lastSpot;
 }
 
@@ -79,10 +78,8 @@ inline double WbMathsUtilities::normalizeAngle(double angle, double lastSpot = 0
 // If not then the behavior is similar to a clamped value.
 inline double WbMathsUtilities::clampedAcos(double value) {
   assert((fabs(value) < 1.0 + EPSILON) && "Value passed to clampedAcos out of range.");
-  if (value >= 1.0)
-    return 0.0;
-  if (value <= -1.0)
-    return M_PI;
+  if (value >= 1.0) return 0.0;
+  if (value <= -1.0) return M_PI;
   return acos(value);
 }
 
@@ -90,10 +87,8 @@ inline double WbMathsUtilities::clampedAcos(double value) {
 // If not then the behavior is similar to a clamped value.
 inline double WbMathsUtilities::clampedAsin(double value) {
   assert((fabs(value) < 1.0 + EPSILON) && "Value passed to clampedAsin out of range.");
-  if (value >= 1.0)
-    return M_PI / 2;
-  if (value <= -1.0)
-    return -M_PI / 2;
+  if (value >= 1.0) return M_PI / 2;
+  if (value <= -1.0) return -M_PI / 2;
   return asin(value);
 }
 

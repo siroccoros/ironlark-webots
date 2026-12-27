@@ -22,14 +22,12 @@ WbLineEdit::WbLineEdit(QWidget *parent) : QLineEdit(parent), mClipboard(WbClipbo
   setMinimumHeight(sizeHint().height());
 }
 
-WbLineEdit::WbLineEdit(const QString &contents, QWidget *parent) :
-  QLineEdit(contents, parent),
-  mClipboard(WbClipboard::instance()) {
+WbLineEdit::WbLineEdit(const QString &contents, QWidget *parent)
+    : QLineEdit(contents, parent), mClipboard(WbClipboard::instance()) {
   setMinimumHeight(sizeHint().height());
 }
 
-WbLineEdit::~WbLineEdit() {
-}
+WbLineEdit::~WbLineEdit() {}
 
 void WbLineEdit::keyPressEvent(QKeyEvent *event) {
   if (event->matches(QKeySequence::Cut))
@@ -50,15 +48,12 @@ void WbLineEdit::cut() {
 }
 
 void WbLineEdit::copy() const {
-  if (hasSelectedText())
-    mClipboard->setString(selectedText());
+  if (hasSelectedText()) mClipboard->setString(selectedText());
 }
 
 void WbLineEdit::paste() {
-  if (mClipboard->isEmpty())
-    return;
+  if (mClipboard->isEmpty()) return;
 
   const QString text = mClipboard->stringValue();
-  if (!text.isEmpty())
-    insert(text);
+  if (!text.isEmpty()) insert(text);
 }

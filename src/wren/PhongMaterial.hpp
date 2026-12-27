@@ -22,53 +22,53 @@
 
 namespace wren {
 
-  // Class to represent a Blinn-Phong material
-  class PhongMaterial : public Material {
-  public:
-    WrMaterialType type() const override { return WR_MATERIAL_PHONG; }
+// Class to represent a Blinn-Phong material
+class PhongMaterial : public Material {
+public:
+  WrMaterialType type() const override { return WR_MATERIAL_PHONG; }
 
-    void setTexture(Texture *texture, size_t index) override;
+  void setTexture(Texture *texture, size_t index) override;
 
-    // Encapsulate memory management
-    static PhongMaterial *createMaterial();
-    static void deleteMaterial(PhongMaterial *material);
-    static size_t cachedItemCount() { return PhongMaterial::cCache.size(); }
-    static void printCacheContents();
+  // Encapsulate memory management
+  static PhongMaterial *createMaterial();
+  static void deleteMaterial(PhongMaterial *material);
+  static size_t cachedItemCount() { return PhongMaterial::cCache.size(); }
+  static void printCacheContents();
 
-    // Clear all the data but preserve the program
-    void clearMaterial() override;
+  // Clear all the data but preserve the program
+  void clearMaterial() override;
 
-    void setColor(const glm::vec3 &color) override;
-    void setAmbient(const glm::vec3 &ambient, bool linearColor);
-    void setDiffuse(const glm::vec3 &diffuse, bool linearColor);
-    void setSpecular(const glm::vec3 &specular);
-    void setEmissive(const glm::vec3 &emissive);
-    void setShininess(float shininess);
-    void setSpecularExponent(float specularExponent);
-    void setTransparency(float transparency) override;
-    void setAllParameters(const glm::vec3 &ambient, const glm::vec3 &diffuse, const glm::vec3 &specular,
-                          const glm::vec3 &emissive, float shininess, float transparency);
+  void setColor(const glm::vec3 &color) override;
+  void setAmbient(const glm::vec3 &ambient, bool linearColor);
+  void setDiffuse(const glm::vec3 &diffuse, bool linearColor);
+  void setSpecular(const glm::vec3 &specular);
+  void setEmissive(const glm::vec3 &emissive);
+  void setShininess(float shininess);
+  void setSpecularExponent(float specularExponent);
+  void setTransparency(float transparency) override;
+  void setAllParameters(const glm::vec3 &ambient, const glm::vec3 &diffuse, const glm::vec3 &specular,
+                        const glm::vec3 &emissive, float shininess, float transparency);
 
-    void setColorPerVertex(bool enabled) override { mColorPerVertex = enabled; }
+  void setColorPerVertex(bool enabled) override { mColorPerVertex = enabled; }
 
-    void bind(bool bindProgram = true) const override;
-    size_t sortingId() const override;
-    void updateTranslucency() override;
+  void bind(bool bindProgram = true) const override;
+  size_t sortingId() const override;
+  void updateTranslucency() override;
 
-  private:
-    PhongMaterial();
-    ~PhongMaterial() override;
-    void init();
+private:
+  PhongMaterial();
+  ~PhongMaterial() override;
+  void init();
 
-    static std::unordered_map<cache::Key, cache::PhongMaterialData> cCache;
-    void updateUniforms() const override;
-    void releaseMaterial() override;
-    void updateMaterial(const GlslLayout::PhongMaterial &material);
+  static std::unordered_map<cache::Key, cache::PhongMaterialData> cCache;
+  void updateUniforms() const override;
+  void releaseMaterial() override;
+  void updateMaterial(const GlslLayout::PhongMaterial &material);
 
-    bool mColorPerVertex;
-    cache::Key mCacheKey;
-    cache::PhongMaterialData *mCacheData;
-  };
+  bool mColorPerVertex;
+  cache::Key mCacheKey;
+  cache::PhongMaterialData *mCacheData;
+};
 
 }  // namespace wren
 

@@ -22,11 +22,8 @@
 
 WbSelection *WbSelection::cInstance = NULL;
 
-WbSelection::WbSelection() :
-  QObject(),
-  mSelectedAbstractPose(NULL),
-  mSelectedNode(NULL),
-  mResizeHandlesEnabledFromSceneTree(false) {
+WbSelection::WbSelection()
+    : QObject(), mSelectedAbstractPose(NULL), mSelectedNode(NULL), mResizeHandlesEnabledFromSceneTree(false) {
   assert(cInstance == NULL);
   cInstance = this;
 }
@@ -40,27 +37,23 @@ WbSolid *WbSelection::selectedSolid() const {
 }
 
 void WbSelection::selectNodeFromSceneTree(WbBaseNode *node) {
-  if (mSelectedNode == node)
-    return;
+  if (mSelectedNode == node) return;
   selectNode(node);
   emit selectionChangedFromSceneTree(mSelectedAbstractPose);
-  if (mSelectedAbstractPose)
-    updateHandlesScale();
+  if (mSelectedAbstractPose) updateHandlesScale();
 }
 
 void WbSelection::selectPoseFromView3D(WbAbstractPose *p, bool handlesDisabled) {
   WbBaseNode *node = p == NULL ? NULL : p->baseNode();
-  if (mSelectedNode == node)
-    return;
+  if (mSelectedNode == node) return;
   selectNode(node, handlesDisabled);
   emit selectionChangedFromView3D(mSelectedAbstractPose);
-  if (mSelectedAbstractPose)
-    updateHandlesScale();
+  if (mSelectedAbstractPose) updateHandlesScale();
 }
 
 void WbSelection::selectNode(WbBaseNode *n, bool handlesDisabled) {
   const bool poseChanged =
-    ((n == NULL) != (mSelectedAbstractPose == NULL)) || (n == NULL || n != mSelectedAbstractPose->baseNode());
+      ((n == NULL) != (mSelectedAbstractPose == NULL)) || (n == NULL || n != mSelectedAbstractPose->baseNode());
   if (mSelectedNode) {
     // unselect previously selected node
     updateMatterSelection(false);
@@ -78,8 +71,7 @@ void WbSelection::selectNode(WbBaseNode *n, bool handlesDisabled) {
   }
 
   mSelectedNode = n;
-  if (poseChanged)
-    mSelectedAbstractPose = dynamic_cast<WbAbstractPose *>(mSelectedNode);
+  if (poseChanged) mSelectedAbstractPose = dynamic_cast<WbAbstractPose *>(mSelectedNode);
   mResizeHandlesEnabledFromSceneTree = false;
 
   if (mSelectedNode) {
@@ -97,8 +89,7 @@ void WbSelection::selectNode(WbBaseNode *n, bool handlesDisabled) {
 }
 
 void WbSelection::updateMatterSelection(bool selected) {
-  if (mSelectedNode == NULL)
-    return;
+  if (mSelectedNode == NULL) return;
 
   WbMatter *matter = dynamic_cast<WbMatter *>(mSelectedNode);
   if (matter == NULL)
@@ -109,23 +100,21 @@ void WbSelection::updateMatterSelection(bool selected) {
     matter->select(selected);
     if (selected) {
       // collision and sleep materials update
-      if (!WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(WbWrenRenderingContext::VF_ALL_BOUNDING_OBJECTS))
+      if (!WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(
+              WbWrenRenderingContext::VF_ALL_BOUNDING_OBJECTS))
         matter->propagateBoundingObjectMaterialUpdate(selected);
     }
   }
 }
 
 void WbSelection::propagateBoundingObjectMaterialUpdate() {
-  if (!mSelectedAbstractPose)
-    return;
+  if (!mSelectedAbstractPose) return;
   WbMatter *const matter = dynamic_cast<WbMatter *>(mSelectedAbstractPose);
-  if (matter != NULL)
-    matter->propagateBoundingObjectMaterialUpdate();
+  if (matter != NULL) matter->propagateBoundingObjectMaterialUpdate();
 }
 
 bool WbSelection::isObjectMotionAllowed() const {
-  if (!mSelectedAbstractPose)
-    return false;
+  if (!mSelectedAbstractPose) return false;
 
   WbBaseNode *topNode = mSelectedAbstractPose->baseNode();
   const WbAbstractPose *topPose = NULL;
@@ -150,10 +139,8 @@ void WbSelection::clear() {
 
 void WbSelection::updateHandlesScale() {
   const WbTransform *t = dynamic_cast<const WbTransform *>(mSelectedNode);
-  if (t && mResizeHandlesEnabledFromSceneTree && mSelectedNode)
-    mSelectedNode->updateResizeHandlesSize();
-  if (mSelectedAbstractPose)
-    mSelectedAbstractPose->updateTranslateRotateHandlesSize();
+  if (t && mResizeHandlesEnabledFromSceneTree && mSelectedNode) mSelectedNode->updateResizeHandlesSize();
+  if (mSelectedAbstractPose) mSelectedAbstractPose->updateTranslateRotateHandlesSize();
 }
 
 void WbSelection::showResizeManipulatorFromSceneTree(bool enabled) {
@@ -163,13 +150,11 @@ void WbSelection::showResizeManipulatorFromSceneTree(bool enabled) {
 }
 
 void WbSelection::disableActiveManipulator() {
-  if (!mSelectedAbstractPose)
-    return;
+  if (!mSelectedAbstractPose) return;
 
   mSelectedAbstractPose->detachTranslateRotateManipulator();
   const WbTransform *t = dynamic_cast<const WbTransform *>(mSelectedAbstractPose);
-  if (t)
-    t->detachResizeManipulator();
+  if (t) t->detachResizeManipulator();
 }
 
 void WbSelection::restoreActiveManipulator() {
@@ -179,8 +164,7 @@ void WbSelection::restoreActiveManipulator() {
 
   if (mResizeHandlesEnabledFromSceneTree) {
     WbTransform *t = dynamic_cast<WbTransform *>(mSelectedAbstractPose);
-    if (t)
-      t->attachResizeManipulator();
+    if (t) t->attachResizeManipulator();
   } else
     mSelectedAbstractPose->attachTranslateRotateManipulator();
 }
@@ -195,11 +179,9 @@ bool WbSelection::showResizeManipulatorFromView3D(bool enabled) {
 
   if (enabled) {
     mSelectedAbstractPose->detachTranslateRotateManipulator();
-    if (transform)
-      transform->attachResizeManipulator();
+    if (transform) transform->attachResizeManipulator();
   } else {
-    if (transform)
-      transform->detachResizeManipulator();
+    if (transform) transform->detachResizeManipulator();
     mSelectedAbstractPose->attachTranslateRotateManipulator();
   }
   emit visibleHandlesChanged();

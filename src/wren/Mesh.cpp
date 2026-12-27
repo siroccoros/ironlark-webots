@@ -19,22 +19,21 @@
 
 namespace wren {
 
-  void Mesh::deleteMesh(Mesh *mesh) {
-    if (!mesh)
-      return;
+void Mesh::deleteMesh(Mesh *mesh) {
+  if (!mesh) return;
 
-    if (glstate::isContextActive()) {
-      mesh->cleanupGl();
-      delete mesh;
-    } else
-      mesh->setRequireAction(GlUser::GL_ACTION_DELETE);
-  }
+  if (glstate::isContextActive()) {
+    mesh->cleanupGl();
+    delete mesh;
+  } else
+    mesh->setRequireAction(GlUser::GL_ACTION_DELETE);
+}
 
-  void Mesh::setup() {
-    if (glstate::isContextActive())
-      prepareGl();
-    else
-      setRequireAction(GlUser::GL_ACTION_PREPARE);
-  }
+void Mesh::setup() {
+  if (glstate::isContextActive())
+    prepareGl();
+  else
+    setRequireAction(GlUser::GL_ACTION_PREPARE);
+}
 
 }  // namespace wren

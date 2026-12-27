@@ -73,19 +73,16 @@ void WbLed::reset(const QString &id) {
 }
 
 void WbLed::updateIfNeeded(WbField *field) {
-  if (field->name() == "material" || field->name() == "appearance")
-    updateChildren();
+  if (field->name() == "material" || field->name() == "appearance") updateChildren();
 }
 
 void WbLed::updateChildren() {
   WbSolid::updateChildren();
 
-  if (!isPostFinalizedCalled())
-    return;
+  if (!isPostFinalizedCalled()) return;
 
   findMaterialsAndLights(this);
-  if (mGradual->isTrue() && colorsCount() > 1)
-    parsingWarn(tr("Too many colors defined for a gradual LED."));
+  if (mGradual->isTrue() && colorsCount() > 1) parsingWarn(tr("Too many colors defined for a gradual LED."));
 
   // update color of lights and materials
   setMaterialsAndLightsColor();
@@ -114,8 +111,7 @@ void WbLed::findMaterialsAndLights(const WbGroup *group) {
       if (appearance) {
         // cppcheck-suppress constVariablePointer
         WbMaterial *material = appearance->material();
-        if (material)
-          mMaterials.append(material);
+        if (material) mMaterials.append(material);
 
         connect(appearance, &WbAppearance::fieldChanged, this, &WbLed::updateIfNeeded, Qt::UniqueConnection);
         connect(appearance->parentNode(), &WbShape::fieldChanged, this, &WbLed::updateIfNeeded, Qt::UniqueConnection);
@@ -125,7 +121,8 @@ void WbLed::findMaterialsAndLights(const WbGroup *group) {
           mPbrAppearances.append(pbrAppearance);
 
           connect(pbrAppearance, &WbPbrAppearance::fieldChanged, this, &WbLed::updateIfNeeded, Qt::UniqueConnection);
-          connect(pbrAppearance->parentNode(), &WbShape::fieldChanged, this, &WbLed::updateIfNeeded, Qt::UniqueConnection);
+          connect(pbrAppearance->parentNode(), &WbShape::fieldChanged, this, &WbLed::updateIfNeeded,
+                  Qt::UniqueConnection);
         }
       }
     } else if (lightChild)
@@ -137,9 +134,10 @@ void WbLed::findMaterialsAndLights(const WbGroup *group) {
   }
 
   if (group == this && !isAnyMaterialOrLightFound())
-    parsingWarn(tr("No PBRAppearance, Material and no Light found. "
-                   "The first child of a LED should be either a Shape, a Light "
-                   "or a Group containing Shape and Light nodes."));
+    parsingWarn(
+        tr("No PBRAppearance, Material and no Light found. "
+           "The first child of a LED should be either a Shape, a Light "
+           "or a Group containing Shape and Light nodes."));
 }
 
 bool WbLed::isAnyMaterialOrLightFound() {
@@ -154,8 +152,7 @@ void WbLed::handleMessage(QDataStream &stream) {
   switch (byte) {
     case C_LED_SET:
       stream >> v;
-      if (isAnyMaterialOrLightFound())
-        setValue(v);
+      if (isAnyMaterialOrLightFound()) setValue(v);
       break;
     default:
       assert(0);
@@ -167,8 +164,7 @@ bool WbLed::isGradual() const {
 }
 
 void WbLed::setValue(int value) {
-  if (mValue == value)
-    return;
+  if (mValue == value) return;
   mValue = value;
 
   setMaterialsAndLightsColor();
@@ -230,6 +226,5 @@ void WbLed::setMaterialsAndLightsColor() {
 
 void WbLed::powerOn(bool e) {  // turn off
   WbDevice::powerOn(e);
-  if (!e)
-    setValue(0);
+  if (!e) setValue(0);
 }

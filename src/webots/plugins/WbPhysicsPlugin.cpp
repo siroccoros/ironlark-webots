@@ -60,8 +60,7 @@ dGeomID dWebotsGetGeomFromDEF(const char *defName) {
   }
 
   const WbSolid *const solid = gInstance->findSolidByDef(QString(defName));
-  if (solid == NULL)
-    return NULL;
+  if (solid == NULL) return NULL;
 
   return solid->odeGeom();
 }
@@ -73,8 +72,7 @@ dBodyID dWebotsGetBodyFromDEF(const char *defName) {
   }
 
   const WbSolid *const solid = gInstance->findSolidByDef(QString(defName));
-  if (solid == NULL)
-    return NULL;
+  if (solid == NULL) return NULL;
 
   return solid->bodyMerger();
 }
@@ -93,14 +91,11 @@ void dWebotsSend(int channel, const void *buffer, int size) {
 }
 
 const void *dWebotsReceive(int *size) {
-  if (gInstance->resetReceiverBufferFlag())
-    gInstance->resetReceiverBufferSize();
+  if (gInstance->resetReceiverBufferFlag()) gInstance->resetReceiverBufferSize();
 
-  if (size)
-    *size = gInstance->receiverBufferSize();
+  if (size) *size = gInstance->receiverBufferSize();
 
-  if (gInstance->receiverBufferSize() == 0)
-    return NULL;
+  if (gInstance->receiverBufferSize() == 0) return NULL;
 
   gInstance->raiseResetReceiverBufferFlag();
 
@@ -123,13 +118,13 @@ WbPhysicsPlugin *WbPhysicsPlugin::instance() {
   return gInstance;
 }
 
-WbPhysicsPlugin::WbPhysicsPlugin(const QString &name) : WbPlugin(name), mResetReceiverBufferFlag(false), mCurrentGroupID(0) {
+WbPhysicsPlugin::WbPhysicsPlugin(const QString &name)
+    : WbPlugin(name), mResetReceiverBufferFlag(false), mCurrentGroupID(0) {
   gInstance = this;
 }
 
 WbPhysicsPlugin::~WbPhysicsPlugin() {
-  if (isLoaded())
-    cleanup();  // calls webots_physics_cleanup()
+  if (isLoaded()) cleanup();  // calls webots_physics_cleanup()
   gInstance = NULL;
 }
 
@@ -138,8 +133,7 @@ void WbPhysicsPlugin::connectReceiver(const WbReceiver *receiver) {
 }
 
 void WbPhysicsPlugin::receiveData(const void *data, int size) {
-  if (mResetReceiverBufferFlag)
-    resetReceiverBufferSize();
+  if (mResetReceiverBufferFlag) resetReceiverBufferSize();
 
   mReceiverBuffer.append(static_cast<const char *>(data), size);
 }
@@ -163,8 +157,7 @@ const char *WbPhysicsPlugin::functionName(int index) const {
 }
 
 bool WbPhysicsPlugin::load() {
-  if (!WbPlugin::load())
-    return false;
+  if (!WbPlugin::load()) return false;
 
 #ifndef __linux__
   if (!mFunctions[SPECIAL_INIT]) {
@@ -195,18 +188,15 @@ void WbPhysicsPlugin::init() {
   const QString oldDir(QDir::currentPath());
   const QString newDir(dirPath());
 
-  if (!QDir(newDir).exists())
-    WbLog::error(tr("Can't find plugin directory: '%1'.").arg(newDir));
+  if (!QDir(newDir).exists()) WbLog::error(tr("Can't find plugin directory: '%1'.").arg(newDir));
 
-  if (!QDir::setCurrent(newDir))
-    WbLog::error(tr("Can't change directory to: '%1'.").arg(newDir));
+  if (!QDir::setCurrent(newDir)) WbLog::error(tr("Can't change directory to: '%1'.").arg(newDir));
 
   // invoke plugin's webots_physics_init() function
   (*(reinterpret_cast<void (*)()>(mFunctions[INIT])))();
 
   // restore current directory
-  if (!QDir::setCurrent(oldDir))
-    WbLog::error(tr("Can't change directory to: '%1'.").arg(oldDir));
+  if (!QDir::setCurrent(oldDir)) WbLog::error(tr("Can't change directory to: '%1'.").arg(oldDir));
 
   mCurrentGroupID = 0;
 }
@@ -216,8 +206,7 @@ int WbPhysicsPlugin::collide(dGeomID g1, dGeomID g2) {
 };
 
 void WbPhysicsPlugin::step() {
-  if (mResetReceiverBufferFlag)
-    resetReceiverBufferSize();
+  if (mResetReceiverBufferFlag) resetReceiverBufferSize();
 
   (*(reinterpret_cast<void (*)()>(mFunctions[STEP])))();
 }
@@ -226,8 +215,7 @@ const WbSolid *WbPhysicsPlugin::findSolidByDef(const QString &def) const {
   const QStringList list(def.split("."));
   QStringListIterator it(list);
 
-  if (!it.hasNext())
-    return NULL;
+  if (!it.hasNext()) return NULL;
 
   // search sub elements
   const WbNode *node = findNodeByDef(WbWorld::instance()->root(), it.next());
@@ -240,16 +228,14 @@ const WbSolid *WbPhysicsPlugin::findSolidByDef(const QString &def) const {
 }
 
 const WbNode *WbPhysicsPlugin::findNodeByDef(const WbNode *node, const QString &def) const {
-  if (node->defName() == def)
-    return node;
+  if (node->defName() == def) return node;
 
   const WbBasicJoint *const joint = dynamic_cast<const WbBasicJoint *>(node);
   if (joint) {
     const WbSolid *endPoint = joint->solidEndPoint();
     if (endPoint) {
       const WbNode *const result = findNodeByDef(endPoint, def);
-      if (result)
-        return result;
+      if (result) return result;
     }
   }
 
@@ -258,8 +244,7 @@ const WbNode *WbPhysicsPlugin::findNodeByDef(const WbNode *node, const QString &
     WbMFNode::Iterator it(group->children());
     while (it.hasNext()) {
       const WbNode *const result = findNodeByDef(it.next(), def);
-      if (result)
-        return result;
+      if (result) return result;
     }
   }
 
@@ -273,19 +258,16 @@ QString WbPhysicsPlugin::findSourceFileForPlugin(const QString &name) {
     const QString fileName("plugins/physics/" + name + "/" + name + EXTENSIONS[i]);
 
     QString path(WbProject::current()->path() + fileName);
-    if (QFile::exists(path))
-      return path;
+    if (QFile::exists(path)) return path;
 
     path = WbStandardPaths::resourcesProjectsPath() + fileName;
-    if (QFile::exists(path))
-      return path;
+    if (QFile::exists(path)) return path;
 
     // search in projects folder of loaded PROTOs
     foreach (const WbProtoModel *model, WbProtoManager::instance()->models()) {
       if (!model->path().isEmpty()) {
         path = model->path() + "../" + fileName;
-        if (QFile::exists(path))
-          return path;
+        if (QFile::exists(path)) return path;
       }
     }
   }

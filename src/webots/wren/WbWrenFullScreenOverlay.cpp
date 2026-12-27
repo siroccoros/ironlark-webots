@@ -25,12 +25,8 @@
 
 #include <cassert>
 
-WbWrenFullScreenOverlay::WbWrenFullScreenOverlay(const QString &text, int fontSize, bool onTop) :
-  mIsVisible(false),
-  mTextureWidth(0),
-  mTextureHeight(0),
-  mViewport(NULL),
-  mTexture(NULL) {
+WbWrenFullScreenOverlay::WbWrenFullScreenOverlay(const QString &text, int fontSize, bool onTop)
+    : mIsVisible(false), mTextureWidth(0), mTextureHeight(0), mViewport(NULL), mTexture(NULL) {
   mOverlay = wr_overlay_new();
   wr_overlay_set_visible(mOverlay, false);
   if (onTop)
@@ -58,15 +54,13 @@ WbWrenFullScreenOverlay::WbWrenFullScreenOverlay(const QString &text, int fontSi
 
 WbWrenFullScreenOverlay::~WbWrenFullScreenOverlay() {
   wr_texture_delete(WR_TEXTURE(mTexture));
-  if (mViewport)
-    wr_viewport_detach_overlay(mViewport, mOverlay);
+  if (mViewport) wr_viewport_detach_overlay(mViewport, mOverlay);
 
   wr_overlay_delete(mOverlay);
 }
 
 void WbWrenFullScreenOverlay::attachToViewport(WrViewport *viewport) {
-  if (mViewport)
-    wr_viewport_detach_overlay(mViewport, mOverlay);
+  if (mViewport) wr_viewport_detach_overlay(mViewport, mOverlay);
 
   mViewport = viewport;
   wr_viewport_attach_overlay(mViewport, mOverlay);
@@ -76,8 +70,7 @@ void WbWrenFullScreenOverlay::setVisible(bool visible) {
   mIsVisible = visible;
   wr_overlay_set_visible(mOverlay, visible);
 
-  if (visible)
-    adjustSize();
+  if (visible) adjustSize();
 }
 
 WrTexture *WbWrenFullScreenOverlay::overlayTexture() {
@@ -89,14 +82,12 @@ void WbWrenFullScreenOverlay::setExternalTexture(WrTexture *texture) {
   mTextureWidth = wr_texture_get_width(usedTexture);
   mTextureHeight = wr_texture_get_height(usedTexture);
   wr_overlay_set_texture(mOverlay, usedTexture);
-  if (mViewport)
-    attachToViewport(mViewport);
+  if (mViewport) attachToViewport(mViewport);
   adjustSize();
 }
 
 void WbWrenFullScreenOverlay::adjustSize() {
-  if (!mViewport)
-    return;
+  if (!mViewport) return;
 
   const int viewportWidth = wr_viewport_get_width(mViewport);
   const int viewportHeight = wr_viewport_get_height(mViewport);
@@ -126,8 +117,7 @@ void WbWrenFullScreenOverlay::setupTexture(const QString &text, int fontSize) {
   wr_font_get_bounding_box(font, text.toStdString().c_str(), &mTextureWidth, &mTextureHeight);
   mTextureWidth += 10;  // since we are using an italic font the size computed using freetype is underestimated
 
-  if (mTexture)
-    wr_texture_delete(WR_TEXTURE(mTexture));
+  if (mTexture) wr_texture_delete(WR_TEXTURE(mTexture));
   mTexture = wr_drawable_texture_new();
   wr_drawable_texture_set_antialasing(mTexture, true);
   wr_texture_set_size(WR_TEXTURE(mTexture), mTextureWidth, mTextureHeight);

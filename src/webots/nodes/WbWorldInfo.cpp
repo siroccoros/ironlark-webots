@@ -64,8 +64,9 @@ void WbWorldInfo::init(const WbVersion *version) {
       northDirectionField->reset();
       mCoordinateSystem->setValue("EUN");
     } else if (!northDirectionField->isDefault())
-      parsingWarn(tr("The 'northDirection' field is deprecated, according to the 'coordinateSystem' field, the north is "
-                     "aligned along the x-axis."));
+      parsingWarn(
+          tr("The 'northDirection' field is deprecated, according to the 'coordinateSystem' field, the north is "
+             "aligned along the x-axis."));
   } else if (northDirection->value() == WbVector3(0.0, 0.0, 1.0) && mCoordinateSystem->value() == "NUE") {
     northDirectionField->reset();
     mCoordinateSystem->setValue("EUN");
@@ -84,8 +85,9 @@ void WbWorldInfo::init(const WbVersion *version) {
   mPhysicsReceiver = NULL;
 
   if (findSFString("fast2d")->value() != "")
-    parsingWarn(tr("fast2d plugin are not supported anymore, if you don't want to simulate dynamic, you can use the built-in "
-                   "kinematic mode of Webots."));
+    parsingWarn(
+        tr("fast2d plugin are not supported anymore, if you don't want to simulate dynamic, you can use the built-in "
+           "kinematic mode of Webots."));
 }
 
 WbWorldInfo::WbWorldInfo(WbTokenizer *tokenizer) : WbBaseNode("WorldInfo", tokenizer) {
@@ -115,8 +117,7 @@ void WbWorldInfo::downloadAssets() {
 void WbWorldInfo::preFinalize() {
   WbBaseNode::preFinalize();
 
-  if (defaultDamping())
-    defaultDamping()->preFinalize();
+  if (defaultDamping()) defaultDamping()->preFinalize();
 
   if (!mPhysics->value().isEmpty() || mPhysics->value() != "<none>")
     mPhysicsReceiver = WbReceiver::createPhysicsReceiver();
@@ -144,8 +145,7 @@ void WbWorldInfo::preFinalize() {
 void WbWorldInfo::postFinalize() {
   WbBaseNode::postFinalize();
 
-  if (defaultDamping())
-    defaultDamping()->postFinalize();
+  if (defaultDamping()) defaultDamping()->postFinalize();
 
   connect(mTitle, &WbSFString::changed, this, &WbWorldInfo::titleChanged);
   connect(mGravity, &WbSFDouble::changed, this, &WbWorldInfo::updateGravity);
@@ -187,8 +187,7 @@ void WbWorldInfo::reset(const QString &id) {
   for (int i = 0; i < mContactProperties->size(); ++i)
     mContactProperties->item(i)->reset(id);
   WbNode *const d = mDefaultDamping->value();
-  if (d)
-    d->reset(id);
+  if (d) d->reset(id);
 }
 
 double WbWorldInfo::lineScale() const {
@@ -234,15 +233,16 @@ void WbWorldInfo::displayOptimalThreadCountWarning() {
   int threadPreferenceNumber = WbPreferences::instance()->value("General/numberOfThreads", 1).toInt();
   if (mOptimalThreadCount->value() > 1 and threadPreferenceNumber > 1)
     parsingWarn(
-      tr("Physics multi-threading is enabled. "
-         "This can have a noticeable impact on the simulation speed (negative or positive depending on the simulated world). "
-         "In case of multi-threading, simulation replicability is not guaranteed. "));
+        tr("Physics multi-threading is enabled. "
+           "This can have a noticeable impact on the simulation speed (negative or positive depending on the simulated "
+           "world). "
+           "In case of multi-threading, simulation replicability is not guaranteed. "));
 }
 
 void WbWorldInfo::updateOptimalThreadCount() {
   // this function is called only on field update,
-  // loading a world where the 'optimalThreadCount' field is higher than the limit set in the preferences will therefore not
-  // raise any warning
+  // loading a world where the 'optimalThreadCount' field is higher than the limit set in the preferences will therefore
+  // not raise any warning
   int threadPreferenceNumber = WbPreferences::instance()->value("General/numberOfThreads", 1).toInt();
   if (mOptimalThreadCount->value() > threadPreferenceNumber)
     parsingWarn(tr("A limit of '%1' threads is set in the preferences.").arg(threadPreferenceNumber));
@@ -251,11 +251,9 @@ void WbWorldInfo::updateOptimalThreadCount() {
 }
 
 void WbWorldInfo::updateLineScale() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mLineScale, 0.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mLineScale, 0.0)) return;
 
-  if (areWrenObjectsInitialized())
-    applyLineScaleToWren();
+  if (areWrenObjectsInitialized()) applyLineScaleToWren();
 }
 
 void WbWorldInfo::applyLineScaleToWren() {
@@ -281,8 +279,7 @@ void WbWorldInfo::applyToOdePhysicsDisableTime() {
 
 void WbWorldInfo::updateGravity() {
   updateGravityBasis();
-  if (areOdeObjectsCreated())
-    applyToOdeGravity();
+  if (areOdeObjectsCreated()) applyToOdeGravity();
 }
 
 void WbWorldInfo::applyToOdeGravity() {
@@ -291,11 +288,9 @@ void WbWorldInfo::applyToOdeGravity() {
 }
 
 void WbWorldInfo::updateCfm() {
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mCfm, 0.00001))
-    return;
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mCfm, 0.00001)) return;
 
-  if (areOdeObjectsCreated())
-    applyToOdeCfm();
+  if (areOdeObjectsCreated()) applyToOdeCfm();
 }
 
 void WbWorldInfo::applyToOdeCfm() {
@@ -304,11 +299,9 @@ void WbWorldInfo::applyToOdeCfm() {
 }
 
 void WbWorldInfo::updateErp() {
-  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mErp, 0.0, 1.0, 0.2))
-    return;
+  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mErp, 0.0, 1.0, 0.2)) return;
 
-  if (areOdeObjectsCreated())
-    applyToOdeErp();
+  if (areOdeObjectsCreated()) applyToOdeErp();
 }
 
 void WbWorldInfo::applyToOdeErp() {
@@ -317,8 +310,7 @@ void WbWorldInfo::applyToOdeErp() {
 }
 
 void WbWorldInfo::updateDefaultDamping() {
-  if (areOdeObjectsCreated())
-    applyToOdeGlobalDamping();
+  if (areOdeObjectsCreated()) applyToOdeGlobalDamping();
 }
 
 void WbWorldInfo::applyToOdeGlobalDamping() {
@@ -351,8 +343,9 @@ void WbWorldInfo::updateGravityBasis() {
 }
 
 void WbWorldInfo::updateCoordinateSystem() {
-  warn(tr("Please save and revert the world so that the change of coordinate system is taken into account when reloading "
-          "procedural PROTO nodes."));
+  warn(tr(
+      "Please save and revert the world so that the change of coordinate system is taken into account when reloading "
+      "procedural PROTO nodes."));
 }
 
 void WbWorldInfo::updateGpsCoordinateSystem() {
@@ -364,6 +357,5 @@ void WbWorldInfo::updateGpsCoordinateSystem() {
 }
 
 void WbWorldInfo::updateContactProperties() {
-  if (areOdeObjectsCreated())
-    emit globalPhysicsPropertiesChanged();
+  if (areOdeObjectsCreated()) emit globalPhysicsPropertiesChanged();
 }

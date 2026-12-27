@@ -36,15 +36,13 @@ double WbParser::legacyGravity() {
   return cLegacyGravity;
 }
 
-WbParser::WbParser(WbTokenizer *tokenizer) : mTokenizer(tokenizer), mProto(false) {
-}
+WbParser::WbParser(WbTokenizer *tokenizer) : mTokenizer(tokenizer), mProto(false) {}
 
 const QString &WbParser::fileName() const {
   return mTokenizer->fileName();
 }
 
-WbParser::~WbParser() {
-}
+WbParser::~WbParser() {}
 
 void WbParser::parseDoubles(int n) {
   for (int i = 0; i < n && !mTokenizer->hasError(); ++i) {
@@ -92,13 +90,11 @@ void WbParser::parseInt() {
 }
 
 void WbParser::parseBool() {
-  if (!nextToken()->isBoolean())
-    reportUnexpected(QObject::tr("boolean value"));
+  if (!nextToken()->isBoolean()) reportUnexpected(QObject::tr("boolean value"));
 }
 
 void WbParser::parseString() {
-  if (!nextToken()->isString())
-    reportUnexpected(QObject::tr("string literal"));
+  if (!nextToken()->isString()) reportUnexpected(QObject::tr("string literal"));
 }
 
 void WbParser::parseSingleFieldValue(WbFieldType type, const QString &worldPath) {
@@ -146,8 +142,7 @@ void WbParser::parseFieldValue(WbFieldType type, const QString &worldPath) {
       skipToken();
       while (!mTokenizer->hasError() && peekWord() != "]")
         parseSingleFieldValue(singleType, worldPath);
-      if (!mTokenizer->hasError())
-        skipToken();
+      if (!mTokenizer->hasError()) skipToken();
     } else
       parseSingleFieldValue(singleType, worldPath);
   }
@@ -157,10 +152,8 @@ void WbParser::parseFieldAcceptedValues(WbFieldType type, const QString &worldPa
   while (!mTokenizer->hasError() && nextWord() != '}') {
     mTokenizer->ungetToken();
     WbParser::parseSingleFieldValue(type, worldPath);
-    if (mTokenizer->hasError())
-      return;
-    if (nextWord() != '+')
-      mTokenizer->ungetToken();
+    if (mTokenizer->hasError()) return;
+    if (nextWord() != '+') mTokenizer->ungetToken();
   }
 }
 
@@ -183,11 +176,9 @@ void WbParser::parseFieldDeclaration(const QString &worldPath) {
     parseFieldAcceptedValues((WbFieldType)(type & (~WB_MF)), worldPath);
   else
     mTokenizer->ungetToken();
-  if (mTokenizer->hasError())
-    return;
+  if (mTokenizer->hasError()) return;
   parseIdentifier();
-  if (!mTokenizer->hasError())
-    parseFieldValue(type, worldPath);
+  if (!mTokenizer->hasError()) parseFieldValue(type, worldPath);
 }
 
 void WbParser::reportError(const QString &message, const WbToken *token) const {
@@ -201,12 +192,10 @@ void WbParser::reportFileError(const QString &message) const {
 void WbParser::reportUnexpected(const QString &expected) const {
   const WbToken *const found = mTokenizer->lastToken();
   QString foundWord(found->word());
-  if (foundWord.split(QRegularExpression("\\s+")).size() == 1)
-    foundWord = QString("'%1'").arg(foundWord);
+  if (foundWord.split(QRegularExpression("\\s+")).size() == 1) foundWord = QString("'%1'").arg(foundWord);
 
   QString expectedWord(expected);
-  if (expectedWord.split(QRegularExpression("\\s+")).size() == 1)
-    expectedWord = QString("'%1'").arg(expectedWord);
+  if (expectedWord.split(QRegularExpression("\\s+")).size() == 1) expectedWord = QString("'%1'").arg(expectedWord);
 
   mTokenizer->reportError(QObject::tr("Expected %1, found %2").arg(expectedWord, foundWord), found);
   mTokenizer->setError();
@@ -217,26 +206,20 @@ bool WbParser::parseWorld(const QString &worldPath, bool (*updateProgress)(int))
   while (!mTokenizer->hasError() && !peekToken()->isEof()) {
     while (!mTokenizer->hasError() && (peekWord() == "EXTERNPROTO" || peekWord() == "IMPORTABLE"))
       skipExternProto();
-    if (mTokenizer->hasError())
-      return false;
+    if (mTokenizer->hasError()) return false;
 
     parseNode(worldPath);
-    if (mTokenizer->hasError())
-      return false;
-    if (!updateProgress(mTokenizer->pos() * 100 / mTokenizer->totalTokensNumber()))
-      return false;
+    if (mTokenizer->hasError()) return false;
+    if (!updateProgress(mTokenizer->pos() * 100 / mTokenizer->totalTokensNumber())) return false;
   }
   return !mTokenizer->hasError();
 }
 
 void WbParser::parseProtoDefinition(const QString &worldPath) {
-  if (!parseProtoInterface(worldPath))
-    return;
+  if (!parseProtoInterface(worldPath)) return;
   parseExactWord("{");
-  if (!mTokenizer->hasError())
-    parseNode(worldPath);
-  if (!mTokenizer->hasError())
-    parseExactWord("}");
+  if (!mTokenizer->hasError()) parseNode(worldPath);
+  if (!mTokenizer->hasError()) parseExactWord("}");
 }
 
 bool WbParser::parseObject(const QString &worldPath) {
@@ -248,14 +231,12 @@ bool WbParser::parseObject(const QString &worldPath) {
 bool WbParser::parseNodeModel() {
   mTokenizer->rewind();
   parseIdentifier();  // node name
-  if (!mTokenizer->hasError())
-    parseExactWord("{");
+  if (!mTokenizer->hasError()) parseExactWord("{");
 
   while (!mTokenizer->hasError() && peekWord() != "}")
     parseFieldDeclaration("");
 
-  if (!mTokenizer->hasError())
-    skipToken();  // "}"
+  if (!mTokenizer->hasError()) skipToken();  // "}"
   return !mTokenizer->hasError();
 }
 
@@ -281,8 +262,7 @@ void WbParser::skipToken() {
 }
 
 void WbParser::parseEof() {
-  if (nextToken()->isEof())
-    return;
+  if (nextToken()->isEof()) return;
 
   reportUnexpected(QObject::tr("end of file"));
 }
@@ -290,15 +270,13 @@ void WbParser::parseEof() {
 const QString &WbParser::parseIdentifier(const QString &expected) {
   const WbToken *token = nextToken();
 
-  if (!token->isIdentifier())
-    reportUnexpected(expected);
+  if (!token->isIdentifier()) reportUnexpected(expected);
 
   return token->word();
 }
 
 void WbParser::parseExactWord(const QString &word) {
-  if (nextToken()->word() == word)
-    return;
+  if (nextToken()->word() == word) return;
 
   reportUnexpected(word);
 }
@@ -313,13 +291,11 @@ void WbParser::parseNode(const QString &worldPath) {
   if (peekWord() == "DEF") {
     skipToken();
     parseIdentifier();
-    if (mTokenizer->hasError())
-      return;
+    if (mTokenizer->hasError()) return;
   }
 
   QString nodeName = parseIdentifier(QObject::tr("node or PROTO name"));
-  if (mTokenizer->hasError())
-    return;
+  if (mTokenizer->hasError()) return;
   const QString &newNodeName = WbNodeModel::compatibleNodeName(nodeName);
   if (newNodeName != nodeName) {
     reportError(QObject::tr("Deprecated '%1', please use '%2' node instead").arg(nodeName).arg(newNodeName));
@@ -331,10 +307,10 @@ void WbParser::parseNode(const QString &worldPath) {
     parseExactWord("{");
     while (!mTokenizer->hasError() && peekWord() != "}")
       parseField(nodeModel, worldPath);
-    if (!mTokenizer->hasError())
-      skipToken();  // "}";
+    if (!mTokenizer->hasError()) skipToken();  // "}";
     // if no coordinate system was explicitly set in parseField(), set the default value.
-    if (!mTokenizer->hasError() && nodeModel->name() == "WorldInfo" && WbProtoTemplateEngine::coordinateSystem().isEmpty()) {
+    if (!mTokenizer->hasError() && nodeModel->name() == "WorldInfo" &&
+        WbProtoTemplateEngine::coordinateSystem().isEmpty()) {
       if (mTokenizer->fileVersion() < WbVersion(2020, 1, 0))  // earlier than R2020b
         WbProtoTemplateEngine::setCoordinateSystem("NUE");
       else
@@ -349,8 +325,7 @@ void WbParser::parseNode(const QString &worldPath) {
     parseExactWord("{");
     while (!mTokenizer->hasError() && peekWord() != "}")
       parseParameter(protoModel, worldPath);
-    if (!mTokenizer->hasError())
-      skipToken();  // "}";
+    if (!mTokenizer->hasError()) skipToken();  // "}";
     return;
   }
 
@@ -360,10 +335,10 @@ void WbParser::parseNode(const QString &worldPath) {
 
 void WbParser::parseField(const WbNodeModel *nodeModel, const QString &worldPath) {
   const QString &fieldName = parseIdentifier(QObject::tr("field name or '}'"));
-  if (mTokenizer->hasError())
-    return;
-  // we need to set the coordinate system to the WbProtoTemplateEngine early enough to be able to pass the "coordinate_system"
-  // as a context dictionary to procedural PROTO parameter nodes that are created before the WorldInfo node.
+  if (mTokenizer->hasError()) return;
+  // we need to set the coordinate system to the WbProtoTemplateEngine early enough to be able to pass the
+  // "coordinate_system" as a context dictionary to procedural PROTO parameter nodes that are created before the
+  // WorldInfo node.
   if (nodeModel->name() == "WorldInfo") {
     if (mTokenizer->fileVersion() >= WbVersion(2020, 1, 0) && fieldName == "coordinateSystem") {
       QString coordinateSystem = peekWord();
@@ -376,11 +351,12 @@ void WbParser::parseField(const WbNodeModel *nodeModel, const QString &worldPath
       const double y = nextWord().toDouble();
       const double z = peekWord().toDouble();
       cLegacyGravity = sqrt(x * x + y * y + z * z);
-      reportError(QObject::tr("Found deprecated gravity vector (%1 %2 %3) in WorldInfo, using gravity vector length: %4")
-                    .arg(x)
-                    .arg(y)
-                    .arg(z)
-                    .arg(cLegacyGravity));
+      reportError(
+          QObject::tr("Found deprecated gravity vector (%1 %2 %3) in WorldInfo, using gravity vector length: %4")
+              .arg(x)
+              .arg(y)
+              .arg(z)
+              .arg(cLegacyGravity));
       mTokenizer->skipField(true);
       return;
     }
@@ -394,8 +370,7 @@ void WbParser::parseField(const WbNodeModel *nodeModel, const QString &worldPath
 
   if (peekWord() == "IS") {
     skipToken();
-    if (!mProto)
-      reportError(QObject::tr("'IS' keyword is only allowed in .proto files"));
+    if (!mProto) reportError(QObject::tr("'IS' keyword is only allowed in .proto files"));
 
     parseIdentifier(QObject::tr("PROTO field name"));
     return;
@@ -406,8 +381,7 @@ void WbParser::parseField(const WbNodeModel *nodeModel, const QString &worldPath
 
 void WbParser::parseParameter(const WbProtoModel *protoModel, const QString &worldPath) {
   const QString &parameterName = parseIdentifier(QObject::tr("parameter name or '}'"));
-  if (mTokenizer->hasError())
-    return;
+  if (mTokenizer->hasError()) return;
 
   // no check on Webots-generated hidden fields
   if (parameterName == "hidden") {
@@ -440,18 +414,14 @@ bool WbParser::parseProtoInterface(const QString &worldPath) {
   while (!mTokenizer->hasError() && (peekWord() == "EXTERNPROTO" || peekWord() == "IMPORTABLE"))
     skipExternProto();
 
-  if (!mTokenizer->hasError())
-    parseExactWord("PROTO");
-  if (!mTokenizer->hasError())
-    parseIdentifier();
-  if (!mTokenizer->hasError())
-    parseExactWord("[");
+  if (!mTokenizer->hasError()) parseExactWord("PROTO");
+  if (!mTokenizer->hasError()) parseIdentifier();
+  if (!mTokenizer->hasError()) parseExactWord("[");
 
   while (!mTokenizer->hasError() && peekWord() != "]" && mTokenizer->hasMoreTokens())
     parseFieldDeclaration(worldPath);
 
-  if (!mTokenizer->hasError())
-    parseExactWord("]");
+  if (!mTokenizer->hasError()) parseExactWord("]");
 
   return !mTokenizer->hasError();
 }
@@ -460,8 +430,7 @@ bool WbParser::parseProtoBody(const QString &worldPath) {
   mProto = true;
   mTokenizer->clearError();
   parseNode(worldPath);
-  if (!mTokenizer->hasError())
-    parseEof();
+  if (!mTokenizer->hasError()) parseEof();
   return !mTokenizer->hasError();
 }
 
@@ -473,14 +442,11 @@ void WbParser::skipProtoDefinition(WbTokenizer *tokenizer) {
 }
 
 void WbParser::skipExternProto() {
-  if (peekWord() == "IMPORTABLE")
-    nextToken();
-  if (peekWord() == "EXTERNPROTO")
-    nextToken();
+  if (peekWord() == "IMPORTABLE") nextToken();
+  if (peekWord() == "EXTERNPROTO") nextToken();
 
   const WbToken *token = nextToken();
-  if (!token->isString())
-    reportUnexpected("string literal");
+  if (!token->isString()) reportUnexpected("string literal");
 }
 
 QStringList WbParser::protoNodeList() {

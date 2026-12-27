@@ -38,8 +38,7 @@ Image *image_new() {
 }
 
 void image_cleanup(Image *i) {
-  if (i->size <= 0)
-    return;
+  if (i->size <= 0) return;
 
 #ifdef _WIN32
   if (i->fd != NULL) {
@@ -47,8 +46,7 @@ void image_cleanup(Image *i) {
     CloseHandle(i->fd);
   }
 #else
-  if (i->data > 0)
-    munmap(i->data, i->size);
+  if (i->data > 0) munmap(i->data, i->size);
 #endif
 }
 

@@ -62,7 +62,8 @@ private:
 };
 
 // template iterator class use by all WbMF containers
-template<class MF, class T> class WbMFIterator {
+template <class MF, class T>
+class WbMFIterator {
 public:
   explicit WbMFIterator(const MF &mf) : i(-1), mMf(&mf) {}
   explicit WbMFIterator(const MF *mf) : i(-1), mMf(mf) {}

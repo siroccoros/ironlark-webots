@@ -20,26 +20,26 @@
 #include "../../../c/webots/types.h"
 
 namespace webots {
-  class Motion {
-  public:
-    Motion(const std::string &fileName);
-    bool isValid() const;
-    virtual ~Motion();
-    virtual void play();
-    virtual void stop();
-    int getDuration() const;
-    int getTime() const;
-    virtual void setTime(int time);
-    virtual void setReverse(bool reverse);
-    virtual void setLoop(bool loop);
-    bool isOver() const;
+class Motion {
+public:
+  Motion(const std::string &fileName);
+  bool isValid() const;
+  virtual ~Motion();
+  virtual void play();
+  virtual void stop();
+  int getDuration() const;
+  int getTime() const;
+  virtual void setTime(int time);
+  virtual void setReverse(bool reverse);
+  virtual void setLoop(bool loop);
+  bool isOver() const;
 
-  protected:
-    WbMotionRef getMotionRef() const { return motionRef; }
+protected:
+  WbMotionRef getMotionRef() const { return motionRef; }
 
-  private:
-    WbMotionRef motionRef;
-  };
+private:
+  WbMotionRef motionRef;
+};
 }  // namespace webots
 
 #endif  // MOTION_HPP

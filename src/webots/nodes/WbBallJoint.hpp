@@ -69,7 +69,8 @@ protected:
   double mOdePositionOffset3;
   double mPosition3;  // Keeps track of the joint position3 if JointParameters3 don't exist.
 
-  WbVector3 anchor() const override;  // defaults to the center of the Solid parent, i.e. (0, 0, 0) in relative coordinates
+  WbVector3 anchor()
+      const override;  // defaults to the center of the Solid parent, i.e. (0, 0, 0) in relative coordinates
   void applyToOdeSpringAndDampingConstants(dBodyID body, dBodyID parentBody) override;
   void updateOdePositionOffset() override;
   void updatePosition(double position) override;

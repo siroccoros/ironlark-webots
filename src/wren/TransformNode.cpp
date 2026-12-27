@@ -18,107 +18,103 @@
 
 namespace wren {
 
-  void TransformNode::setParent(Transform *parent) {
-    if (parent == mParent)
-      return;
+void TransformNode::setParent(Transform *parent) {
+  if (parent == mParent) return;
 
-    Node::setParent(parent);
+  Node::setParent(parent);
 
-    mIsMatrixDirty = true;
+  mIsMatrixDirty = true;
+}
+
+void TransformNode::setAbsolutePosition(const glm::vec3 &position) {
+  if (!mParent)
+    mPositionRelative = position;
+  else
+    mPositionRelative = (glm::conjugate(mParent->orientation()) * (position - mParent->position())) / mParent->scale();
+
+  setMatrixDirty();
+}
+
+void TransformNode::setAbsoluteOrientation(const glm::quat &orientation) {
+  if (!mParent)
+    mOrientationRelative = orientation;
+  else
+    mOrientationRelative = glm::conjugate(mParent->orientation()) * orientation;
+
+  setMatrixDirty();
+}
+
+void TransformNode::setAbsoluteScale(const glm::vec3 &scale) {
+  if (!mParent)
+    mScaleRelative = scale;
+  else
+    mScaleRelative = scale / mParent->scale();
+
+  setMatrixDirty();
+}
+
+void TransformNode::update() const {
+  if (!mIsMatrixDirty) return;
+
+  if (mParent) {
+    mPositionAbsolute = mParent->position() + mParent->orientation() * (mParent->scale() * mPositionRelative);
+    mOrientationAbsolute = mParent->orientation() * mOrientationRelative;
+    mScaleAbsolute = mParent->scale() * mScaleRelative;
+  } else {
+    mPositionAbsolute = mPositionRelative;
+    mOrientationAbsolute = mOrientationRelative;
+    mScaleAbsolute = mScaleRelative;
   }
 
-  void TransformNode::setAbsolutePosition(const glm::vec3 &position) {
-    if (!mParent)
-      mPositionRelative = position;
-    else
-      mPositionRelative = (glm::conjugate(mParent->orientation()) * (position - mParent->position())) / mParent->scale();
+  mMatrix = glm::mat4(mScaleAbsolute.x, 0.0f, 0.0f, 0.0f, 0.0f, mScaleAbsolute.y, 0.0f, 0.0f, 0.0f, 0.0f,
+                      mScaleAbsolute.z, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
 
-    setMatrixDirty();
-  }
+  mMatrix = glm::mat4_cast(mOrientationAbsolute) * mMatrix;
 
-  void TransformNode::setAbsoluteOrientation(const glm::quat &orientation) {
-    if (!mParent)
-      mOrientationRelative = orientation;
-    else
-      mOrientationRelative = glm::conjugate(mParent->orientation()) * orientation;
+  mMatrix[3][0] = mPositionAbsolute.x;
+  mMatrix[3][1] = mPositionAbsolute.y;
+  mMatrix[3][2] = mPositionAbsolute.z;
 
-    setMatrixDirty();
-  }
+  mIsMatrixDirty = false;
+}
 
-  void TransformNode::setAbsoluteScale(const glm::vec3 &scale) {
-    if (!mParent)
-      mScaleRelative = scale;
-    else
-      mScaleRelative = scale / mParent->scale();
+const glm::mat4 TransformNode::relativeMatrix() const {
+  glm::mat4 m;
+  m = glm::mat4(mScaleRelative.x, 0.0f, 0.0f, 0.0f, 0.0f, mScaleRelative.y, 0.0f, 0.0f, 0.0f, 0.0f, mScaleRelative.z,
+                0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
 
-    setMatrixDirty();
-  }
+  m = glm::mat4_cast(mOrientationRelative) * m;
 
-  void TransformNode::update() const {
-    if (!mIsMatrixDirty)
-      return;
+  m[3][0] = mPositionRelative.x;
+  m[3][1] = mPositionRelative.y;
+  m[3][2] = mPositionRelative.z;
 
-    if (mParent) {
-      mPositionAbsolute = mParent->position() + mParent->orientation() * (mParent->scale() * mPositionRelative);
-      mOrientationAbsolute = mParent->orientation() * mOrientationRelative;
-      mScaleAbsolute = mParent->scale() * mScaleRelative;
-    } else {
-      mPositionAbsolute = mPositionRelative;
-      mOrientationAbsolute = mOrientationRelative;
-      mScaleAbsolute = mScaleRelative;
-    }
+  return m;
+}
 
-    mMatrix = glm::mat4(mScaleAbsolute.x, 0.0f, 0.0f, 0.0f, 0.0f, mScaleAbsolute.y, 0.0f, 0.0f, 0.0f, 0.0f, mScaleAbsolute.z,
-                        0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+TransformNode::TransformNode()
+    : mIsMatrixDirty(false),
+      mMatrix(gMat4Identity),
+      mPositionAbsolute(gVec3Zeros),
+      mOrientationAbsolute(),
+      mScaleAbsolute(glm::vec3(1.0)),
+      mPositionRelative(gVec3Zeros),
+      mOrientationRelative(),
+      mScaleRelative(glm::vec3(1.0)) {}
 
-    mMatrix = glm::mat4_cast(mOrientationAbsolute) * mMatrix;
+TransformNode::TransformNode(TransformNode *source)
+    : Node(source),
+      mIsMatrixDirty(source->mIsMatrixDirty),
+      mPositionRelative(source->mPositionRelative),
+      mOrientationRelative(source->mOrientationRelative),
+      mScaleRelative(source->mScaleRelative) {
+  if (source->mIsMatrixDirty) source->update();
 
-    mMatrix[3][0] = mPositionAbsolute.x;
-    mMatrix[3][1] = mPositionAbsolute.y;
-    mMatrix[3][2] = mPositionAbsolute.z;
-
-    mIsMatrixDirty = false;
-  }
-
-  const glm::mat4 TransformNode::relativeMatrix() const {
-    glm::mat4 m;
-    m = glm::mat4(mScaleRelative.x, 0.0f, 0.0f, 0.0f, 0.0f, mScaleRelative.y, 0.0f, 0.0f, 0.0f, 0.0f, mScaleRelative.z, 0.0f,
-                  0.0f, 0.0f, 0.0f, 1.0f);
-
-    m = glm::mat4_cast(mOrientationRelative) * m;
-
-    m[3][0] = mPositionRelative.x;
-    m[3][1] = mPositionRelative.y;
-    m[3][2] = mPositionRelative.z;
-
-    return m;
-  }
-
-  TransformNode::TransformNode() :
-    mIsMatrixDirty(false),
-    mMatrix(gMat4Identity),
-    mPositionAbsolute(gVec3Zeros),
-    mOrientationAbsolute(),
-    mScaleAbsolute(glm::vec3(1.0)),
-    mPositionRelative(gVec3Zeros),
-    mOrientationRelative(),
-    mScaleRelative(glm::vec3(1.0)) {
-  }
-
-  TransformNode::TransformNode(TransformNode *source) :
-    Node(source),
-    mIsMatrixDirty(source->mIsMatrixDirty),
-    mPositionRelative(source->mPositionRelative),
-    mOrientationRelative(source->mOrientationRelative),
-    mScaleRelative(source->mScaleRelative) {
-    if (source->mIsMatrixDirty)
-      source->update();
-
-    mMatrix = source->mMatrix;
-    mPositionAbsolute = source->mPositionAbsolute;
-    mOrientationAbsolute = source->mOrientationAbsolute;
-    mScaleAbsolute = source->mScaleAbsolute;
-    mParent = NULL;
-  }
+  mMatrix = source->mMatrix;
+  mPositionAbsolute = source->mPositionAbsolute;
+  mOrientationAbsolute = source->mOrientationAbsolute;
+  mScaleAbsolute = source->mScaleAbsolute;
+  mParent = NULL;
+}
 
 }  // namespace wren

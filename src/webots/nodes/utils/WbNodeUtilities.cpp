@@ -71,538 +71,493 @@
 #include <cassert>
 
 namespace {
-  static void sortNodeListForBackwardCompatibility(QList<WbNode *> &children);
-  static QList<WbNode *> getNodeChildrenForBackwardCompatibility(const WbNode *node);
-  static QList<WbNode *> getNodeChildrenAndBoundingForBackwardCompatibility(WbNode *node);
+static void sortNodeListForBackwardCompatibility(QList<WbNode *> &children);
+static QList<WbNode *> getNodeChildrenForBackwardCompatibility(const WbNode *node);
+static QList<WbNode *> getNodeChildrenAndBoundingForBackwardCompatibility(WbNode *node);
 
-  QList<WbNode *> getNodeChildrenForBackwardCompatibility(const WbNode *node) {
-    QList<WbNode *> children;
-    const WbGroup *const nodeGroup = dynamic_cast<const WbGroup *>(node);
-    if (!nodeGroup)
-      return children;
-    for (int i = 0; i < nodeGroup->childCount(); i++)
-      children.append(nodeGroup->child(i));
-    return children;
+QList<WbNode *> getNodeChildrenForBackwardCompatibility(const WbNode *node) {
+  QList<WbNode *> children;
+  const WbGroup *const nodeGroup = dynamic_cast<const WbGroup *>(node);
+  if (!nodeGroup) return children;
+  for (int i = 0; i < nodeGroup->childCount(); i++)
+    children.append(nodeGroup->child(i));
+  return children;
+}
+
+QList<WbNode *> getNodeChildrenAndBoundingForBackwardCompatibility(WbNode *node) {
+  // Make a list of children to be rotated (children, TrackWheel children, bounding object with the group node ignored).
+  QList<WbNode *> children = getNodeChildrenForBackwardCompatibility(node);
+  QList<WbNode *> newChildren;
+  WbNode *boundingObject = static_cast<WbSolid *>(node)->boundingObject();
+  for (WbNode *child : children) {
+    if (dynamic_cast<WbTrackWheel *>(child))
+      newChildren += getNodeChildrenForBackwardCompatibility(child);
+    else
+      newChildren += child;
   }
 
-  QList<WbNode *> getNodeChildrenAndBoundingForBackwardCompatibility(WbNode *node) {
-    // Make a list of children to be rotated (children, TrackWheel children, bounding object with the group node ignored).
-    QList<WbNode *> children = getNodeChildrenForBackwardCompatibility(node);
-    QList<WbNode *> newChildren;
-    WbNode *boundingObject = static_cast<WbSolid *>(node)->boundingObject();
-    for (WbNode *child : children) {
-      if (dynamic_cast<WbTrackWheel *>(child))
-        newChildren += getNodeChildrenForBackwardCompatibility(child);
-      else
-        newChildren += child;
-    }
+  if (!dynamic_cast<WbPose *>(boundingObject) && !dynamic_cast<WbGeometry *>(boundingObject) &&
+      !dynamic_cast<WbShape *>(boundingObject) && dynamic_cast<WbGroup *>(boundingObject))
+    newChildren += boundingObject->subNodes(false, false);
+  else if (boundingObject)
+    newChildren.append(boundingObject);
 
-    if (!dynamic_cast<WbPose *>(boundingObject) && !dynamic_cast<WbGeometry *>(boundingObject) &&
-        !dynamic_cast<WbShape *>(boundingObject) && dynamic_cast<WbGroup *>(boundingObject))
-      newChildren += boundingObject->subNodes(false, false);
-    else if (boundingObject)
-      newChildren.append(boundingObject);
+  // Insert the USE nodes in the beginning.
+  sortNodeListForBackwardCompatibility(newChildren);
 
-    // Insert the USE nodes in the beginning.
-    sortNodeListForBackwardCompatibility(newChildren);
+  return newChildren;
+}
 
-    return newChildren;
-  }
+void sortNodeListForBackwardCompatibility(QList<WbNode *> &children) {
+  auto getNodeWeight = [](const WbNode *n) {
+    // Higher number means higher priority.
+    if (dynamic_cast<const WbGeometry *>(n)) return 3;
+    if (n->isDefNode()) return 0;
+    if (n->isUseNode()) return 2;
+    return 1;
+  };
+  std::sort(children.begin(), children.end(),
+            [&getNodeWeight](const WbNode *a, const WbNode *b) -> bool { return getNodeWeight(a) > getNodeWeight(b); });
+}
 
-  void sortNodeListForBackwardCompatibility(QList<WbNode *> &children) {
-    auto getNodeWeight = [](const WbNode *n) {
-      // Higher number means higher priority.
-      if (dynamic_cast<const WbGeometry *>(n))
-        return 3;
-      if (n->isDefNode())
-        return 0;
-      if (n->isUseNode())
-        return 2;
-      return 1;
-    };
-    std::sort(children.begin(), children.end(),
-              [&getNodeWeight](const WbNode *a, const WbNode *b) -> bool { return getNodeWeight(a) > getNodeWeight(b); });
-  }
+bool isAllowedToInsert(const QString &fieldName, const QString &nodeName, const WbNode *node, QString &errorMessage,
+                       WbNode::NodeUse nodeUse, const QString &type, bool automaticBoundingObjectCheck = true,
+                       bool areSlotAllowed = true) {
+  errorMessage = QString();
+  const QString defaultErrorMessage = QObject::tr("Cannot insert %1 node in '%2' field of %3 node.")
+                                          .arg(nodeName)
+                                          .arg(fieldName)
+                                          .arg(node->nodeModelName());
 
-  bool isAllowedToInsert(const QString &fieldName, const QString &nodeName, const WbNode *node, QString &errorMessage,
-                         WbNode::NodeUse nodeUse, const QString &type, bool automaticBoundingObjectCheck = true,
-                         bool areSlotAllowed = true) {
-    errorMessage = QString();
-    const QString defaultErrorMessage =
-      QObject::tr("Cannot insert %1 node in '%2' field of %3 node.").arg(nodeName).arg(fieldName).arg(node->nodeModelName());
-
-    if (!areSlotAllowed && nodeName == "Slot") {  // it is not allowed to insert slot->slot-slot
-      errorMessage = QObject::tr("Cannot insert %1 node in '%2' field of %3 node, because a trio of slot is not allowed.")
+  if (!areSlotAllowed && nodeName == "Slot") {  // it is not allowed to insert slot->slot-slot
+    errorMessage = QObject::tr("Cannot insert %1 node in '%2' field of %3 node, because a trio of slot is not allowed.")
                        .arg(nodeName)
                        .arg(fieldName)
                        .arg(node->nodeModelName());
-      return false;
-    }
+    return false;
+  }
 
-    // No robot can be inserted in helix of propellers.
-    if (WbNodeUtilities::isRobotTypeName(nodeName) && WbNodeUtilities::isDescendantOfPropeller(node))
-      return false;
+  // No robot can be inserted in helix of propellers.
+  if (WbNodeUtilities::isRobotTypeName(nodeName) && WbNodeUtilities::isDescendantOfPropeller(node)) return false;
 
-    if (dynamic_cast<const WbSlot *>(node) && (fieldName == "endPoint")) {  // add something in the endPoint field of a slot
-      if (dynamic_cast<const WbSlot *>(node->parentNode())) {  // pair of slots, we can add everything that is allowed in the
-                                                               // children field of the parent of first Slot node
-        WbNode *parentNode = node->parentNode();
-        const WbNode *upperNode = parentNode->parentNode();
-        const WbField *upperField = parentNode->parentField(true);
-        if (!upperNode || !upperField) {
-          assert(false);
-          return false;
-        }
-
-        return ::isAllowedToInsert(upperField->name(), nodeName, upperNode, errorMessage, nodeUse, type,
-                                   automaticBoundingObjectCheck, false);
-      }
-
-      // not in a pair => we can only add a Slot of same type
-      QString slotType = WbNodeUtilities::slotType(node);
-      // if node is a proto and is a parameter of another proto, the pair of slot is not detected
-      if (WbNodeReader::current() && node->isProtoInstance() && node->parentNode() && node->parentNode()->isProtoInstance())
-        return true;
-      if (nodeName != "Slot") {
-        errorMessage =
-          QObject::tr("Cannot insert %1 node in '%2' field of %3 node: only a slot can be added in the parent slot.")
-            .arg(nodeName)
-            .arg(fieldName)
-            .arg(node->nodeModelName());
+  if (dynamic_cast<const WbSlot *>(node) &&
+      (fieldName == "endPoint")) {                           // add something in the endPoint field of a slot
+    if (dynamic_cast<const WbSlot *>(node->parentNode())) {  // pair of slots, we can add everything that is allowed in
+                                                             // the children field of the parent of first Slot node
+      WbNode *parentNode = node->parentNode();
+      const WbNode *upperNode = parentNode->parentNode();
+      const WbField *upperField = parentNode->parentField(true);
+      if (!upperNode || !upperField) {
+        assert(false);
         return false;
       }
 
-      bool valid = WbNodeUtilities::isSlotTypeMatch(type, slotType, errorMessage);
-      if (!valid)
-        errorMessage.prepend(QObject::tr("Cannot insert %1 node in '%2' field of %3 node: ")
+      return ::isAllowedToInsert(upperField->name(), nodeName, upperNode, errorMessage, nodeUse, type,
+                                 automaticBoundingObjectCheck, false);
+    }
+
+    // not in a pair => we can only add a Slot of same type
+    QString slotType = WbNodeUtilities::slotType(node);
+    // if node is a proto and is a parameter of another proto, the pair of slot is not detected
+    if (WbNodeReader::current() && node->isProtoInstance() && node->parentNode() &&
+        node->parentNode()->isProtoInstance())
+      return true;
+    if (nodeName != "Slot") {
+      errorMessage =
+          QObject::tr("Cannot insert %1 node in '%2' field of %3 node: only a slot can be added in the parent slot.")
+              .arg(nodeName)
+              .arg(fieldName)
+              .arg(node->nodeModelName());
+      return false;
+    }
+
+    bool valid = WbNodeUtilities::isSlotTypeMatch(type, slotType, errorMessage);
+    if (!valid)
+      errorMessage.prepend(QObject::tr("Cannot insert %1 node in '%2' field of %3 node: ")
                                .arg(nodeName)
                                .arg(fieldName)
                                .arg(node->nodeModelName()));
-      return valid;
-    }
+    return valid;
+  }
 
-    const QString &parentModelName = node->nodeModelName();
-    bool boundingObjectCase = (nodeUse & WbNode::BOUNDING_OBJECT_USE) || (fieldName == "boundingObject");
-    if (automaticBoundingObjectCheck && (nodeUse == WbNode::UNKNOWN_USE)) {
-      nodeUse = WbNodeUtilities::checkNodeUse(node);
-      boundingObjectCase = boundingObjectCase || (nodeUse & WbNode::BOUNDING_OBJECT_USE);
-    }
+  const QString &parentModelName = node->nodeModelName();
+  bool boundingObjectCase = (nodeUse & WbNode::BOUNDING_OBJECT_USE) || (fieldName == "boundingObject");
+  if (automaticBoundingObjectCheck && (nodeUse == WbNode::UNKNOWN_USE)) {
+    nodeUse = WbNodeUtilities::checkNodeUse(node);
+    boundingObjectCase = boundingObjectCase || (nodeUse & WbNode::BOUNDING_OBJECT_USE);
+  }
 
-    const bool childrenField = fieldName == "children";
-    const bool isTransformOrTransformDescendant = node->modelName() == "Transform" || WbNodeUtilities::findUpperTransform(node);
+  const bool childrenField = fieldName == "children";
+  const bool isTransformOrTransformDescendant =
+      node->modelName() == "Transform" || WbNodeUtilities::findUpperTransform(node);
 
-    if (childrenField) {
-      const bool isInsertingTopLevel = node->isWorldRoot();
+  if (childrenField) {
+    const bool isInsertingTopLevel = node->isWorldRoot();
 
-      // A robot cannot be a bounding object
-      if (!boundingObjectCase && !isTransformOrTransformDescendant && WbNodeUtilities::isRobotTypeName(nodeName) &&
-          !WbNodeUtilities::isDescendantOfBillboard(node))
-        return true;
+    // A robot cannot be a bounding object
+    if (!boundingObjectCase && !isTransformOrTransformDescendant && WbNodeUtilities::isRobotTypeName(nodeName) &&
+        !WbNodeUtilities::isDescendantOfBillboard(node))
+      return true;
 
-      // top level nodes
-      bool invalidUseOfTopLevelNode = false;
-      if (nodeName == "Fog" || nodeName == "Background") {
-        if ((nodeName == "Fog" && WbFog::numberOfFogInstances() != 0) ||
-            (nodeName == "Background" && WbBackground::numberOfBackgroundInstances() != 0)) {
-          errorMessage = QObject::tr("Cannot insert duplicated %1 node: only one instance is allowed.").arg(nodeName);
-          return false;
-        } else if (isInsertingTopLevel)
-          return true;
-        invalidUseOfTopLevelNode = true;
-
-      } else if (nodeName == "WorldInfo" || nodeName == "Viewpoint") {
-        if (isInsertingTopLevel) {
-          if (WbNodeReader::current())
-            return true;
-
-          errorMessage = defaultErrorMessage;
-          return false;
-        } else
-          invalidUseOfTopLevelNode = true;
-      }
-
-      if (invalidUseOfTopLevelNode) {
-        errorMessage = QObject::tr("%1 node can only be inserted at the top level of the node hierarchy.").arg(nodeName);
+    // top level nodes
+    bool invalidUseOfTopLevelNode = false;
+    if (nodeName == "Fog" || nodeName == "Background") {
+      if ((nodeName == "Fog" && WbFog::numberOfFogInstances() != 0) ||
+          (nodeName == "Background" && WbBackground::numberOfBackgroundInstances() != 0)) {
+        errorMessage = QObject::tr("Cannot insert duplicated %1 node: only one instance is allowed.").arg(nodeName);
         return false;
-      }
+      } else if (isInsertingTopLevel)
+        return true;
+      invalidUseOfTopLevelNode = true;
 
+    } else if (nodeName == "WorldInfo" || nodeName == "Viewpoint") {
       if (isInsertingTopLevel) {
-        // other nodes that can be inserted at top level
-        if (nodeName == "Charger")
-          return true;
-        if (nodeName == "DirectionalLight")
-          return true;
-        if (nodeName == "Solid")
-          return true;
-        if (nodeName == "Fluid")
-          return true;
-        if (nodeName == "Group")
-          return true;
-        if (nodeName == "Pose")
-          return true;
-        if (nodeName == "Transform")
-          return true;
-        if (nodeName == "Billboard")
-          return true;
-        if (nodeName == "Shape")
-          return true;
-        if (nodeName == "CadShape")
-          return true;
-        if (nodeName == "PointLight")
-          return true;
-        if (nodeName == "SpotLight")
-          return true;
+        if (WbNodeReader::current()) return true;
 
-        errorMessage = QObject::tr("%1 node cannot be inserted at the top level of the node hierarchy.").arg(nodeName);
+        errorMessage = defaultErrorMessage;
         return false;
-      }
-      if (nodeName == "Slot") {
-        if (WbNodeUtilities::isDescendantOfBillboard(node))
-          return false;
-        return !isTransformOrTransformDescendant && !boundingObjectCase;
-      }
+      } else
+        invalidUseOfTopLevelNode = true;
     }
 
-    static QStringList *fields = NULL;
-    if (!fields) {
-      fields = new QStringList();
-      *fields << "physics"
-              << "Physics"
-              << "color"
-              << "Color"
-              << "contactProperties"
-              << "ContactProperties"
-              << "coord"
-              << "Coordinate"
-              << "damping"
-              << "Damping"
-              << "defaultDamping"
-              << "Damping"
-              << "focus"
-              << "Focus"
-              << "immersionProperties"
-              << "ImmersionProperties"
-              << "jointParameters3"
-              << "JointParameters"
-              << "jointParameters2"
-              << "JointParameters"
-              << "lens"
-              << "Lens"
-              << "lensFlare"
-              << "LensFlare"
-              << "material"
-              << "Material"
-              << "normal"
-              << "Normal"
-              << "recognition"
-              << "Recognition"
-              << "textureTransform"
-              << "TextureTransform"
-              << "texCoord"
-              << "TextureCoordinate"
-              << "zoom"
-              << "Zoom";
+    if (invalidUseOfTopLevelNode) {
+      errorMessage = QObject::tr("%1 node can only be inserted at the top level of the node hierarchy.").arg(nodeName);
+      return false;
     }
 
-    for (int i = 0, size = fields->size(); i < size; i += 2) {
-      if (fieldName == fields->at(i)) {
-        if (nodeName == fields->at(i + 1))
-          return true;
-        else {
-          errorMessage = defaultErrorMessage;
-          return false;
-        }
-      }
-    }
+    if (isInsertingTopLevel) {
+      // other nodes that can be inserted at top level
+      if (nodeName == "Charger") return true;
+      if (nodeName == "DirectionalLight") return true;
+      if (nodeName == "Solid") return true;
+      if (nodeName == "Fluid") return true;
+      if (nodeName == "Group") return true;
+      if (nodeName == "Pose") return true;
+      if (nodeName == "Transform") return true;
+      if (nodeName == "Billboard") return true;
+      if (nodeName == "Shape") return true;
+      if (nodeName == "CadShape") return true;
+      if (nodeName == "PointLight") return true;
+      if (nodeName == "SpotLight") return true;
 
-    if (fieldName == "appearance") {
-      if (nodeName == "Appearance")
+      errorMessage = QObject::tr("%1 node cannot be inserted at the top level of the node hierarchy.").arg(nodeName);
+      return false;
+    }
+    if (nodeName == "Slot") {
+      if (WbNodeUtilities::isDescendantOfBillboard(node)) return false;
+      return !isTransformOrTransformDescendant && !boundingObjectCase;
+    }
+  }
+
+  static QStringList *fields = NULL;
+  if (!fields) {
+    fields = new QStringList();
+    *fields << "physics"
+            << "Physics"
+            << "color"
+            << "Color"
+            << "contactProperties"
+            << "ContactProperties"
+            << "coord"
+            << "Coordinate"
+            << "damping"
+            << "Damping"
+            << "defaultDamping"
+            << "Damping"
+            << "focus"
+            << "Focus"
+            << "immersionProperties"
+            << "ImmersionProperties"
+            << "jointParameters3"
+            << "JointParameters"
+            << "jointParameters2"
+            << "JointParameters"
+            << "lens"
+            << "Lens"
+            << "lensFlare"
+            << "LensFlare"
+            << "material"
+            << "Material"
+            << "normal"
+            << "Normal"
+            << "recognition"
+            << "Recognition"
+            << "textureTransform"
+            << "TextureTransform"
+            << "texCoord"
+            << "TextureCoordinate"
+            << "zoom"
+            << "Zoom";
+  }
+
+  for (int i = 0, size = fields->size(); i < size; i += 2) {
+    if (fieldName == fields->at(i)) {
+      if (nodeName == fields->at(i + 1))
         return true;
-      else if (nodeName == "PBRAppearance") {
-        const WbShape *const shape = dynamic_cast<const WbShape *const>(node);
-        if (!shape)
-          return true;
-        const WbGeometry *const geometry = shape->geometry();
-        if (!geometry)
-          return true;
-        if (geometry->nodeType() == WB_NODE_INDEXED_LINE_SET || geometry->nodeType() == WB_NODE_POINT_SET) {
-          errorMessage = QObject::tr("The '%1' node doesn't support 'PBRAppearance' in the 'appearance' field of its parent "
-                                     "node, please use 'Appearance' instead.")
-                           .arg(geometry->nodeModelName());
-          return false;
-        }
-        return true;
-      } else {
+      else {
         errorMessage = defaultErrorMessage;
         return false;
       }
     }
+  }
 
-    if (fieldName == "endPoint") {
-      if (WbNodeUtilities::isSolidTypeName(nodeName) || nodeName == "SolidReference")
-        return true;
-      else if (nodeName == "Slot")
-        return true;
-    } else if (fieldName == "rotatingHead") {
-      if (WbNodeUtilities::isSolidTypeName(nodeName))
-        return true;
-    } else if (fieldName.endsWith("Helix")) {
-      if (WbNodeUtilities::isSolidTypeName(nodeName))
-        return true;
-
-    } else if (fieldName == "device") {
-      const WbJoint *joint = dynamic_cast<const WbJoint *>(node);
-      if (parentModelName.startsWith("Hinge") || parentModelName == "Propeller" || parentModelName == "BallJoint") {
-        if ((nodeName == "RotationalMotor" &&
-             (WbNodeReader::current() || (joint && joint->motor() == NULL) || parentModelName == "Propeller")) ||
-            (nodeName == "PositionSensor" && (WbNodeReader::current() || (joint && joint->positionSensor() == NULL))) ||
-            (nodeName == "Brake" && (WbNodeReader::current() || (joint && joint->brake() == NULL))))
-          return WbNodeUtilities::hasARobotAncestor(node);
-
-      } else if (parentModelName == "SliderJoint" || parentModelName == "Track") {
-        const WbTrack *track = dynamic_cast<const WbTrack *>(node);
-        if ((nodeName == "LinearMotor" &&
-             (WbNodeReader::current() || (joint && joint->motor() == NULL) || (track && track->motor() == NULL))) ||
-            (nodeName == "PositionSensor" && (WbNodeReader::current() || (joint && joint->positionSensor() == NULL) ||
-                                              (track && track->positionSensor() == NULL))) ||
-            (nodeName == "Brake" &&
-             (WbNodeReader::current() || (joint && joint->brake() == NULL) || (track && track->brake() == NULL))))
-          return WbNodeUtilities::hasARobotAncestor(node);
+  if (fieldName == "appearance") {
+    if (nodeName == "Appearance")
+      return true;
+    else if (nodeName == "PBRAppearance") {
+      const WbShape *const shape = dynamic_cast<const WbShape *const>(node);
+      if (!shape) return true;
+      const WbGeometry *const geometry = shape->geometry();
+      if (!geometry) return true;
+      if (geometry->nodeType() == WB_NODE_INDEXED_LINE_SET || geometry->nodeType() == WB_NODE_POINT_SET) {
+        errorMessage = QObject::tr(
+                           "The '%1' node doesn't support 'PBRAppearance' in the 'appearance' field of its parent "
+                           "node, please use 'Appearance' instead.")
+                           .arg(geometry->nodeModelName());
+        return false;
       }
+      return true;
+    } else {
+      errorMessage = defaultErrorMessage;
+      return false;
+    }
+  }
 
-    } else if (fieldName == "device2") {
-      const WbHinge2Joint *joint = dynamic_cast<const WbHinge2Joint *>(node);
-      if ((parentModelName == "Hinge2Joint" || parentModelName == "BallJoint") &&
-          ((nodeName == "RotationalMotor" && (WbNodeReader::current() || (joint && joint->motor2() == NULL))) ||
-           (nodeName == "PositionSensor" && (WbNodeReader::current() || (joint && joint->positionSensor2() == NULL))) ||
-           (nodeName == "Brake" && (WbNodeReader::current() || (joint && joint->brake2() == NULL)))))
+  if (fieldName == "endPoint") {
+    if (WbNodeUtilities::isSolidTypeName(nodeName) || nodeName == "SolidReference")
+      return true;
+    else if (nodeName == "Slot")
+      return true;
+  } else if (fieldName == "rotatingHead") {
+    if (WbNodeUtilities::isSolidTypeName(nodeName)) return true;
+  } else if (fieldName.endsWith("Helix")) {
+    if (WbNodeUtilities::isSolidTypeName(nodeName)) return true;
+
+  } else if (fieldName == "device") {
+    const WbJoint *joint = dynamic_cast<const WbJoint *>(node);
+    if (parentModelName.startsWith("Hinge") || parentModelName == "Propeller" || parentModelName == "BallJoint") {
+      if ((nodeName == "RotationalMotor" &&
+           (WbNodeReader::current() || (joint && joint->motor() == NULL) || parentModelName == "Propeller")) ||
+          (nodeName == "PositionSensor" && (WbNodeReader::current() || (joint && joint->positionSensor() == NULL))) ||
+          (nodeName == "Brake" && (WbNodeReader::current() || (joint && joint->brake() == NULL))))
         return WbNodeUtilities::hasARobotAncestor(node);
 
-    } else if (fieldName == "device3") {
-      const WbBallJoint *joint = dynamic_cast<const WbBallJoint *>(node);
-      if (parentModelName == "BallJoint" &&
-          ((nodeName == "RotationalMotor" && (WbNodeReader::current() || (joint && joint->motor3() == NULL))) ||
-           (nodeName == "PositionSensor" && (WbNodeReader::current() || (joint && joint->positionSensor3() == NULL))) ||
-           (nodeName == "Brake" && (WbNodeReader::current() || (joint && joint->brake3() == NULL)))))
+    } else if (parentModelName == "SliderJoint" || parentModelName == "Track") {
+      const WbTrack *track = dynamic_cast<const WbTrack *>(node);
+      if ((nodeName == "LinearMotor" &&
+           (WbNodeReader::current() || (joint && joint->motor() == NULL) || (track && track->motor() == NULL))) ||
+          (nodeName == "PositionSensor" && (WbNodeReader::current() || (joint && joint->positionSensor() == NULL) ||
+                                            (track && track->positionSensor() == NULL))) ||
+          (nodeName == "Brake" &&
+           (WbNodeReader::current() || (joint && joint->brake() == NULL) || (track && track->brake() == NULL))))
         return WbNodeUtilities::hasARobotAncestor(node);
+    }
 
-    } else if (fieldName == "jointParameters") {
-      if (parentModelName == "HingeJoint") {
-        if (nodeName == "HingeJointParameters")
-          return true;
-      } else if (parentModelName == "SliderJoint") {
-        if (nodeName == "JointParameters")
-          return true;
-      } else if (parentModelName == "Hinge2Joint") {
-        if (nodeName == "HingeJointParameters")
-          return true;
-        if ((nodeName == "Hinge2JointParameters") && WbNodeReader::current())
-          return true;  // // DEPRECATED, only for backward compatibility
-      } else if (parentModelName == "BallJoint") {
-        if (nodeName == "BallJointParameters")
-          return true;
-      }
+  } else if (fieldName == "device2") {
+    const WbHinge2Joint *joint = dynamic_cast<const WbHinge2Joint *>(node);
+    if ((parentModelName == "Hinge2Joint" || parentModelName == "BallJoint") &&
+        ((nodeName == "RotationalMotor" && (WbNodeReader::current() || (joint && joint->motor2() == NULL))) ||
+         (nodeName == "PositionSensor" && (WbNodeReader::current() || (joint && joint->positionSensor2() == NULL))) ||
+         (nodeName == "Brake" && (WbNodeReader::current() || (joint && joint->brake2() == NULL)))))
+      return WbNodeUtilities::hasARobotAncestor(node);
 
-    } else if (fieldName == "texture" && parentModelName == "Appearance") {
-      return nodeName == "ImageTexture";
+  } else if (fieldName == "device3") {
+    const WbBallJoint *joint = dynamic_cast<const WbBallJoint *>(node);
+    if (parentModelName == "BallJoint" &&
+        ((nodeName == "RotationalMotor" && (WbNodeReader::current() || (joint && joint->motor3() == NULL))) ||
+         (nodeName == "PositionSensor" && (WbNodeReader::current() || (joint && joint->positionSensor3() == NULL))) ||
+         (nodeName == "Brake" && (WbNodeReader::current() || (joint && joint->brake3() == NULL)))))
+      return WbNodeUtilities::hasARobotAncestor(node);
 
-    } else if (fieldName == "baseColorMap" && parentModelName == "PBRAppearance") {
-      return nodeName == "ImageTexture";
+  } else if (fieldName == "jointParameters") {
+    if (parentModelName == "HingeJoint") {
+      if (nodeName == "HingeJointParameters") return true;
+    } else if (parentModelName == "SliderJoint") {
+      if (nodeName == "JointParameters") return true;
+    } else if (parentModelName == "Hinge2Joint") {
+      if (nodeName == "HingeJointParameters") return true;
+      if ((nodeName == "Hinge2JointParameters") && WbNodeReader::current())
+        return true;  // // DEPRECATED, only for backward compatibility
+    } else if (parentModelName == "BallJoint") {
+      if (nodeName == "BallJointParameters") return true;
+    }
 
-    } else if (fieldName == "roughnessMap" && parentModelName == "PBRAppearance") {
-      return nodeName == "ImageTexture";
+  } else if (fieldName == "texture" && parentModelName == "Appearance") {
+    return nodeName == "ImageTexture";
 
-    } else if (fieldName == "metalnessMap" && parentModelName == "PBRAppearance") {
-      return nodeName == "ImageTexture";
+  } else if (fieldName == "baseColorMap" && parentModelName == "PBRAppearance") {
+    return nodeName == "ImageTexture";
 
-    } else if (fieldName == "normalMap" && parentModelName == "PBRAppearance") {
-      return nodeName == "ImageTexture";
+  } else if (fieldName == "roughnessMap" && parentModelName == "PBRAppearance") {
+    return nodeName == "ImageTexture";
 
-    } else if (fieldName == "occlusionMap" && parentModelName == "PBRAppearance") {
-      return nodeName == "ImageTexture";
+  } else if (fieldName == "metalnessMap" && parentModelName == "PBRAppearance") {
+    return nodeName == "ImageTexture";
 
-    } else if (fieldName == "emissiveColorMap" && parentModelName == "PBRAppearance") {
-      return nodeName == "ImageTexture";
+  } else if (fieldName == "normalMap" && parentModelName == "PBRAppearance") {
+    return nodeName == "ImageTexture";
 
-    } else if (fieldName == "cubemap" && parentModelName == "Background") {
-      return nodeName == "Cubemap";
+  } else if (fieldName == "occlusionMap" && parentModelName == "PBRAppearance") {
+    return nodeName == "ImageTexture";
 
-    } else if (fieldName == "motor" && parentModelName == "Track") {
-      return nodeName == "LinearMotor";
+  } else if (fieldName == "emissiveColorMap" && parentModelName == "PBRAppearance") {
+    return nodeName == "ImageTexture";
 
-    } else if (fieldName == "muscles" && (parentModelName == "LinearMotor" || parentModelName == "RotationalMotor")) {
-      QString invalidParentNode;
-      if (WbNodeUtilities::findUpperNodeByType(node, WB_NODE_TRACK, 1))
-        invalidParentNode = "Track";
+  } else if (fieldName == "cubemap" && parentModelName == "Background") {
+    return nodeName == "Cubemap";
 
-      if (!invalidParentNode.isEmpty()) {
-        errorMessage = QObject::tr("Cannot insert %1 node in '%2' field of %3 node:: "
-                                   "%4 node doesn't support Muscle functionality.")
+  } else if (fieldName == "motor" && parentModelName == "Track") {
+    return nodeName == "LinearMotor";
+
+  } else if (fieldName == "muscles" && (parentModelName == "LinearMotor" || parentModelName == "RotationalMotor")) {
+    QString invalidParentNode;
+    if (WbNodeUtilities::findUpperNodeByType(node, WB_NODE_TRACK, 1)) invalidParentNode = "Track";
+
+    if (!invalidParentNode.isEmpty()) {
+      errorMessage = QObject::tr(
+                         "Cannot insert %1 node in '%2' field of %3 node:: "
+                         "%4 node doesn't support Muscle functionality.")
                          .arg(nodeName)
                          .arg(fieldName)
                          .arg(parentModelName)
                          .arg(invalidParentNode);
+      return false;
+    }
+    return nodeName == "Muscle";
+
+  } else if (fieldName == "animatedGeometry" && parentModelName == "Track") {
+    return nodeName == "CadShape" || nodeName == "Shape" || nodeName == "Transform" || nodeName == "Pose" ||
+           nodeName == "Group" || nodeName == "Slot";
+
+  } else if (fieldName == "bones" && parentModelName == "Skin") {
+    return nodeName == "SolidReference";
+
+  } else if (!boundingObjectCase) {
+    if (fieldName == "children") {
+      if (nodeName == "Group") return true;
+      if (nodeName == "Pose") return true;
+      if (nodeName == "Transform") return true;
+      if (nodeName == "Shape") return true;
+      if (nodeName == "CadShape") return true;
+
+      if (WbNodeUtilities::isDescendantOfBillboard(node))
+        // only Group, Pose, Transform, Shape and CadShape allowed
         return false;
+
+      // if the node itself is a Transform or it has a Transform ancestor exists, prohibit the insertion of Solids,
+      // Robots, Devices, Propellers, Lights, and Joints
+      if (isTransformOrTransformDescendant) {
+        if (nodeName == "PointLight" || nodeName == "SpotLight" || nodeName == "DirectionalLight" ||
+            WbNodeUtilities::isSolidTypeName(nodeName) || nodeName == "Propeller" || nodeName.endsWith("Joint"))
+          return false;
       }
-      return nodeName == "Muscle";
 
-    } else if (fieldName == "animatedGeometry" && parentModelName == "Track") {
-      return nodeName == "CadShape" || nodeName == "Shape" || nodeName == "Transform" || nodeName == "Pose" ||
-             nodeName == "Group" || nodeName == "Slot";
+      if (nodeName == "Solid") return true;
 
-    } else if (fieldName == "bones" && parentModelName == "Skin") {
-      return nodeName == "SolidReference";
+      if (WbVrmlNodeUtilities::isFieldDescendant(node, "animatedGeometry"))
+        // only Group, Pose, Transform, Shape, CadShape and Slot allowed
+        return false;
 
-    } else if (!boundingObjectCase) {
-      if (fieldName == "children") {
-        if (nodeName == "Group")
-          return true;
-        if (nodeName == "Pose")
-          return true;
-        if (nodeName == "Transform")
-          return true;
-        if (nodeName == "Shape")
-          return true;
-        if (nodeName == "CadShape")
-          return true;
+      if ((parentModelName == "TrackWheel") || WbNodeUtilities::findUpperNodeByType(node, WB_NODE_TRACK_WHEEL))
+        // only Group, Pose, Transform, Shape, CadShape and Slot allowed
+        return false;
 
-        if (WbNodeUtilities::isDescendantOfBillboard(node))
-          // only Group, Pose, Transform, Shape and CadShape allowed
-          return false;
+      if (nodeName == "PointLight") return true;
+      if (nodeName == "SpotLight") return true;
+      if (nodeName == "Propeller") return true;
+      if (nodeName == "Charger") return true;
+      if (nodeName == "Skin" && parentModelName == "Robot") return true;
+      if (nodeName == "TrackWheel") return parentModelName == "Track";
 
-        // if the node itself is a Transform or it has a Transform ancestor exists, prohibit the insertion of Solids,
-        // Robots, Devices, Propellers, Lights, and Joints
-        if (isTransformOrTransformDescendant) {
-          if (nodeName == "PointLight" || nodeName == "SpotLight" || nodeName == "DirectionalLight" ||
-              WbNodeUtilities::isSolidTypeName(nodeName) || nodeName == "Propeller" || nodeName.endsWith("Joint"))
-            return false;
-        }
-
-        if (nodeName == "Solid")
+      if (nodeName == "Connector" || nodeName.endsWith("Joint") || nodeName == "VacuumGripper") {
+        if (WbNodeUtilities::isSolidTypeName(parentModelName) || WbNodeUtilities::findUpperSolid(node) != NULL)
           return true;
 
-        if (WbVrmlNodeUtilities::isFieldDescendant(node, "animatedGeometry"))
-          // only Group, Pose, Transform, Shape, CadShape and Slot allowed
-          return false;
-
-        if ((parentModelName == "TrackWheel") || WbNodeUtilities::findUpperNodeByType(node, WB_NODE_TRACK_WHEEL))
-          // only Group, Pose, Transform, Shape, CadShape and Slot allowed
-          return false;
-
-        if (nodeName == "PointLight")
-          return true;
-        if (nodeName == "SpotLight")
-          return true;
-        if (nodeName == "Propeller")
-          return true;
-        if (nodeName == "Charger")
-          return true;
-        if (nodeName == "Skin" && parentModelName == "Robot")
-          return true;
-        if (nodeName == "TrackWheel")
-          return parentModelName == "Track";
-
-        if (nodeName == "Connector" || nodeName.endsWith("Joint") || nodeName == "VacuumGripper") {
-          if (WbNodeUtilities::isSolidTypeName(parentModelName) || WbNodeUtilities::findUpperSolid(node) != NULL)
-            return true;
-
-          errorMessage = QObject::tr("Cannot insert %1 node in '%2' field of %3 node that doesn't have a Solid ancestor.")
+        errorMessage = QObject::tr("Cannot insert %1 node in '%2' field of %3 node that doesn't have a Solid ancestor.")
                            .arg(nodeName)
                            .arg(fieldName)
                            .arg(parentModelName);
-        }
+      }
 
-        if (WbNodeUtilities::isSolidDeviceTypeName(nodeName)) {
-          if (WbNodeUtilities::hasARobotAncestor(node))
-            return true;
+      if (WbNodeUtilities::isSolidDeviceTypeName(nodeName)) {
+        if (WbNodeUtilities::hasARobotAncestor(node)) return true;
 
-          errorMessage = QObject::tr("Cannot insert %1 node in '%2' field of %3 node that doesn't have a Robot ancestor.")
+        errorMessage = QObject::tr("Cannot insert %1 node in '%2' field of %3 node that doesn't have a Robot ancestor.")
                            .arg(nodeName)
                            .arg(fieldName)
                            .arg(parentModelName);
-        }
-
-      } else if (fieldName == "geometry") {
-        if (nodeName == "IndexedLineSet" || nodeName == "PointSet") {
-          const WbShape *const shape = dynamic_cast<const WbShape *const>(node);
-          if (shape && shape->pbrAppearance()) {
-            errorMessage =
-              QObject::tr("Can't insert a '%1' node in the 'geometry' field of 'Shape' node if the 'appearance' field "
-                          "contains a 'PBRAppearance' node, please use an 'Appearance' node instead.")
-                .arg(nodeName);
-            return false;
-          }
-        }
-        if (WbNodeUtilities::isGeometryTypeName(nodeName))
-          return true;
       }
 
-    } else {  // boundingObject use
-      if (fieldName == "boundingObject") {
-        if (nodeName == "Shape")
-          return true;
-        if (nodeName == "Group")
-          return true;
-        if (nodeName == "Pose")
-          return true;
-        if (WbNodeUtilities::isCollisionDetectedGeometryTypeName(nodeName))
-          return true;
-
-      } else if (childrenField) {
-        if (nodeName == "Shape")
-          return true;
-        if ((nodeName == "Pose") && (parentModelName != "Pose"))
-          return true;
-        // if the node is also used outside a boundingObject geometries cannot be inserted directly in the children field
-        if (!(nodeUse & WbNode::STRUCTURE_USE) && WbNodeUtilities::isCollisionDetectedGeometryTypeName(nodeName))
-          return true;
-
-      } else if (fieldName == "geometry") {
-        if (WbNodeUtilities::isCollisionDetectedGeometryTypeName(nodeName))
-          return true;
+    } else if (fieldName == "geometry") {
+      if (nodeName == "IndexedLineSet" || nodeName == "PointSet") {
+        const WbShape *const shape = dynamic_cast<const WbShape *const>(node);
+        if (shape && shape->pbrAppearance()) {
+          errorMessage =
+              QObject::tr(
+                  "Can't insert a '%1' node in the 'geometry' field of 'Shape' node if the 'appearance' field "
+                  "contains a 'PBRAppearance' node, please use an 'Appearance' node instead.")
+                  .arg(nodeName);
+          return false;
+        }
       }
+      if (WbNodeUtilities::isGeometryTypeName(nodeName)) return true;
+    }
 
-      if (WbNodeUtilities::isGeometryTypeName(nodeName)) {
-        errorMessage = QObject::tr("%1 geometry node cannot be used in bounding object.").arg(nodeName);
-      } else {
-        errorMessage = QObject::tr("Cannot insert %1 node in '%2' field of %3 node in bounding object.")
+  } else {  // boundingObject use
+    if (fieldName == "boundingObject") {
+      if (nodeName == "Shape") return true;
+      if (nodeName == "Group") return true;
+      if (nodeName == "Pose") return true;
+      if (WbNodeUtilities::isCollisionDetectedGeometryTypeName(nodeName)) return true;
+
+    } else if (childrenField) {
+      if (nodeName == "Shape") return true;
+      if ((nodeName == "Pose") && (parentModelName != "Pose")) return true;
+      // if the node is also used outside a boundingObject geometries cannot be inserted directly in the children field
+      if (!(nodeUse & WbNode::STRUCTURE_USE) && WbNodeUtilities::isCollisionDetectedGeometryTypeName(nodeName))
+        return true;
+
+    } else if (fieldName == "geometry") {
+      if (WbNodeUtilities::isCollisionDetectedGeometryTypeName(nodeName)) return true;
+    }
+
+    if (WbNodeUtilities::isGeometryTypeName(nodeName)) {
+      errorMessage = QObject::tr("%1 geometry node cannot be used in bounding object.").arg(nodeName);
+    } else {
+      errorMessage = QObject::tr("Cannot insert %1 node in '%2' field of %3 node in bounding object.")
                          .arg(nodeName)
                          .arg(fieldName)
                          .arg(parentModelName);
-      }
-
-      return false;
     }
 
-    if (errorMessage.isEmpty())
-      errorMessage = defaultErrorMessage;
-
     return false;
   }
 
-  bool isSolidNode(WbBaseNode *node) {
-    return dynamic_cast<WbSolid *>(node);
-  }
+  if (errorMessage.isEmpty()) errorMessage = defaultErrorMessage;
 
-  bool doesFieldRestrictionAcceptNode(const WbField *const field, const QString &nodeModelName, const WbNodeModel *nodeModel,
-                                      const QStringList &protoParentList) {
-    assert(field->hasRestrictedValues());
-    foreach (const WbFieldValueRestriction restriction, field->acceptedValues())
-      if (restriction.isNodeAccepted(nodeModelName, nodeModel, protoParentList))
-        return true;
-    return false;
-  }
+  return false;
+}
+
+bool isSolidNode(WbBaseNode *node) {
+  return dynamic_cast<WbSolid *>(node);
+}
+
+bool doesFieldRestrictionAcceptNode(const WbField *const field, const QString &nodeModelName,
+                                    const WbNodeModel *nodeModel, const QStringList &protoParentList) {
+  assert(field->hasRestrictedValues());
+  foreach (const WbFieldValueRestriction restriction, field->acceptedValues())
+    if (restriction.isNodeAccepted(nodeModelName, nodeModel, protoParentList)) return true;
+  return false;
+}
 };  // namespace
 
 WbNode *WbNodeUtilities::findUpperNodeByType(const WbNode *node, int nodeType, int searchDegrees) {
-  if (node == NULL)
-    return NULL;
+  if (node == NULL) return NULL;
 
   int count = searchDegrees > 0 ? searchDegrees : -1;
   WbBaseNode *n = dynamic_cast<WbBaseNode *>(node->parentNode());
   while (n && count != 0) {
-    if (n->nodeType() == nodeType)
-      return n;
+    if (n->nodeType() == nodeType) return n;
     n = dynamic_cast<WbBaseNode *>(n->parentNode());
     count--;
   }
@@ -611,18 +566,15 @@ WbNode *WbNodeUtilities::findUpperNodeByType(const WbNode *node, int nodeType, i
 
 bool WbNodeUtilities::hasDescendantNodesOfType(const WbNode *node, const QList<int> &nodeTypes) {
   QList<WbNode *> subNodes = node->subNodes(true);
-  if (subNodes.isEmpty())
-    return false;
+  if (subNodes.isEmpty()) return false;
   foreach (const WbNode *n, subNodes) {
-    if (nodeTypes.contains(dynamic_cast<const WbBaseNode *>(n)->nodeType()))
-      return true;
+    if (nodeTypes.contains(dynamic_cast<const WbBaseNode *>(n)->nodeType())) return true;
   }
   return false;
 }
 
 WbMatter *WbNodeUtilities::findUpperMatter(const WbNode *node) {
-  if (node == NULL)
-    return NULL;
+  if (node == NULL) return NULL;
 
   WbNode *n = node->parentNode();
 
@@ -639,8 +591,7 @@ WbMatter *WbNodeUtilities::findUpperMatter(const WbNode *node) {
 // Note: we assume that a WbSolid cannot be a descendant of a WbFluid and vice versa
 
 WbSolid *WbNodeUtilities::findUpperSolid(const WbNode *node) {
-  if (node == NULL)
-    return NULL;
+  if (node == NULL) return NULL;
   WbMatter *upperMatter = findUpperMatter(node);
   // in the case of slot we want to return the parent node of the first slot
   const WbSlot *slot = dynamic_cast<WbSlot *>(upperMatter);
@@ -656,8 +607,7 @@ WbPose *WbNodeUtilities::findUppermostPose(const WbNode *node) {
   WbPose *uppermostPose = NULL;
   while (n) {
     const WbPose *pose = dynamic_cast<const WbPose *>(n);
-    if (pose)
-      uppermostPose = const_cast<WbPose *>(pose);
+    if (pose) uppermostPose = const_cast<WbPose *>(pose);
     n = n->parentNode();
   };
   return uppermostPose;
@@ -668,8 +618,7 @@ WbSolid *WbNodeUtilities::findUppermostSolid(const WbNode *node) {
   WbSolid *uppermostSolid = NULL;
   while (n) {
     const WbSolid *solid = dynamic_cast<const WbSolid *>(n);
-    if (solid)
-      uppermostSolid = const_cast<WbSolid *>(solid);
+    if (solid) uppermostSolid = const_cast<WbSolid *>(solid);
     n = n->parentNode();
   };
   return uppermostSolid;
@@ -680,24 +629,21 @@ WbMatter *WbNodeUtilities::findUppermostMatter(WbNode *node) {
   WbMatter *uppermostMatter = NULL;
   while (n) {
     const WbMatter *matter = dynamic_cast<const WbMatter *>(n);
-    if (matter)
-      uppermostMatter = const_cast<WbMatter *>(matter);
+    if (matter) uppermostMatter = const_cast<WbMatter *>(matter);
     n = n->parentNode();
   };
   return uppermostMatter;
 }
 
 WbSolid *WbNodeUtilities::findTopSolid(const WbNode *node) {
-  if (node == NULL)
-    return NULL;
+  if (node == NULL) return NULL;
 
   const WbNode *n = node;
   const WbNode *parent = n->parentNode();
   WbSolid *topSolid = NULL;
   while (parent) {
     WbSolid *currentSolid = dynamic_cast<WbSolid *>(const_cast<WbNode *>(n));
-    if (currentSolid)
-      topSolid = currentSolid;
+    if (currentSolid) topSolid = currentSolid;
 
     n = parent;
     parent = n->parentNode();
@@ -706,8 +652,7 @@ WbSolid *WbNodeUtilities::findTopSolid(const WbNode *node) {
 }
 
 WbTransform *WbNodeUtilities::findUpperTransform(const WbNode *node) {
-  if (node == NULL)
-    return NULL;
+  if (node == NULL) return NULL;
 
   WbNode *n = node->parentNode();
   while (n) {
@@ -721,8 +666,7 @@ WbTransform *WbNodeUtilities::findUpperTransform(const WbNode *node) {
 }
 
 WbPose *WbNodeUtilities::findUpperPose(const WbNode *node) {
-  if (node == NULL)
-    return NULL;
+  if (node == NULL) return NULL;
 
   WbNode *n = node->parentNode();
   while (n) {
@@ -739,8 +683,7 @@ bool WbNodeUtilities::hasARobotDescendant(const WbNode *node) {
   const QList<WbNode *> &subNodes = node->subNodes(true);
 
   foreach (WbNode *const descendantNode, subNodes) {
-    if (dynamic_cast<WbRobot *>(descendantNode))
-      return true;
+    if (dynamic_cast<WbRobot *>(descendantNode)) return true;
   }
 
   return false;
@@ -748,8 +691,7 @@ bool WbNodeUtilities::hasARobotDescendant(const WbNode *node) {
 
 bool WbNodeUtilities::hasADeviceDescendant(const WbNode *node, bool ignoreConnector) {
   const WbGroup *group = dynamic_cast<const WbGroup *>(node);
-  if (!group)
-    return false;
+  if (!group) return false;
 
   const QList<WbNode *> &subNodes = node->subNodes(true);
 
@@ -768,8 +710,7 @@ bool WbNodeUtilities::hasARobotAncestor(const WbNode *node) {
 }
 
 WbRobot *WbNodeUtilities::findRobotAncestor(const WbNode *node) {
-  if (!node)
-    return NULL;
+  if (!node) return NULL;
 
   while (node) {
     if (isRobotTypeName(node->nodeModelName())) {
@@ -783,18 +724,15 @@ WbRobot *WbNodeUtilities::findRobotAncestor(const WbNode *node) {
 }
 
 bool WbNodeUtilities::isDescendantOfBillboard(const WbNode *node) {
-  if (node == NULL)
-    return false;
+  if (node == NULL) return false;
 
   WbNode *n = const_cast<WbNode *>(node);
   while (n && !n->isWorldRoot()) {
     const WbBaseNode *baseNode = dynamic_cast<WbBaseNode *>(n);
 
-    if (!baseNode)
-      return false;
+    if (!baseNode) return false;
 
-    if (baseNode->nodeType() == WB_NODE_BILLBOARD)
-      return true;
+    if (baseNode->nodeType() == WB_NODE_BILLBOARD) return true;
 
     n = n->parentNode();
   }
@@ -803,18 +741,15 @@ bool WbNodeUtilities::isDescendantOfBillboard(const WbNode *node) {
 }
 
 bool WbNodeUtilities::isDescendantOfPropeller(const WbNode *node) {
-  if (node == NULL)
-    return false;
+  if (node == NULL) return false;
 
   WbNode *n = const_cast<WbNode *>(node);
   while (n && !n->isWorldRoot()) {
     const WbBaseNode *baseNode = dynamic_cast<WbBaseNode *>(n);
 
-    if (!baseNode)
-      return false;
+    if (!baseNode) return false;
 
-    if (baseNode->nodeType() == WB_NODE_PROPELLER)
-      return true;
+    if (baseNode->nodeType() == WB_NODE_PROPELLER) return true;
 
     n = n->parentNode();
   }
@@ -828,8 +763,7 @@ WbNode::NodeUse WbNodeUtilities::checkNodeUse(const WbNode *n) {
     // check if at least one of the USE node is in bounding object
     foreach (const WbNode *useNode, n->useNodes()) {
       nodeUse = static_cast<WbNode::NodeUse>(nodeUse | checkNodeUse(useNode));
-      if (nodeUse == WbNode::BOTH_USE)
-        return nodeUse;
+      if (nodeUse == WbNode::BOTH_USE) return nodeUse;
     }
   }
 
@@ -838,8 +772,7 @@ WbNode::NodeUse WbNodeUtilities::checkNodeUse(const WbNode *n) {
     // check if at least one of the instances is in bounding object
     foreach (const WbNode *instance, instances) {
       nodeUse = static_cast<WbNode::NodeUse>(nodeUse | checkNodeUse(instance));
-      if (nodeUse == WbNode::BOTH_USE)
-        return nodeUse;
+      if (nodeUse == WbNode::BOTH_USE) return nodeUse;
     }
     return nodeUse;
   }
@@ -849,8 +782,8 @@ WbNode::NodeUse WbNodeUtilities::checkNodeUse(const WbNode *n) {
     const WbMatter *const m = dynamic_cast<const WbMatter *>(p);
     // cppcheck-suppress knownConditionTrueFalse
     if (m)
-      return static_cast<WbNode::NodeUse>(nodeUse |
-                                          (m->boundingObject() == n ? WbNode::BOUNDING_OBJECT_USE : WbNode::STRUCTURE_USE));
+      return static_cast<WbNode::NodeUse>(
+          nodeUse | (m->boundingObject() == n ? WbNode::BOUNDING_OBJECT_USE : WbNode::STRUCTURE_USE));
 
     return static_cast<WbNode::NodeUse>(nodeUse | checkNodeUse(p));
   }
@@ -867,8 +800,7 @@ bool WbNodeUtilities::isInBoundingObject(const WbNode *node) {
       const WbNode *boundingObject = m->boundingObject();
 
       while (boundingObject) {
-        if (boundingObject == node)
-          return true;
+        if (boundingObject == node) return true;
         boundingObject = boundingObject->protoParameterNode();
       }
     }
@@ -880,14 +812,12 @@ bool WbNodeUtilities::isInBoundingObject(const WbNode *node) {
 }
 
 WbMatter *WbNodeUtilities::findBoundingObjectAncestor(const WbBaseNode *node) {
-  if (!node || !node->isInBoundingObject())
-    return NULL;
+  if (!node || !node->isInBoundingObject()) return NULL;
 
   WbNode *ancestor = node->parentNode();
   while (ancestor && !ancestor->isWorldRoot()) {
     WbMatter *solidAncestor = dynamic_cast<WbMatter *>(ancestor);
-    if (solidAncestor)
-      return solidAncestor;
+    if (solidAncestor) return solidAncestor;
     ancestor = ancestor->parentNode();
   }
 
@@ -895,35 +825,28 @@ WbMatter *WbNodeUtilities::findBoundingObjectAncestor(const WbBaseNode *node) {
 }
 
 bool WbNodeUtilities::isSelected(const WbNode *node) {
-  if (!node)
-    return false;
+  if (!node) return false;
 
   const WbSolid *const selectedSolid = WbSelection::instance()->selectedSolid();
-  if (!selectedSolid)
-    return false;
+  if (!selectedSolid) return false;
 
   const WbSolid *const upperSolid = findUpperSolid(node);
   const WbSolid *const topSolid = findTopSolid(upperSolid);
-  if (upperSolid == selectedSolid || topSolid == selectedSolid)
-    return true;
+  if (upperSolid == selectedSolid || topSolid == selectedSolid) return true;
 
   return false;
 }
 
 void WbNodeUtilities::fixBackwardCompatibility(WbNode *node) {
   // We don't want to apply the fix if the node is already >R2021b
-  if (!node)
-    return;
-  if (node->proto() && node->proto()->fileVersion() > WbVersion(2021, 1, 1))
-    return;
+  if (!node) return;
+  if (node->proto() && node->proto()->fileVersion() > WbVersion(2021, 1, 1)) return;
   const WbNode *const protoAncestor = WbVrmlNodeUtilities::findRootProtoNode(node);
-  if (!node->proto() && protoAncestor && protoAncestor->proto()->fileVersion() > WbVersion(2021, 1, 1))
-    return;
-  if (node->isWorldRoot() && WbTokenizer::worldFileVersion() > WbVersion(2021, 1, 1))
-    return;
+  if (!node->proto() && protoAncestor && protoAncestor->proto()->fileVersion() > WbVersion(2021, 1, 1)) return;
+  if (node->isWorldRoot() && WbTokenizer::worldFileVersion() > WbVersion(2021, 1, 1)) return;
 
   static const QString message(
-    QObject::tr("Trying to resolve the backwards compability by adjusting the rotation (strategy %1)."));
+      QObject::tr("Trying to resolve the backwards compability by adjusting the rotation (strategy %1)."));
 
   // We want to find nodes until PROTOs.
   QList<WbNode *> candidates;
@@ -936,8 +859,7 @@ void WbNodeUtilities::fixBackwardCompatibility(WbNode *node) {
     for (WbNode *child : n->subNodes(false, true, true)) {
       if (!child->proto()) {
         queue.append(child);
-        if (!candidates.contains(child))
-          candidates.append(child);
+        if (!candidates.contains(child)) candidates.append(child);
       } else
         subProtos.append(child);
     }
@@ -948,10 +870,10 @@ void WbNodeUtilities::fixBackwardCompatibility(WbNode *node) {
   for (WbNode *candidate : candidates) {
     // This condition is added to handle dangling pointers.
     // TODO: It is very slow though, we may need to improve it.
-    if (!node->subNodes(true, true, true).contains(candidate) && candidate != node)
-      continue;
-    if (dynamic_cast<WbCamera *>(candidate) || dynamic_cast<WbLidar *>(candidate) || dynamic_cast<WbRadar *>(candidate) ||
-        dynamic_cast<WbPen *>(candidate) || dynamic_cast<WbEmitter *>(candidate) || dynamic_cast<WbReceiver *>(candidate) ||
+    if (!node->subNodes(true, true, true).contains(candidate) && candidate != node) continue;
+    if (dynamic_cast<WbCamera *>(candidate) || dynamic_cast<WbLidar *>(candidate) ||
+        dynamic_cast<WbRadar *>(candidate) || dynamic_cast<WbPen *>(candidate) ||
+        dynamic_cast<WbEmitter *>(candidate) || dynamic_cast<WbReceiver *>(candidate) ||
         dynamic_cast<WbConnector *>(candidate) || dynamic_cast<WbTouchSensor *>(candidate) ||
         dynamic_cast<WbViewpoint *>(candidate) || dynamic_cast<WbTrack *>(candidate)) {
       // Rotate devices.
@@ -981,8 +903,7 @@ void WbNodeUtilities::fixBackwardCompatibility(WbNode *node) {
 
       QList<WbNode *> children = getNodeChildrenAndBoundingForBackwardCompatibility(candidate);
       for (WbNode *child : children) {
-        if (!getNodeChildrenAndBoundingForBackwardCompatibility(candidate).contains(child))
-          continue;
+        if (!getNodeChildrenAndBoundingForBackwardCompatibility(candidate).contains(child)) continue;
 
         WbPose *childPose = dynamic_cast<WbPose *>(child);
         if (childPose) {
@@ -1030,7 +951,8 @@ void WbNodeUtilities::fixBackwardCompatibility(WbNode *node) {
                dynamic_cast<WbElevationGrid *>(candidate)) {
       // Rotate geometries.
       const WbMatrix3 rotationFix(-M_PI_2, 0, 0);
-      WbNode *const nodeToRotate = dynamic_cast<WbShape *>(candidate->parentNode()) ? candidate->parentNode() : candidate;
+      WbNode *const nodeToRotate =
+          dynamic_cast<WbShape *>(candidate->parentNode()) ? candidate->parentNode() : candidate;
       WbNode *const parent = nodeToRotate->parentNode();
       assert(dynamic_cast<WbGroup *>(parent));
 
@@ -1038,8 +960,7 @@ void WbNodeUtilities::fixBackwardCompatibility(WbNode *node) {
       if (parentPose && parentPose->subNodes(false, false).size() == 1) {
         // Squash poses if possible.
         candidate->info(message.arg("B1"));
-        if (dynamic_cast<WbTrackWheel *>(parentPose->parentNode()))
-          continue;
+        if (dynamic_cast<WbTrackWheel *>(parentPose->parentNode())) continue;
         parentPose->setRotation(WbRotation(parentPose->rotation().toMatrix3() * rotationFix));
         parentPose->save("__init__");
       } else
@@ -1067,8 +988,7 @@ void WbNodeUtilities::fixBackwardCompatibility(WbNode *node) {
 }
 
 WbMatter *WbNodeUtilities::findUpperVisibleMatter(WbNode *node) {
-  if (!node)
-    return NULL;
+  if (!node) return NULL;
 
   QStack<WbNode *> nodeStack;
   WbNode *parent = node;
@@ -1080,8 +1000,7 @@ WbMatter *WbNodeUtilities::findUpperVisibleMatter(WbNode *node) {
     parent = parent->parentNode();
   }
 
-  if (nodeStack.isEmpty())
-    return NULL;
+  if (nodeStack.isEmpty()) return NULL;
 
   // iterate back through the stack to check the node visibility
   parent = nodeStack.pop();
@@ -1090,16 +1009,14 @@ WbMatter *WbNodeUtilities::findUpperVisibleMatter(WbNode *node) {
   while (!nodeStack.isEmpty()) {
     n = nodeStack.pop();
     if (parent->isProtoInstance()) {
-      if (!parent->isProtoParameterChild(n))
-        return visibleMatter;
+      if (!parent->isProtoParameterChild(n)) return visibleMatter;
     }
 
     WbMatter *matter = dynamic_cast<WbMatter *>(n);
     if (matter) {
       if (matter->isProtoParameterNode()) {
         WbBaseNode *finalizedInstance = matter->getFirstFinalizedProtoInstance();
-        if (finalizedInstance)
-          visibleMatter = dynamic_cast<WbMatter *>(finalizedInstance);
+        if (finalizedInstance) visibleMatter = dynamic_cast<WbMatter *>(finalizedInstance);
       } else
         visibleMatter = matter;
     }
@@ -1119,7 +1036,8 @@ QList<WbSolid *> WbNodeUtilities::findSolidDescendants(WbNode *node) {
 
 // cppcheck-suppress constParameterPointer
 // cppcheck-suppress constParameterReference
-QList<WbNode *> WbNodeUtilities::findDescendantNodesOfType(WbNode *node, bool (&typeCondition)(WbBaseNode *), bool recursive) {
+QList<WbNode *> WbNodeUtilities::findDescendantNodesOfType(WbNode *node, bool (&typeCondition)(WbBaseNode *),
+                                                           bool recursive) {
   QList<WbNode *> result;
   QList<WbNode *> queue;
   QList<WbNode *> visited;  // keep track of visited nodes to avoid infine loops due to SolidReference nodes
@@ -1130,8 +1048,7 @@ QList<WbNode *> WbNodeUtilities::findDescendantNodesOfType(WbNode *node, bool (&
     visited.append(n);
     if (typeCondition(dynamic_cast<WbBaseNode *>(n))) {
       result.append(n);
-      if (!recursive)
-        continue;
+      if (!recursive) continue;
     }
 
     const WbGroup *const group = dynamic_cast<WbGroup *>(n);
@@ -1155,12 +1072,10 @@ QList<WbNode *> WbNodeUtilities::findDescendantNodesOfType(WbNode *node, bool (&
     if (joint) {
       // cppcheck-suppress constVariablePointer
       WbSolid *endPoint = joint->solidEndPoint();
-      if (endPoint && (!joint->solidReference() || !visited.contains(endPoint)))
-        queue.append(endPoint);
+      if (endPoint && (!joint->solidReference() || !visited.contains(endPoint))) queue.append(endPoint);
     }
   }
-  if (!result.isEmpty() && result.first() == node)
-    result.removeFirst();
+  if (!result.isEmpty() && result.first() == node) result.removeFirst();
   return result;
 }
 
@@ -1179,12 +1094,10 @@ bool WbNodeUtilities::isNodeOrAncestorLocked(const WbNode *node) {
   const WbNode *n = node;
   while (n && !n->isWorldRoot()) {
     const WbBaseNode *baseNode = dynamic_cast<const WbBaseNode *>(n);
-    if (baseNode && baseNode->nodeType() == WB_NODE_BILLBOARD)
-      return true;
+    if (baseNode && baseNode->nodeType() == WB_NODE_BILLBOARD) return true;
 
     const WbMatter *matter = dynamic_cast<const WbMatter *>(n);
-    if (matter && matter->isLocked())
-      return true;
+    if (matter && matter->isLocked()) return true;
 
     n = n->parentNode();
   }
@@ -1202,8 +1115,7 @@ const WbShape *WbNodeUtilities::findIntersectingShape(const WbRay &ray, double m
   WbBoundingSphere *bs;
   for (int i = 0; i < childCount; ++i) {
     bs = root->child(i)->boundingSphere();
-    if (bs == NULL)
-      continue;
+    if (bs == NULL) continue;
     WbBoundingSphere::IntersectingShape res = bs->computeIntersection(ray, timeStep);
     if (res.shape != NULL && res.distance < distance && res.distance > minDistance) {
       distance = res.distance;
@@ -1214,24 +1126,20 @@ const WbShape *WbNodeUtilities::findIntersectingShape(const WbRay &ray, double m
 }
 
 dBodyID WbNodeUtilities::findBodyMerger(const WbNode *node) {
-  if (!node)
-    return NULL;
+  if (!node) return NULL;
 
   const WbNode *n = node;
   while (n) {
     const WbSolid *s = dynamic_cast<const WbSolid *>(n);
-    if (s && s->bodyMerger())
-      return s->bodyMerger();
-    if (dynamic_cast<const WbBasicJoint *>(n))
-      break;
+    if (s && s->bodyMerger()) return s->bodyMerger();
+    if (dynamic_cast<const WbBasicJoint *>(n)) break;
     n = n->parentNode();
   }
   return NULL;
 }
 
 bool WbNodeUtilities::isTrackAnimatedGeometry(const WbNode *node) {
-  if (node == NULL)
-    return false;
+  if (node == NULL) return false;
 
   const WbNode *n = node;
   const WbNode *p = n->parentNode();
@@ -1246,34 +1154,22 @@ bool WbNodeUtilities::isTrackAnimatedGeometry(const WbNode *node) {
 }
 
 bool WbNodeUtilities::isGeometryTypeName(const QString &modelName) {
-  if (modelName == "Cone")
-    return true;
-  if (modelName == "IndexedLineSet")
-    return true;
-  if (modelName == "PointSet")
-    return true;
-  if (isCollisionDetectedGeometryTypeName(modelName))
-    return true;
+  if (modelName == "Cone") return true;
+  if (modelName == "IndexedLineSet") return true;
+  if (modelName == "PointSet") return true;
+  if (isCollisionDetectedGeometryTypeName(modelName)) return true;
   return false;
 }
 
 bool WbNodeUtilities::isCollisionDetectedGeometryTypeName(const QString &modelName) {
-  if (modelName == "Box")
-    return true;
-  if (modelName == "Capsule")
-    return true;
-  if (modelName == "Cylinder")
-    return true;
-  if (modelName == "ElevationGrid")
-    return true;
-  if (modelName == "IndexedFaceSet")
-    return true;
-  if (modelName == "Mesh")
-    return true;
-  if (modelName == "Plane")
-    return true;
-  if (modelName == "Sphere")
-    return true;
+  if (modelName == "Box") return true;
+  if (modelName == "Capsule") return true;
+  if (modelName == "Cylinder") return true;
+  if (modelName == "ElevationGrid") return true;
+  if (modelName == "IndexedFaceSet") return true;
+  if (modelName == "Mesh") return true;
+  if (modelName == "Plane") return true;
+  if (modelName == "Sphere") return true;
   return false;
 }
 
@@ -1282,16 +1178,13 @@ bool WbNodeUtilities::isRobotTypeName(const QString &modelName) {
 }
 
 static bool isExperimentalDeviceTypeName(const QString &modelName) {
-  if (modelName == "Microphone")
-    return true;
-  if (modelName == "Radio")
-    return true;
+  if (modelName == "Microphone") return true;
+  if (modelName == "Radio") return true;
   return false;
 }
 
 bool WbNodeUtilities::isDeviceTypeName(const QString &modelName) {
-  if (isSolidDeviceTypeName(modelName))
-    return true;
+  if (isSolidDeviceTypeName(modelName)) return true;
   QStringList deviceTypeName = (QStringList() << "Brake"
                                               << "LinearMotor"
                                               << "PositionSensor"
@@ -1323,8 +1216,7 @@ bool WbNodeUtilities::isSolidDeviceTypeName(const QString &modelName) {
                                                    << "TouchSensor"
                                                    << "Track"
                                                    << "VacuumGripper");
-  if (solidDeviceTypeName.contains(modelName))
-    return true;
+  if (solidDeviceTypeName.contains(modelName)) return true;
 
   if (WbNodeReader::current() &&
       isExperimentalDeviceTypeName(modelName)) {  // TODO: this function should not be dependent on the context
@@ -1336,23 +1228,17 @@ bool WbNodeUtilities::isSolidDeviceTypeName(const QString &modelName) {
 }
 
 bool WbNodeUtilities::isSolidTypeName(const QString &modelName) {
-  if (modelName == "Solid")
-    return true;
-  if (modelName == "Charger")
-    return true;
-  if (WbNodeUtilities::isSolidDeviceTypeName(modelName))
-    return true;
-  if (isRobotTypeName(modelName))
-    return true;
+  if (modelName == "Solid") return true;
+  if (modelName == "Charger") return true;
+  if (WbNodeUtilities::isSolidDeviceTypeName(modelName)) return true;
+  if (isRobotTypeName(modelName)) return true;
 
   return false;
 }
 
 bool WbNodeUtilities::isMatterTypeName(const QString &modelName) {
-  if (modelName == "Fluid")
-    return true;
-  if (WbNodeUtilities::isSolidTypeName(modelName))
-    return true;
+  if (modelName == "Fluid") return true;
+  if (WbNodeUtilities::isSolidTypeName(modelName)) return true;
 
   return false;
 }
@@ -1380,8 +1266,7 @@ bool WbNodeUtilities::isSlotTypeMatch(const QString &firstType, const QString &s
 // cppcheck-suppress constParameterPointer
 bool WbNodeUtilities::validateInsertedNode(WbField *field, const WbNode *newNode, const WbNode *parentNode,
                                            bool isInBoundingObject) {
-  if (newNode == NULL || field == NULL || parentNode == NULL)
-    return true;
+  if (newNode == NULL || field == NULL || parentNode == NULL) return true;
 
   // special case: validation of insertion of Slot node
   // normal validation could fail because the new node is not yet inserted in parent node
@@ -1392,8 +1277,7 @@ bool WbNodeUtilities::validateInsertedNode(WbField *field, const WbNode *newNode
     // skip couple of Slot nodes and
     // validate if the endPoint node can be inserted in the parent node
     QList<WbField *> fields = field->internalFields();
-    if (fields.isEmpty())
-      fields.append(field);
+    if (fields.isEmpty()) fields.append(field);
     foreach (WbField *internalField, fields) {
       if (internalField->isParameter())
         // recursive call: check only node field names and not parameter names
@@ -1405,14 +1289,15 @@ bool WbNodeUtilities::validateInsertedNode(WbField *field, const WbNode *newNode
         const WbSlot *parentSlot = dynamic_cast<const WbSlot *>(internalParentNode);
         QString errorMessage;
         if (parentSlot && lowerSlot)
-          errorMessage = QObject::tr("Cannot insert %1 node in '%2' field of %3 node, because a trio of slot is not allowed.");
-        else if (!parentSlot && !lowerSlot)
           errorMessage =
-            QObject::tr("Cannot insert %1 node in '%2' field of %3 node: only a slot can be added in the parent slot.");
+              QObject::tr("Cannot insert %1 node in '%2' field of %3 node, because a trio of slot is not allowed.");
+        else if (!parentSlot && !lowerSlot)
+          errorMessage = QObject::tr(
+              "Cannot insert %1 node in '%2' field of %3 node: only a slot can be added in the parent slot.");
 
         if (!errorMessage.isEmpty()) {
           internalParentNode->parsingWarn(
-            errorMessage.arg(newNode->modelName()).arg(field->name()).arg(parentNode->nodeModelName()));
+              errorMessage.arg(newNode->modelName()).arg(field->name()).arg(parentNode->nodeModelName()));
           return false;
         }
 
@@ -1491,9 +1376,9 @@ bool WbNodeUtilities::validateExistingChildNode(const WbField *const field, cons
     return WbNodeUtilities::hasARobotAncestor(node);
   else if (result == DUPLICATED) {  // another device of the same type already exists
     errorMessage = QObject::tr("Only a single %1 node can be inserted in the '%2' field of a %3 node.")
-                     .arg(childModelName)
-                     .arg(fieldName)
-                     .arg(parentModelName);
+                       .arg(childModelName)
+                       .arg(fieldName)
+                       .arg(parentModelName);
     return false;
   }
 
@@ -1514,15 +1399,16 @@ bool WbNodeUtilities::isAllowedToInsert(const WbField *const field, const WbNode
       bool valid;
       if (internalField->isParameter())
         // recursive call: check only node field names and not parameter names
-        valid = isAllowedToInsert(internalField, internalField->parentNode(), errorMessage, WbNode::UNKNOWN_USE, type,
-                                  newNodeModelName, newNodeBaseModel, newNodeProtoParentList, automaticBoundingObjectCheck);
+        valid =
+            isAllowedToInsert(internalField, internalField->parentNode(), errorMessage, WbNode::UNKNOWN_USE, type,
+                              newNodeModelName, newNodeBaseModel, newNodeProtoParentList, automaticBoundingObjectCheck);
       else {
         const WbNode *parentNode = internalField->parentNode();
         valid = ::isAllowedToInsert(internalField->name(), newNodeBaseModel->name(), parentNode, errorMessage,
-                                    static_cast<const WbBaseNode *>(parentNode)->nodeUse(), type, automaticBoundingObjectCheck);
+                                    static_cast<const WbBaseNode *>(parentNode)->nodeUse(), type,
+                                    automaticBoundingObjectCheck);
       }
-      if (!valid)
-        return false;
+      if (!valid) return false;
     }
     return true;
   } else
@@ -1530,20 +1416,18 @@ bool WbNodeUtilities::isAllowedToInsert(const WbField *const field, const WbNode
                                automaticBoundingObjectCheck);
 }
 
-WbNodeUtilities::Answer WbNodeUtilities::isSuitableForTransform(const WbNode *const srcNode, const QString &destModelName,
+WbNodeUtilities::Answer WbNodeUtilities::isSuitableForTransform(const WbNode *const srcNode,
+                                                                const QString &destModelName,
                                                                 int *hasDeviceDescendantFlag) {
   const QString &srcModelName = srcNode->nodeModelName();
 
   // cannot transform into same type
-  if (srcModelName == destModelName)
-    return UNSUITABLE;
+  if (srcModelName == destModelName) return UNSUITABLE;
 
   WbNode::NodeUse nodeUse = WbNodeUtilities::checkNodeUse(srcNode);
   if (nodeUse & WbNode::BOUNDING_OBJECT_USE) {
-    if (srcModelName == "Group" && destModelName == "Pose")
-      return SUITABLE;
-    if (srcModelName == "Pose" && destModelName == "Group")
-      return LOOSING_INFO;
+    if (srcModelName == "Group" && destModelName == "Pose") return SUITABLE;
+    if (srcModelName == "Pose" && destModelName == "Group") return LOOSING_INFO;
 
     return UNSUITABLE;
   }
@@ -1556,8 +1440,7 @@ WbNodeUtilities::Answer WbNodeUtilities::isSuitableForTransform(const WbNode *co
     } else
       ok = SUITABLE;
 
-    if (destModelName == "Transform" || destModelName == "Pose" || destModelName == "Solid")
-      return ok;
+    if (destModelName == "Transform" || destModelName == "Pose" || destModelName == "Solid") return ok;
 
     if (destModelName == "Group") {
       const WbPose *p = dynamic_cast<const WbPose *>(srcNode);
@@ -1565,11 +1448,9 @@ WbNodeUtilities::Answer WbNodeUtilities::isSuitableForTransform(const WbNode *co
       return pose ? LOOSING_INFO : ok;
     }
 
-    if (srcNode->isTopLevel())
-      return (destModelName == "Charger" || isRobotTypeName(destModelName)) ? ok : UNSUITABLE;
+    if (srcNode->isTopLevel()) return (destModelName == "Charger" || isRobotTypeName(destModelName)) ? ok : UNSUITABLE;
 
-    if (isSolidDeviceTypeName(destModelName))
-      return hasARobotAncestor(srcNode) ? ok : UNSUITABLE;
+    if (isSolidDeviceTypeName(destModelName)) return hasARobotAncestor(srcNode) ? ok : UNSUITABLE;
 
     return UNSUITABLE;
   }
@@ -1581,16 +1462,13 @@ WbNodeUtilities::Answer WbNodeUtilities::isSuitableForTransform(const WbNode *co
         hasDevices = *hasDeviceDescendantFlag == 1;
       else {
         hasDevices = hasADeviceDescendant(srcNode, true);
-        if (hasDeviceDescendantFlag)
-          *hasDeviceDescendantFlag = hasDevices ? 1 : 0;
+        if (hasDeviceDescendantFlag) *hasDeviceDescendantFlag = hasDevices ? 1 : 0;
       }
 
-      if (hasDevices)
-        return hasARobotAncestor(srcNode->parentNode()) ? LOOSING_INFO : UNSUITABLE;
+      if (hasDevices) return hasARobotAncestor(srcNode->parentNode()) ? LOOSING_INFO : UNSUITABLE;
 
       const WbSolid *upperSolid = findUpperSolid(srcNode);
-      if (!upperSolid && hasAJointDescendant(srcNode))
-        return UNSUITABLE;
+      if (!upperSolid && hasAJointDescendant(srcNode)) return UNSUITABLE;
 
       return !upperSolid && hasADeviceDescendant(srcNode, false) ? UNSUITABLE : LOOSING_INFO;
     }
@@ -1605,11 +1483,9 @@ WbNodeUtilities::Answer WbNodeUtilities::isSuitableForTransform(const WbNode *co
         hasDevices = *hasDeviceDescendantFlag == 1;
       else {
         hasDevices = hasADeviceDescendant(srcNode, true);
-        if (hasDeviceDescendantFlag)
-          *hasDeviceDescendantFlag = hasDevices ? 1 : 0;
+        if (hasDeviceDescendantFlag) *hasDeviceDescendantFlag = hasDevices ? 1 : 0;
       }
-      if (destModelName == "Solid" || destModelName == "Charger")
-        return hasDevices ? UNSUITABLE : LOOSING_INFO;
+      if (destModelName == "Solid" || destModelName == "Charger") return hasDevices ? UNSUITABLE : LOOSING_INFO;
       if (destModelName == "Connector") {
         return (hasDevices || !findUpperSolid(srcNode)) ? UNSUITABLE : LOOSING_INFO;
       }
@@ -1619,21 +1495,23 @@ WbNodeUtilities::Answer WbNodeUtilities::isSuitableForTransform(const WbNode *co
   }
 
   if (srcModelName == "Charger")
-    return destModelName == "Robot" || destModelName == "Solid" || (destModelName == "Connector" && findUpperSolid(srcNode)) ?
-             LOOSING_INFO :
-             UNSUITABLE;
+    return destModelName == "Robot" || destModelName == "Solid" ||
+                   (destModelName == "Connector" && findUpperSolid(srcNode))
+               ? LOOSING_INFO
+               : UNSUITABLE;
 
   if (isSolidTypeName(srcModelName)) {
     if (srcNode->isTopLevel())
-      return (destModelName == "Solid" || isRobotTypeName(destModelName) || destModelName == "Charger") ? SUITABLE : UNSUITABLE;
+      return (destModelName == "Solid" || isRobotTypeName(destModelName) || destModelName == "Charger") ? SUITABLE
+                                                                                                        : UNSUITABLE;
 
     if (isSolidDeviceTypeName(srcModelName)) {
-      if (destModelName == "Solid")
-        return LOOSING_INFO;
+      if (destModelName == "Solid") return LOOSING_INFO;
       if (isSolidDeviceTypeName(destModelName))
         return (srcModelName != "Connector" || hasARobotAncestor(srcNode)) ? LOOSING_INFO : UNSUITABLE;
     } else if (isSolidDeviceTypeName(destModelName))
-      return ((destModelName == "Connector" && findUpperSolid(srcNode)) || hasARobotAncestor(srcNode)) ? SUITABLE : UNSUITABLE;
+      return ((destModelName == "Connector" && findUpperSolid(srcNode)) || hasARobotAncestor(srcNode)) ? SUITABLE
+                                                                                                       : UNSUITABLE;
 
     return UNSUITABLE;
   }
@@ -1654,62 +1532,53 @@ bool WbNodeUtilities::isAValidUseableNode(const WbNode *node, QString *warning) 
 
   const WbSolid *const solid = dynamic_cast<WbSolid *>(n);
   if (solid) {
-    if (warning)
-      *warning = QObject::tr("Solid nodes cannot be USEd.");
+    if (warning) *warning = QObject::tr("Solid nodes cannot be USEd.");
     return false;
   }
 
   const WbBillboard *const billboard = dynamic_cast<WbBillboard *>(n);
   if (billboard) {
-    if (warning)
-      *warning = QObject::tr("Billboard nodes cannot be USEd.");
+    if (warning) *warning = QObject::tr("Billboard nodes cannot be USEd.");
     return false;
   }
 
   const WbBasicJoint *const joint = dynamic_cast<WbBasicJoint *>(n);
   if (joint) {
-    if (warning)
-      *warning = QObject::tr("Joint nodes cannot be USEd.");
+    if (warning) *warning = QObject::tr("Joint nodes cannot be USEd.");
     return false;
   }
 
   const WbJointParameters *const jointParameters = dynamic_cast<WbJointParameters *>(n);
   if (jointParameters) {
-    if (warning)
-      *warning = QObject::tr("JointParameters nodes cannot be USEd.");
+    if (warning) *warning = QObject::tr("JointParameters nodes cannot be USEd.");
     return false;
   }
 
   const WbTrackWheel *const trackWheel = dynamic_cast<WbTrackWheel *>(n);
   if (trackWheel) {
-    if (warning)
-      *warning = QObject::tr("TrackWheel nodes cannot be USEd.");
+    if (warning) *warning = QObject::tr("TrackWheel nodes cannot be USEd.");
     return false;
   }
 
   const WbBallJointParameters *const ballJointParameters = dynamic_cast<WbBallJointParameters *>(n);
   if (ballJointParameters) {
-    if (warning)
-      *warning = QObject::tr("BallJointParameters nodes cannot be USEd.");
+    if (warning) *warning = QObject::tr("BallJointParameters nodes cannot be USEd.");
     return false;
   }
 
   const WbLogicalDevice *const logicalDevice = dynamic_cast<WbLogicalDevice *>(n);
   if (logicalDevice) {
-    if (warning)
-      *warning = QObject::tr("Device nodes cannot be USEd.");
+    if (warning) *warning = QObject::tr("Device nodes cannot be USEd.");
     return false;
   }
 
   if (hasASolidDescendant(node)) {
-    if (warning)
-      *warning = QObject::tr("Nodes with a Solid descendant cannot be USEd.");
+    if (warning) *warning = QObject::tr("Nodes with a Solid descendant cannot be USEd.");
     return false;
   }
 
   if (hasAJointDescendant(node)) {
-    if (warning)
-      *warning = QObject::tr("Nodes with a Joint descendant cannot be USEd.");
+    if (warning) *warning = QObject::tr("Nodes with a Joint descendant cannot be USEd.");
     return false;
   }
 
@@ -1717,56 +1586,47 @@ bool WbNodeUtilities::isAValidUseableNode(const WbNode *node, QString *warning) 
 }
 
 bool WbNodeUtilities::hasASolidDescendant(const WbNode *node) {
-  if (node == NULL)
-    return false;
+  if (node == NULL) return false;
   WbNode *const n = const_cast<WbNode *>(node);
 
   const WbSlot *const slot = dynamic_cast<WbSlot *>(n);
   // cppcheck-suppress knownConditionTrueFalse
   if (slot) {
     WbNode *endPoint = slot->endPoint();
-    if (endPoint)
-      return dynamic_cast<WbSolid *>(endPoint) || hasASolidDescendant(endPoint);
+    if (endPoint) return dynamic_cast<WbSolid *>(endPoint) || hasASolidDescendant(endPoint);
     return false;
   }
 
   const WbBasicJoint *const joint = dynamic_cast<WbBasicJoint *>(n);
-  if (joint)
-    return joint->solidEndPoint() != NULL;
+  if (joint) return joint->solidEndPoint() != NULL;
 
   const WbGroup *const group = dynamic_cast<WbGroup *>(n);
-  if (group == NULL)
-    return false;
+  if (group == NULL) return false;
 
   WbMFNode::Iterator it(group->children());
   while (it.hasNext()) {
     WbNode *const next = it.next();
-    if (dynamic_cast<WbSolid *>(next) || hasASolidDescendant(next))
-      return true;
+    if (dynamic_cast<WbSolid *>(next) || hasASolidDescendant(next)) return true;
   }
 
   return false;
 }
 
 bool WbNodeUtilities::hasAJointDescendant(const WbNode *node) {
-  if (node == NULL)
-    return false;
+  if (node == NULL) return false;
   WbNode *const n = const_cast<WbNode *>(node);
 
   const WbSlot *const slot = dynamic_cast<WbSlot *>(n);
   // cppcheck-suppress knownConditionTrueFalse
-  if (slot)
-    return hasAJointDescendant(slot->endPoint());
+  if (slot) return hasAJointDescendant(slot->endPoint());
 
   const WbGroup *const group = dynamic_cast<WbGroup *>(n);
-  if (group == NULL)
-    return false;
+  if (group == NULL) return false;
 
   WbMFNode::Iterator it(group->children());
   while (it.hasNext()) {
     WbNode *const next = it.next();
-    if (dynamic_cast<WbBasicJoint *>(next) || hasAJointDescendant(next))
-      return true;
+    if (dynamic_cast<WbBasicJoint *>(next) || hasAJointDescendant(next)) return true;
   }
 
   return false;
@@ -1786,8 +1646,7 @@ WbBoundingSphere *WbNodeUtilities::boundingSphereAncestor(const WbNode *node) {
         return currentBaseNode->boundingSphere();
       }
     }
-    if (n->isTopLevel())
-      break;
+    if (n->isTopLevel()) break;
     n = n->parentNode();
   }
   return NULL;

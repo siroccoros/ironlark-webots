@@ -131,8 +131,9 @@ public:
   void parsingInfo(const QString &message) const;  // show parsing info message formatted for this node
   void warn(const QString &message,
             bool parsingMessage = false) const;  // show standard warning message formatted for this node
-  void info(const QString &message, bool parsingMessage = false) const;  // show standard info message formatted for this node
-  QString usefulName() const;                                            // user friendy node name for error messages
+  void info(const QString &message,
+            bool parsingMessage = false) const;  // show standard info message formatted for this node
+  QString usefulName() const;                    // user friendy node name for error messages
   virtual QString endPointName() const { return QString(); };
   QString computeName() const;  // USE, DEF or "name" field value
 
@@ -158,7 +159,8 @@ public:
   static int subNodeIndex(const WbNode *subNode, const WbNode *root);
   static WbNode *findNodeFromSubNodeIndex(int index, WbNode *root);
   // find descendant node from a list of parent indices
-  // indices are listed from the ancestor parent node (position 0) to the searched node index (position indices.size()-1)
+  // indices are listed from the ancestor parent node (position 0) to the searched node index (position
+  // indices.size()-1)
   static WbNode *findNodeFromSubNodeIndices(const QList<int> &indices, WbNode *root);
 
   // PROTO
@@ -175,7 +177,8 @@ public:
   const QByteArray &protoInstanceTemplateContent() const { return mProtoInstanceTemplateContent; }
   const QList<WbField *> &parameters() const { return mParameters; }
   void setProtoInstanceTemplateContent(const QByteArray &content) { mProtoInstanceTemplateContent = content; }
-  // pass argument if we know that a PROTO ancestor exists, otherwise if hasAProtoAncestorFlag is FALSE it will be computed
+  // pass argument if we know that a PROTO ancestor exists, otherwise if hasAProtoAncestorFlag is FALSE it will be
+  // computed
   void updateNestedProtoFlag(bool hasAProtoAncestorFlag = false);
 
   // return if 'node' is a direct child of this PROTO parameters
@@ -262,7 +265,8 @@ public:
   // If upperNode and upperField are specified, the structure is validated assuming
   // that the parent node is the specified one instead of the current one
   // Currently upperNode and upperField are only used for skipping Slot nodes.
-  void validate(const WbNode *upperNode = NULL, const WbField *upperField = NULL, bool isInBoundingObject = false) const;
+  void validate(const WbNode *upperNode = NULL, const WbField *upperField = NULL,
+                bool isInBoundingObject = false) const;
 
   void setCreationCompleted();
   void setInsertionCompleted() { mInsertionCompleted = true; }
@@ -381,9 +385,11 @@ private:
   mutable bool *mIsProtoParameterNode;
 
   // if PROTO instance is created as a consequence of an explicit insertion from the scene tree or due to a template
-  // regeneration, then setup of instance's nested PROTO flag should be postponed to correctly redirect all the parameters
-  static WbNode *createProtoInstanceFromParameters(WbProtoModel *proto, const QList<WbField *> &parameters, bool isTopLevel,
-                                                   const QString &worldPath, bool fromSceneTree = false, int uniqueId = -1);
+  // regeneration, then setup of instance's nested PROTO flag should be postponed to correctly redirect all the
+  // parameters
+  static WbNode *createProtoInstanceFromParameters(WbProtoModel *proto, const QList<WbField *> &parameters,
+                                                   bool isTopLevel, const QString &worldPath,
+                                                   bool fromSceneTree = false, int uniqueId = -1);
 
   // for proto parameter node instances only
   WbNode *mProtoParameterNode;

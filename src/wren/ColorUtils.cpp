@@ -15,14 +15,15 @@
 #include "ColorUtils.hpp"
 
 namespace wren {
-  namespace colorutils {
-    glm::vec4 srgbToLinear(const glm::vec4 &inputColor) {
-      const glm::vec3 bLess = step(glm::vec3(0.04045), glm::vec3(inputColor.x, inputColor.y, inputColor.z));
-      const glm::vec3 linearOutput = glm::mix(
-        glm::vec3(inputColor.x, inputColor.y, inputColor.z) / glm::vec3(12.92),
-        glm::pow((glm::vec3(inputColor.x, inputColor.y, inputColor.z) + glm::vec3(0.055)) / glm::vec3(1.055), glm::vec3(2.4)),
-        bLess);
-      return glm::vec4(linearOutput, inputColor.w);
-    }
-  }  // namespace colorutils
+namespace colorutils {
+glm::vec4 srgbToLinear(const glm::vec4 &inputColor) {
+  const glm::vec3 bLess = step(glm::vec3(0.04045), glm::vec3(inputColor.x, inputColor.y, inputColor.z));
+  const glm::vec3 linearOutput =
+      glm::mix(glm::vec3(inputColor.x, inputColor.y, inputColor.z) / glm::vec3(12.92),
+               glm::pow((glm::vec3(inputColor.x, inputColor.y, inputColor.z) + glm::vec3(0.055)) / glm::vec3(1.055),
+                        glm::vec3(2.4)),
+               bLess);
+  return glm::vec4(linearOutput, inputColor.w);
+}
+}  // namespace colorutils
 }  // namespace wren

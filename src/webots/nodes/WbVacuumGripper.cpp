@@ -62,8 +62,7 @@ WbVacuumGripper::WbVacuumGripper(const WbNode &other) : WbSolidDevice(other) {
 
 WbVacuumGripper::~WbVacuumGripper() {
   // remove bonds (fixed joints)
-  if (mSolid)
-    detachFromSolid();
+  if (mSolid) detachFromSolid();
 }
 
 void WbVacuumGripper::preFinalize() {
@@ -117,8 +116,9 @@ void WbVacuumGripper::createFixedJoint(WbSolid *other) {
   const dBodyID b1 = WbNodeUtilities::findBodyMerger(this);
   const dBodyID b2 = WbNodeUtilities::findBodyMerger(other);
   if (!b1 && !b2) {
-    warn(tr(
-      "VacuumGripper could not be attached because neither the VacuumGripper node nor the solid object have Physics nodes."));
+    warn(
+        tr("VacuumGripper could not be attached because neither the VacuumGripper node nor the solid object have "
+           "Physics nodes."));
     return;
   }
 
@@ -186,8 +186,7 @@ void WbVacuumGripper::detachIfForceExceedStrength() {
   assert(mSolid && mFixedJoint);
 
   dJointFeedback *fb = dJointGetFeedback(mFixedJoint);
-  if (!fb)
-    return;  // user does not want rupture simulation
+  if (!fb) return;  // user does not want rupture simulation
 
   // the tensile direction corresponds to the positive x-axis
   // compute how much of the measured force is aligned with the x-axis
@@ -218,8 +217,7 @@ void WbVacuumGripper::detachIfForceExceedStrength() {
 void WbVacuumGripper::prePhysicsStep(double ms) {
   mCollidedSolidList.clear();
 
-  if (mFixedJoint)
-    detachIfForceExceedStrength();
+  if (mFixedJoint) detachIfForceExceedStrength();
 
   // call base class
   WbSolidDevice::prePhysicsStep(ms);
@@ -228,8 +226,7 @@ void WbVacuumGripper::prePhysicsStep(double ms) {
 void WbVacuumGripper::postPhysicsStep() {
   WbSolidDevice::postPhysicsStep();
 
-  if (isWaitingForConnection() && !mCollidedSolidList.isEmpty())
-    attachToSolid();
+  if (isWaitingForConnection() && !mCollidedSolidList.isEmpty()) attachToSolid();
 }
 
 bool WbVacuumGripper::isWaitingForConnection() {
@@ -238,8 +235,7 @@ bool WbVacuumGripper::isWaitingForConnection() {
 
 void WbVacuumGripper::addCollidedSolid(WbSolid *solid, const double depth) {
   assert(solid);
-  if (mSolid)
-    return;  // ignore if already connected to another object
+  if (mSolid) return;  // ignore if already connected to another object
   mCollidedSolidList << std::pair<WbSolid *, const double>(solid, depth);
 }
 
@@ -256,20 +252,17 @@ void WbVacuumGripper::attachToSolid() {
     }
   }
 
-  if (solid)
-    createFixedJoint(solid);
+  if (solid) createFixedJoint(solid);
 }
 
 void WbVacuumGripper::turnOn() {
   mIsOn->setTrue();
-  if (!mSolid)
-    attachToSolid();
+  if (!mSolid) attachToSolid();
 }
 
 void WbVacuumGripper::turnOff() {
   mIsOn->setValue(false);
-  if (mSolid)
-    detachFromSolid();
+  if (mSolid) detachFromSolid();
 }
 
 void WbVacuumGripper::handleMessage(QDataStream &stream) {
@@ -309,8 +302,7 @@ bool WbVacuumGripper::refreshSensorIfNeeded() {
 void WbVacuumGripper::reset(const QString &id) {
   WbSolidDevice::reset(id);
   mIsOn->setValue(mIsInitiallyOn[id]);
-  if (mSolid)
-    detachFromSolid();
+  if (mSolid) detachFromSolid();
   mNeedToReconfigure = true;
 }
 
@@ -328,13 +320,11 @@ void WbVacuumGripper::writeAnswer(WbDataStream &stream) {
     mSensor->resetPendingValue();
   }
 
-  if (mNeedToReconfigure)
-    addConfigure(stream);
+  if (mNeedToReconfigure) addConfigure(stream);
 }
 
 void WbVacuumGripper::writeConfigure(WbDataStream &) {
-  if (robot())
-    mSensor->connectToRobotSignal(robot());
+  if (robot()) mSensor->connectToRobotSignal(robot());
 }
 
 void WbVacuumGripper::addConfigure(WbDataStream &stream) {

@@ -65,7 +65,8 @@ WbTreeItem::WbTreeItem(WbField *field) {
     if (sfnode) {
       connect(sfnode, &WbSFNode::changed, this, &WbTreeItem::sfnodeChanged);
       if (sfnode->value())
-        connect(sfnode->value(), &WbNode::defUseNameChanged, this, &WbTreeItem::propagateDataChange, Qt::UniqueConnection);
+        connect(sfnode->value(), &WbNode::defUseNameChanged, this, &WbTreeItem::propagateDataChange,
+                Qt::UniqueConnection);
     } else {
       // Main signal
       connect(singleValue, &WbSFNode::changed, this, &WbTreeItem::propagateDataChange);
@@ -82,12 +83,10 @@ WbTreeItem::WbTreeItem(WbField *field) {
         }
       } else if (fieldName == "rotation") {
         const WbSFRotation *const rotation = dynamic_cast<WbSFRotation *>(singleValue);
-        if (rotation)
-          connect(rotation, &WbSFRotation::changedByOde, this, &WbTreeItem::propagateDataChange);
+        if (rotation) connect(rotation, &WbSFRotation::changedByOde, this, &WbTreeItem::propagateDataChange);
       } else if (fieldName == "position") {
         const WbSFDouble *const position = dynamic_cast<WbSFDouble *>(singleValue);
-        if (position)
-          connect(position, &WbSFDouble::changedByOde, this, &WbTreeItem::propagateDataChange);
+        if (position) connect(position, &WbSFDouble::changedByOde, this, &WbTreeItem::propagateDataChange);
       }
     }
     return;
@@ -119,8 +118,7 @@ WbTreeItem::~WbTreeItem() {
 }
 
 void WbTreeItem::propagateDataChange() {
-  if (gUpdatesEnabled)
-    emit dataChanged();
+  if (gUpdatesEnabled) emit dataChanged();
 }
 
 void WbTreeItem::refreshData() {
@@ -131,8 +129,7 @@ void WbTreeItem::refreshData() {
 }
 
 QString WbTreeItem::data() const {
-  if (!gUpdatesEnabled)
-    return QString();
+  if (!gUpdatesEnabled) return QString();
 
   switch (mType) {
     case NODE:
@@ -146,8 +143,7 @@ QString WbTreeItem::data() const {
     case ITEM: {
       const WbMultipleValue *const value = dynamic_cast<WbMultipleValue *>(mField->value());
       int r = row();
-      if (r >= 0 && r < value->size())
-        return value->itemToString(r, WbPrecision::GUI_LOW);
+      if (r >= 0 && r < value->size()) return value->itemToString(r, WbPrecision::GUI_LOW);
       return EMPTY_STRING;
     }
     case INVALID:
@@ -194,8 +190,7 @@ const QString &WbTreeItem::info() const {
       return mNode->info();
     case FIELD: {
       const WbSFNode *const sfnode = dynamic_cast<WbSFNode *>(mField->value());
-      if (sfnode && sfnode->value())
-        return sfnode->value()->info();
+      if (sfnode && sfnode->value()) return sfnode->value()->info();
     }
     default:
       return EMPTY_STRING;
@@ -218,8 +213,7 @@ bool WbTreeItem::isDefault() const {
 }
 
 int WbTreeItem::row() const {
-  if (!mParent)
-    return 0;
+  if (!mParent) return 0;
 
   return mParent->mChildren.indexOf(const_cast<WbTreeItem *>(this));
 }
@@ -228,25 +222,20 @@ bool WbTreeItem::isFixedRowsMFitem() const {
   assert(isItem());
 
   const WbTreeItem *const p = parent();
-  if (p == NULL || !p->isField())
-    return false;
+  if (p == NULL || !p->isField()) return false;
 
   const WbField *f = p->field();
-  if (f == NULL)
-    return false;
+  if (f == NULL) return false;
 
   foreach (const QString &name, FIXED_ROWS_MFFIELD) {
-    if (f->name() == name)
-      return true;
+    if (f->name() == name) return true;
   }
 
   if (f->internalFields().size() > 0) {
     f = f->internalFields().at(0);
-    if (f == NULL)
-      return false;
+    if (f == NULL) return false;
     foreach (const QString &name, FIXED_ROWS_MFFIELD) {
-      if (f->name() == name)
-        return true;
+      if (f->name() == name) return true;
     }
   }
 
@@ -257,22 +246,18 @@ bool WbTreeItem::isNonEmptyFixedRowsMFfield() const {
   assert(isField());
 
   const WbField *f = field();
-  if (f == NULL || !f->isMultiple())
-    return false;
+  if (f == NULL || !f->isMultiple()) return false;
 
   foreach (const QString &name, FIXED_ROWS_MFFIELD) {
-    if (f->name() == name)
-      return !dynamic_cast<WbMultipleValue *>(f->value())->isEmpty();
+    if (f->name() == name) return !dynamic_cast<WbMultipleValue *>(f->value())->isEmpty();
   }
 
   if (f->internalFields().size() > 0) {
     f = f->internalFields().at(0);
-    if (f == NULL)
-      return false;
+    if (f == NULL) return false;
 
     foreach (const QString &name, FIXED_ROWS_MFFIELD) {
-      if (f->name() == name)
-        return !dynamic_cast<WbMultipleValue *>(f->value())->isEmpty();
+      if (f->name() == name) return !dynamic_cast<WbMultipleValue *>(f->value())->isEmpty();
     }
   }
 
@@ -282,22 +267,19 @@ bool WbTreeItem::isNonEmptyFixedRowsMFfield() const {
 bool WbTreeItem::canInsert() const {
   switch (mType) {
     case NODE:
-      if (dynamic_cast<WbWorldInfo *>(mNode))
-        return false;
+      if (dynamic_cast<WbWorldInfo *>(mNode)) return false;
       return true;
     case FIELD: {
       const WbSFNode *const sfnode = dynamic_cast<WbSFNode *>(mField->value());
       if (sfnode)
         return !sfnode->value();
       else {
-        if (isNonEmptyFixedRowsMFfield())
-          return false;
+        if (isNonEmptyFixedRowsMFfield()) return false;
         return mField->isMultiple();
       }
     }
     case ITEM:
-      if (isFixedRowsMFitem())
-        return false;
+      if (isFixedRowsMFitem()) return false;
       return mParent->isField() && mParent->mField->isMultiple();
     case INVALID:
       return false;
@@ -312,10 +294,8 @@ bool WbTreeItem::canInsert() const {
 bool WbTreeItem::canCopy() const {
   switch (mType) {
     case NODE:
-      if (dynamic_cast<WbWorldInfo *>(mNode))
-        return false;
-      if (dynamic_cast<WbViewpoint *>(mNode))
-        return false;
+      if (dynamic_cast<WbWorldInfo *>(mNode)) return false;
+      if (dynamic_cast<WbViewpoint *>(mNode)) return false;
       return true;
     case FIELD: {
       const WbSFNode *const sfnode = dynamic_cast<WbSFNode *>(mField->value());
@@ -339,10 +319,8 @@ bool WbTreeItem::canCopy() const {
 bool WbTreeItem::canCut() const {
   switch (mType) {
     case NODE:
-      if (dynamic_cast<WbWorldInfo *>(mNode))
-        return false;
-      if (dynamic_cast<WbViewpoint *>(mNode))
-        return false;
+      if (dynamic_cast<WbWorldInfo *>(mNode)) return false;
+      if (dynamic_cast<WbViewpoint *>(mNode)) return false;
       return true;
     case FIELD: {
       const WbSFNode *sfnode = dynamic_cast<WbSFNode *>(mField->value());
@@ -363,10 +341,8 @@ bool WbTreeItem::canCut() const {
 bool WbTreeItem::canDelete() const {
   switch (mType) {
     case NODE: {
-      if (dynamic_cast<WbWorldInfo *>(mNode))
-        return false;
-      if (dynamic_cast<WbViewpoint *>(mNode))
-        return false;
+      if (dynamic_cast<WbWorldInfo *>(mNode)) return false;
+      if (dynamic_cast<WbViewpoint *>(mNode)) return false;
       return true;
     }
     case FIELD: {
@@ -374,8 +350,7 @@ bool WbTreeItem::canDelete() const {
       return sfnode && sfnode->value() != NULL;
     }
     case ITEM: {
-      if (isFixedRowsMFitem())
-        return false;
+      if (isFixedRowsMFitem()) return false;
 
       return true;
     }
@@ -453,8 +428,7 @@ void WbTreeItem::sfnodeChanged() {
   int count = 0;
   foreach (WbTreeItem *c, mChildren)
     count += c->makeInvalid();
-  if (count)
-    emit childrenNeedDeletion(0, count);
+  if (count) emit childrenNeedDeletion(0, count);
 
   if (nodeObject) {
     emit rowsInserted(0, 1);
@@ -467,12 +441,10 @@ bool WbTreeItem::isSFNode() const {
 }
 
 WbNode *WbTreeItem::node() const {
-  if (mType == NODE)
-    return mNode;
+  if (mType == NODE) return mNode;
 
   const WbSFNode *sfNode = dynamic_cast<WbSFNode *>(mField->value());
-  if (!sfNode)
-    return NULL;
+  if (!sfNode) return NULL;
 
   return sfNode->value();
 }
@@ -482,7 +454,6 @@ int WbTreeItem::itemIndex(const WbTreeItem *item) const {
 }
 
 WbTreeItem *WbTreeItem::lastChild() const {
-  if (mChildren.isEmpty())
-    return NULL;
+  if (mChildren.isEmpty()) return NULL;
   return mChildren.last();
 }

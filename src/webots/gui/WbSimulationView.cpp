@@ -54,15 +54,15 @@
 enum { HIDE, SHOW };
 enum { VIEW3D, MESSAGE };
 
-WbSimulationView::WbSimulationView(QWidget *parent, const QString &toolBarAlign) :
-  QWidget(parent),
-  mIsScreenshotRequestedFromGui(false),
-  mIsDecorationVisible(true),
-  mToolBarExtensionMenu(NULL),
-  mSelection(new WbSelection()),
-  mSplitter(new QSplitter()),
-  mSceneTree(new WbSceneTree(mSplitter)),
-  mSplitterStatus(0) {
+WbSimulationView::WbSimulationView(QWidget *parent, const QString &toolBarAlign)
+    : QWidget(parent),
+      mIsScreenshotRequestedFromGui(false),
+      mIsDecorationVisible(true),
+      mToolBarExtensionMenu(NULL),
+      mSelection(new WbSelection()),
+      mSplitter(new QSplitter()),
+      mSceneTree(new WbSceneTree(mSplitter)),
+      mSplitterStatus(0) {
   // add container widget to 'hide' the black window by forcing it to
   // have the same position of the rendering window
   QWidget *const view3DVideoResizeWidget = new QWidget(mSplitter);
@@ -123,19 +123,20 @@ WbSimulationView::WbSimulationView(QWidget *parent, const QString &toolBarAlign)
   const WbSimulationState *state = WbSimulationState::instance();
 
   //  show a black screen if rendering is turned off
-  if (!state->isRendering())
-    renderABlackScreen();
+  if (!state->isRendering()) renderABlackScreen();
 
   connect(mTitleBar, &WbDockTitleBar::closeClicked, this, &WbSimulationView::hide);
   connect(mTitleBar, &WbDockTitleBar::maximizeClicked, this, &WbSimulationView::needsMaximize);
   connect(mTitleBar, &WbDockTitleBar::minimizeClicked, this, &WbSimulationView::needsMinimize);
   connect(mSplitter, &QSplitter::splitterMoved, this, &WbSimulationView::needsActionsUpdate);
-  connect(WbActionManager::instance()->action(WbAction::STEP), &QAction::triggered, mView3D, &WbView3D::unleashAndClean);
+  connect(WbActionManager::instance()->action(WbAction::STEP), &QAction::triggered, mView3D,
+          &WbView3D::unleashAndClean);
   connect(WbActionManager::instance()->action(WbAction::DISABLE_RENDERING), &QAction::triggered, this,
           &WbSimulationView::disableRendering);
   connect(mView3D, &WbView3D::applicationActionsUpdateRequested, mSceneTree, &WbSceneTree::updateApplicationActions);
 
-  connect(WbApplication::instance(), &WbApplication::requestScreenshot, this, &WbSimulationView::takeScreenshotAndSaveAs);
+  connect(WbApplication::instance(), &WbApplication::requestScreenshot, this,
+          &WbSimulationView::takeScreenshotAndSaveAs);
   mWasMinimized = false;
 }
 
@@ -224,7 +225,8 @@ QToolBar *WbSimulationView::createToolBar() {
   mToolBar->widgetForAction(action)->setObjectName("menuButton");
 
   WbActionManager::instance()->updateRenderingButton();
-  connect(WbSimulationState::instance(), &WbSimulationState::renderingStateChanged, this, &WbSimulationView::updateRendering);
+  connect(WbSimulationState::instance(), &WbSimulationState::renderingStateChanged, this,
+          &WbSimulationView::updateRendering);
 
   mToolBar->addSeparator();
 
@@ -355,12 +357,10 @@ void WbSimulationView::toggleSceneTreeVisibility() {
   bool show = (mShowSceneTreeButton->property("state") == SHOW);
   if (show) {
     // show scene tree
-    if (lastSplitterPosition <= 0)
-      lastSplitterPosition = mSceneTree->sizeHint().width();
+    if (lastSplitterPosition <= 0) lastSplitterPosition = mSceneTree->sizeHint().width();
 
     const int view3DWidth = mView3D->width();
-    if (lastSplitterPosition >= view3DWidth)
-      lastSplitterPosition = view3DWidth / 2;
+    if (lastSplitterPosition >= view3DWidth) lastSplitterPosition = view3DWidth / 2;
 
     QList<int> sizes = QList<int>() << lastSplitterPosition << (view3DWidth - lastSplitterPosition);
     mSplitter->setSizes(sizes);
@@ -392,12 +392,10 @@ void WbSimulationView::setView3DVisibility(bool visible) {
 
   } else if (visible && view3DWidth <= 1) {
     // show view 3D
-    if (lastSplitterPosition <= 0)
-      lastSplitterPosition = mView3D->sizeHint().width();
+    if (lastSplitterPosition <= 0) lastSplitterPosition = mView3D->sizeHint().width();
 
     const int sceneTreeWidth = mSceneTree->width();
-    if (lastSplitterPosition >= sceneTreeWidth)
-      lastSplitterPosition = sceneTreeWidth / 2;
+    if (lastSplitterPosition >= sceneTreeWidth) lastSplitterPosition = sceneTreeWidth / 2;
 
     QList<int> sizes = QList<int>() << (sceneTreeWidth - lastSplitterPosition) << lastSplitterPosition;
     mSplitter->setSizes(sizes);
@@ -412,8 +410,7 @@ void WbSimulationView::updateVisibility() {
 
   if (isSimulationViewVisible) {
     setView3DVisibility(isView3DVisible);
-    if (isSceneTreeVisible != isSceneTreeButtonStatusVisible())
-      toggleSceneTreeVisibility();
+    if (isSceneTreeVisible != isSceneTreeButtonStatusVisible()) toggleSceneTreeVisibility();
   }
 
   const bool show = isSimulationViewVisible && !isVisible();
@@ -437,8 +434,7 @@ void WbSimulationView::hideInappropriateToolBarItems() {
     // have blank action text and aren't parented by the toolbar. We need to check
     // the parent as menu separators have blank text but are always parented by the
     // QToolBar instance
-    if (action->text().isEmpty() && qobject_cast<QWidget *>(action->parent()) != mToolBar)
-      action->setVisible(false);
+    if (action->text().isEmpty() && qobject_cast<QWidget *>(action->parent()) != mToolBar) action->setVisible(false);
   }
 }
 
@@ -469,7 +465,8 @@ void WbSimulationView::writeScreenshot() {
     if (!image.save(filename, 0, mScreenshotQualityList.takeFirst()))
       WbLog::error(QString("Error while writing file: %1").arg(filename));
     else if (mIsScreenshotRequestedFromGui && mIsDecorationVisible)
-      emit requestOpenUrl(filename, tr("The screenshot has been created:\n%1\n\nDo you want to open it now?").arg(filename),
+      emit requestOpenUrl(filename,
+                          tr("The screenshot has been created:\n%1\n\nDo you want to open it now?").arg(filename),
                           tr("Take Screenshot"));
   }
 
@@ -501,7 +498,8 @@ void WbSimulationView::takeScreenshotAndSaveAs(const QString &fileName, int qual
   // we do for movies. We can only ask for a screenshot if the view3D is definitely
   // ready.
   WbImageTexture::flushDeferredTextures();
-  if (WbSimulationState::instance()->isPaused() && mIsDecorationVisible && WbSimulationState::instance()->isRendering()) {
+  if (WbSimulationState::instance()->isPaused() && mIsDecorationVisible &&
+      WbSimulationState::instance()->isRendering()) {
     writeScreenshot();
     return;
   }
@@ -530,13 +528,13 @@ void WbSimulationView::takeScreenshot() {
   for (int i = 0; i < 1000; ++i) {
     QString suffix = i == 0 ? "" : QString("_%1").arg(i);
     fileName = WbPreferences::instance()->value("Directories/screenshots").toString() + worldBaseName + suffix + ".png";
-    if (!QFileInfo::exists(fileName))
-      break;
+    if (!QFileInfo::exists(fileName)) break;
   }
 
   // show "save as" dialog when not in full-screen mode
   if (mIsDecorationVisible)
-    fileName = QFileDialog::getSaveFileName(this, dialogCaption, WbProject::computeBestPathForSaveAs(fileName), otherFilters);
+    fileName =
+        QFileDialog::getSaveFileName(this, dialogCaption, WbProject::computeBestPathForSaveAs(fileName), otherFilters);
 
   if (fileName.isEmpty()) {
     simulationState->resumeSimulation();
@@ -556,12 +554,12 @@ void WbSimulationView::takeScreenshot() {
   if (suffix.isEmpty())
     WbMessageBox::warning(tr("Unable to save screenshot because the file format is missing. "
                              "Please use the '.png', '.jpg' or '.jpeg' file extension to set the file format.")
-                            .arg(suffix),
+                              .arg(suffix),
                           this, tr("Missing file format"));
   else
     WbMessageBox::warning(tr("Unable to save screenshot because the '.%1' format is unsupported. "
                              "Please use only the '.png', '.jpg' or '.jpeg' file extension.")
-                            .arg(suffix),
+                              .arg(suffix),
                           this, tr("Unsupported file format"));
 
   simulationState->resumeSimulation();
@@ -640,8 +638,7 @@ void WbSimulationView::disableRendering(bool disabled) {
 void WbSimulationView::toggleRendering() {
   const bool next = !WbSimulationState::instance()->isRendering();
   WbSimulationState::instance()->setRendering(next);
-  if (next)
-    WbImageTexture::flushDeferredTextures();
+  if (next) WbImageTexture::flushDeferredTextures();
 }
 
 void WbSimulationView::updateBlackRenderingOverlay() {
@@ -681,7 +678,8 @@ void WbSimulationView::setWorld(WbSimulationWorld *w) {
 
   // update save action based on simulation world state
   WbActionManager::instance()->setEnabled(WbAction::SAVE_WORLD, false);
-  connect(w, &WbWorld::modificationChanged, WbActionManager::instance()->action(WbAction::SAVE_WORLD), &QAction::setEnabled);
+  connect(w, &WbWorld::modificationChanged, WbActionManager::instance()->action(WbAction::SAVE_WORLD),
+          &QAction::setEnabled);
   connect(w, &WbSimulationWorld::simulationStartedAfterSave, WbActionManager::instance()->action(WbAction::SAVE_WORLD),
           &QAction::setEnabled);
 
@@ -702,12 +700,18 @@ void WbSimulationView::setWorld(WbSimulationWorld *w) {
   connect(actionManager->action(WbAction::WEST_VIEW), &QAction::triggered, viewpoint, &WbViewpoint::westView);
   connect(actionManager->action(WbAction::TOP_VIEW), &QAction::triggered, viewpoint, &WbViewpoint::topView);
   connect(actionManager->action(WbAction::BOTTOM_VIEW), &QAction::triggered, viewpoint, &WbViewpoint::bottomView);
-  connect(actionManager->action(WbAction::OBJECT_FRONT_VIEW), &QAction::triggered, viewpoint, &WbViewpoint::objectFrontView);
-  connect(actionManager->action(WbAction::OBJECT_BACK_VIEW), &QAction::triggered, viewpoint, &WbViewpoint::objectBackView);
-  connect(actionManager->action(WbAction::OBJECT_LEFT_VIEW), &QAction::triggered, viewpoint, &WbViewpoint::objectLeftView);
-  connect(actionManager->action(WbAction::OBJECT_RIGHT_VIEW), &QAction::triggered, viewpoint, &WbViewpoint::objectRightView);
-  connect(actionManager->action(WbAction::OBJECT_TOP_VIEW), &QAction::triggered, viewpoint, &WbViewpoint::objectTopView);
-  connect(actionManager->action(WbAction::OBJECT_BOTTOM_VIEW), &QAction::triggered, viewpoint, &WbViewpoint::objectBottomView);
+  connect(actionManager->action(WbAction::OBJECT_FRONT_VIEW), &QAction::triggered, viewpoint,
+          &WbViewpoint::objectFrontView);
+  connect(actionManager->action(WbAction::OBJECT_BACK_VIEW), &QAction::triggered, viewpoint,
+          &WbViewpoint::objectBackView);
+  connect(actionManager->action(WbAction::OBJECT_LEFT_VIEW), &QAction::triggered, viewpoint,
+          &WbViewpoint::objectLeftView);
+  connect(actionManager->action(WbAction::OBJECT_RIGHT_VIEW), &QAction::triggered, viewpoint,
+          &WbViewpoint::objectRightView);
+  connect(actionManager->action(WbAction::OBJECT_TOP_VIEW), &QAction::triggered, viewpoint,
+          &WbViewpoint::objectTopView);
+  connect(actionManager->action(WbAction::OBJECT_BOTTOM_VIEW), &QAction::triggered, viewpoint,
+          &WbViewpoint::objectBottomView);
 
   w->updateVideoRecordingStatus(WB_SUPERVISOR_MOVIE_READY);
 
@@ -730,13 +734,11 @@ void WbSimulationView::repaintView3D() {
 }
 
 void WbSimulationView::renderABlackScreen() {
-  if (mView3D)
-    mView3D->showBlackRenderingOverlay();
+  if (mView3D) mView3D->showBlackRenderingOverlay();
 }
 
 void WbSimulationView::retrieveSimulationView() {
-  if (mView3D)
-    mView3D->hideBlackRenderingOverlay();
+  if (mView3D) mView3D->hideBlackRenderingOverlay();
 }
 
 void WbSimulationView::modeKeyPressed(QKeyEvent *event) {
@@ -805,12 +807,9 @@ void WbSimulationView::updatePlayButtons() {
   QWidget *pauseWidget = mToolBar->widgetForAction(pauseMode);
   QWidget *realTimeWidget = mToolBar->widgetForAction(realtimeMode);
   QWidget *fastWidget = mToolBar->widgetForAction(fastMode);
-  if (fastWidget)
-    fastWidget->setObjectName("menuButton");
-  if (realTimeWidget)
-    realTimeWidget->setObjectName("menuButton");
-  if (pauseWidget)
-    pauseWidget->setObjectName("menuButton");
+  if (fastWidget) fastWidget->setObjectName("menuButton");
+  if (realTimeWidget) realTimeWidget->setObjectName("menuButton");
+  if (pauseWidget) pauseWidget->setObjectName("menuButton");
 
   mToolBar->update();
 
@@ -838,8 +837,7 @@ void WbSimulationView::restoreState(QList<QByteArray> state, bool firstLoad) {
   } else if (firstLoad)
     restoreFactoryLayout();
 
-  if (!state[1].isEmpty())
-    mSceneTree->restoreState(state[1]);
+  if (!state[1].isEmpty()) mSceneTree->restoreState(state[1]);
 
   updateSceneTreeActions(isVisible() && mSplitter->sizes()[0] > 0);
   updateToggleView3DAction(isVisible() && mView3D->width() > 0);
@@ -903,11 +901,9 @@ WbRobot *WbSimulationView::selectedRobot() const {
   if (selectedNode) {
     WbRobot *robot = dynamic_cast<WbRobot *>(selectedNode);
     // cppcheck-suppress knownConditionTrueFalse
-    if (!robot)
-      robot = WbNodeUtilities::findRobotAncestor(selectedNode);
+    if (!robot) robot = WbNodeUtilities::findRobotAncestor(selectedNode);
     // cppcheck-suppress knownConditionTrueFalse
-    if (robot)
-      return robot;
+    if (robot) return robot;
   }
 
   return NULL;
@@ -932,8 +928,7 @@ void WbSimulationView::hideEvent(QHideEvent *event) {
 }
 
 void WbSimulationView::showEvent(QShowEvent *event) {
-  if (mToggleSceneTreeAction->isChecked() || mToggleView3DAction->isChecked())
-    return;
+  if (mToggleSceneTreeAction->isChecked() || mToggleView3DAction->isChecked()) return;
 
   // show after minimize dock event
   mToggleSceneTreeAction->blockSignals(true);

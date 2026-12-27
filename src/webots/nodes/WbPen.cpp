@@ -113,8 +113,7 @@ void WbPen::prePhysicsStep(double ms) {
   WbSolidDevice::prePhysicsStep(ms);
 
   double maxDistance = mMaxDistance->value();
-  if (maxDistance <= 0.0)
-    maxDistance = std::numeric_limits<double>::infinity();
+  if (maxDistance <= 0.0) maxDistance = std::numeric_limits<double>::infinity();
 
   if (mWrite->isTrue()) {
     // find shape/texture that intersects the ray
@@ -177,8 +176,7 @@ void WbPen::updateOptionalRendering(int option) {
 }
 
 void WbPen::applyOptionalRenderingToWren() {
-  if (!areWrenObjectsInitialized())
-    return;
+  if (!areWrenObjectsInitialized()) return;
 
   const float lineScale = wr_config_get_line_scale();
   const float scale[3] = {lineScale, lineScale, lineScale};

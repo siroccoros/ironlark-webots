@@ -79,8 +79,7 @@ static void throw_realloc_error() {
 }
 
 static void buffer_append(const char *string) {
-  if (string == NULL || string[0] == '\0')
-    return;
+  if (string == NULL || string[0] == '\0') return;
   const int l = strlen(string);
   if (buffer == NULL) {
     create_buffer(l);
@@ -88,20 +87,17 @@ static void buffer_append(const char *string) {
     return;
   }
   buffer = realloc(buffer, buffer_size + l);
-  if (buffer == NULL)
-    throw_realloc_error();
+  if (buffer == NULL) throw_realloc_error();
   memcpy(&buffer[buffer_size - 1], string, l + 1);
   buffer_size += l;
 }
 
 static void buffer_append_escaped_string(const char *string) {
-  if (string == NULL || string[0] == '\0')
-    return;
+  if (string == NULL || string[0] == '\0') return;
   const int string_length = strlen(string);
   int i, count = 0;
   for (i = 0; i < string_length; ++i) {
-    if (string[i] == '"')
-      count++;
+    if (string[i] == '"') count++;
   }
 
   const int l = string_length + count * 5;
@@ -113,8 +109,7 @@ static void buffer_append_escaped_string(const char *string) {
     }
   } else {
     buffer = realloc(buffer, buffer_size + l);
-    if (buffer == NULL)
-      throw_realloc_error();
+    if (buffer == NULL) throw_realloc_error();
     if (count == 0) {
       memcpy(&buffer[buffer_size - 1], string, l + 1);
       buffer_size += l;
@@ -207,8 +202,7 @@ static void ue_init(struct UpdateElement *ue, int n_components) {
 }
 
 static void ue_append(struct UpdateElement *ue, double update_time, const double *value) {
-  if (value == NULL)
-    return;
+  if (value == NULL) return;
 
   const int last_index = ue->n_values;
   ue->n_values++;
@@ -254,13 +248,11 @@ static void ue_clear(struct UpdateElement *ue) {
 }
 
 static void ue_write_values(struct UpdateElement *ue) {
-  if (ue_number_of_values(ue) == 0)
-    return;
+  if (ue_number_of_values(ue) == 0) return;
   int v, c;
   buffer_append("\"update\":[");
   for (v = 0; v < ue_number_of_values(ue); ++v) {
-    if (v != 0)
-      buffer_append(",");
+    if (v != 0) buffer_append(",");
     buffer_append("{");
     buffer_append("\"time\":");
     buffer_append_double(ue_time_at(ue, v));
@@ -280,8 +272,7 @@ static void ue_write_values(struct UpdateElement *ue) {
       const double *values = ue_value_at(ue, v);
       buffer_append("[");
       for (c = 0; c < ue->n_components; ++c) {
-        if (c != 0)
-          buffer_append(",");
+        if (c != 0) buffer_append(",");
         double value = values[c];
         if (isinf(value)) {
           if (value < 0)
@@ -446,8 +437,7 @@ void wbu_default_robot_window_configure() {
     int i;
     for (i = 0; i < n; ++i) {
       WbDeviceTag tag = wb_robot_get_device_by_index(i);
-      if (i > 0)
-        buffer_append(",");
+      if (i > 0) buffer_append(",");
       buffer_append("{\"type\":\"");
       WbNodeType type = wb_device_get_node_type(tag);
       buffer_append_escaped_string(wb_node_get_name(type));
@@ -530,8 +520,7 @@ static void append_rescaled_image_to_buffer_and_free_data(GImage *img, int new_w
 // Device update functions.
 
 static void camera_update(WbDeviceTag tag) {
-  if (wb_camera_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_camera_get_sampling_period(tag) <= 0) return;
 
   if (wb_camera_has_recognition(tag)) {
     buffer_append("\"recognitionEnabled\":");
@@ -544,8 +533,7 @@ static void camera_update(WbDeviceTag tag) {
   }
 
   const unsigned char *image = wb_camera_get_image(tag);
-  if (!image)
-    return;
+  if (!image) return;
 
   int camera_width = wb_camera_get_width(tag);
   int camera_height = wb_camera_get_height(tag);
@@ -582,12 +570,10 @@ static void lidar_update(WbDeviceTag tag) {
   buffer_append("\"cloudPointEnabled\":");
   buffer_append(wb_lidar_is_point_cloud_enabled(tag) ? "true" : "false");
 
-  if (wb_lidar_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_lidar_get_sampling_period(tag) <= 0) return;
 
   const float *image = wb_lidar_get_range_image(tag);
-  if (!image)
-    return;
+  if (!image) return;
 
   buffer_append(",");
 
@@ -615,12 +601,10 @@ static void lidar_update(WbDeviceTag tag) {
 }
 
 static void range_finder_update(WbDeviceTag tag) {
-  if (wb_range_finder_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_range_finder_get_sampling_period(tag) <= 0) return;
 
   const float *image = wb_range_finder_get_range_image(tag);
-  if (!image)
-    return;
+  if (!image) return;
 
   int range_finder_width = wb_range_finder_get_width(tag);
   int range_finder_height = wb_range_finder_get_height(tag);
@@ -654,57 +638,49 @@ static void range_finder_update(WbDeviceTag tag) {
 }
 
 static void accelerometer_collect_value(WbDeviceTag tag, struct UpdateElement *ue, double update_time) {
-  if (wb_accelerometer_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_accelerometer_get_sampling_period(tag) <= 0) return;
   const double *values = wb_accelerometer_get_values(tag);
   ue_append(ue, update_time, values);
 }
 
 static void altimeter_collect_value(WbDeviceTag tag, struct UpdateElement *ue, double update_time) {
-  if (wb_altimeter_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_altimeter_get_sampling_period(tag) <= 0) return;
   const double value = wb_altimeter_get_value(tag);
   ue_append(ue, update_time, &value);
 }
 
 static void compass_collect_value(WbDeviceTag tag, struct UpdateElement *ue, double update_time) {
-  if (wb_compass_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_compass_get_sampling_period(tag) <= 0) return;
   const double *values = wb_compass_get_values(tag);
   ue_append(ue, update_time, values);
 }
 
 static void distance_sensor_collect_value(WbDeviceTag tag, struct UpdateElement *ue, double update_time) {
-  if (wb_distance_sensor_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_distance_sensor_get_sampling_period(tag) <= 0) return;
   double value = wb_distance_sensor_get_value(tag);
   ue_append(ue, update_time, &value);
 }
 
 static void gps_collect_value(WbDeviceTag tag, struct UpdateElement *ue, double update_time) {
-  if (wb_gps_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_gps_get_sampling_period(tag) <= 0) return;
   const double *values = wb_gps_get_values(tag);
   ue_append(ue, update_time, values);
 }
 
 static void gyro_collect_value(WbDeviceTag tag, struct UpdateElement *ue, double update_time) {
-  if (wb_gyro_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_gyro_get_sampling_period(tag) <= 0) return;
   const double *values = wb_gyro_get_values(tag);
   ue_append(ue, update_time, values);
 }
 
 static void inertial_unit_collect_value(WbDeviceTag tag, struct UpdateElement *ue, double update_time) {
-  if (wb_inertial_unit_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_inertial_unit_get_sampling_period(tag) <= 0) return;
   const double *values = wb_inertial_unit_get_roll_pitch_yaw(tag);
   ue_append(ue, update_time, values);
 }
 
 static void light_sensor_collect_value(WbDeviceTag tag, struct UpdateElement *ue, double update_time) {
-  if (wb_light_sensor_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_light_sensor_get_sampling_period(tag) <= 0) return;
   double value = wb_light_sensor_get_value(tag);
   ue_append(ue, update_time, &value);
 }
@@ -715,20 +691,17 @@ static void motor_collect_value(WbDeviceTag tag, struct UpdateElement *ue, doubl
 }
 
 static void position_sensor_collect_value(WbDeviceTag tag, struct UpdateElement *ue, double update_time) {
-  if (wb_position_sensor_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_position_sensor_get_sampling_period(tag) <= 0) return;
   double value = wb_position_sensor_get_value(tag);
   ue_append(ue, update_time, &value);
 }
 
 static void radar_update(WbDeviceTag tag) {
-  if (wb_radar_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_radar_get_sampling_period(tag) <= 0) return;
   buffer_append("\"targets\":[");
   int t;
   for (t = 0; t < wb_radar_get_number_of_targets(tag); ++t) {
-    if (t != 0)
-      buffer_append(",");
+    if (t != 0) buffer_append(",");
     buffer_append("{\"distance\":");
     buffer_append_double(wb_radar_get_targets(tag)[t].distance);
     buffer_append(",\"azimuth\":");
@@ -739,8 +712,7 @@ static void radar_update(WbDeviceTag tag) {
 }
 
 static void touch_sensor_collect_value(WbDeviceTag tag, struct UpdateElement *ue, double update_time) {
-  if (wb_touch_sensor_get_sampling_period(tag) <= 0)
-    return;
+  if (wb_touch_sensor_get_sampling_period(tag) <= 0) return;
   if (wb_touch_sensor_get_type(tag) == WB_TOUCH_SENSOR_FORCE3D) {
     const double *values = wb_touch_sensor_get_values(tag);
     ue_append(ue, update_time, values);
@@ -751,8 +723,7 @@ static void touch_sensor_collect_value(WbDeviceTag tag, struct UpdateElement *ue
 }
 
 static void vacuum_gripper_collect_value(WbDeviceTag tag, struct UpdateElement *ue, double update_time) {
-  if (wb_vacuum_gripper_get_presence_sampling_period(tag) <= 0)
-    return;
+  if (wb_vacuum_gripper_get_presence_sampling_period(tag) <= 0) return;
   const double value = wb_vacuum_gripper_get_presence(tag) ? 1.0 : 0.0;
   ue_append(ue, update_time, &value);
 }
@@ -767,15 +738,13 @@ static void vacuum_gripper_update(WbDeviceTag tag, struct UpdateElement *ue) {
 }
 
 void wbu_default_robot_window_update() {
-  if (buffer != NULL)
-    return;  // prevent to mix 2 updates.
+  if (buffer != NULL) return;  // prevent to mix 2 updates.
 
   const int n = wb_robot_get_number_of_devices();
   if (update_elements == NULL || n > number_of_update_elements) {
     const bool new_devices = update_elements != NULL;
     initialize_update_elements();
-    if (new_devices)
-      wbu_default_robot_window_configure();
+    if (new_devices) wbu_default_robot_window_configure();
   }
 
   buffer_append("update {");
@@ -838,8 +807,7 @@ void wbu_default_robot_window_update() {
           update_element->last_update + update_period_by_type(type) < simulated_time) {
         // send the stored values if any.
         update_element->last_update = simulated_time;
-        if (updated_device > 0)
-          buffer_append(",");
+        if (updated_device > 0) buffer_append(",");
         ++updated_device;
         buffer_append("\"");
         buffer_append_escaped_string(wb_device_get_name(tag));

@@ -27,117 +27,117 @@
 
 namespace wren {
 
-  class LightNode;
-  class Material;
-  class Mesh;
-  class ShaderProgram;
+class LightNode;
+class Material;
+class Mesh;
+class ShaderProgram;
 
-  // Container class consisting of a Material, a Mesh and a drawing mode.
-  // Inherits from Node and can be attached to a Transform for positioning.
-  // During rendering, the Mesh's vertex coordinates are multiplied by the Transform's matrix.
-  class Renderable : public Node {
-  public:
-    // Encapsulate memory management
-    static Renderable *createRenderable() { return new Renderable(); }
+// Container class consisting of a Material, a Mesh and a drawing mode.
+// Inherits from Node and can be attached to a Transform for positioning.
+// During rendering, the Mesh's vertex coordinates are multiplied by the Transform's matrix.
+class Renderable : public Node {
+public:
+  // Encapsulate memory management
+  static Renderable *createRenderable() { return new Renderable(); }
 
-    enum OptionalMaterialSlot {
-      OPT_MAT_ENCODE_DEPTH = 0,
-      OPT_MAT_PICKING = 1,
-      OPT_MAT_SEGMENTATION = 2,
-      OPT_MAT_DEPTH = 3,
-      OPT_MAT_SLOT_COUNT = 4
-    };
-
-    static int optionalMaterialSlot(const char *name);
-    static void setUseMaterial(const char *materialName);
-    static const char *useMaterial() { return Renderable::cUseMaterialName; }
-    static int useMaterialSlot() { return Renderable::cUseMaterialSlot; }
-
-    void setDefaultMaterial(Material *material) { mDefaultMaterial = material; }
-    void setEffectiveMaterial(Material *material) { mEffectiveMaterial = material; }
-    void setOptionalMaterial(const std::string &name, Material *material);
-    Material *fastOptionalMaterial(int slot) const {
-      return (slot >= 0 && slot < OPT_MAT_SLOT_COUNT) ? mFastOptionalMaterials[slot] : NULL;
-    }
-
-    // To ensure a valid bounding sphere, only set a Mesh to a Renderable after having called Mesh::setup.
-    void setMesh(Mesh *mesh);
-    void setDrawingMode(WrRenderableDrawingMode drawingMode) { mDrawingMode = drawingMode; }
-    void setDrawingOrder(WrRenderableDrawingOrder drawingOrder) { mDrawingOrder = drawingOrder; }
-    void setVisibilityFlags(int flags) { mVisibilityFlags = flags; }
-    void setCastShadows(bool castShadows);
-    void setReceiveShadows(bool receiveShadows) { mReceiveShadows = receiveShadows; }
-    void setSceneCulling(bool culling) { mSceneCulling = culling; }
-    void setInViewSpace(bool inViewSpace) { mInViewSpace = inViewSpace; }
-    void setZSortedRendering(bool zSortedRendering) { mZSortedRendering = zSortedRendering; }
-    void setFaceCulling(bool faceCulling) { mFaceCulling = faceCulling; }
-    void setPointSize(float pointSize) { mPointSize = pointSize; }
-    void setInvertFrontFace(bool invertFrontFace) { mInvertFrontFace = invertFrontFace; }
-
-    const glm::mat4 &parentMatrix() const;
-    Material *defaultMaterial() const { return mDefaultMaterial; }
-    Material *effectiveMaterial() const { return mEffectiveMaterial; }
-    Material *optionalMaterial(const std::string &name) const;
-    Mesh *mesh() const { return mMesh; }
-    int visibilityFlags() const { return mVisibilityFlags; }
-    bool castShadows() const { return mCastShadows; }
-    bool receiveShadows() const { return mReceiveShadows; }
-    bool sceneCulling() const { return mSceneCulling; }
-    WrRenderableDrawingMode drawingMode() const { return mDrawingMode; }
-    WrRenderableDrawingOrder drawingOrder() const { return mDrawingOrder; }
-    bool isInViewSpace() const { return mInViewSpace; }
-    bool zSortedRendering() const;
-    bool faceCulling() const { return mFaceCulling; }
-    bool invertFrontFace() const { return mInvertFrontFace; }
-    void render(const ShaderProgram *program = NULL);
-    void renderWithoutMaterial(const ShaderProgram *program);
-
-    void recomputeBoundingSphereInViewSpace(const glm::mat4 &viewMatrix);
-    const primitive::Sphere &boundingSphereInViewSpace() const { return mBoundingSphereInViewSpace; }
-
-    bool isTranslucent() const;
-    size_t sortingId() const;
-
-    // Updates model matrix using parent transform
-    void updateFromParent() override;
-    const primitive::Aabb &aabb() override;
-    const primitive::Sphere &boundingSphere() const override;
-    void setMatrixDirty() const override;
-
-  private:
-    static const char *cUseMaterialName;
-    static int cUseMaterialSlot;
-
-    Renderable();
-    virtual ~Renderable() override;
-
-    void setupAndRender(const ShaderProgram *program);
-    void computeMostInfluentialLights();
-
-    void recomputeAabb() const override;
-    void recomputeBoundingSphere() const override;
-
-    Material *mDefaultMaterial;
-    Material *mEffectiveMaterial;
-    Material *mFastOptionalMaterials[OPT_MAT_SLOT_COUNT];
-    std::unordered_map<std::string, Material *> mOptionalMaterials;
-
-    Mesh *mMesh;
-
-    WrRenderableDrawingMode mDrawingMode;
-    WrRenderableDrawingOrder mDrawingOrder;
-    int mVisibilityFlags;
-    bool mCastShadows;
-    bool mReceiveShadows;
-    bool mSceneCulling;
-    bool mInViewSpace;
-    bool mZSortedRendering;
-    bool mFaceCulling;
-    bool mInvertFrontFace;
-    float mPointSize;
-
-    primitive::Sphere mBoundingSphereInViewSpace;
+  enum OptionalMaterialSlot {
+    OPT_MAT_ENCODE_DEPTH = 0,
+    OPT_MAT_PICKING = 1,
+    OPT_MAT_SEGMENTATION = 2,
+    OPT_MAT_DEPTH = 3,
+    OPT_MAT_SLOT_COUNT = 4
   };
+
+  static int optionalMaterialSlot(const char *name);
+  static void setUseMaterial(const char *materialName);
+  static const char *useMaterial() { return Renderable::cUseMaterialName; }
+  static int useMaterialSlot() { return Renderable::cUseMaterialSlot; }
+
+  void setDefaultMaterial(Material *material) { mDefaultMaterial = material; }
+  void setEffectiveMaterial(Material *material) { mEffectiveMaterial = material; }
+  void setOptionalMaterial(const std::string &name, Material *material);
+  Material *fastOptionalMaterial(int slot) const {
+    return (slot >= 0 && slot < OPT_MAT_SLOT_COUNT) ? mFastOptionalMaterials[slot] : NULL;
+  }
+
+  // To ensure a valid bounding sphere, only set a Mesh to a Renderable after having called Mesh::setup.
+  void setMesh(Mesh *mesh);
+  void setDrawingMode(WrRenderableDrawingMode drawingMode) { mDrawingMode = drawingMode; }
+  void setDrawingOrder(WrRenderableDrawingOrder drawingOrder) { mDrawingOrder = drawingOrder; }
+  void setVisibilityFlags(int flags) { mVisibilityFlags = flags; }
+  void setCastShadows(bool castShadows);
+  void setReceiveShadows(bool receiveShadows) { mReceiveShadows = receiveShadows; }
+  void setSceneCulling(bool culling) { mSceneCulling = culling; }
+  void setInViewSpace(bool inViewSpace) { mInViewSpace = inViewSpace; }
+  void setZSortedRendering(bool zSortedRendering) { mZSortedRendering = zSortedRendering; }
+  void setFaceCulling(bool faceCulling) { mFaceCulling = faceCulling; }
+  void setPointSize(float pointSize) { mPointSize = pointSize; }
+  void setInvertFrontFace(bool invertFrontFace) { mInvertFrontFace = invertFrontFace; }
+
+  const glm::mat4 &parentMatrix() const;
+  Material *defaultMaterial() const { return mDefaultMaterial; }
+  Material *effectiveMaterial() const { return mEffectiveMaterial; }
+  Material *optionalMaterial(const std::string &name) const;
+  Mesh *mesh() const { return mMesh; }
+  int visibilityFlags() const { return mVisibilityFlags; }
+  bool castShadows() const { return mCastShadows; }
+  bool receiveShadows() const { return mReceiveShadows; }
+  bool sceneCulling() const { return mSceneCulling; }
+  WrRenderableDrawingMode drawingMode() const { return mDrawingMode; }
+  WrRenderableDrawingOrder drawingOrder() const { return mDrawingOrder; }
+  bool isInViewSpace() const { return mInViewSpace; }
+  bool zSortedRendering() const;
+  bool faceCulling() const { return mFaceCulling; }
+  bool invertFrontFace() const { return mInvertFrontFace; }
+  void render(const ShaderProgram *program = NULL);
+  void renderWithoutMaterial(const ShaderProgram *program);
+
+  void recomputeBoundingSphereInViewSpace(const glm::mat4 &viewMatrix);
+  const primitive::Sphere &boundingSphereInViewSpace() const { return mBoundingSphereInViewSpace; }
+
+  bool isTranslucent() const;
+  size_t sortingId() const;
+
+  // Updates model matrix using parent transform
+  void updateFromParent() override;
+  const primitive::Aabb &aabb() override;
+  const primitive::Sphere &boundingSphere() const override;
+  void setMatrixDirty() const override;
+
+private:
+  static const char *cUseMaterialName;
+  static int cUseMaterialSlot;
+
+  Renderable();
+  virtual ~Renderable() override;
+
+  void setupAndRender(const ShaderProgram *program);
+  void computeMostInfluentialLights();
+
+  void recomputeAabb() const override;
+  void recomputeBoundingSphere() const override;
+
+  Material *mDefaultMaterial;
+  Material *mEffectiveMaterial;
+  Material *mFastOptionalMaterials[OPT_MAT_SLOT_COUNT];
+  std::unordered_map<std::string, Material *> mOptionalMaterials;
+
+  Mesh *mMesh;
+
+  WrRenderableDrawingMode mDrawingMode;
+  WrRenderableDrawingOrder mDrawingOrder;
+  int mVisibilityFlags;
+  bool mCastShadows;
+  bool mReceiveShadows;
+  bool mSceneCulling;
+  bool mInViewSpace;
+  bool mZSortedRendering;
+  bool mFaceCulling;
+  bool mInvertFrontFace;
+  float mPointSize;
+
+  primitive::Sphere mBoundingSphereInViewSpace;
+};
 
 }  // namespace wren
 

@@ -21,8 +21,7 @@
 static WbUndoStack *gInstance = NULL;
 
 WbUndoStack *WbUndoStack::instance() {
-  if (gInstance == NULL)
-    gInstance = new WbUndoStack();
+  if (gInstance == NULL) gInstance = new WbUndoStack();
 
   return gInstance;
 }
@@ -52,8 +51,7 @@ void WbUndoStack::push(QUndoCommand *cmd) {
   QUndoStack::push(cmd);  // may change the value of mClearRequest via the clearRequest slot
 
   // cppcheck-suppress knownConditionTrueFalse
-  if (mClearRequest)
-    clear();
+  if (mClearRequest) clear();
 
   updateActions();
   // notify the scene tree that some fields changed in order to update the

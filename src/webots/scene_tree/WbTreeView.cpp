@@ -88,8 +88,7 @@ void WbTreeView::focusInEvent(QFocusEvent *event) {
 }
 
 void WbTreeView::focusOutEvent(QFocusEvent *event) {
-  if (WbActionManager::instance()->focusObject() == this)
-    WbActionManager::instance()->setFocusObject(NULL);
+  if (WbActionManager::instance()->focusObject() == this) WbActionManager::instance()->setFocusObject(NULL);
   emit refreshRequested();
 }
 
@@ -122,8 +121,7 @@ void WbTreeView::itemInserted(const QModelIndex &index) {
 void WbTreeView::showMenu(const QPoint &position) {
   emit beforeContextMenuShowed();
   const QModelIndexList indexes = selectionModel()->selectedIndexes();
-  if (indexes.isEmpty())
-    return;
+  if (indexes.isEmpty()) return;
   const WbTreeItem *item = static_cast<WbTreeItem *>(indexes.at(0).internalPointer());
   assert(item);
   WbContextMenuGenerator::generateContextMenu(mapToGlobal(position), item->node(), NULL);
@@ -136,13 +134,11 @@ void WbTreeView::scrollToModelIndex(const QModelIndex &index) {
 }
 
 void WbTreeView::scrollTo(const QModelIndex &index, QTreeView::ScrollHint hint) {
-  if (!mIsScrollActive)
-    return;
+  if (!mIsScrollActive) return;
 
   QTreeView::scrollTo(index, hint);
 
-  if (!index.isValid())
-    return;
+  if (!index.isValid()) return;
 
   // compute improved horizontal scroll position
   int level = -1;

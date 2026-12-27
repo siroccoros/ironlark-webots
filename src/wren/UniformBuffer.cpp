@@ -25,39 +25,39 @@
 
 namespace wren {
 
-  UniformBuffer::UniformBuffer(const unsigned int binding, const int size) : mGlName(0), mBinding(binding), mSize(size) {
-    setRequireAction(GlUser::GL_ACTION_PREPARE);
-  }
+UniformBuffer::UniformBuffer(const unsigned int binding, const int size) : mGlName(0), mBinding(binding), mSize(size) {
+  setRequireAction(GlUser::GL_ACTION_PREPARE);
+}
 
-  UniformBuffer::~UniformBuffer() {
-    release();
-  }
+UniformBuffer::~UniformBuffer() {
+  release();
+}
 
-  void UniformBuffer::writeValue(const void *data) const {
-    bind();
+void UniformBuffer::writeValue(const void *data) const {
+  bind();
 
-    glBufferData(GL_UNIFORM_BUFFER, mSize, data, GL_DYNAMIC_DRAW);
-  }
+  glBufferData(GL_UNIFORM_BUFFER, mSize, data, GL_DYNAMIC_DRAW);
+}
 
-  void UniformBuffer::bind() const {
-    glstate::bindUniformBuffer(mGlName, mBinding);
-  }
+void UniformBuffer::bind() const {
+  glstate::bindUniformBuffer(mGlName, mBinding);
+}
 
-  void UniformBuffer::release() const {
-    glstate::releaseUniformBuffer(mGlName, mBinding);
-  }
+void UniformBuffer::release() const {
+  glstate::releaseUniformBuffer(mGlName, mBinding);
+}
 
-  void UniformBuffer::prepareGl() {
-    assert(!mGlName);
-    assert(mSize);
+void UniformBuffer::prepareGl() {
+  assert(!mGlName);
+  assert(mSize);
 
-    glGenBuffers(1, &mGlName);
-  }
+  glGenBuffers(1, &mGlName);
+}
 
-  void UniformBuffer::cleanupGl() {
-    release();
+void UniformBuffer::cleanupGl() {
+  release();
 
-    glDeleteBuffers(1, &mGlName);
-  }
+  glDeleteBuffers(1, &mGlName);
+}
 
 }  // namespace wren

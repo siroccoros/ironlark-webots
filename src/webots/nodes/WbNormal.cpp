@@ -32,8 +32,7 @@ WbNormal::WbNormal(const WbNode &other) : WbBaseNode(other) {
   init();
 }
 
-WbNormal::~WbNormal() {
-}
+WbNormal::~WbNormal() {}
 
 QStringList WbNormal::fieldsToSynchronizeWithW3d() const {
   QStringList fields;

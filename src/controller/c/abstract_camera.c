@@ -32,8 +32,7 @@
 
 void wb_abstract_camera_cleanup(WbDevice *d) {
   AbstractCamera *c = d->pdata;
-  if (c == NULL)
-    return;
+  if (c == NULL) return;
   image_cleanup(c->image);
   free(c->image);
   free(c);
@@ -84,20 +83,17 @@ bool wb_abstract_camera_handle_command(WbDevice *d, WbRequest *r, unsigned char 
 
 void abstract_camera_toggle_remote(WbDevice *d, WbRequest *r) {
   AbstractCamera *c = d->pdata;
-  if (c->sampling_period != 0)
-    c->enable = true;
+  if (c->sampling_period != 0) c->enable = true;
 }
 
 void wbr_abstract_camera_set_image(WbDevice *d, const unsigned char *image) {
   AbstractCamera *c = d->pdata;
-  if (c && c->image->data)
-    memcpy(c->image->data, image, 4 * c->height * c->width);
+  if (c && c->image->data) memcpy(c->image->data, image, 4 * c->height * c->width);
 }
 
 unsigned char *wbr_abstract_camera_get_image_buffer(WbDevice *d) {
   AbstractCamera *c = d->pdata;
-  if (c && c->image->data)
-    return c->image->data;
+  if (c && c->image->data) return c->image->data;
   return NULL;
 }
 
@@ -124,8 +120,7 @@ int wb_abstract_camera_get_sampling_period(const WbDevice *d) {
   int sampling_period = 0;
   robot_mutex_lock();
   const AbstractCamera *ac = d->pdata;
-  if (ac)
-    sampling_period = ac->sampling_period;
+  if (ac) sampling_period = ac->sampling_period;
   robot_mutex_unlock();
   return sampling_period;
 }
@@ -134,8 +129,7 @@ int wb_abstract_camera_get_height(const WbDevice *d) {
   int result = -1;
   robot_mutex_lock();
   const AbstractCamera *ac = d->pdata;
-  if (ac)
-    result = ac->height;
+  if (ac) result = ac->height;
   robot_mutex_unlock();
   return result;
 }
@@ -144,8 +138,7 @@ int wb_abstract_camera_get_width(const WbDevice *d) {
   int result = -1;
   robot_mutex_lock();
   const AbstractCamera *ac = d->pdata;
-  if (ac)
-    result = ac->width;
+  if (ac) result = ac->width;
   robot_mutex_unlock();
   return result;
 }
@@ -154,8 +147,7 @@ double wb_abstract_camera_get_fov(const WbDevice *d) {
   double result = NAN;
   robot_mutex_lock();
   const AbstractCamera *ac = d->pdata;
-  if (ac)
-    result = ac->fov;
+  if (ac) result = ac->fov;
   robot_mutex_unlock();
   return result;
 }
@@ -164,8 +156,7 @@ double wb_abstract_camera_get_near(const WbDevice *d) {
   double result = NAN;
   robot_mutex_lock();
   const AbstractCamera *ac = d->pdata;
-  if (ac)
-    result = ac->camnear;
+  if (ac) result = ac->camnear;
   robot_mutex_unlock();
   return result;
 }

@@ -26,96 +26,96 @@
 /**
   Class implementation info:
 
-  The class is optimised under the assumption that the mesh topology will not change (or not very often), the contrary may lead
-  to severe performance drop since the mesh triangles & edges have to be recomputed for the shadow volume.
+  The class is optimised under the assumption that the mesh topology will not change (or not very often), the contrary
+  may lead to severe performance drop since the mesh triangles & edges have to be recomputed for the shadow volume.
 */
 
 namespace wren {
 
-  class DynamicMesh : public Mesh {
-  public:
-    static DynamicMesh *createDynamicMesh(bool hasNormals, bool hasTextureCoordinates, bool hasColorPerVertex) {
-      return new DynamicMesh(hasNormals, hasTextureCoordinates, hasColorPerVertex);
-    }
+class DynamicMesh : public Mesh {
+public:
+  static DynamicMesh *createDynamicMesh(bool hasNormals, bool hasTextureCoordinates, bool hasColorPerVertex) {
+    return new DynamicMesh(hasNormals, hasTextureCoordinates, hasColorPerVertex);
+  }
 
-    void addCoord(const glm::vec3 &coord) override;
-    void addNormal(const glm::vec3 &normal) override;
-    void addTexCoord(const glm::vec2 &texCoord) override;
-    void addIndex(unsigned int index) override;
-    void addColor(const glm::vec3 &color) override;
+  void addCoord(const glm::vec3 &coord) override;
+  void addNormal(const glm::vec3 &normal) override;
+  void addTexCoord(const glm::vec2 &texCoord) override;
+  void addIndex(unsigned int index) override;
+  void addColor(const glm::vec3 &color) override;
 
-    void setSkeleton(Skeleton *skeleton) { mSkeleton = skeleton; }
+  void setSkeleton(Skeleton *skeleton) { mSkeleton = skeleton; }
 
-    void bind() override;
-    void release() override;
-    void render(unsigned int drawingMode) override;
-    void clear() override {
-      clear(true, mHasNormals, mHasTextureCoordinates, mHasColorPerVertex);
-      Mesh::clear();
-    }
-    void clear(bool vertices, bool normals, bool textureCoordinates, bool colors);
+  void bind() override;
+  void release() override;
+  void render(unsigned int drawingMode) override;
+  void clear() override {
+    clear(true, mHasNormals, mHasTextureCoordinates, mHasColorPerVertex);
+    Mesh::clear();
+  }
+  void clear(bool vertices, bool normals, bool textureCoordinates, bool colors);
 
-    size_t sortingId() const override;
+  size_t sortingId() const override;
 
-    primitive::Aabb recomputeAabb(const glm::vec3 &scale = gVec3Ones) override;
-    primitive::Sphere recomputeBoundingSphere(const glm::vec3 &scale = gVec3Ones) override;
+  primitive::Aabb recomputeAabb(const glm::vec3 &scale = gVec3Ones) override;
+  primitive::Sphere recomputeBoundingSphere(const glm::vec3 &scale = gVec3Ones) override;
 
-    bool isAabbDirty() const override { return mAabbDirty; };
-    bool isBoundingSphereDirty() const override { return mBoundingSphereDirty; }
-    bool isDynamic() const override { return true; }
+  bool isAabbDirty() const override { return mAabbDirty; };
+  bool isBoundingSphereDirty() const override { return mBoundingSphereDirty; }
+  bool isDynamic() const override { return true; }
 
-    void applySkeletonOffset();
-    void updateSkeletonOffset(const glm::mat4 &offsetMatrix);
+  void applySkeletonOffset();
+  void updateSkeletonOffset(const glm::mat4 &offsetMatrix);
 
-    void applySkeletonTransform();
-    void notifySkeletonDirty() { mSkeletonDirty = true; }
+  void applySkeletonTransform();
+  void notifySkeletonDirty() { mSkeletonDirty = true; }
 
-  protected:
-    DynamicMesh(bool hasNormals, bool hasTextureCoordinates, bool hasColorPerVertex);
-    virtual ~DynamicMesh() override{};
+protected:
+  DynamicMesh(bool hasNormals, bool hasTextureCoordinates, bool hasColorPerVertex);
+  virtual ~DynamicMesh() override {};
 
-  private:
-    void updateGl();
+private:
+  void updateGl();
 
-    void prepareGl() override;
-    void cleanupGl() override;
+  void prepareGl() override;
+  void cleanupGl() override;
 
-    const bool mHasNormals;
-    const bool mHasTextureCoordinates;
-    const bool mHasColorPerVertex;
+  const bool mHasNormals;
+  const bool mHasTextureCoordinates;
+  const bool mHasColorPerVertex;
 
-    bool mCoordsDirty;
-    bool mIndicesDirty;
-    bool mNormalsDirty;
-    bool mTexCoordsDirty;
-    bool mColorsDirty;
-    bool mAabbDirty;
-    bool mAabbComputed;
-    bool mBoundingSphereDirty;
-    bool mSkeletonDirty;
+  bool mCoordsDirty;
+  bool mIndicesDirty;
+  bool mNormalsDirty;
+  bool mTexCoordsDirty;
+  bool mColorsDirty;
+  bool mAabbDirty;
+  bool mAabbComputed;
+  bool mBoundingSphereDirty;
+  bool mSkeletonDirty;
 
-    unsigned int mGlNameVertexArrayObject;
-    unsigned int mGlNameBufferIndices;
-    unsigned int mGlNameBufferCoords;
-    unsigned int mGlNameBufferNormals;
-    unsigned int mGlNameBufferTexCoords;
-    unsigned int mGlNameBufferColors;
+  unsigned int mGlNameVertexArrayObject;
+  unsigned int mGlNameBufferIndices;
+  unsigned int mGlNameBufferCoords;
+  unsigned int mGlNameBufferNormals;
+  unsigned int mGlNameBufferTexCoords;
+  unsigned int mGlNameBufferColors;
 
-    // Used for skeletal animation
-    // These contain the original vertices & normals of the mesh
-    std::vector<glm::vec3> mCoordsCopy;
-    std::vector<glm::vec3> mNormalsCopy;
+  // Used for skeletal animation
+  // These contain the original vertices & normals of the mesh
+  std::vector<glm::vec3> mCoordsCopy;
+  std::vector<glm::vec3> mNormalsCopy;
 
-    // These contain the vertices & normals transformed by the skeleton transform
-    std::vector<glm::vec3> mSkinCoords;
-    std::vector<glm::vec3> mSkinNormals;
+  // These contain the vertices & normals transformed by the skeleton transform
+  std::vector<glm::vec3> mSkinCoords;
+  std::vector<glm::vec3> mSkinNormals;
 
-    primitive::Aabb mAabb;
-    primitive::Sphere mBoundingSphere;
-    IdMesh mMeshId;
+  primitive::Aabb mAabb;
+  primitive::Sphere mBoundingSphere;
+  IdMesh mMeshId;
 
-    Skeleton *mSkeleton;
-  };
+  Skeleton *mSkeleton;
+};
 
 }  // namespace wren
 

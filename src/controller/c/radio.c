@@ -34,8 +34,7 @@ struct _GSList {
 };
 
 static void g_slist_free(GSList *list) {
-  if (list->next)
-    g_slist_free(list->next);
+  if (list->next) g_slist_free(list->next);
   free(list);
 }
 
@@ -110,8 +109,7 @@ static void radio_read_answer(WbDevice *d, WbRequest *r) {
       event.data = (const char *)request_read_data(r, event.data_size);
       tag = robot_get_device_tag(d);
       event.user_data = &tag;
-      if (radio->callback)
-        (*radio->callback)(&event);
+      if (radio->callback) (*radio->callback)(&event);
       break;
   }
 }
@@ -170,8 +168,7 @@ static void radio_write_request(WbDevice *d, WbRequest *r) {
     request_write_double(r, msg->delay);
     wb_radio_message_delete(msg);
   }
-  if (radio->send != NULL)
-    g_slist_free(radio->send);
+  if (radio->send != NULL) g_slist_free(radio->send);
   radio->send = NULL;
 }
 
@@ -179,8 +176,7 @@ static void radio_cleanup(WbDevice *d) {
   _Radio *radio = (_Radio *)d->pdata;
   GSList *i;
   if (radio) {
-    if (radio->address)
-      free(radio->address);
+    if (radio->address) free(radio->address);
     if (radio->send) {
       for (i = radio->send; i; i = i->next)
         wb_radio_message_delete((_RadioMessage *)i->data);
@@ -268,12 +264,9 @@ WbRadioMessage wb_radio_message_new(int length, const char *body, const char *de
 
 void wb_radio_message_delete(WbRadioMessage msg) {
   _RadioMessage *m = (_RadioMessage *)msg;
-  if (m == NULL)
-    return;
-  if (m->body)
-    free(m->body);
-  if (m->destination)
-    free(m->destination);
+  if (m == NULL) return;
+  if (m->body) free(m->body);
+  if (m->destination) free(m->destination);
   free(m);
 }
 
@@ -307,8 +300,7 @@ void wb_radio_set_address(WbDeviceTag tag, const char *address) {
 
 const char *wb_radio_get_address(WbDeviceTag tag) {
   _Radio *radio = radio_get_device_data(tag);
-  if (radio)
-    return radio->address;
+  if (radio) return radio->address;
 
   fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return NULL;
@@ -359,7 +351,8 @@ int wb_radio_get_channel(WbDeviceTag tag) {
 
 void wb_radio_set_bitrate(WbDeviceTag tag, int bits_per_second) {
   if (bits_per_second <= 0) {
-    fprintf(stderr, "Error: %s(): invalid negative or zero bits_per_second argument: %d.\n", __FUNCTION__, bits_per_second);
+    fprintf(stderr, "Error: %s(): invalid negative or zero bits_per_second argument: %d.\n", __FUNCTION__,
+            bits_per_second);
     return;
   }
 
@@ -373,8 +366,7 @@ void wb_radio_set_bitrate(WbDeviceTag tag, int bits_per_second) {
 
 int wb_radio_get_bitrate(WbDeviceTag tag) {
   _Radio *radio = radio_get_device_data(tag);
-  if (radio)
-    return radio->bitrate;
+  if (radio) return radio->bitrate;
 
   fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return 0;
@@ -391,8 +383,7 @@ void wb_radio_set_rx_sensitivity(WbDeviceTag tag, double dBm) {
 
 double wb_radio_get_rx_sensitivity(WbDeviceTag tag) {
   _Radio *radio = radio_get_device_data(tag);
-  if (radio)
-    return radio->rx_sensitivity;
+  if (radio) return radio->rx_sensitivity;
 
   fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return NAN;
@@ -414,8 +405,7 @@ void wb_radio_set_tx_power(WbDeviceTag tag, double dBm) {
 
 double wb_radio_get_tx_power(WbDeviceTag tag) {
   _Radio *radio = radio_get_device_data(tag);
-  if (radio)
-    return radio->tx_power;
+  if (radio) return radio->tx_power;
 
   fprintf(stderr, "Error: %s(): invalid device tag.\n", __FUNCTION__);
   return NAN;

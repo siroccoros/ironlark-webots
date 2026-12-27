@@ -36,8 +36,7 @@ const int ERROR_BUFFER_SIZE = 256;
 
 int tcp_client_new(const char *host, int port, char *buffer) {
   const int fd = tcp_client_open(buffer);
-  if (fd < 0)
-    return -1;
+  if (fd < 0) return -1;
 
   const int connect = tcp_client_connect(fd, host, port, buffer);
   if (connect == -1 || connect == 0) {  // Failed to lookup host or connection failed
@@ -93,8 +92,7 @@ bool tcp_client_send(int fd, const char *buffer, int size) {
   char *p = (char *)buffer;
   while (size > 0) {
     const int i = send(fd, p, size, 0);
-    if (i < 1)
-      return false;
+    if (i < 1) return false;
     p += i;
     size -= i;
   }
@@ -108,8 +106,7 @@ int tcp_client_receive(int fd, char *buffer, int size) {
 void tcp_client_close(int fd) {
 #ifdef _WIN32
   closesocket(fd);
-  if (WSACleanup() != 0)
-    fprintf(stderr, "Cannot cleanup Winsock.\n");
+  if (WSACleanup() != 0) fprintf(stderr, "Cannot cleanup Winsock.\n");
 #else
   close(fd);
 #endif

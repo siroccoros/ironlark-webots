@@ -24,8 +24,10 @@
 #endif
 
 namespace wren {
-  const primitive::Aabb gAabbInf(glm::vec3(-std::numeric_limits<float>::max()), glm::vec3(std::numeric_limits<float>::max()));
-  const primitive::Aabb gAabbEmpty(glm::vec3(std::numeric_limits<float>::max()), glm::vec3(-std::numeric_limits<float>::max()));
-  const primitive::Sphere gSphereInf(glm::vec3(0.0f), std::numeric_limits<float>::max());
+const primitive::Aabb gAabbInf(glm::vec3(-std::numeric_limits<float>::max()),
+                               glm::vec3(std::numeric_limits<float>::max()));
+const primitive::Aabb gAabbEmpty(glm::vec3(std::numeric_limits<float>::max()),
+                                 glm::vec3(-std::numeric_limits<float>::max()));
+const primitive::Sphere gSphereInf(glm::vec3(0.0f), std::numeric_limits<float>::max());
 
 }  // namespace wren

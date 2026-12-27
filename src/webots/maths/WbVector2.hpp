@@ -129,8 +129,7 @@ public:
   // returns a unit vector with the same direction: / length
   void normalize() {
     const double l = length();
-    if (l)
-      *this /= l;
+    if (l) *this /= l;
   }
   WbVector2 normalized() const {
     const double l = length();

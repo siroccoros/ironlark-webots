@@ -41,8 +41,7 @@ static const WbVector2 MIN_TEXTURE_SIZE(32, 32);
 
 WbPaintTexture *WbPaintTexture::findPaintTexture(const WbShape *shape) {
   foreach (WbPaintTexture *texture, gPaintTextures) {
-    if (texture->mShape == shape)
-      return texture;
+    if (texture->mShape == shape) return texture;
   }
 
   return NULL;
@@ -50,12 +49,10 @@ WbPaintTexture *WbPaintTexture::findPaintTexture(const WbShape *shape) {
 
 WbPaintTexture *WbPaintTexture::paintTexture(const WbShape *shape) {
   WbPaintTexture *paintTexture = findPaintTexture(shape);
-  if (paintTexture)
-    return paintTexture;  // already exists
+  if (paintTexture) return paintTexture;  // already exists
 
   // check if it is possible to paint on the shape
-  if (isPaintable(shape))
-    return new WbPaintTexture(shape);
+  if (isPaintable(shape)) return new WbPaintTexture(shape);
 
   return NULL;
 }
@@ -97,8 +94,7 @@ void WbPaintTexture::clearTexture() {
   }
   wr_drawable_texture_clear(mTexture);
 
-  if (mEvaporation)
-    memset(mEvaporation, 0, size * sizeof(double));
+  if (mEvaporation) memset(mEvaporation, 0, size * sizeof(double));
 }
 
 WbPaintTexture::WbPaintTexture(const WbShape *shape) : mShape(shape), mEvaporation(NULL) {
@@ -151,8 +147,7 @@ WbPaintTexture::WbPaintTexture(const WbShape *shape) : mShape(shape), mEvaporati
 WbPaintTexture::~WbPaintTexture() {
   wr_texture_delete(WR_TEXTURE(mTexture));
   delete[] mData;
-  if (mEvaporation)
-    delete[] mEvaporation;
+  if (mEvaporation) delete[] mEvaporation;
 }
 
 void WbPaintTexture::prePhysicsStep(double ms) {
@@ -164,8 +159,7 @@ void WbPaintTexture::prePhysicsStep(double ms) {
     for (int i = gEvaporationTextures.size() - 1; i >= 0; --i) {
       bool isDone = true;
       gEvaporationTextures[i]->evaporateInk(factor, isDone);
-      if (isDone)
-        gEvaporationTextures.removeAt(i);
+      if (isDone) gEvaporationTextures.removeAt(i);
     }
   }
 }
@@ -199,11 +193,9 @@ void WbPaintTexture::evaporateInk(double evaporationFactor, bool &isDone) {
 void WbPaintTexture::paint(const WbRay &ray, float leadSize, const WbRgb &color, float density) {
   WbVector2 uv;
   bool validCollision = mShape->geometry()->pickUVCoordinate(uv, ray, 1);
-  if (!validCollision)
-    return;  // no valid collision
+  if (!validCollision) return;  // no valid collision
 
-  if (uv.x() > 1.0 || uv.x() < 0.0 || uv.y() > 1.0 || uv.y() < 0.0)
-    return;  // outside
+  if (uv.x() > 1.0 || uv.x() < 0.0 || uv.y() > 1.0 || uv.y() < 0.0) return;  // outside
 
   const int w = mTextureSize.x();
   const int h = mTextureSize.y();
@@ -213,29 +205,23 @@ void WbPaintTexture::paint(const WbRay &ray, float leadSize, const WbRgb &color,
   WbBoundingSphere *bs = mShape->geometry()->boundingSphere();
   bs->recomputeIfNeeded();
   int size = static_cast<int>(leadSize * mOriginalTextureSize.x() / bs->scaledRadius());
-  if (size < 1)
-    size = 1;
+  if (size < 1) size = 1;
 
   const int halfSize = size / 2;
 
   int ox = x - halfSize;
   int oy = y - halfSize;
-  if (ox < 0)
-    ox = 0;
+  if (ox < 0) ox = 0;
 
-  if (oy < 0)
-    oy = 0;
+  if (oy < 0) oy = 0;
 
   int sx = x + halfSize;
   int sy = y + halfSize;
-  if (sx >= w)
-    sx = w - 1;
+  if (sx >= w) sx = w - 1;
 
-  if (sy >= h)
-    sy = h - 1;
+  if (sy >= h) sy = h - 1;
 
-  if (mEvaporation && !gEvaporationTextures.contains(this))
-    gEvaporationTextures.append(this);
+  if (mEvaporation && !gEvaporationTextures.contains(this)) gEvaporationTextures.append(this);
 
   const int halfSize2 = (halfSize * halfSize);
   for (int ty = oy; ty <= sy; ++ty) {
@@ -245,18 +231,17 @@ void WbPaintTexture::paint(const WbRay &ray, float leadSize, const WbRgb &color,
     for (int tx = ox; tx <= sx; ++tx) {
       if ((tx - x) * (tx - x) <= circleCondition) {
         const float previousDensity = mData[dataIndex + 3];
-        const float oldDensityRatio = density + previousDensity < 1e-15 ? 0.0f : previousDensity / (density + previousDensity);
+        const float oldDensityRatio =
+            density + previousDensity < 1e-15 ? 0.0f : previousDensity / (density + previousDensity);
         mData[dataIndex] = oldDensityRatio * mData[dataIndex] + (1.0f - oldDensityRatio) * color.blue();
         mData[dataIndex + 1] = oldDensityRatio * mData[dataIndex + 1] + (1.0f - oldDensityRatio) * color.green();
         mData[dataIndex + 2] = oldDensityRatio * mData[dataIndex + 2] + (1.0f - oldDensityRatio) * color.red();
         mData[dataIndex + 3] += density;
-        if (mData[dataIndex + 3] > 1.0f)
-          mData[dataIndex + 3] = 1.0f;
+        if (mData[dataIndex + 3] > 1.0f) mData[dataIndex + 3] = 1.0f;
 
         if (mEvaporation) {
           mEvaporation[rowOffset + tx] += (double)density;
-          if (mEvaporation[rowOffset + tx] > 1.0f)
-            mEvaporation[rowOffset + tx] = 1.0f;
+          if (mEvaporation[rowOffset + tx] > 1.0f) mEvaporation[rowOffset + tx] = 1.0f;
         }
 
         wr_drawable_texture_set_color(mTexture, &mData[dataIndex]);
@@ -284,8 +269,7 @@ void WbPaintTexture::pickColor(const WbVector2 &uv, WbRgb &pickedColor, float *p
 
   const int index = (y * w + x) * 4;
   pickedColor.setValue(mData[index + 2], mData[index + 1], mData[index]);
-  if (pickedDensity != NULL)
-    *pickedDensity = mData[index + 3];
+  if (pickedDensity != NULL) *pickedDensity = mData[index + 3];
 }
 
 WbVector2 WbPaintTexture::computeTextureSize(int imageTextureWidth, int imageTextureHeight) {
@@ -301,14 +285,14 @@ WbVector2 WbPaintTexture::computeDefaultTextureSize() {
   // Get max scale factor
   const WbVector3 scale = mShape->geometry()->absoluteScale();
   double maxScale = scale.x() > scale.y() ? scale.x() : scale.y();
-  if (scale.z() > maxScale)
-    maxScale = scale.z();
+  if (scale.z() > maxScale) maxScale = scale.z();
 
   // Compute size based on bounding sphere radius
   // If the sphere radius is greater than 10 (arbitrary value), then we use the max size
   const float sphereRadius = maxScale * mShape->geometry()->boundingSphere()->scaledRadius();
-  const WbVector2 size =
-    sphereRadius > 10.0 ? MAX_TEXTURE_SIZE : MIN_TEXTURE_SIZE + (MAX_TEXTURE_SIZE - MIN_TEXTURE_SIZE) * sphereRadius / 10.0;
+  const WbVector2 size = sphereRadius > 10.0
+                             ? MAX_TEXTURE_SIZE
+                             : MIN_TEXTURE_SIZE + (MAX_TEXTURE_SIZE - MIN_TEXTURE_SIZE) * sphereRadius / 10.0;
 
   // Return closest power of two dimensions
   const WbVector2 nextPowerOf2Size(WbMathsUtilities::nextPowerOf2(size.x()), WbMathsUtilities::nextPowerOf2(size.y()));

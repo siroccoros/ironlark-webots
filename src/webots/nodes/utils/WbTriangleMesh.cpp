@@ -92,10 +92,8 @@ QString WbTriangleMesh::init(const WbMFVector3 *coord, const WbMFInt *coordIndex
   mNormalPerVertex = normalPerVertex;
 
   // initial obvious check
-  if (!coord || coord->size() == 0)
-    return QString(QObject::tr("'coord' is empty."));
-  if (!coordIndex || coordIndex->size() == 0)
-    return QString(QObject::tr("'coordIndex' is empty."));
+  if (!coord || coord->size() == 0) return QString(QObject::tr("'coord' is empty."));
+  if (!coordIndex || coordIndex->size() == 0) return QString(QObject::tr("'coordIndex' is empty."));
 
   const int nTrianglesEstimation = estimateNumberOfTriangles(coordIndex);  // overestimation of the number of triangles
   mNTriangles = 0;                                                         // keep the number of triangles
@@ -107,8 +105,9 @@ QString WbTriangleMesh::init(const WbMFVector3 *coord, const WbMFInt *coordIndex
 
   mTextureCoordinatesValid = isTexCoordDefined;
   if (isTexCoordDefined && isTexCoordIndexDefined && texCoordIndex->size() != coordIndex->size()) {
-    mWarnings.append(QObject::tr("Invalid texture mapping: the sizes of 'coordIndex' and 'texCoordIndex' mismatch. The default "
-                                 "texture mapping is applied."));
+    mWarnings.append(
+        QObject::tr("Invalid texture mapping: the sizes of 'coordIndex' and 'texCoordIndex' mismatch. The default "
+                    "texture mapping is applied."));
     mTextureCoordinatesValid = false;
   }
 
@@ -120,9 +119,9 @@ QString WbTriangleMesh::init(const WbMFVector3 *coord, const WbMFInt *coordIndex
   mNormalsValid = isNormalDefined;
   if (mNormalPerVertex) {
     if (isNormalDefined && isNormalIndexDefined && normalIndex->size() != coordIndex->size()) {
-      mWarnings.append(
-        QObject::tr("Invalid normal definition: the sizes of 'coordIndex' and 'normalIndex' mismatch. The normals will "
-                    "be computed using the creaseAngle."));
+      mWarnings.append(QObject::tr(
+          "Invalid normal definition: the sizes of 'coordIndex' and 'normalIndex' mismatch. The normals will "
+          "be computed using the creaseAngle."));
       mNormalsValid = false;
     }
   }
@@ -131,8 +130,7 @@ QString WbTriangleMesh::init(const WbMFVector3 *coord, const WbMFInt *coordIndex
   const int estimateSize = 3 * nTrianglesEstimation;
   mCoordIndices.reserve(estimateSize);
   const int vertexSize = 3 * coord->size();
-  if (mTextureCoordinatesValid)
-    mTmpTexIndices.reserve(estimateSize);
+  if (mTextureCoordinatesValid) mTmpTexIndices.reserve(estimateSize);
   if (!mNormalsValid || !mNormalPerVertex)
     mTmpTriangleNormals.reserve(nTrianglesEstimation);
   else
@@ -141,8 +139,7 @@ QString WbTriangleMesh::init(const WbMFVector3 *coord, const WbMFInt *coordIndex
   // memory allocation of the arrays (overestimated)
   mCoordinates.reserve(vertexSize);
   mTextureCoordinates.reserve(2 * estimateSize);
-  if (!mTextureCoordinatesValid)
-    mNonRecursiveTextureCoordinates.reserve(2 * estimateSize);
+  if (!mTextureCoordinatesValid) mNonRecursiveTextureCoordinates.reserve(2 * estimateSize);
   mNormals.reserve(3 * estimateSize);
   mIsNormalCreased.reserve(estimateSize);
 
@@ -151,13 +148,13 @@ QString WbTriangleMesh::init(const WbMFVector3 *coord, const WbMFInt *coordIndex
               (isTexCoordDefined && isTexCoordIndexDefined) ? texCoordIndex : coordIndex);
   mNTriangles = mCoordIndices.size() / 3;
   if (mNormalsValid && !mNormalPerVertex && mNTriangles > normal->size()) {
-    mWarnings.append(QObject::tr("Invalid normal definition: the size of 'normal' should equal the number of triangles when "
-                                 "'normalPerVertex' is FALSE. The normals will be computed using the creaseAngle."));
+    mWarnings.append(
+        QObject::tr("Invalid normal definition: the size of 'normal' should equal the number of triangles when "
+                    "'normalPerVertex' is FALSE. The normals will be computed using the creaseAngle."));
     mNormalsValid = false;
   }
   const QString error = tmpNormalsPass(coord, normal);
-  if (!error.isEmpty())
-    return error;
+  if (!error.isEmpty()) return error;
   finalPass(coord, normal, texCoord, creaseAngle);
 
   // unallocate the useless data (squeeze actually frees over-allocated capacity, unlike reserve)
@@ -181,13 +178,12 @@ QString WbTriangleMesh::init(const WbMFVector3 *coord, const WbMFInt *coordIndex
   return QString("");
 }
 
-QString WbTriangleMesh::init(const double *coord, const double *normal, const double *texCoord, const unsigned int *index,
-                             int numberOfVertices, int indexSize) {
+QString WbTriangleMesh::init(const double *coord, const double *normal, const double *texCoord,
+                             const unsigned int *index, int numberOfVertices, int indexSize) {
   cleanup();
   // validity switch
   mValid = true;
-  if (numberOfVertices == 0)
-    return QString();
+  if (numberOfVertices == 0) return QString();
 
   mTextureCoordinatesValid = texCoord != NULL;
   mNormalsValid = normal != NULL;
@@ -250,7 +246,8 @@ void WbTriangleMesh::indicesPass(const WbMFVector3 *coord, const WbMFInt *coordI
   assert(mTmpNormalIndices.size() == 0);
   assert(mTmpTexIndices.size() == 0);
 
-  // parse coordIndex using stack-allocated face arrays (avoids QVector<int> heap allocs + gluNewTess for tris & convex quads)
+  // parse coordIndex using stack-allocated face arrays (avoids QVector<int> heap allocs + gluNewTess for tris & convex
+  // quads)
   QVarLengthArray<int, 16> faceCoord;
   QVarLengthArray<int, 16> faceNorm;
   QVarLengthArray<int, 16> faceTex;
@@ -355,8 +352,7 @@ void WbTriangleMesh::indicesPass(const WbMFVector3 *coord, const WbMFInt *coordI
             }
             QList<QVector<int>> tesselatorOutput;
             const QString warning(WbTesselator::tesselate(currentFaceIndices, tesselatorVectorInput, tesselatorOutput));
-            if (!warning.isEmpty())
-              mWarnings.append(warning);
+            if (!warning.isEmpty()) mWarnings.append(warning);
 
             const int toSize = tesselatorOutput.size();
             assert(toSize % 3 == 0);
@@ -390,14 +386,12 @@ void WbTriangleMesh::indicesPass(const WbMFVector3 *coord, const WbMFInt *coordI
                 const WbVector3 &c = coord->item(tesselatorOutput[j + 2][0]);
                 const WbVector3 d = b - a;
                 const WbVector3 e = c - b;
-                if (d.cross(e).almostEquals(WbVector3(), 0.00001))
-                  continue;
+                if (d.cross(e).almostEquals(WbVector3(), 0.00001)) continue;
                 if (a == b || a == c || b == c) {
-                  WbLog::error(
-                    QObject::tr(
-                      "Duplicate vertices detected while triangulating mesh. "
-                      "Try opening your model in 3D modeling software and removing duplicate vertices, then re-importing."),
-                    false, WbLog::PARSING);
+                  WbLog::error(QObject::tr("Duplicate vertices detected while triangulating mesh. "
+                                           "Try opening your model in 3D modeling software and removing duplicate "
+                                           "vertices, then re-importing."),
+                               false, WbLog::PARSING);
                   continue;
                 }
                 const QList<QVector<int>> snippedIndices = cutTriangleIfNeeded(coord, tesselatorOutput, j);
@@ -424,8 +418,7 @@ void WbTriangleMesh::indicesPass(const WbMFVector3 *coord, const WbMFInt *coordI
       } else {
         QString IndicesString("[");
         for (int j = 0; j < cfiSize; ++j) {
-          if (j != 0)
-            IndicesString.append(", ");
+          if (j != 0) IndicesString.append(", ");
           IndicesString.append(QString::number(faceCoord[j]));
         }
         IndicesString.append("]");
@@ -447,7 +440,8 @@ void WbTriangleMesh::indicesPass(const WbMFVector3 *coord, const WbMFInt *coordI
   assert(mCoordIndices.size() % 3 == 0);
 }
 
-QList<QVector<int>> WbTriangleMesh::cutTriangleIfNeeded(const WbMFVector3 *coord, const QList<QVector<int>> &tesselatedPolygon,
+QList<QVector<int>> WbTriangleMesh::cutTriangleIfNeeded(const WbMFVector3 *coord,
+                                                        const QList<QVector<int>> &tesselatedPolygon,
                                                         const int triangleIndex) {
   QList<QVector<int>> results;
 
@@ -537,8 +531,7 @@ QString WbTriangleMesh::tmpNormalsPass(const WbMFVector3 *coord, const WbMFVecto
   assert(mNTriangles == mCoordIndices.size() / 3);
   assert(mCoordIndices.size() % 3 == 0);
 
-  if (mNormalsValid && mNormalPerVertex)
-    return "";  // normal are already defined per vertex
+  if (mNormalsValid && mNormalPerVertex) return "";  // normal are already defined per vertex
 
   // 1. compute normals per triangle
   for (int i = 0; i < mNTriangles; ++i) {
@@ -563,12 +556,13 @@ QString WbTriangleMesh::tmpNormalsPass(const WbMFVector3 *coord, const WbMFVecto
       WbVector3 n(v1.cross(v2));
       const double length = n.length();
       if (length == 0.0)
-        return QObject::tr("Null normal for face %1 %2 %3.\nThis can be caused by duplicate vertices in your mesh. "
-                           "Try to open your model in a 3D modeling software, remove any duplicate vertices, and re-import the "
-                           "model in Webots.")
-          .arg(indexA)
-          .arg(indexB)
-          .arg(indexC);
+        return QObject::tr(
+                   "Null normal for face %1 %2 %3.\nThis can be caused by duplicate vertices in your mesh. "
+                   "Try to open your model in a 3D modeling software, remove any duplicate vertices, and re-import the "
+                   "model in Webots.")
+            .arg(indexA)
+            .arg(indexB)
+            .arg(indexC);
       n /= length;
       mTmpTriangleNormals.append(n);
     }
@@ -638,9 +632,9 @@ void WbTriangleMesh::setDefaultTextureCoordinates(const WbMFVector3 *coord) {
     for (int v = 0; v < 3; ++v) {  // foreach vertex
       // compute default texture mapping
       mTextureCoordinates.append(
-        static_cast<float>((vertices[v][longestDimension] - min(longestDimension)) / size[longestDimension]));
-      mTextureCoordinates.append(
-        static_cast<float>(1.0 - (vertices[v][secondLongestDimension] - min(secondLongestDimension)) / size[longestDimension]));
+          static_cast<float>((vertices[v][longestDimension] - min(longestDimension)) / size[longestDimension]));
+      mTextureCoordinates.append(static_cast<float>(
+          1.0 - (vertices[v][secondLongestDimension] - min(secondLongestDimension)) / size[longestDimension]));
 
       // compute non-recursive mapping
       const WbVector2 uv(WbBox::computeTextureCoordinate(minBound, maxBound, vertices[v], true, faceIndex));
@@ -775,8 +769,7 @@ void WbTriangleMesh::finalPass(const WbMFVector3 *coord, const WbMFVector3 *norm
     }
   }
 
-  if (!mTextureCoordinatesValid)
-    setDefaultTextureCoordinates(coord);
+  if (!mTextureCoordinatesValid) setDefaultTextureCoordinates(coord);
 
   // check the resulted size
   assert(mCoordinates.size() == 3 * coordSize);
@@ -807,8 +800,7 @@ int WbTriangleMesh::estimateNumberOfTriangles(const WbMFInt *coordIndex) {
   int currentFaceIndicesCounter = 0;
   while (coordIndexIt.hasNext()) {
     const int i = coordIndexIt.next();
-    if (i != -1 && !coordIndexIt.hasNext())
-      ++currentFaceIndicesCounter;
+    if (i != -1 && !coordIndexIt.hasNext()) ++currentFaceIndicesCounter;
 
     if (i == -1 || !coordIndexIt.hasNext()) {
       int nCurrentFaceTriangle = qMax(0, currentFaceIndicesCounter - 2);

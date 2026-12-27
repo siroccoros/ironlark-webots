@@ -63,10 +63,11 @@ private:
   bool showControllersLists(const QString &message) const;
 #endif
 
-  QList<WbController *> mControllers;         // currently running controllers (both intern and extern)
-  QList<WbController *> mWaitingControllers;  // controllers inserted in previous step and waiting to be started in current step
-  QList<WbController *> mNewControllers;      // controllers inserted in current step and waiting next step to start
-  QList<WbController *> mTerminatingControllers;         // controllers waiting to be deleted
+  QList<WbController *> mControllers;  // currently running controllers (both intern and extern)
+  QList<WbController *>
+      mWaitingControllers;  // controllers inserted in previous step and waiting to be started in current step
+  QList<WbController *> mNewControllers;          // controllers inserted in current step and waiting next step to start
+  QList<WbController *> mTerminatingControllers;  // controllers waiting to be deleted
   QList<WbController *> mDisconnectedExternControllers;  // extern controllers started but unconnected
   QList<double> mRequests;
   bool mNeedToYield;

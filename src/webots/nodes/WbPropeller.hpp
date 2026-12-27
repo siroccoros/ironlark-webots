@@ -58,8 +58,12 @@ public:
   const WbVector3 &axis() const { return mShaftAxis->value(); }  // thrust direction
   // point where the thrust applies (expressed in relative coordinates)
   const WbVector3 &centerOfThrust() const { return mCenterOfThrust->value(); }
-  const WbVector2 &thrustConstants() const { return mThrustConstants->value(); }  // constants used to compute thrust output
-  const WbVector2 &torqueConstants() const { return mTorqueConstants->value(); }  // constants used to compute torque output
+  const WbVector2 &thrustConstants() const {
+    return mThrustConstants->value();
+  }  // constants used to compute thrust output
+  const WbVector2 &torqueConstants() const {
+    return mTorqueConstants->value();
+  }  // constants used to compute torque output
   WbRotationalMotor *motor() const;
   enum HelixType { FAST_HELIX, SLOW_HELIX };
   WbSolid *helix(HelixType type) const;

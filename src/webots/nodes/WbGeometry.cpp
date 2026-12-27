@@ -86,8 +86,7 @@ WbGeometry::WbGeometry(const WbNode &other) : WbBaseNode(other) {
 
 WbGeometry::~WbGeometry() {
   delete mResizeManipulator;
-  if (mOdeGeom)
-    destroyOdeObjects();  // for WbGeometries lying in a boundingObject
+  if (mOdeGeom) destroyOdeObjects();  // for WbGeometries lying in a boundingObject
   delete mOdeMass;
   delete mBoundingSphere;
 
@@ -113,8 +112,7 @@ void WbGeometry::postFinalize() {
       solid = WbNodeUtilities::findUpperSolid(solid);
     }
 
-    if (!solid)
-      setSegmentationColor(WbRgb(0.0, 0.0, 0.0));
+    if (!solid) setSegmentationColor(WbRgb(0.0, 0.0, 0.0));
   }
 }
 
@@ -134,8 +132,7 @@ void WbGeometry::destroyOdeObjects() {
 }
 
 WbWrenMeshBuffers *WbGeometry::createMeshBuffers(int verticesCount, int indicesCount) const {
-  if (verticesCount <= 0 || indicesCount <= 0)
-    return NULL;
+  if (verticesCount <= 0 || indicesCount <= 0) return NULL;
 
   return new WbWrenMeshBuffers(verticesCount, indicesCount, isInBoundingObject() ? 0 : 2, 0);
 }
@@ -169,9 +166,10 @@ void WbGeometry::checkFluidBoundingObjectOrientation() {
 
   if (fabs(alpha) > ZERO_THRESHOLD)
     parsingWarn(
-      "The normal to this geometry's immersion plane is not opposed to the gravity vector. "
-      "This may yield unexpected behaviors when immersing solids. (Please consult the Reference Manual for the definition "
-      "of immersion planes.)");
+        "The normal to this geometry's immersion plane is not opposed to the gravity vector. "
+        "This may yield unexpected behaviors when immersing solids. (Please consult the Reference Manual for the "
+        "definition "
+        "of immersion planes.)");
 }
 
 /////////////////////////
@@ -179,16 +177,14 @@ void WbGeometry::checkFluidBoundingObjectOrientation() {
 /////////////////////////
 
 void WbGeometry::setPickable(bool pickable) {
-  if (!mWrenRenderable || isInBoundingObject())
-    return;
+  if (!mWrenRenderable || isInBoundingObject()) return;
 
   mPickable = pickable && isShadedGeometryPickable();
   WbWrenPicker::setPickable(mWrenRenderable, uniqueId(), pickable);
 }
 
 void WbGeometry::setSegmentationColor(const WbRgb &color) {
-  if (!mWrenRenderable || !mWrenSegmentationMaterial || isInBoundingObject())
-    return;
+  if (!mWrenRenderable || !mWrenSegmentationMaterial || isInBoundingObject()) return;
 
   const float segmentationColor[3] = {(float)color.red(), (float)color.green(), (float)color.blue()};
   wr_phong_material_set_linear_diffuse(mWrenSegmentationMaterial, segmentationColor);
@@ -199,15 +195,14 @@ void WbGeometry::setSegmentationColor(const WbRgb &color) {
 ///////////////////
 
 void WbGeometry::applyVisibilityFlagToWren(bool selected) {
-  if (!mWrenScaleTransform)
-    return;
+  if (!mWrenScaleTransform) return;
 
   if (isInBoundingObject()) {
     if (selected) {
       wr_renderable_set_visibility_flags(mWrenRenderable, WbWrenRenderingContext::VF_INVISIBLE_FROM_CAMERA);
       wr_node_set_visible(WR_NODE(mWrenScaleTransform), true);
     } else if (WbWrenRenderingContext::instance()->isOptionalRenderingEnabled(
-                 WbWrenRenderingContext::VF_ALL_BOUNDING_OBJECTS)) {
+                   WbWrenRenderingContext::VF_ALL_BOUNDING_OBJECTS)) {
       wr_renderable_set_visibility_flags(mWrenRenderable, WbWrenRenderingContext::VF_ALL_BOUNDING_OBJECTS);
       wr_node_set_visible(WR_NODE(mWrenScaleTransform), true);
     } else if (wr_node_get_parent(WR_NODE(mWrenScaleTransform)))
@@ -225,21 +220,18 @@ void WbGeometry::applyVisibilityFlagToWren(bool selected) {
 }
 
 void WbGeometry::updateBoundingObjectVisibility(int optionalRendering) {
-  if (optionalRendering == WbWrenRenderingContext::VF_ALL_BOUNDING_OBJECTS)
-    applyVisibilityFlagToWren(isSelected());
+  if (optionalRendering == WbWrenRenderingContext::VF_ALL_BOUNDING_OBJECTS) applyVisibilityFlagToWren(isSelected());
 }
 
 // Apply to ODE
 void WbGeometry::applyToOdeMass() {
-  if (mOdeGeom == NULL)
-    return;
+  if (mOdeGeom == NULL) return;
 
   const WbOdeGeomData *const odeGeomData = static_cast<WbOdeGeomData *>(dGeomGetData(mOdeGeom));
   assert(odeGeomData);
   if (mOdeMass->mass > 0.0) {
     WbSolid *const solid = odeGeomData->solid();
-    if (solid && solid->physics())
-      solid->correctOdeMass(mOdeMass, transformedGeometry());
+    if (solid && solid->physics()) solid->correctOdeMass(mOdeMass, transformedGeometry());
   }
 }
 
@@ -248,15 +240,14 @@ void WbGeometry::applyToOdeMass() {
 ////////////
 
 void WbGeometry::updateCollisionMaterial(bool triggerChange, bool onSelection) {
-  if (!mWrenMaterial || !isInBoundingObject())
-    return;
+  if (!mWrenMaterial || !isInBoundingObject()) return;
 
   bool isColliding = mCollisionTime >= WbSimulationState::instance()->time();
   if (onSelection && !isColliding)
     isColliding = mCollisionTime == WbSimulationState::instance()->time() - WbWorld::instance()->basicTimeStep();
   const bool wasColliding =
-    mCollisionTime == WbSimulationState::instance()->time() - WbWorld::instance()->basicTimeStep() ||
-    mPreviousCollisionTime >= WbSimulationState::instance()->time() - 2 * WbWorld::instance()->basicTimeStep();
+      mCollisionTime == WbSimulationState::instance()->time() - WbWorld::instance()->basicTimeStep() ||
+      mPreviousCollisionTime >= WbSimulationState::instance()->time() - 2 * WbWorld::instance()->basicTimeStep();
   const bool changeBoundingObjectMaterial = isColliding != wasColliding || triggerChange;
 
   if (changeBoundingObjectMaterial) {
@@ -278,8 +269,7 @@ void WbGeometry::setColliding() {
 }
 
 void WbGeometry::setSleepMaterial() {
-  if (!isInBoundingObject())
-    return;
+  if (!isInBoundingObject()) return;
   const float sleepColor[3] = {0.4f, 0.4f, 0.8f};
   wr_phong_material_set_emissive(mWrenMaterial, sleepColor);
 }
@@ -291,8 +281,7 @@ void WbGeometry::propagateSelection(bool selected) {
 
 bool WbGeometry::isSelected() {
   const WbMatter *const matter = WbNodeUtilities::findUpperMatter(this);
-  if (matter)
-    return matter->isSelected();
+  if (matter) return matter->isSelected();
   return false;
 }
 
@@ -302,8 +291,7 @@ bool WbGeometry::isSelected() {
 
 void WbGeometry::computeWrenRenderable() {
   // for USE nodes, it can happen that WbBaseNode::createWrenObjects hasn't been called when constructing their mesh
-  if (!areWrenObjectsInitialized())
-    WbBaseNode::createWrenObjects();
+  if (!areWrenObjectsInitialized()) WbBaseNode::createWrenObjects();
 
   assert(mWrenScaleTransform == NULL);
   assert(mWrenRenderable == NULL);
@@ -351,8 +339,7 @@ void WbGeometry::computeWrenRenderable() {
 
 void WbGeometry::deleteWrenRenderable() {
   if (mWrenRenderable) {
-    if (mWrenMaterial)
-      setWrenMaterial(NULL, false);
+    if (mWrenMaterial) setWrenMaterial(NULL, false);
 
     // Delete outline material
     wr_material_delete(mWrenMaterial);
@@ -420,8 +407,7 @@ void WbGeometry::createResizeManipulatorIfNeeded() {
     mResizeManipulatorInitialized = true;
     if (!mResizeManipulator && hasResizeManipulator()) {
       createResizeManipulator();
-      if (mResizeManipulator)
-        mResizeManipulator->attachTo(wrenNode());
+      if (mResizeManipulator) mResizeManipulator->attachTo(wrenNode());
     }
   }
 }
@@ -444,14 +430,12 @@ void WbGeometry::attachResizeManipulator() {
 }
 
 void WbGeometry::detachResizeManipulator() const {
-  if (mResizeManipulator && mResizeManipulator->isAttached())
-    mResizeManipulator->hide();
+  if (mResizeManipulator && mResizeManipulator->isAttached()) mResizeManipulator->hide();
 }
 
 void WbGeometry::setUniformConstraintForResizeHandles(bool enabled) {
   createResizeManipulatorIfNeeded();
-  if (!mResizeManipulator || !mResizeManipulator->isAttached())
-    return;
+  if (!mResizeManipulator || !mResizeManipulator->isAttached()) return;
 
   if (enabled)
     mResizeManipulator->setResizeConstraint(WbScaleManipulator::UNIFORM);
@@ -462,29 +446,25 @@ void WbGeometry::setUniformConstraintForResizeHandles(bool enabled) {
 // ODE setters
 
 void WbGeometry::setOdeMass(const dMass *mass) {
-  if (mOdeMass)
-    memcpy(mOdeMass, mass, sizeof(dMass));
+  if (mOdeMass) memcpy(mOdeMass, mass, sizeof(dMass));
 }
 
 void WbGeometry::setOdeData(dGeomID geom, WbMatter *matterAncestor) {
   assert(geom && geom != mOdeGeom && matterAncestor);
 
-  if (!areOdeObjectsCreated())
-    createOdeObjects();
+  if (!areOdeObjectsCreated()) createOdeObjects();
 
-  if (mOdeGeom)
-    dGeomDestroy(mOdeGeom);
+  if (mOdeGeom) dGeomDestroy(mOdeGeom);
   mOdeGeom = geom;
 
   WbSolid *s = dynamic_cast<WbSolid *>(matterAncestor);
   if (s) {
     dGeomSetData(geom, new WbOdeGeomData(s, this));
-    const bool isStaticEnv = !WbPhysicsPlugin::instance() && s->belongsToStaticBasis() && !s->robot() &&
-                             dGeomGetBody(geom) == NULL && dGeomGetClass(geom) != dRayClass &&
-                             s->nodeType() != WB_NODE_TOUCH_SENSOR && s->nodeType() != WB_NODE_CAMERA &&
-                             s->nodeType() != WB_NODE_DISTANCE_SENSOR && s->nodeType() != WB_NODE_LIGHT_SENSOR &&
-                             s->nodeType() != WB_NODE_RADAR && s->nodeType() != WB_NODE_RECEIVER &&
-                             s->nodeType() != WB_NODE_ROBOT;
+    const bool isStaticEnv =
+        !WbPhysicsPlugin::instance() && s->belongsToStaticBasis() && !s->robot() && dGeomGetBody(geom) == NULL &&
+        dGeomGetClass(geom) != dRayClass && s->nodeType() != WB_NODE_TOUCH_SENSOR && s->nodeType() != WB_NODE_CAMERA &&
+        s->nodeType() != WB_NODE_DISTANCE_SENSOR && s->nodeType() != WB_NODE_LIGHT_SENSOR &&
+        s->nodeType() != WB_NODE_RADAR && s->nodeType() != WB_NODE_RECEIVER && s->nodeType() != WB_NODE_ROBOT;
     dGeomSetStaticEnvironment(geom, isStaticEnv ? 1 : 0);
   } else
     dGeomSetData(geom, new WbOdeGeomData(dynamic_cast<WbFluid *>(matterAncestor), this));
@@ -509,8 +489,7 @@ WbVector3 WbGeometry::absolutePosition() const {
 }
 
 void WbGeometry::computeCastShadows(bool enabled) {
-  if (!mWrenRenderable)
-    return;
+  if (!mWrenRenderable) return;
 
   if (isInBoundingObject() || WbNodeUtilities::isDescendantOfBillboard(this)) {
     wr_renderable_set_cast_shadows(mWrenRenderable, false);
@@ -523,13 +502,13 @@ void WbGeometry::setOdePosition(const WbVector3 &translation) {
   mOdePositionSet = translation;
   mOdeOffsetTranslation = translation + mOdeOffsetRotation * mLocalOdeGeomOffsetPosition;
 
-  if (mOdeGeom == NULL)
-    return;
+  if (mOdeGeom == NULL) return;
 
   if (dGeomGetBody(mOdeGeom) == NULL)
     dGeomSetPosition(mOdeGeom, mOdeOffsetTranslation.x(), mOdeOffsetTranslation.y(), mOdeOffsetTranslation.z());
   else
-    dGeomSetOffsetWorldPosition(mOdeGeom, mOdeOffsetTranslation.x(), mOdeOffsetTranslation.y(), mOdeOffsetTranslation.z());
+    dGeomSetOffsetWorldPosition(mOdeGeom, mOdeOffsetTranslation.x(), mOdeOffsetTranslation.y(),
+                                mOdeOffsetTranslation.z());
 }
 
 void WbGeometry::setOdeRotation(const WbMatrix3 &rotation) {
@@ -545,8 +524,7 @@ void WbGeometry::setOdeRotation(const WbMatrix3 &rotation) {
     mOdeOffsetRotation *= localRotation;
   }
 
-  if (mOdeGeom == NULL)
-    return;
+  if (mOdeGeom == NULL) return;
 
   dMatrix3 m;
   m[0] = mOdeOffsetRotation(0, 0);
@@ -566,15 +544,12 @@ void WbGeometry::setOdeRotation(const WbMatrix3 &rotation) {
 }
 
 bool WbGeometry::isAValidBoundingObject(bool checkOde, bool warning) const {
-  if (!isInBoundingObject())
-    return false;
+  if (!isInBoundingObject()) return false;
 
   const WbPose *const up = upperPose();
-  if (up && up->isInBoundingObject() && up->geometry() != this)
-    return false;
+  if (up && up->isInBoundingObject() && up->geometry() != this) return false;
 
-  if (checkOde && mOdeGeom == NULL)
-    return false;
+  if (checkOde && mOdeGeom == NULL) return false;
 
   return true;
 }
@@ -587,8 +562,7 @@ int WbGeometry::triangleCount() const {
 }
 
 bool WbGeometry::exportNodeHeader(WbWriter &writer) const {
-  if (writer.isUrdf())
-    return true;
+  if (writer.isUrdf()) return true;
   return WbBaseNode::exportNodeHeader(writer);
 }
 
@@ -598,8 +572,7 @@ bool WbGeometry::exportNodeHeader(WbWriter &writer) const {
 
 WbMatrix4 WbGeometry::matrix() const {
   const WbPose *up = upperPose();
-  if (!up)
-    return WbMatrix4();
+  if (!up) return WbMatrix4();
   if (!up->isInBoundingObject())
     return up->matrix();
   else {
@@ -631,8 +604,7 @@ int WbGeometry::constraintType() const {
 void WbGeometry::exportBoundingObjectToW3d(WbWriter &writer) const {
   assert(writer.isW3d());
   assert(isInBoundingObject());
-  if (!mWrenMesh)
-    return;
+  if (!mWrenMesh) return;
 
   this->write(writer);
 }

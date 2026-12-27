@@ -262,9 +262,10 @@ void wb_receiver_set_channel(WbDeviceTag tag, int channel) {
     }
 
     if (!is_allowed)
-      fprintf(stderr,
-              "Error: %s() called with channel=%d, which is not between allowed channels. Please use an allowed channel.\n",
-              __FUNCTION__, channel);
+      fprintf(
+          stderr,
+          "Error: %s() called with channel=%d, which is not between allowed channels. Please use an allowed channel.\n",
+          __FUNCTION__, channel);
     else {
       rs->set_channel = true;
       rs->channel = channel;

@@ -23,29 +23,26 @@
 #include <wren/camera.h>
 
 // WbDragViewpointEvent constructor
-WbDragViewpointEvent::WbDragViewpointEvent(WbViewpoint *viewpoint) : WbDragKinematicsEvent(viewpoint) {
-}
+WbDragViewpointEvent::WbDragViewpointEvent(WbViewpoint *viewpoint) : WbDragKinematicsEvent(viewpoint) {}
 
 // Translate viewpoint //
 /////////////////////////
 
 // WbTranslateViewpointEvent functions
 
-WbTranslateViewpointEvent::WbTranslateViewpointEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, double scale) :
-  WbDragViewpointEvent(viewpoint),
-  mInitialMousePosition(initialMousePosition),
-  mInitialCameraPosition(viewpoint->position()->value()),
-  mScaleFactor(scale) {
-}
+WbTranslateViewpointEvent::WbTranslateViewpointEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint,
+                                                     double scale)
+    : WbDragViewpointEvent(viewpoint),
+      mInitialMousePosition(initialMousePosition),
+      mInitialCameraPosition(viewpoint->position()->value()),
+      mScaleFactor(scale) {}
 
 WbTranslateViewpointEvent::~WbTranslateViewpointEvent() {
-  if (mInitialCameraPosition != mViewpoint->position()->value())
-    WbWorld::instance()->setModified();
+  if (mInitialCameraPosition != mViewpoint->position()->value()) WbWorld::instance()->setModified();
 }
 
 void WbTranslateViewpointEvent::apply(const QPoint &currentMousePosition) {
-  if (mViewpoint->isLocked())
-    return;
+  if (mViewpoint->isLocked()) return;
   mDifference = currentMousePosition - mInitialMousePosition;
   const double targetRight = mScaleFactor * mDifference.x();
   const double targetUp = mScaleFactor * mDifference.y();
@@ -59,24 +56,23 @@ void WbTranslateViewpointEvent::apply(const QPoint &currentMousePosition) {
 
 // WbRotateViewpointEvent functions
 
-WbRotateViewpointEvent::WbRotateViewpointEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, bool objectPicked) :
-  WbDragViewpointEvent(viewpoint),
-  mPreviousMousePosition(initialMousePosition),
-  mDelta(),
-  mWorldUpVector(WbWorld::instance()->worldInfo()->upVector()),
-  mIsObjectPicked(objectPicked) {
+WbRotateViewpointEvent::WbRotateViewpointEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint,
+                                               bool objectPicked)
+    : WbDragViewpointEvent(viewpoint),
+      mPreviousMousePosition(initialMousePosition),
+      mDelta(),
+      mWorldUpVector(WbWorld::instance()->worldInfo()->upVector()),
+      mIsObjectPicked(objectPicked) {
   mViewpoint->lockRotationCenter();
 }
 
 WbRotateViewpointEvent::~WbRotateViewpointEvent() {
   mViewpoint->unlockRotationCenter();
-  if (!mDelta.isNull())
-    WbWorld::instance()->setModified();
+  if (!mDelta.isNull()) WbWorld::instance()->setModified();
 }
 
 void WbRotateViewpointEvent::apply(const QPoint &currentMousePosition) {
-  if (mViewpoint->isLocked())
-    return;
+  if (mViewpoint->isLocked()) return;
 
   mDelta = currentMousePosition - mPreviousMousePosition;
   mPreviousMousePosition = currentMousePosition;
@@ -84,7 +80,8 @@ void WbRotateViewpointEvent::apply(const QPoint &currentMousePosition) {
 }
 
 void WbRotateViewpointEvent::applyToViewpoint(const QPoint &delta, const WbVector3 &rotationCenter,
-                                              const WbVector3 &worldUpVector, bool objectPicked, WbViewpoint *viewpoint) {
+                                              const WbVector3 &worldUpVector, bool objectPicked,
+                                              WbViewpoint *viewpoint) {
   double halfPitchAngle = 0.005 * delta.y();
   double halfYawAngle = -0.005 * delta.x();
   if (!objectPicked) {
@@ -97,7 +94,8 @@ void WbRotateViewpointEvent::applyToViewpoint(const QPoint &delta, const WbVecto
   WbSFVector3 *position = viewpoint->position();
   const WbRotation &orientationValue = orientation->value();
   const WbVector3 pitch = orientationValue.right();
-  const WbQuaternion pitchRotation(cos(halfPitchAngle), sinusPitch * pitch.x(), sinusPitch * pitch.y(), sinusPitch * pitch.z());
+  const WbQuaternion pitchRotation(cos(halfPitchAngle), sinusPitch * pitch.x(), sinusPitch * pitch.y(),
+                                   sinusPitch * pitch.z());
   const WbQuaternion yawRotation(cos(halfYawAngle), sinusYaw * worldUpVector.x(), sinusYaw * worldUpVector.y(),
                                  sinusYaw * worldUpVector.z());
   // Updates camera's position and orientation
@@ -114,21 +112,15 @@ void WbRotateViewpointEvent::applyToViewpoint(const QPoint &delta, const WbVecto
 // WbZoomAndRotateViewpointEvent functions
 
 WbZoomAndRotateViewpointEvent::WbZoomAndRotateViewpointEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint,
-                                                             double scale) :
-  WbDragViewpointEvent(viewpoint),
-  mPreviousMousePosition(initialMousePosition),
-  mDelta(),
-  mZscaleFactor(scale) {
-}
+                                                             double scale)
+    : WbDragViewpointEvent(viewpoint), mPreviousMousePosition(initialMousePosition), mDelta(), mZscaleFactor(scale) {}
 
 WbZoomAndRotateViewpointEvent::~WbZoomAndRotateViewpointEvent() {
-  if (!mDelta.isNull())
-    WbWorld::instance()->setModified();
+  if (!mDelta.isNull()) WbWorld::instance()->setModified();
 }
 
 void WbZoomAndRotateViewpointEvent::apply(const QPoint &currentMousePosition) {
-  if (mViewpoint->isLocked())
-    return;
+  if (mViewpoint->isLocked()) return;
 
   mDelta = currentMousePosition - mPreviousMousePosition;
   mPreviousMousePosition = currentMousePosition;

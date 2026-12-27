@@ -33,8 +33,7 @@ WbZoom::WbZoom(const WbNode &other) : WbBaseNode(other) {
   init();
 }
 
-WbZoom::~WbZoom() {
-}
+WbZoom::~WbZoom() {}
 
 void WbZoom::preFinalize() {
   WbBaseNode::preFinalize();
@@ -51,11 +50,10 @@ void WbZoom::postFinalize() {
 }
 
 void WbZoom::updateMinFieldOfView() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mMinFieldOfView, 0.0))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mMinFieldOfView, 0.0)) return;
   if (mMinFieldOfView->value() > mMaxFieldOfView->value()) {
     parsingWarn(tr("Invalid 'minFieldOfView' changed to %1. The value should be smaller or equal to 'maxFieldOfView'.")
-                  .arg(mMaxFieldOfView->value()));
+                    .arg(mMaxFieldOfView->value()));
     mMinFieldOfView->setValue(mMaxFieldOfView->value());
     return;
   }
@@ -64,7 +62,7 @@ void WbZoom::updateMinFieldOfView() {
 void WbZoom::updateMaxFieldOfView() {
   if (mMaxFieldOfView->value() < mMinFieldOfView->value()) {
     parsingWarn(tr("Invalid 'maxFieldOfView' changed to %1. The value should be bigger or equal to 'minFieldOfView'.")
-                  .arg(mMinFieldOfView->value() + 0.1));
+                    .arg(mMinFieldOfView->value() + 0.1));
     mMaxFieldOfView->setValue(mMinFieldOfView->value() + 0.1);
     return;
   }

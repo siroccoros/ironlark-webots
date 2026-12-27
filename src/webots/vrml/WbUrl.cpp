@@ -32,7 +32,7 @@
 #include <QtCore/QUrl>
 
 namespace {
-  static QString gWorldFileName;
+static QString gWorldFileName;
 };
 
 void WbUrl::setWorldFileName(const QString &fileName) {
@@ -52,16 +52,15 @@ const QString &WbUrl::missingProtoIcon() {
 QString WbUrl::missing(const QString &url) {
   const QString suffix = url.mid(url.lastIndexOf('.') + 1).toLower();
   const QStringList textureSuffixes = {"png", "jpg", "jpeg"};
-  if (textureSuffixes.contains(suffix, Qt::CaseInsensitive))
-    return missingTexture();
+  if (textureSuffixes.contains(suffix, Qt::CaseInsensitive)) return missingTexture();
 
   return "";
 }
 
-QString WbUrl::computePath(const WbNode *node, const QString &field, const WbMFString *urlField, int index, bool showWarning) {
+QString WbUrl::computePath(const WbNode *node, const QString &field, const WbMFString *urlField, int index,
+                           bool showWarning) {
   // check if mUrl is empty
-  if (urlField->size() < 1)
-    return "";
+  if (urlField->size() < 1) return "";
 
   // get the URL at specified index
   const QString &url = urlField->item(index);
@@ -80,8 +79,7 @@ QString WbUrl::computePath(const WbNode *node, const QString &field, const QStri
   }
 
   // note: web urls need to be checked first, otherwise it would also pass the isRelativePath() condition
-  if (isWeb(url))
-    return url;
+  if (isWeb(url)) return url;
 
   if (QDir::isRelativePath(url)) {
     const WbField *f = node->findField(field, true);
@@ -91,8 +89,8 @@ QString WbUrl::computePath(const WbNode *node, const QString &field, const QStri
 
     QString parentUrl;
     if (protoNode) {
-      // note: derived PROTO are a special case because instances of the intermediary ancestors from which it is defined don't
-      // persist after the build process, hence why we keep track of the scope while building the node itself
+      // note: derived PROTO are a special case because instances of the intermediary ancestors from which it is defined
+      // don't persist after the build process, hence why we keep track of the scope while building the node itself
       if (protoNode->proto()->isDerived()) {
         if (WbFileUtil::isLocatedInDirectory(f->scope(), WbStandardPaths::cachedAssetsPath()))
           parentUrl = WbNetwork::instance()->getUrlFromEphemeralCache(f->scope());
@@ -106,27 +104,22 @@ QString WbUrl::computePath(const WbNode *node, const QString &field, const QStri
     url = combinePaths(url, parentUrl);
   }
 
-  if (isWeb(url) || QFileInfo(url).exists())
-    return url;
+  if (isWeb(url) || QFileInfo(url).exists()) return url;
 
-  if (showWarning)
-    node->warn(QObject::tr("Unable to find resource at '%1'.").arg(url));
+  if (showWarning) node->warn(QObject::tr("Unable to find resource at '%1'.").arg(url));
 
   return missing(rawUrl);
 }
 
 QString WbUrl::resolveUrl(const QString &rawUrl) {
-  if (rawUrl.isEmpty())
-    return rawUrl;
+  if (rawUrl.isEmpty()) return rawUrl;
 
   QString url = rawUrl;
   url.replace("\\", "/");
 
-  if (isWeb(url))
-    return url;
+  if (isWeb(url)) return url;
 
-  if (isLocalUrl(url))
-    return QDir::cleanPath(url.replace("webots://", WbStandardPaths::webotsHomePath()));
+  if (isLocalUrl(url)) return QDir::cleanPath(url.replace("webots://", WbStandardPaths::webotsHomePath()));
 
   return QDir::cleanPath(url);
 }
@@ -144,8 +137,7 @@ QString WbUrl::exportResource(const WbNode *node, const QString &url, const QStr
   // otherwise, we need to copy it
   // but first, we need to check that folders exists and create them if they don't exist
   const QFileInfo fi(expectedPath);
-  if (!QDir(fi.path()).exists())
-    QDir(writer.path()).mkpath(fi.path());
+  if (!QDir(fi.path()).exists()) QDir(writer.path()).mkpath(fi.path());
 
   if (QFile::exists(expectedPath)) {
     if (WbFileUtil::areIdenticalFiles(sourcePath, expectedPath))
@@ -163,8 +155,7 @@ QString WbUrl::exportResource(const WbNode *node, const QString &url, const QStr
 
         const QString newAbsolutePath = writer.path() + "/" + newRelativePath;
         if (QFileInfo(newAbsolutePath).exists()) {
-          if (WbFileUtil::areIdenticalFiles(sourcePath, newAbsolutePath))
-            return newRelativePath;
+          if (WbFileUtil::areIdenticalFiles(sourcePath, newAbsolutePath)) return newRelativePath;
         } else {
           QFile::copy(sourcePath, newAbsolutePath);
           return newRelativePath;
@@ -187,16 +178,16 @@ QString WbUrl::exportTexture(const WbNode *node, const WbMFString *urlField, int
   // in addition to writing the node, we want to ensure that the texture file exists
   // at the expected location. If not, we should copy it, possibly creating the expected
   // directory structure.
-  return exportResource(node, QDir::fromNativeSeparators(urlField->item(index)), computePath(node, "url", urlField, index),
-                        writer.relativeTexturesPath(), writer);
+  return exportResource(node, QDir::fromNativeSeparators(urlField->item(index)),
+                        computePath(node, "url", urlField, index), writer.relativeTexturesPath(), writer);
 }
 
 QString WbUrl::exportMesh(const WbNode *node, const WbMFString *urlField, int index, const WbWriter &writer) {
   // in addition to writing the node, we want to ensure that the mesh file exists
   // at the expected location. If not, we should copy it, possibly creating the expected
   // directory structure.
-  return exportResource(node, QDir::fromNativeSeparators(urlField->item(index)), computePath(node, "url", urlField, index),
-                        writer.relativeMeshesPath(), writer, false);
+  return exportResource(node, QDir::fromNativeSeparators(urlField->item(index)),
+                        computePath(node, "url", urlField, index), writer.relativeMeshesPath(), writer, false);
 }
 
 bool WbUrl::isWeb(const QString &url) {
@@ -208,13 +199,12 @@ bool WbUrl::isLocalUrl(const QString &url) {
 }
 
 QString WbUrl::computeLocalAssetUrl(QString url, bool isW3d) {
-  if (!isW3d)
-    return url.replace(WbStandardPaths::webotsHomePath(), "webots://");
+  if (!isW3d) return url.replace(WbStandardPaths::webotsHomePath(), "webots://");
 
   if (!WbApplicationInfo::repo().isEmpty() && !WbApplicationInfo::branch().isEmpty()) {
     // when streaming locally, build the URL from branch.txt in order to serve 'webots://' assets
     const QString prefix =
-      "https://raw.githubusercontent.com/" + WbApplicationInfo::repo() + "/" + WbApplicationInfo::branch() + "/";
+        "https://raw.githubusercontent.com/" + WbApplicationInfo::repo() + "/" + WbApplicationInfo::branch() + "/";
     return url.replace("webots://", prefix).replace(WbStandardPaths::webotsHomePath(), prefix);
   }
 
@@ -223,9 +213,9 @@ QString WbUrl::computeLocalAssetUrl(QString url, bool isW3d) {
 }
 
 QString WbUrl::computePrefix(const QString &rawUrl) {
-  const QString url = WbFileUtil::isLocatedInDirectory(rawUrl, WbStandardPaths::cachedAssetsPath()) ?
-                        WbNetwork::instance()->getUrlFromEphemeralCache(rawUrl) :
-                        rawUrl;
+  const QString url = WbFileUtil::isLocatedInDirectory(rawUrl, WbStandardPaths::cachedAssetsPath())
+                          ? WbNetwork::instance()->getUrlFromEphemeralCache(rawUrl)
+                          : rawUrl;
 
   // Fast zero-regex match for https://raw.githubusercontent.com/cyberbotics/webots/<ref>/
   static const QString kBase = QStringLiteral("https://raw.githubusercontent.com/cyberbotics/webots/");
@@ -235,13 +225,13 @@ QString WbUrl::computePrefix(const QString &rawUrl) {
     while (i < n) {
       const QChar c = url.at(i);
       const ushort u = c.unicode();
-      if ((u >= 'a' && u <= 'z') || (u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9') || u == '_' || u == '-' || u == '+')
+      if ((u >= 'a' && u <= 'z') || (u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9') || u == '_' || u == '-' ||
+          u == '+')
         ++i;
       else
         break;
     }
-    if (i > kBase.size() && i < n && url.at(i) == '/')
-      return url.left(i + 1);
+    if (i > kBase.size() && i < n && url.at(i) == '/') return url.left(i + 1);
   }
 
   return QString();
@@ -255,9 +245,12 @@ QString WbUrl::remoteWebotsAssetRegex(bool capturing) {
 const QString &WbUrl::remoteWebotsAssetPrefix() {
   static QString url;
   if (url.isEmpty())
-    // if it's an official release, use the tag (for example R2022b), if it's a nightly or local distribution use the commit
+    // if it's an official release, use the tag (for example R2022b), if it's a nightly or local distribution use the
+    // commit
     url = "https://raw.githubusercontent.com/cyberbotics/webots/" +
-          (WbApplicationInfo::commit().isEmpty() ? WbApplicationInfo::version().toString() : WbApplicationInfo::commit()) + "/";
+          (WbApplicationInfo::commit().isEmpty() ? WbApplicationInfo::version().toString()
+                                                 : WbApplicationInfo::commit()) +
+          "/";
 
   return url;
 }
@@ -276,24 +269,23 @@ QString WbUrl::combinePaths(const QString &rawUrl, const QString &rawParentUrl) 
   parentUrl.replace("\\", "/");
 
   // cases where no URL manipulation is necessary
-  if (isWeb(url))
-    return url;
+  if (isWeb(url)) return url;
 
-  if (QDir::isAbsolutePath(url))
-    return QDir::cleanPath(url);
+  if (QDir::isAbsolutePath(url)) return QDir::cleanPath(url);
 
   if (WbUrl::isLocalUrl(url)) {
-    // URL fall-back mechanism: only trigger if the parent is a world file (.wbt), and the file (webots://) does not exist
+    // URL fall-back mechanism: only trigger if the parent is a world file (.wbt), and the file (webots://) does not
+    // exist
     if (parentUrl.endsWith(".wbt", Qt::CaseInsensitive) &&
         !QFileInfo(QDir::cleanPath(url.replace("webots://", WbStandardPaths::webotsHomePath()))).exists()) {
-      WbLog::error(QObject::tr("URL '%1' changed by fallback mechanism. Ensure you are opening the correct world.").arg(url));
+      WbLog::error(
+          QObject::tr("URL '%1' changed by fallback mechanism. Ensure you are opening the correct world.").arg(url));
       return url.replace("webots://", WbUrl::remoteWebotsAssetPrefix());
     }
 
     // infer URL based on parent's url
     const QString &prefix = WbUrl::computePrefix(parentUrl);
-    if (!prefix.isEmpty())
-      return url.replace("webots://", prefix);
+    if (!prefix.isEmpty()) return url.replace("webots://", prefix);
 
     if (parentUrl.isEmpty() || WbUrl::isLocalUrl(parentUrl) || QDir::isAbsolutePath(parentUrl))
       return QDir::cleanPath(url.replace("webots://", WbStandardPaths::webotsHomePath()));
@@ -308,8 +300,7 @@ QString WbUrl::combinePaths(const QString &rawUrl, const QString &rawParentUrl) 
     if (WbUrl::isWeb(parentUrl) || QDir::isAbsolutePath(parentUrl) || WbUrl::isLocalUrl(parentUrl)) {
       // remove filename from parent url
       parentUrl = parentUrl.sliced(0, parentUrl.lastIndexOf("/") + 1);
-      if (WbUrl::isLocalUrl(parentUrl))
-        parentUrl.replace("webots://", WbStandardPaths::webotsHomePath());
+      if (WbUrl::isLocalUrl(parentUrl)) parentUrl.replace("webots://", WbStandardPaths::webotsHomePath());
 
       if (WbUrl::isWeb(parentUrl))
         return QUrl(parentUrl).resolved(QUrl(url)).toString();

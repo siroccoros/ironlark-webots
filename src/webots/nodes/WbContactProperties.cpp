@@ -46,11 +46,9 @@ WbContactProperties::WbContactProperties(const WbNode &other) : WbBaseNode(other
   init();
 }
 
-WbContactProperties::~WbContactProperties() {
-}
+WbContactProperties::~WbContactProperties() {}
 
-void WbContactProperties::downloadAssets() {
-}
+void WbContactProperties::downloadAssets() {}
 
 void WbContactProperties::preFinalize() {
   WbBaseNode::preFinalize();
@@ -102,15 +100,13 @@ void WbContactProperties::updateCoulombFriction() {
     }
   }
 
-  if (areOdeObjectsCreated())
-    emit valuesChanged();
+  if (areOdeObjectsCreated()) emit valuesChanged();
 
   emit needToEnableBodies();
 }
 
 void WbContactProperties::updateFrictionRotation() {
-  if (areOdeObjectsCreated())
-    emit valuesChanged();
+  if (areOdeObjectsCreated()) emit valuesChanged();
 
   emit needToEnableBodies();
 }
@@ -123,28 +119,23 @@ void WbContactProperties::updateRollingFriction() {
     return;
   }
 
-  if (areOdeObjectsCreated())
-    emit valuesChanged();
+  if (areOdeObjectsCreated()) emit valuesChanged();
 
   emit needToEnableBodies();
 }
 
 void WbContactProperties::updateBounce() {
-  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mBounce, 0.0, 1.0, 0.5))
-    return;
+  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mBounce, 0.0, 1.0, 0.5)) return;
 
-  if (areOdeObjectsCreated())
-    emit valuesChanged();
+  if (areOdeObjectsCreated()) emit valuesChanged();
 
   emit needToEnableBodies();
 }
 
 void WbContactProperties::updateBounceVelocity() {
-  if (WbFieldChecker::resetDoubleIfNegative(this, mBounceVelocity, 0.01))
-    return;
+  if (WbFieldChecker::resetDoubleIfNegative(this, mBounceVelocity, 0.01)) return;
 
-  if (areOdeObjectsCreated())
-    emit valuesChanged();
+  if (areOdeObjectsCreated()) emit valuesChanged();
 
   emit needToEnableBodies();
 }
@@ -156,27 +147,22 @@ void WbContactProperties::updateForceDependentSlip() {
     return;
   }
 
-  if (areOdeObjectsCreated())
-    emit valuesChanged();
+  if (areOdeObjectsCreated()) emit valuesChanged();
 
   emit needToEnableBodies();
 }
 
 void WbContactProperties::updateSoftCfm() {
-  if (WbFieldChecker::resetDoubleIfNonPositive(this, mSoftCfm, 0.001))
-    return;
-  if (areOdeObjectsCreated())
-    emit valuesChanged();
+  if (WbFieldChecker::resetDoubleIfNonPositive(this, mSoftCfm, 0.001)) return;
+  if (areOdeObjectsCreated()) emit valuesChanged();
 
   emit needToEnableBodies();
 }
 
 void WbContactProperties::updateSoftErp() {
-  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mSoftErp, 0.0, 1.0, 0.2))
-    return;
+  if (WbFieldChecker::resetDoubleIfNotInRangeWithIncludedBounds(this, mSoftErp, 0.0, 1.0, 0.2)) return;
 
-  if (areOdeObjectsCreated())
-    emit valuesChanged();
+  if (areOdeObjectsCreated()) emit valuesChanged();
 
   emit needToEnableBodies();
 }
@@ -185,14 +171,11 @@ void WbContactProperties::updateMaxContactJoints() {
   WbFieldChecker::resetIntIfNonPositive(this, mMaxContactJoints, 10);
 }
 
-void WbContactProperties::updateBumpSound() {
-}
+void WbContactProperties::updateBumpSound() {}
 
-void WbContactProperties::updateRollSound() {
-}
+void WbContactProperties::updateRollSound() {}
 
-void WbContactProperties::updateSlideSound() {
-}
+void WbContactProperties::updateSlideSound() {}
 
 void WbContactProperties::enableBodies() {
   // when a value is changed, we need to re-enable the bodies,

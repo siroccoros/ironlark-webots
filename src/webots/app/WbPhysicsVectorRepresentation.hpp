@@ -44,14 +44,14 @@ public:
   void setScale(float scale);
 
 protected:
-  WbPhysicsVectorRepresentation() :
-    mMaterial(NULL),
-    mTailRenderable(NULL),
-    mArrowRenderable(NULL),
-    mTailMesh(NULL),
-    mArrowMesh(NULL),
-    mHeadTransform(NULL),
-    mTailTransform(NULL){};
+  WbPhysicsVectorRepresentation()
+      : mMaterial(NULL),
+        mTailRenderable(NULL),
+        mArrowRenderable(NULL),
+        mTailMesh(NULL),
+        mArrowMesh(NULL),
+        mHeadTransform(NULL),
+        mTailTransform(NULL) {};
 
   WrMaterial *mMaterial;
 

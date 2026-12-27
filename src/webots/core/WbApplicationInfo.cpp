@@ -30,8 +30,7 @@ const WbVersion &WbApplicationInfo::version() {
   if (firstCall) {
     static QString webotsVersionString = "R2025a";  // updated by script
     bool success = webotsVersion.fromString(webotsVersionString);
-    if (!success)
-      WbLog::fatal(QObject::tr("Internal error: the Webots version is not computable."));
+    if (!success) WbLog::fatal(QObject::tr("Internal error: the Webots version is not computable."));
     firstCall = false;
   }
   return webotsVersion;
@@ -74,8 +73,7 @@ const QString WbApplicationInfo::getInfoFromFile(const QString &name) {
   if (file.open(QIODevice::ReadOnly)) {
     QTextStream in(&file);
     const QString line = in.readLine();
-    if (!line.isNull())
-      result = line;
+    if (!line.isNull()) result = line;
 
     file.close();
   }

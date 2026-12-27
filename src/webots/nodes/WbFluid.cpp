@@ -64,8 +64,7 @@ WbFluid::WbFluid(const QString &modelName, WbTokenizer *tokenizer) : WbMatter(mo
 void WbFluid::preFinalize() {
   WbMatter::preFinalize();
 
-  if (mBoundingObject->value())
-    boundingObject()->preFinalize();
+  if (mBoundingObject->value()) boundingObject()->preFinalize();
 
   setMatrixNeedUpdate();  // force the matrix update after the first ode update
 }
@@ -81,7 +80,8 @@ void WbFluid::postFinalize() {
 void WbFluid::createWrenObjects() {
   WbMatter::createWrenObjects();
   // Connects signals for further updates
-  connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this, &WbFluid::updateLineScale);
+  connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::lineScaleChanged, this,
+          &WbFluid::updateLineScale);
 
   applyChangesToWren();
 }
@@ -91,8 +91,7 @@ void WbFluid::createWrenObjects() {
 ////////////////////////////
 
 void WbFluid::createOdeObjects() {
-  if (mBoundingObject->value())
-    boundingObject()->createOdeObjects();
+  if (mBoundingObject->value()) boundingObject()->createOdeObjects();
 
   mOdeFluid = dFluidCreate(WbOdeContext::instance()->world());
   updateDensity();
@@ -101,8 +100,7 @@ void WbFluid::createOdeObjects() {
 
   createOdeGeoms();
   dGeomID g = odeGeom();
-  if (g)
-    attachGeomsToFluid(g);
+  if (g) attachGeomsToFluid(g);
 
   // Recurses through solid descendants
   WbMatter::createOdeObjects();
@@ -141,8 +139,7 @@ void WbFluid::updateBoundingObject() {
 
     createOdeGeoms();
     dGeomID g = odeGeom();
-    if (g)
-      attachGeomsToFluid(g);
+    if (g) attachGeomsToFluid(g);
   }
 
   mBoundingObjectHasChanged = true;
@@ -184,8 +181,7 @@ void WbFluid::updateDensity() {
     return;
   }
 
-  if (mOdeFluid)
-    dFluidSetDensity(mOdeFluid, mDensity->value());
+  if (mOdeFluid) dFluidSetDensity(mOdeFluid, mDensity->value());
 }
 
 void WbFluid::updateViscosity() {
@@ -196,13 +192,11 @@ void WbFluid::updateViscosity() {
     return;
   }
 
-  if (mOdeFluid)
-    dFluidSetViscosity(mOdeFluid, mViscosity->value());
+  if (mOdeFluid) dFluidSetViscosity(mOdeFluid, mViscosity->value());
 }
 
 void WbFluid::updateStreamVelocity() {
-  if (mOdeFluid)
-    dFluidSetStreamVel(mOdeFluid, mStreamVelocity->value().ptr());
+  if (mOdeFluid) dFluidSetStreamVel(mOdeFluid, mStreamVelocity->value().ptr());
 }
 
 double WbFluid::density() const {
@@ -217,8 +211,7 @@ void WbFluid::propagateSelection(bool selected) {
   select(selected);
 
   WbBaseNode *const bo = boundingObject();
-  if (bo)
-    bo->propagateSelection(selected);
+  if (bo) bo->propagateSelection(selected);
 }
 
 void WbFluid::jerk(bool resetVelocities, bool rootJerk) {
@@ -229,8 +222,7 @@ void WbFluid::jerk(bool resetVelocities, bool rootJerk) {
 
 void WbFluid::propagateBoundingObjectMaterialUpdate(bool onSelection) {
   WbBaseNode *const bo = boundingObject();
-  if (!bo)
-    return;
+  if (!bo) return;
 
   const bool triggerChange = mBoundingObjectHasChanged || onSelection;
 

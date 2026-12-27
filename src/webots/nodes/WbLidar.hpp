@@ -61,10 +61,10 @@ public:
 
   double maxRange() const override { return mMaxRange->value(); }
 
-  // These functions return the value actually used by the lidar (that was initially loaded from the world file or changed
-  // before the start of the simulation). It may be different from the current value of the field if it was changed after the
-  // start of the simulation. Once the simulation starts, such changes cannot be applied directly and are applied only after a
-  // save and reload. This is explained to the user in a warning message.
+  // These functions return the value actually used by the lidar (that was initially loaded from the world file or
+  // changed before the start of the simulation). It may be different from the current value of the field if it was
+  // changed after the start of the simulation. Once the simulation starts, such changes cannot be applied directly and
+  // are applied only after a save and reload. This is explained to the user in a warning message.
   int actualNumberOfLayers() const;
   int actualHorizontalResolution() const;
   double actualVerticalFieldOfView() const;
@@ -147,16 +147,13 @@ private:
   }
   double minRange() const override { return mMinRange->value(); }
   double explicitVerticalFieldOfView() const override {
-    if (isPlanarProjection())
-      return -1.0;
+    if (isPlanarProjection()) return -1.0;
     const int n = actualNumberOfLayers();
-    if (n > 1)
-      return actualVerticalFieldOfView() * static_cast<double>(n) / static_cast<double>(n - 1);
+    if (n > 1) return actualVerticalFieldOfView() * static_cast<double>(n) / static_cast<double>(n - 1);
     return actualFieldOfView() / static_cast<double>(width());
   }
   double verticalFieldOfView() const {
-    if (!isPlanarProjection())
-      return actualVerticalFieldOfView();
+    if (!isPlanarProjection()) return actualVerticalFieldOfView();
     return actualFieldOfView() * ((double)height() / (double)width());
   }
 
@@ -176,8 +173,7 @@ private:
   void applyCpuRangeNoise(float *data, int count);
 
   WbLidarPoint *pointArray() {
-    if (mIsRemoteExternController)
-      return mTcpCloudPoints;
+    if (mIsRemoteExternController) return mTcpCloudPoints;
     float *img = lidarImage();
     return img ? reinterpret_cast<WbLidarPoint *>(img + actualHorizontalResolution() * actualNumberOfLayers()) : NULL;
   }

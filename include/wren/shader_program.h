@@ -27,10 +27,10 @@ void wr_shader_program_set_vertex_shader_path(WrShaderProgram *program, const ch
 void wr_shader_program_set_fragment_shader_path(WrShaderProgram *program, const char *path);
 void wr_shader_program_use_uniform(WrShaderProgram *program, WrGlslLayoutUniform uniform);
 void wr_shader_program_use_uniform_buffer(WrShaderProgram *program, WrGlslLayoutUniformBuffer uniform_buffer);
-void wr_shader_program_create_custom_uniform(WrShaderProgram *program, const char *name, WrShaderProgramUniformType type,
-                                             const char *initial_value);
-void wr_shader_program_set_custom_uniform_value(WrShaderProgram *program, const char *name, WrShaderProgramUniformType type,
-                                                const char *value);
+void wr_shader_program_create_custom_uniform(WrShaderProgram *program, const char *name,
+                                             WrShaderProgramUniformType type, const char *initial_value);
+void wr_shader_program_set_custom_uniform_value(WrShaderProgram *program, const char *name,
+                                                WrShaderProgramUniformType type, const char *value);
 unsigned int wr_shader_program_get_gl_name(WrShaderProgram *program);
 bool wr_shader_program_has_vertex_shader_compilation_failed(WrShaderProgram *program);
 bool wr_shader_program_has_fragment_shader_compilation_failed(WrShaderProgram *program);

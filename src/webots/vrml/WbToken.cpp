@@ -25,20 +25,19 @@ static inline bool isNumericStartChar(char c) {
 }
 
 static inline bool parseFastDouble(const char *s, int len, double &out) {
-  if (len <= 0)
-    return false;
+  if (len <= 0) return false;
   const char *p = s;
   const char *end = s + len;
   if (*p == '+') {
     ++p;
-    if (p == end)
-      return false;
+    if (p == end) return false;
   }
   auto res = std::from_chars(p, end, out);
   return res.ec == std::errc() && res.ptr == end && std::isfinite(out);
 }
 
-WbToken::WbToken(const QString &word, int line, int column) : mLine(line), mColumn(column), mNumericValue(0.0), mWord(word) {
+WbToken::WbToken(const QString &word, int line, int column)
+    : mLine(line), mColumn(column), mNumericValue(0.0), mWord(word) {
   if (mWord.isEmpty()) {
     mType = INVALID;
     return;
@@ -68,34 +67,34 @@ WbToken::WbToken(const QString &word, int line, int column) : mLine(line), mColu
     mType = INVALID;
 }
 
-WbToken::WbToken(const char *data, int len, int line, int column, Type type, double numVal) :
-  mLine(line),
-  mColumn(column),
-  mNumericValue(numVal),
-  mWord(type == NUMERIC ? QString() : QString::fromUtf8(data, len)),
-  mType(type) {
+WbToken::WbToken(const char *data, int len, int line, int column, Type type, double numVal)
+    : mLine(line),
+      mColumn(column),
+      mNumericValue(numVal),
+      mWord(type == NUMERIC ? QString() : QString::fromUtf8(data, len)),
+      mType(type) {
   // Note: for NUMERIC tokens, callers read toDouble()/toFloat()/toInt() directly from mNumericValue;
   // only populate mWord if a non-numeric fallback ever needs it (handled lazily or for tiny non-numeric tokens).
   if (type == NUMERIC && len <= 0)
     mWord = QString();
   else if (type == NUMERIC) {
     // Keep mWord populated only when token might be printed/checked as string? Wait: WbParser checks peekWord() != "]"
-    // and WbToken::word() on numeric tokens only in error messages or skipField. Populate fast Latin1 QString only if short?
-    // Actually QString::fromLatin1(data, len) on a 6-byte number is ~8ns and guarantees 100% API compatibility with word()!
+    // and WbToken::word() on numeric tokens only in error messages or skipField. Populate fast Latin1 QString only if
+    // short? Actually QString::fromLatin1(data, len) on a 6-byte number is ~8ns and guarantees 100% API compatibility
+    // with word()!
     mWord = QString::fromLatin1(data, len);
   }
 }
 
-WbToken::WbToken(int line, int column) : mLine(line), mColumn(column), mNumericValue(0.0), mWord(QStringLiteral("end of file")), mType(END) {
-}
+WbToken::WbToken(int line, int column)
+    : mLine(line), mColumn(column), mNumericValue(0.0), mWord(QStringLiteral("end of file")), mType(END) {}
 
-WbToken::WbToken(const WbToken &other) :
-  mLine(other.mLine),
-  mColumn(other.mColumn),
-  mNumericValue(other.mNumericValue),
-  mWord(other.mWord),
-  mType(other.mType) {
-}
+WbToken::WbToken(const WbToken &other)
+    : mLine(other.mLine),
+      mColumn(other.mColumn),
+      mNumericValue(other.mNumericValue),
+      mWord(other.mWord),
+      mType(other.mType) {}
 
 float WbToken::toFloat() const {
   return isNumeric() ? static_cast<float>(mNumericValue) : 0.0f;
@@ -160,29 +159,25 @@ bool WbToken::isKeywordUtf8(const char *s, int len) {
 
 bool WbToken::isKeyword(const QString &word) {
   const int len = word.size();
-  if (len < 2 || len > 15)
-    return false;
+  if (len < 2 || len > 15) return false;
   char buf[16];
   const QChar *u = word.constData();
   for (int i = 0; i < len; ++i) {
     const ushort v = u[i].unicode();
-    if (v > 127)
-      return false;
+    if (v > 127) return false;
     buf[i] = static_cast<char>(v);
   }
   return isKeywordUtf8(buf, len);
 }
 
 bool WbToken::isValidIdentifierUtf8(const char *data, int len) {
-  if (len <= 0)
-    return false;
+  if (len <= 0) return false;
   const unsigned char c0 = static_cast<unsigned char>(data[0]);
-  if (c0 >= '0' && c0 <= '9')
-    return false;
+  if (c0 >= '0' && c0 <= '9') return false;
   for (int i = 0; i < len; ++i) {
     const unsigned char v = static_cast<unsigned char>(data[i]);
-    if (v <= 0x20 || v == 0x22 || v == 0x23 || v == 0x27 || v == 0x2c || v == 0x2e || v == 0x5b || v == 0x5c || v == 0x5d ||
-        v == 0x7b || v == 0x7d)
+    if (v <= 0x20 || v == 0x22 || v == 0x23 || v == 0x27 || v == 0x2c || v == 0x2e || v == 0x5b || v == 0x5c ||
+        v == 0x5d || v == 0x7b || v == 0x7d)
       return false;
   }
   return true;
@@ -190,26 +185,23 @@ bool WbToken::isValidIdentifierUtf8(const char *data, int len) {
 
 bool WbToken::isValidIdentifierChar(const QChar &c, int pos) {
   const ushort v = c.unicode();
-  if (v <= 0x20 || v == 0x22 || v == 0x23 || v == 0x27 || v == 0x2c || v == 0x2e || v == 0x5b || v == 0x5c || v == 0x5d ||
-      v == 0x7b || v == 0x7d)
+  if (v <= 0x20 || v == 0x22 || v == 0x23 || v == 0x27 || v == 0x2c || v == 0x2e || v == 0x5b || v == 0x5c ||
+      v == 0x5d || v == 0x7b || v == 0x7d)
     return false;
-  if (pos == 0 && v >= 0x30 && v <= 0x39)
-    return false;
+  if (pos == 0 && v >= 0x30 && v <= 0x39) return false;
   return true;
 }
 
 bool WbToken::isValidIdentifier(const QString &token) {
   const int len = token.length();
   for (int i = 0; i < len; ++i)
-    if (!isValidIdentifierChar(token[i], i))
-      return false;
+    if (!isValidIdentifierChar(token[i], i)) return false;
   return len > 0;
 }
 
 void WbToken::makeValidIdentifier(QString &id) {
   for (int i = 0; i < id.length(); ++i)
-    if (!isValidIdentifierChar(id[i], i))
-      id[i] = '_';
+    if (!isValidIdentifierChar(id[i], i)) id[i] = '_';
 }
 
 bool WbToken::isPunctuation(QChar c) {

@@ -24,12 +24,12 @@
 #include <QtCore/QDir>
 #include <QtCore/QUrl>
 
-WbProtoIcon::WbProtoIcon(const QString &modelName, const QString &protoPath, QObject *parent) :
-  QObject(parent),
-  mPath(QString("%1icons/%2.png").arg(QUrl(protoPath).adjusted(QUrl::RemoveFilename).toString()).arg(modelName)),
-  mModelName(modelName),
-  mDownloader(NULL),
-  mReady(true) {
+WbProtoIcon::WbProtoIcon(const QString &modelName, const QString &protoPath, QObject *parent)
+    : QObject(parent),
+      mPath(QString("%1icons/%2.png").arg(QUrl(protoPath).adjusted(QUrl::RemoveFilename).toString()).arg(modelName)),
+      mModelName(modelName),
+      mDownloader(NULL),
+      mReady(true) {
   if (WbUrl::isWeb(mPath)) {
     if (WbNetwork::instance()->isCachedWithMapUpdate(mPath))
       mPath = WbNetwork::instance()->get(mPath);
@@ -57,8 +57,7 @@ void WbProtoIcon::updateIcon() {
 
 void WbProtoIcon::duplicate(QDir destinationDir) {
   assert(mReady);
-  if (!QFile::exists(mPath))
-    return;
+  if (!QFile::exists(mPath)) return;
 
   if (destinationDir.exists("icons") || destinationDir.mkdir("icons"))
     WbFileUtil::forceCopy(mPath, QString("%1/icons/%2.png").arg(destinationDir.absolutePath()).arg(mModelName));

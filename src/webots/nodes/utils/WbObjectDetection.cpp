@@ -28,17 +28,17 @@
 #include "WbSphere.hpp"
 
 WbObjectDetection::WbObjectDetection(WbSolid *device, WbSolid *object, const int occlusion, const double maxRange,
-                                     const double horizontalFieldOfView) :
-  mDevice(device),
-  mObject(object),
-  mObjectRelativePosition(0.0, 0.0, 0.0),
-  mObjectSize(0.0, 0.0, 0.0),
-  mUseBoundingSphereOnly(true),
-  mMaxRange(maxRange),
-  mOdeGeomData(NULL),
-  mHorizontalFieldOfView(horizontalFieldOfView),
-  mIsOmniDirectional(mHorizontalFieldOfView > M_PI),
-  mOcclusion(occlusion) {
+                                     const double horizontalFieldOfView)
+    : mDevice(device),
+      mObject(object),
+      mObjectRelativePosition(0.0, 0.0, 0.0),
+      mObjectSize(0.0, 0.0, 0.0),
+      mUseBoundingSphereOnly(true),
+      mMaxRange(maxRange),
+      mOdeGeomData(NULL),
+      mHorizontalFieldOfView(horizontalFieldOfView),
+      mIsOmniDirectional(mHorizontalFieldOfView > M_PI),
+      mOcclusion(occlusion) {
   if (mOcclusion == ONE_RAY) {
     const WbVector3 devicePosition = mDevice->position();
     const WbVector3 direction = object->position() - devicePosition;
@@ -54,15 +54,14 @@ WbObjectDetection::~WbObjectDetection() {
 bool WbObjectDetection::hasCollided() const {
   assert(!mRaysCollisionDepth.isEmpty());
   for (int i = 0; i < mRaysCollisionDepth.size(); i++) {
-    if (mRaysCollisionDepth[i] <= 0.5 * mObjectSize[int(0.5 * i)])
-      return false;
+    if (mRaysCollisionDepth[i] <= 0.5 * mObjectSize[int(0.5 * i)]) return false;
   }
   return true;
 }
 
-void WbObjectDetection::createRays(const WbVector3 &origin, const QList<WbVector3> &directions, const WbVector3 &offset) {
-  if (!mOdeGeomData)
-    mOdeGeomData = new WbOdeGeomData(mDevice);
+void WbObjectDetection::createRays(const WbVector3 &origin, const QList<WbVector3> &directions,
+                                   const WbVector3 &offset) {
+  if (!mOdeGeomData) mOdeGeomData = new WbOdeGeomData(mDevice);
 
   QListIterator<WbVector3> it(directions);
   while (it.hasNext()) {
@@ -92,8 +91,7 @@ void WbObjectDetection::setCollided(const dGeomID rayGeom, const double depth) {
   const int index = mOcclusion == ONE_RAY ? 0 : mRayGeoms.indexOf(rayGeom);
   assert(index >= 0);
   const double d = dGeomRayGetLength(rayGeom) - depth;
-  if (mRaysCollisionDepth[index] < d)
-    mRaysCollisionDepth[index] = d;
+  if (mRaysCollisionDepth[index] < d) mRaysCollisionDepth[index] = d;
 }
 
 void WbObjectDetection::updateRayDirection() {
@@ -117,12 +115,10 @@ void WbObjectDetection::updateRayDirection() {
 }
 
 bool WbObjectDetection::recomputeRayDirection(const WbAffinePlane *frustumPlanes) {
-  if (mOcclusion == NONE)
-    return true;
+  if (mOcclusion == NONE) return true;
 
   mObject->updateTransformForPhysicsStep();
-  if (!isContainedInFrustum(frustumPlanes))
-    return false;
+  if (!isContainedInFrustum(frustumPlanes)) return false;
 
   updateRayDirection();
   return true;
@@ -155,15 +151,15 @@ bool WbObjectDetection::doesChildrenHaveBoundingObject(const WbSolid *solid) {
     return true;
   else {
     foreach (const WbSolid *sc, solid->solidChildren()) {
-      if (doesChildrenHaveBoundingObject(sc))
-        return true;
+      if (doesChildrenHaveBoundingObject(sc)) return true;
     }
   }
   return false;
 }
 
 bool WbObjectDetection::isWithinBounds(const WbAffinePlane *frustumPlanes, const WbBaseNode *boundingObject,
-                                       WbVector3 &objectSize, WbVector3 &objectRelativePosition, const WbBaseNode *rootObject) {
+                                       WbVector3 &objectSize, WbVector3 &objectRelativePosition,
+                                       const WbBaseNode *rootObject) {
   int nodeType = WB_NODE_NO_NODE;
   bool useBoundingSphere = false;
   if (boundingObject)
@@ -176,11 +172,9 @@ bool WbObjectDetection::isWithinBounds(const WbAffinePlane *frustumPlanes, const
     useBoundingSphere = true;
 
   const WbBaseNode *referenceObject = boundingObject;
-  if (useBoundingSphere)
-    referenceObject = rootObject;
+  if (useBoundingSphere) referenceObject = rootObject;
   const WbPose *pose = dynamic_cast<const WbPose *>(referenceObject);
-  if (!pose)
-    pose = referenceObject->upperPose();
+  if (!pose) pose = referenceObject->upperPose();
   assert(pose);
   const WbMatrix3 objectRotation = pose->rotationMatrix();
   WbVector3 objectPosition = pose->position();
@@ -195,8 +189,7 @@ bool WbObjectDetection::isWithinBounds(const WbAffinePlane *frustumPlanes, const
     for (int i = 0; i < group->childCount(); ++i) {
       boundingObject = group->child(i);
       if (!visible) {
-        if (isWithinBounds(frustumPlanes, boundingObject, objectSize, objectRelativePosition))
-          visible = true;
+        if (isWithinBounds(frustumPlanes, boundingObject, objectSize, objectRelativePosition)) visible = true;
       } else {
         WbVector3 newObjectSize, newObjectRelativePosition;
         if (isWithinBounds(frustumPlanes, boundingObject, newObjectSize, newObjectRelativePosition))
@@ -241,7 +234,8 @@ bool WbObjectDetection::isWithinBounds(const WbAffinePlane *frustumPlanes, const
         const int yDimension = elevationGrid->yDimension();
         for (int i = 0; i < xDimension; ++i) {
           for (int j = 0; j < yDimension; ++j)
-            points.append(objectRotation * WbVector3(xSpacing * i, elevationGrid->height(i + j * xDimension), ySpacing * j) +
+            points.append(objectRotation *
+                              WbVector3(xSpacing * i, elevationGrid->height(i + j * xDimension), ySpacing * j) +
                           objectPosition);
         }
         break;
@@ -303,14 +297,12 @@ bool WbObjectDetection::isWithinBounds(const WbAffinePlane *frustumPlanes, const
         continue;  // use points at the back of the planar device only partly inside the frustum
       }
 
-      if (inside)
-        pointsInside++;
+      if (inside) pointsInside++;
       pointsInFrustum.append(points[i]);
     }
 
     // no points in front of the device
-    if (pointsInFrustum.size() == 0)
-      return false;
+    if (pointsInFrustum.size() == 0) return false;
     // no point inside the frustum
     if (pointsInside == 0) {
       // no point is in the frustum, we need to make sure the object is 'crossing' the frustum
@@ -347,8 +339,8 @@ bool WbObjectDetection::isWithinBounds(const WbAffinePlane *frustumPlanes, const
     objectSize.setY(maxY - minY);
     objectSize.setZ(maxZ - minZ);
     mUseBoundingSphereOnly = false;
-  } else if (useBoundingSphere ||
-             (boundingObject && (nodeType == WB_NODE_SPHERE || nodeType == WB_NODE_CYLINDER || nodeType == WB_NODE_CAPSULE))) {
+  } else if (useBoundingSphere || (boundingObject && (nodeType == WB_NODE_SPHERE || nodeType == WB_NODE_CYLINDER ||
+                                                      nodeType == WB_NODE_CAPSULE))) {
     double outsidePart[4] = {0.0, 0.0, 0.0, 0.0};
     if (useBoundingSphere) {
       WbBoundingSphere *boundingSphere = rootObject->boundingSphere();
@@ -386,11 +378,11 @@ bool WbObjectDetection::isWithinBounds(const WbAffinePlane *frustumPlanes, const
       if (nodeType == WB_NODE_CYLINDER || nodeType == WB_NODE_CAPSULE) {
         const WbMatrix3 rotation = deviceInverseRotation * objectRotation;
         const double xRange =
-          fabs(rotation(0, 2) * height) + 2 * radius * sqrt(qMax(0.0, 1.0 - rotation(0, 2) * rotation(0, 2)));
+            fabs(rotation(0, 2) * height) + 2 * radius * sqrt(qMax(0.0, 1.0 - rotation(0, 2) * rotation(0, 2)));
         const double yRange =
-          fabs(rotation(1, 2) * height) + 2 * radius * sqrt(qMax(0.0, 1.0 - rotation(1, 2) * rotation(1, 2)));
+            fabs(rotation(1, 2) * height) + 2 * radius * sqrt(qMax(0.0, 1.0 - rotation(1, 2) * rotation(1, 2)));
         const double zRange =
-          fabs(rotation(2, 2) * height) + 2 * radius * sqrt(qMax(0.0, 1.0 - rotation(2, 2) * rotation(2, 2)));
+            fabs(rotation(2, 2) * height) + 2 * radius * sqrt(qMax(0.0, 1.0 - rotation(2, 2) * rotation(2, 2)));
         objectSize = WbVector3(xRange, yRange, zRange);
         mUseBoundingSphereOnly = false;
       }
@@ -416,8 +408,7 @@ bool WbObjectDetection::isWithinBounds(const WbAffinePlane *frustumPlanes, const
         }
       }
 
-      if (!inside)
-        return false;  // object not visible in case of omnidirectional device
+      if (!inside) return false;  // object not visible in case of omnidirectional device
     }
 
     objectRelativePosition = deviceInverseRotation * (objectPosition - devicePosition);
@@ -427,7 +418,7 @@ bool WbObjectDetection::isWithinBounds(const WbAffinePlane *frustumPlanes, const
       objectSize.setY(objectSize.y() - outsidePart[RIGHT] - outsidePart[LEFT]);
       objectSize.setZ(objectSize.z() - outsidePart[BOTTOM] - outsidePart[TOP]);
       objectRelativePosition +=
-        0.5 * WbVector3(0, outsidePart[RIGHT] - outsidePart[LEFT], outsidePart[BOTTOM] - outsidePart[TOP]);
+          0.5 * WbVector3(0, outsidePart[RIGHT] - outsidePart[LEFT], outsidePart[BOTTOM] - outsidePart[TOP]);
     }
   }
   return true;
@@ -450,11 +441,9 @@ bool WbObjectDetection::recursivelyCheckIfWithinBounds(const WbSolid *solid, con
 bool WbObjectDetection::isContainedInFrustum(const WbAffinePlane *frustumPlanes) {
   assert(mObject);
   const bool useBoundingSphereOnly = mUseBoundingSphereOnly;
-  if (!recursivelyCheckIfWithinBounds(mObject, false, frustumPlanes))
-    return false;
+  if (!recursivelyCheckIfWithinBounds(mObject, false, frustumPlanes)) return false;
   // check distance
-  if (distance() > (mMaxRange + mObjectSize.x() / 2.0))
-    return false;
+  if (distance() > (mMaxRange + mObjectSize.x() / 2.0)) return false;
 
   if (mOcclusion != NONE && (mRayGeoms.isEmpty() || useBoundingSphereOnly != mUseBoundingSphereOnly))
     updateRayDirection();

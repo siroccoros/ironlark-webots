@@ -19,23 +19,23 @@
 #include "../../c/webots/radar_target.h"
 
 namespace webots {
-  typedef WbRadarTarget RadarTarget;
+typedef WbRadarTarget RadarTarget;
 
-  class Radar : public Device {
-  public:
-    explicit Radar(const std::string &name) : Device(name) {}  // Use Robot::getRadar() instead
-    explicit Radar(WbDeviceTag tag) : Device(tag) {}
-    virtual ~Radar() {}
-    virtual void enable(int samplingPeriod);
-    virtual void disable();
-    int getSamplingPeriod() const;
-    int getNumberOfTargets() const;
-    const RadarTarget *getTargets() const;
-    double getMinRange() const;
-    double getMaxRange() const;
-    double getHorizontalFov() const;
-    double getVerticalFov() const;
-  };
+class Radar : public Device {
+public:
+  explicit Radar(const std::string &name) : Device(name) {}  // Use Robot::getRadar() instead
+  explicit Radar(WbDeviceTag tag) : Device(tag) {}
+  virtual ~Radar() {}
+  virtual void enable(int samplingPeriod);
+  virtual void disable();
+  int getSamplingPeriod() const;
+  int getNumberOfTargets() const;
+  const RadarTarget *getTargets() const;
+  double getMinRange() const;
+  double getMaxRange() const;
+  double getHorizontalFov() const;
+  double getVerticalFov() const;
+};
 }  // namespace webots
 
 #endif  // RADAR_HPP

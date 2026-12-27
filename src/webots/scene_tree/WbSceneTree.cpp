@@ -79,11 +79,11 @@ struct TreeItemState {
   QList<TreeItemState *> children;
 };
 
-WbSceneTree::WbSceneTree(QWidget *parent) :
-  QWidget(parent),
-  mSplitter(new QSplitter(Qt::Vertical, this)),
-  mActionManager(WbActionManager::instance()),
-  mClipboard(WbClipboard::instance()) {
+WbSceneTree::WbSceneTree(QWidget *parent)
+    : QWidget(parent),
+      mSplitter(new QSplitter(Qt::Vertical, this)),
+      mActionManager(WbActionManager::instance()),
+      mClipboard(WbClipboard::instance()) {
   mModel = NULL;
   mPendingWorld = NULL;
   mTreeView = NULL;
@@ -129,20 +129,26 @@ WbSceneTree::WbSceneTree(QWidget *parent) :
           &WbSceneTree::moveViewpointToObject);
   connect(mActionManager->action(WbAction::RESET_VALUE), &QAction::triggered, this, &WbSceneTree::reset);
   connect(mActionManager->action(WbAction::EDIT_FIELD), &QAction::triggered, this, &WbSceneTree::showFieldEditor);
-  connect(mActionManager->action(WbAction::CONVERT_TO_BASE_NODES), &QAction::triggered, this, &WbSceneTree::convertToBaseNode);
+  connect(mActionManager->action(WbAction::CONVERT_TO_BASE_NODES), &QAction::triggered, this,
+          &WbSceneTree::convertToBaseNode);
   connect(mActionManager->action(WbAction::CONVERT_ROOT_TO_BASE_NODES), &QAction::triggered, this,
           &WbSceneTree::convertRootToBaseNode);
   connect(mActionManager->action(WbAction::OPEN_HELP), &QAction::triggered, this, &WbSceneTree::help);
-  connect(mActionManager->action(WbAction::EDIT_PROTO_SOURCE), &QAction::triggered, this, &WbSceneTree::editProtoInTextEditor);
-  connect(mActionManager->action(WbAction::SHOW_PROTO_SOURCE), &QAction::triggered, this, &WbSceneTree::openProtoInTextEditor);
+  connect(mActionManager->action(WbAction::EDIT_PROTO_SOURCE), &QAction::triggered, this,
+          &WbSceneTree::editProtoInTextEditor);
+  connect(mActionManager->action(WbAction::SHOW_PROTO_SOURCE), &QAction::triggered, this,
+          &WbSceneTree::openProtoInTextEditor);
   connect(mActionManager->action(WbAction::SHOW_PROTO_RESULT), &QAction::triggered, this,
           &WbSceneTree::openTemplateInstanceInTextEditor);
   connect(mActionManager->action(WbAction::EXPORT_URDF), &QAction::triggered, this, &WbSceneTree::exportUrdf);
   connect(WbUndoStack::instance(), &WbUndoStack::changed, this, &WbSceneTree::updateValue);
 
-  connect(WbTemplateManager::instance(), &WbTemplateManager::preNodeRegeneration, this, &WbSceneTree::prepareNodeRegeneration);
-  connect(WbTemplateManager::instance(), &WbTemplateManager::abortNodeRegeneration, this, &WbSceneTree::abortNodeRegeneration);
-  connect(WbTemplateManager::instance(), &WbTemplateManager::postNodeRegeneration, this, &WbSceneTree::applyNodeRegeneration);
+  connect(WbTemplateManager::instance(), &WbTemplateManager::preNodeRegeneration, this,
+          &WbSceneTree::prepareNodeRegeneration);
+  connect(WbTemplateManager::instance(), &WbTemplateManager::abortNodeRegeneration, this,
+          &WbSceneTree::abortNodeRegeneration);
+  connect(WbTemplateManager::instance(), &WbTemplateManager::postNodeRegeneration, this,
+          &WbSceneTree::applyNodeRegeneration);
 }
 
 WbSceneTree::~WbSceneTree() {
@@ -189,19 +195,16 @@ void WbSceneTree::restoreState(WbTreeView *t1, WbTreeView *t2, const QModelIndex
     QModelIndex j2 = t2->model()->index(i, 0, i2);
 
     // break when no more children
-    if (!j1.isValid() || !j2.isValid())
-      break;
+    if (!j1.isValid() || !j2.isValid()) break;
 
     // recurse into tree
     restoreState(t1, t2, j1, j2);
 
     // restore 'expanded' state
-    if (t1->isExpanded(j1))
-      t2->setExpanded(j2, true);
+    if (t1->isExpanded(j1)) t2->setExpanded(j2, true);
 
     // restore current selection
-    if (j1 == selectedIndex)
-      t2->setCurrentIndex(j2);
+    if (j1 == selectedIndex) t2->setCurrentIndex(j2);
   }
 }
 
@@ -211,16 +214,14 @@ void WbSceneTree::showEvent(QShowEvent *event) {
 }
 
 void WbSceneTree::ensureWorldLoaded() {
-  if (!mPendingWorld)
-    return;
+  if (!mPendingWorld) return;
   WbWorld *w = mPendingWorld;
   mPendingWorld = NULL;
   setWorld(w);
 }
 
 void WbSceneTree::setWorld(WbWorld *world) {
-  if (!world)
-    return;
+  if (!world) return;
   // Defer building thousands of Qt tree model items until the Scene Tree is actually visible & rendered!
   if (!isVisible() || width() <= 0 || !WbSimulationState::instance()->isRendering()) {
     delete mTreeView;
@@ -291,8 +292,7 @@ void WbSceneTree::setWorld(WbWorld *world) {
   mSplitter->setStretchFactor(1, 0);
 
   // set focus if needed
-  if (hasFocus)
-    mTreeView->setFocus(Qt::OtherFocusReason);
+  if (hasFocus) mTreeView->setFocus(Qt::OtherFocusReason);
 
   // just to know if we are reloading
   mWorldFileName = world->fileName();
@@ -371,8 +371,7 @@ void WbSceneTree::copy() {
 }
 
 void WbSceneTree::paste() {
-  if (!mSelectedItem)
-    return;
+  if (!mSelectedItem) return;
 
   const QList<WbExternProto *> &clipboardBuffer = WbProtoManager::instance()->externProtoClipboardBuffer();
   foreach (const WbExternProto *item, clipboardBuffer)
@@ -391,11 +390,11 @@ void WbSceneTree::pasteInSFValue() {
   WbValue *item = field->value();
 
   if (mClipboard->type() == WB_SF_NODE) {
-    const QString &nodeString = mClipboard->computeNodeExportStringForInsertion(selectedItem->parent()->node(), field, -1);
+    const QString &nodeString =
+        mClipboard->computeNodeExportStringForInsertion(selectedItem->parent()->node(), field, -1);
     WbNodeOperations::OperationResult result = WbNodeOperations::instance()->importNode(
-      selectedItem->parent()->node(), field, -1, WbNodeOperations::FROM_PASTE, nodeString);
-    if (result == WbNodeOperations::FAILURE)
-      return;
+        selectedItem->parent()->node(), field, -1, WbNodeOperations::FROM_PASTE, nodeString);
+    if (result == WbNodeOperations::FAILURE) return;
 
     if (result == WbNodeOperations::SUCCESS) {
       // update selection scroll position
@@ -434,8 +433,7 @@ void WbSceneTree::pasteInMFValue() {
     assert(field && field->isMultiple());
 
     parentItem = static_cast<WbMultipleValue *>(field->value());
-    if (nodeItem->isNode() || nodeItem->hasNode())
-      parentNode = nodeItem->node();
+    if (nodeItem->isNode() || nodeItem->hasNode()) parentNode = nodeItem->node();
   } else {
     // sibling is selected (node or item)
     fieldItem = mSelectedItem->parent();
@@ -444,8 +442,7 @@ void WbSceneTree::pasteInMFValue() {
 
     index = mSelectedItem->row() + 1;
     parentItem = static_cast<WbMultipleValue *>(field->value());
-    if (mSelectedItem->isNode())
-      parentNode = mSelectedItem->node()->parentNode();
+    if (mSelectedItem->isNode()) parentNode = mSelectedItem->node()->parentNode();
   }
 
   if (mClipboard->type() == WB_SF_NODE) {
@@ -453,10 +450,9 @@ void WbSceneTree::pasteInMFValue() {
 
     // if newNode is in a template regenerated field, its pointer will be invalid after this call
     const QString &nodeString = mClipboard->computeNodeExportStringForInsertion(parentNode, field, index);
-    WbNodeOperations::OperationResult result =
-      WbNodeOperations::instance()->importNode(parentNode, field, index, WbNodeOperations::FROM_PASTE, nodeString, true);
-    if (result == WbNodeOperations::FAILURE)
-      return;
+    WbNodeOperations::OperationResult result = WbNodeOperations::instance()->importNode(
+        parentNode, field, index, WbNodeOperations::FROM_PASTE, nodeString, true);
+    if (result == WbNodeOperations::FAILURE) return;
 
     if (result == WbNodeOperations::SUCCESS) {
       // update selection and scroll position
@@ -495,19 +491,18 @@ void WbSceneTree::del(WbNode *nodeToDel) {
   bool dictionaryUpdated = false;
   if (node) {
     dictionaryUpdated = WbVrmlNodeUtilities::hasAreferredDefNodeDescendant(node);
-    if (dictionaryUpdated &&
-        WbMessageBox::question(
-          tr("This node is a DEF node, or has a descendant DEF node, on which at least one external USE node depends. "
-             "Deleting it will make its USE nodes to refer to a previous node having the same DEF keyword if it exists, "
-             "or will turn its first USE node into a DEF node.\n"
-             "Do you want to continue?"),
-          this, tr("DEF node deletion")) == QMessageBox::Cancel)
+    if (dictionaryUpdated && WbMessageBox::question(tr("This node is a DEF node, or has a descendant DEF node, on "
+                                                       "which at least one external USE node depends. "
+                                                       "Deleting it will make its USE nodes to refer to a previous "
+                                                       "node having the same DEF keyword if it exists, "
+                                                       "or will turn its first USE node into a DEF node.\n"
+                                                       "Do you want to continue?"),
+                                                    this, tr("DEF node deletion")) == QMessageBox::Cancel)
       return;
 
     bool previousRowsAboutToBeRemoved = mRowsAreAboutToBeRemoved;
     mFieldEditor->editField(NULL, NULL);  // reset field editor
-    if (!(node->isUseNode() && deletedItem->isSFNode()))
-      mRowsAreAboutToBeRemoved = true;
+    if (!(node->isUseNode() && deletedItem->isSFNode())) mRowsAreAboutToBeRemoved = true;
     // else no rows will be deleted
 
     if (!WbNodeOperations::instance()->deleteNode(node)) {
@@ -588,8 +583,8 @@ void WbSceneTree::reset() {
     // template regeneration so that the field pointer is valid when applying the
     // default value
     bool blockTemplateRegeneration =
-      field->isTemplateRegenerator() && ((sfnode && dynamic_cast<const WbSFNode *>(defaultValue)->value() != NULL) ||
-                                         (mfnode && dynamic_cast<const WbMFNode *>(defaultValue)->size() > 0));
+        field->isTemplateRegenerator() && ((sfnode && dynamic_cast<const WbSFNode *>(defaultValue)->value() != NULL) ||
+                                           (mfnode && dynamic_cast<const WbMFNode *>(defaultValue)->size() > 0));
 
     // notify node deletion (needed for example to propagate it during the streaming)
     if (sfnode && sfnode->value() != NULL)
@@ -616,7 +611,7 @@ void WbSceneTree::reset() {
 #ifndef NDEBUG
         const WbNodeOperations::OperationResult result =
 #endif
-          WbNodeOperations::instance()->initNewNode(newNode, parentNode, field, -1, true);
+            WbNodeOperations::instance()->initNewNode(newNode, parentNode, field, -1, true);
         assert(result != WbNodeOperations::FAILURE);
       }
 
@@ -633,7 +628,7 @@ void WbSceneTree::reset() {
 #ifndef NDEBUG
         const WbNodeOperations::OperationResult result =
 #endif
-          WbNodeOperations::instance()->initNewNode(newNode, parentNode, field, i, true);
+            WbNodeOperations::instance()->initNewNode(newNode, parentNode, field, i, true);
         assert(result != WbNodeOperations::FAILURE);
         ++i;
       }
@@ -643,8 +638,7 @@ void WbSceneTree::reset() {
     // no undo function available for SFNode and MFNode
     WbUndoStack::instance()->clear();
 
-    if (dictionaryNeedsUpdate)
-      WbNodeOperations::instance()->updateDictionary(false, NULL);
+    if (dictionaryNeedsUpdate) WbNodeOperations::instance()->updateDictionary(false, NULL);
     updateSelection();
 
   } else {
@@ -667,9 +661,9 @@ void WbSceneTree::transform(const QString &modelName) {
   const WbNodeUtilities::Answer answer = WbNodeUtilities::isSuitableForTransform(currentNode, modelName, NULL);
   if (answer == WbNodeUtilities::LOOSING_INFO) {
     const QString message = tr("Warning: Turning a %1 into a %2 will loose some information%3")
-                              .arg(currentNode->nodeModelName())
-                              .arg(modelName)
-                              .arg(modelName == "Transform" ? tr(", including possibly children.") : ".") +
+                                .arg(currentNode->nodeModelName())
+                                .arg(modelName)
+                                .arg(modelName == "Transform" ? tr(", including possibly children.") : ".") +
                             "\n" + tr("Do you still want to proceed?");
     if (WbMessageBox::question(message, this) == QMessageBox::Cancel) {
       mFieldEditor->updateValue();
@@ -677,8 +671,8 @@ void WbSceneTree::transform(const QString &modelName) {
     }
   }
 
-  mRowsAreAboutToBeRemoved = true;  // As rows may be removed during the transform operation, we deactivate the item selection
-                                    // update and restore it afterwards
+  mRowsAreAboutToBeRemoved = true;  // As rows may be removed during the transform operation, we deactivate the item
+                                    // selection update and restore it afterwards
 
   const QModelIndex currentModelIndex = mModel->itemToIndex(mSelectedItem);
   const bool isExpanded = mTreeView->isExpanded(currentModelIndex);
@@ -686,8 +680,7 @@ void WbSceneTree::transform(const QString &modelName) {
   WbTreeItem *selectedItem = mSelectedItem;
 
   WbGroup *group = dynamic_cast<WbGroup *>(currentNode);
-  if (group && modelName == "Transform")
-    group->deleteAllSolids();
+  if (group && modelName == "Transform") group->deleteAllSolids();
 
   // create new node
   WbNode::setGlobalParentNode(currentNode->parentNode());
@@ -704,8 +697,7 @@ void WbSceneTree::transform(const QString &modelName) {
   foreach (const WbField *originalField, fields) {
     // copy field if it exists
     WbField *const newField = newNode->findField(originalField->name());
-    if (newField)
-      newField->copyValueFrom(originalField);
+    if (newField) newField->copyValueFrom(originalField);
   }
   newNode->setDefName(currentNode->defName());
   WbNode::setGlobalParentNode(NULL);
@@ -713,7 +705,7 @@ void WbSceneTree::transform(const QString &modelName) {
   // reassign pointer in parent
   WbField *parentField = selectedItem->parent()->field();
   const WbNode *upperTemplate =
-    WbVrmlNodeUtilities::findUpperTemplateNeedingRegenerationFromField(parentField, currentNode->parentNode());
+      WbVrmlNodeUtilities::findUpperTemplateNeedingRegenerationFromField(parentField, currentNode->parentNode());
   bool isInsideATemplateRegenerator = upperTemplate && upperTemplate != currentNode;
   if (selectedItem->isSFNode()) {
     WbSFNode *const sfnode = dynamic_cast<WbSFNode *>(selectedItem->field()->value());
@@ -737,8 +729,7 @@ void WbSceneTree::transform(const QString &modelName) {
     newNode->parentNode()->redirectInternalFields(parentField);
   WbTemplateManager::instance()->blockRegeneration(false);
 
-  if (!isInsideATemplateRegenerator)
-    static_cast<WbBaseNode *>(newNode)->finalize();
+  if (!isInsideATemplateRegenerator) static_cast<WbBaseNode *>(newNode)->finalize();
 
   mRowsAreAboutToBeRemoved = false;
 
@@ -791,13 +782,14 @@ void WbSceneTree::convertProtoToBaseNode(bool rootOnly) {
         asset.replace("\"", "");
         if (!WbUrl::isWeb(asset) && QDir::isRelativePath(asset)) {
           QString newUrl = QString("\"%1\"").arg(WbUrl::combinePaths(asset, currentNode->proto()->url()));
-          nodeString.replace(QString("\"%1\"").arg(asset), newUrl.replace(WbStandardPaths::webotsHomePath(), "webots://"));
+          nodeString.replace(QString("\"%1\"").arg(asset),
+                             newUrl.replace(WbStandardPaths::webotsHomePath(), "webots://"));
         }
       }
     }
 
     const bool skipTemplateRegeneration =
-      WbVrmlNodeUtilities::findUpperTemplateNeedingRegenerationFromField(parentField, parentNode);
+        WbVrmlNodeUtilities::findUpperTemplateNeedingRegenerationFromField(parentField, parentNode);
     if (skipTemplateRegeneration)
       // PROTO will be regenerated after importing the converted node
       parentField->blockSignals(true);
@@ -805,8 +797,7 @@ void WbSceneTree::convertProtoToBaseNode(bool rootOnly) {
     mRowsAreAboutToBeRemoved = true;
     WbNodeOperations::instance()->deleteNode(currentNode);
     mRowsAreAboutToBeRemoved = false;
-    if (skipTemplateRegeneration)
-      parentField->blockSignals(false);
+    if (skipTemplateRegeneration) parentField->blockSignals(false);
 
     // backup clipboard data
     const QList<QString> previousClipboardBuffer(WbProtoManager::instance()->externProtoClipboardBufferUrls());
@@ -819,17 +810,17 @@ void WbSceneTree::convertProtoToBaseNode(bool rootOnly) {
       if (!previousUrl.isEmpty()) {
         WbLog::warning(tr("Conflicting declarations for '%1' are provided: %2 and %3, the first one will be used. "
                           "To use the other instead you will need to change it manually in the world file.")
-                         .arg(item.first)
-                         .arg(previousUrl)
-                         .arg(item.second));
+                           .arg(item.first)
+                           .arg(previousUrl)
+                           .arg(item.second));
         WbProtoManager::instance()->saveToExternProtoClipboardBuffer(previousUrl);
       } else
         WbProtoManager::instance()->saveToExternProtoClipboardBuffer(item.second);
     }
 
     // import new node
-    if (WbNodeOperations::instance()->importNode(parentNode, parentField, index, WbNodeOperations::DEFAULT, nodeString) ==
-        WbNodeOperations::SUCCESS) {
+    if (WbNodeOperations::instance()->importNode(parentNode, parentField, index, WbNodeOperations::DEFAULT,
+                                                 nodeString) == WbNodeOperations::SUCCESS) {
       WbNode *node = NULL;
       if (parentField->type() == WB_SF_NODE) {
         node = static_cast<WbSFNode *>(parentField->value())->value();
@@ -838,8 +829,7 @@ void WbSceneTree::convertProtoToBaseNode(bool rootOnly) {
         node = static_cast<WbMFNode *>(parentField->value())->item(index);
         mTreeView->setCurrentIndex(mModel->findModelIndexFromNode(node));
       }
-      if (isFollowedNode)
-        viewpoint->startFollowUp(dynamic_cast<WbSolid *>(node), true);
+      if (isFollowedNode) viewpoint->startFollowUp(dynamic_cast<WbSolid *>(node), true);
     }
     WbWorld::instance()->setModifiedFromSceneTree();
     WbProtoManager::instance()->resetExternProtoClipboardBuffer(previousClipboardBuffer);
@@ -852,18 +842,15 @@ void WbSceneTree::convertProtoToBaseNode(bool rootOnly) {
 }
 
 void WbSceneTree::moveViewpointToObject() {
-  if (!mSelectedItem)
-    return;
+  if (!mSelectedItem) return;
 
   const WbTreeItem *itemToMoveTo = mSelectedItem;
   while (true) {
     if (itemToMoveTo->isNode() || itemToMoveTo->isSFNode()) {
       WbNode *node = itemToMoveTo->node();
       WbBaseNode *baseNode = dynamic_cast<WbBaseNode *>(node);
-      if (baseNode && WbWorld::instance()->viewpoint()->moveViewpointToObject(baseNode))
-        break;
-      if (node->isTopLevel())
-        break;
+      if (baseNode && WbWorld::instance()->viewpoint()->moveViewpointToObject(baseNode)) break;
+      if (node->isTopLevel()) break;
     }
     itemToMoveTo = itemToMoveTo->parent();
   }
@@ -874,15 +861,15 @@ bool WbSceneTree::insertInertiaMatrix(const WbField *selectedField) {
   const int n = internalFields.size();
   const QString &selectedFieldName = (n > 0) ? internalFields.at(0)->name() : selectedField->name();
 
-  if (selectedFieldName != "inertiaMatrix")
-    return false;
+  if (selectedFieldName != "inertiaMatrix") return false;
 
   WbPhysics *physics = NULL, *internalPhysics = NULL;
   WbSolid *solid = NULL;
   bool validBoundingObject = false;
   bool parameter = selectedField->alias().isEmpty() == false;
 
-  if (n <= 1) {  // selectedField is either a non-parameter 'inertiaMatrix' field or a parameter with only one internal field
+  if (n <=
+      1) {  // selectedField is either a non-parameter 'inertiaMatrix' field or a parameter with only one internal field
     const WbField *p = NULL;
     const WbField *ip = NULL;
     if (parameter == false) {  // non-parameter case
@@ -909,8 +896,7 @@ bool WbSceneTree::insertInertiaMatrix(const WbField *selectedField) {
 
   WbAddInertiaMatrixDialog dialog(validBoundingObject && !parameter, this);
 
-  if (dialog.exec() == QDialog::Rejected)
-    return true;
+  if (dialog.exec() == QDialog::Rejected) return true;
 
   WbMFVector3 *const mfvector3 = dynamic_cast<WbMFVector3 *>(selectedField->value());
   assert(mfvector3->size() == 0);
@@ -923,7 +909,8 @@ bool WbSceneTree::insertInertiaMatrix(const WbField *selectedField) {
 
     if (physics && physics->centerOfMass().size() == 0) {
       physics->setCenterOfMass(0.0, 0.0, 0.0, true);
-      physics->parsingInfo(tr("A center of mass is mandatory when using inertiaMatrix. Default center of mass inserted."));
+      physics->parsingInfo(
+          tr("A center of mass is mandatory when using inertiaMatrix. Default center of mass inserted."));
     }
 
     mfvector3->insertItem(0, WbVector3(1.0, 1.0, 1.0));
@@ -967,8 +954,7 @@ void WbSceneTree::addNew() {
     WbMultipleValue *const mvalue = dynamic_cast<WbMultipleValue *>(selectedField->value());
     const WbMFNode *const mfnode = dynamic_cast<WbMFNode *>(selectedField->value());
     if (mvalue && !mfnode) {
-      if (insertInertiaMatrix(selectedField))
-        return;
+      if (insertInertiaMatrix(selectedField)) return;
 
       // add default item
       WbUndoStack::instance()->push(new WbAddItemCommand(selectedField, mvalue, newNodeIndex));
@@ -976,8 +962,7 @@ void WbSceneTree::addNew() {
     }
 
     selectedNodeParent = mSelectedItem->parent()->node();
-    if (!selectedNodeParent)
-      return;
+    if (!selectedNodeParent) return;
   } else {  // node
     newNodeIndex = mSelectedItem->row() + 1;
     selectedFieldItem = mSelectedItem->parent();
@@ -987,16 +972,16 @@ void WbSceneTree::addNew() {
 
   assert(selectedNodeParent && selectedField);
   if (selectedField->name().startsWith("device") && WbNodeUtilities::hasARobotAncestor(selectedNodeParent) == false) {
-    WbMessageBox::info("You cannot insert a device inside a Joint node which is not part of a Robot. Consider transforming the "
-                       "Solid at the top into a Robot",
-                       this, "Device insertion disabled");
+    WbMessageBox::info(
+        "You cannot insert a device inside a Joint node which is not part of a Robot. Consider transforming the "
+        "Solid at the top into a Robot",
+        this, "Device insertion disabled");
     return;
   }
 
   WbAddNodeDialog dialog(selectedNodeParent, selectedField, newNodeIndex, this);
 
-  if (dialog.exec() == QDialog::Rejected)
-    return;
+  if (dialog.exec() == QDialog::Rejected) return;
 
   // create node
   WbNode::setGlobalParentNode(selectedNodeParent);
@@ -1023,9 +1008,8 @@ void WbSceneTree::addNew() {
   }
 
   const WbNodeOperations::OperationResult result =
-    WbNodeOperations::instance()->initNewNode(newNode, selectedNodeParent, selectedField, newNodeIndex);
-  if (result == WbNodeOperations::FAILURE)
-    return;
+      WbNodeOperations::instance()->initNewNode(newNode, selectedNodeParent, selectedField, newNodeIndex);
+  if (result == WbNodeOperations::FAILURE) return;
   const bool isNodeRegenerated = result == WbNodeOperations::REGENERATION_REQUIRED;
 
   // if selectedField is a template regenerator, the parent will anyway be regenerated
@@ -1068,13 +1052,11 @@ void WbSceneTree::updateApplicationActions() {
 }
 
 bool WbSceneTree::isPasteAllowed() {
-  if (!mSelectedItem || mSelectedItem->isInvalid() || mClipboard->isEmpty())
-    return false;
+  if (!mSelectedItem || mSelectedItem->isInvalid() || mClipboard->isEmpty()) return false;
 
   WbField *field = NULL;
   if (mClipboard->type() == WB_SF_NODE) {
-    if (mSelectedItem->isItem())
-      return false;
+    if (mSelectedItem->isItem()) return false;
 
     if (mSelectedItem->isField() && !(mSelectedItem->field()->type() & WB_SF_NODE))
       // selected field is neither SFNode nor MFNode
@@ -1091,19 +1073,18 @@ bool WbSceneTree::isPasteAllowed() {
     }
 
     // prevent pasting a node between WorldInfo and Viewpoint nodes
-    if (parentNode->isWorldRoot() && mSelectedItem->row() < 1)
-      return false;
+    if (parentNode->isWorldRoot() && mSelectedItem->row() < 1) return false;
 
-    if (!(field->type() & WB_SF_NODE))
-      return false;
+    if (!(field->type() & WB_SF_NODE)) return false;
 
     // semantic checks
     const WbClipboard::WbClipboardNodeInfo *clipboardNodeInfo = mClipboard->nodeInfo();
     const QString &nodeModelName = clipboardNodeInfo->nodeModelName;
     QString errorMessage;
     if (!WbNodeUtilities::isAllowedToInsert(field, parentNode, errorMessage,
-                                            static_cast<const WbBaseNode *>(parentNode)->nodeUse(), clipboardNodeInfo->slotType,
-                                            nodeModelName, clipboardNodeInfo->modelName, clipboardNodeInfo->protoParentList))
+                                            static_cast<const WbBaseNode *>(parentNode)->nodeUse(),
+                                            clipboardNodeInfo->slotType, nodeModelName, clipboardNodeInfo->modelName,
+                                            clipboardNodeInfo->protoParentList))
       return false;
 
     if (clipboardNodeInfo->hasADeviceDescendant)
@@ -1122,7 +1103,8 @@ bool WbSceneTree::isPasteAllowed() {
       field = mSelectedItem->parent()->field();
   }
 
-  if (mSelectedItem->isNode() || mSelectedItem->isSFNode() || !field || (field->isMultiple() && !mSelectedItem->canInsert()))
+  if (mSelectedItem->isNode() || mSelectedItem->isSFNode() || !field ||
+      (field->isMultiple() && !mSelectedItem->canInsert()))
     return false;
 
   int selectedType = mSelectedItem->field()->singleType();
@@ -1210,15 +1192,15 @@ void WbSceneTree::updateSelection() {
   if (mSelectedItem->node() && mSelectedItem->node()->isProtoInstance()) {
     WbContextMenuGenerator::enableProtoActions(true);
     const QString &url = mSelectedItem->node()->proto()->url();
-    WbContextMenuGenerator::enableExternProtoActions(WbUrl::isWeb(url) && WbNetwork::instance()->isCachedWithMapUpdate(url));
+    WbContextMenuGenerator::enableExternProtoActions(WbUrl::isWeb(url) &&
+                                                     WbNetwork::instance()->isCachedWithMapUpdate(url));
   } else {
     WbContextMenuGenerator::enableProtoActions(false);
     WbContextMenuGenerator::enableExternProtoActions(false);
   }
 
   QWidget *lastEditorWidget = mFieldEditor->lastEditorWidget();
-  if (lastEditorWidget)
-    setTabOrder(lastEditorWidget, mTreeView);
+  if (lastEditorWidget) setTabOrder(lastEditorWidget, mTreeView);
 
   updateToolbar();
 
@@ -1257,8 +1239,7 @@ void WbSceneTree::stopWatching(const QModelIndex &index) {
 bool WbSceneTree::isIndexAncestorOfCurrentIndex(const QModelIndex &index, int start, int end) {
   QModelIndex currentIndex = mTreeView->currentIndex();
   while (currentIndex.isValid()) {
-    if (currentIndex.parent() == index && currentIndex.row() >= start && currentIndex.row() <= end)
-      return true;
+    if (currentIndex.parent() == index && currentIndex.row() >= start && currentIndex.row() <= end) return true;
     currentIndex = currentIndex.parent();
   }
   return false;
@@ -1272,8 +1253,7 @@ void WbSceneTree::handleRowRemoval(const QModelIndex &parentIndex, int start, in
 }
 
 void WbSceneTree::selectPose(WbAbstractPose *p) {
-  if (!mModel || !mTreeView)
-    return;
+  if (!mModel || !mTreeView) return;
   if (p == NULL) {
     clearSelection();
     return;
@@ -1492,8 +1472,7 @@ void WbSceneTree::restoreTreeItemState(WbTreeItem *treeItem, TreeItemState *tree
   WbBaseNode *newLastNode = (treeItem->isNode()) ? dynamic_cast<WbBaseNode *>(treeItem->node()) : lastNode;
 
   // Restore the expansion status.
-  if (treeItemState->expanded)
-    mTreeView->setExpanded(index, true);
+  if (treeItemState->expanded) mTreeView->setExpanded(index, true);
   // Restore the selection status.
   if (treeItemState->selected) {
     // 1. Restore the node selection.
@@ -1506,16 +1485,14 @@ void WbSceneTree::restoreTreeItemState(WbTreeItem *treeItem, TreeItemState *tree
 
   int counter = 0;
   foreach (TreeItemState *child, treeItemState->children) {
-    if (counter < treeItem->childCount())
-      restoreTreeItemState(treeItem->child(counter), child, newLastNode);
+    if (counter < treeItem->childCount()) restoreTreeItemState(treeItem->child(counter), child, newLastNode);
     counter++;
   }
 }
 
 void WbSceneTree::cleanTreeItemState(TreeItemState *item) {
   // clean a tree state.
-  if (item == NULL)
-    return;
+  if (item == NULL) return;
 
   foreach (TreeItemState *fChild, item->children)
     cleanTreeItemState(fChild);
@@ -1536,8 +1513,7 @@ void WbSceneTree::cleanTreeItemState(TreeItemState *item) {
 // }
 
 void WbSceneTree::handleDoubleClickOrEnterPress() {
-  if (!mSelectedItem)
-    return;
+  if (!mSelectedItem) return;
 
   // we can't use isDefault() on the SFNode field because PROTOs can have
   // non-NULL default SFNode values, so cast to SFNode and get the real value
@@ -1566,14 +1542,13 @@ void WbSceneTree::refreshTreeView() {
 }
 
 void WbSceneTree::help() {
-  if (!mSelectedItem)
-    return;
+  if (!mSelectedItem) return;
 
   const WbNode *node = mSelectedItem->node();
-  if (!node && mSelectedItem->field())
-    node = mSelectedItem->field()->parentNode();
+  if (!node && mSelectedItem->field()) node = mSelectedItem->field()->parentNode();
   if (node) {
-    const QStringList &bookAndPage = node->documentationBookAndPage(WbNodeUtilities::isRobotTypeName(node->nodeModelName()));
+    const QStringList &bookAndPage =
+        node->documentationBookAndPage(WbNodeUtilities::isRobotTypeName(node->nodeModelName()));
     emit documentationRequest(bookAndPage[0], bookAndPage[1], true);
   }
 }
@@ -1588,13 +1563,12 @@ void WbSceneTree::exportUrdf() {
     topLevelWidget = topLevelWidget->parentWidget();
 
   const QString fileName = QFileDialog::getSaveFileName(
-    topLevelWidget, tr("Export to URDF"),
-    WbProject::computeBestPathForSaveAs(WbPreferences::instance()->value("Directories/objects").toString() + "/" +
-                                        mSelectedItem->node()->modelName() + ".urdf"),
-    tr("URDF (*.urdf *.URDF)"));
+      topLevelWidget, tr("Export to URDF"),
+      WbProject::computeBestPathForSaveAs(WbPreferences::instance()->value("Directories/objects").toString() + "/" +
+                                          mSelectedItem->node()->modelName() + ".urdf"),
+      tr("URDF (*.urdf *.URDF)"));
 
-  if (fileName.isEmpty())
-    return;
+  if (fileName.isEmpty()) return;
 
   if (!fileName.endsWith(".urdf", Qt::CaseInsensitive)) {
     WbLog::error(tr("Unsupported '%1' extension.").arg(QFileInfo(fileName).suffix()));
@@ -1631,34 +1605,31 @@ void WbSceneTree::editProtoInTextEditor() {
 }
 
 void WbSceneTree::openTemplateInstanceInTextEditor() {
-  if (!mSelectedItem)
-    return;
+  if (!mSelectedItem) return;
   const WbNode *node = mSelectedItem->node();
-  if (!node || !node->isTemplate())
-    return;
+  if (!node || !node->isTemplate()) return;
   QDir tmpDir(WbStandardPaths::webotsTmpPath());
   const QString generatedProtos("generated_protos");
   tmpDir.mkdir(generatedProtos);
-  QFile file(
-    QString("%1%2/%3.generated_proto").arg(WbStandardPaths::webotsTmpPath()).arg(generatedProtos).arg(node->proto()->name()));
+  QFile file(QString("%1%2/%3.generated_proto")
+                 .arg(WbStandardPaths::webotsTmpPath())
+                 .arg(generatedProtos)
+                 .arg(node->proto()->name()));
   file.open(QIODevice::WriteOnly | QIODevice::Text);
   file.write(node->protoInstanceTemplateContent());
   file.close();
-  if (!file.fileName().isEmpty())
-    emit editRequested(file.fileName());
+  if (!file.fileName().isEmpty()) emit editRequested(file.fileName());
 }
 
 void WbSceneTree::showFieldEditor(bool force) {
-  if (dynamic_cast<QAction *>(sender()) != NULL)
-    force = true;
+  if (dynamic_cast<QAction *>(sender()) != NULL) force = true;
   static bool hiddenByUser = false;
   const QList<int> currentSize = mSplitter->sizes();
   if (currentSize[2] != 0) {
     hiddenByUser = true;
     return;
   }
-  if (!force && hiddenByUser)
-    return;
+  if (!force && hiddenByUser) return;
   QList<int> sizes;
   sizes << currentSize[0] << (mSplitter->height() - 1) << 1;
   mSplitter->setSizes(sizes);

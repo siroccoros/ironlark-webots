@@ -33,15 +33,13 @@
 static WbClipboard *gInstance = NULL;
 
 WbClipboard *WbClipboard::instance() {
-  if (!gInstance)
-    gInstance = new WbClipboard();
+  if (!gInstance) gInstance = new WbClipboard();
 
   return gInstance;
 }
 
 void WbClipboard::deleteInstance() {
-  if (!gInstance)
-    return;
+  if (!gInstance) return;
   gInstance->clear();
   delete gInstance;
   gInstance = NULL;
@@ -144,8 +142,7 @@ void WbClipboard::setRotation(const WbRotation &r) {
 }
 
 void WbClipboard::setNode(WbNode *n, bool persistent) {
-  if (!n)
-    return;
+  if (!n) return;
 
   WbVariant::setNode(NULL, persistent);
   assert(!mNodeInfo);
@@ -155,7 +152,8 @@ void WbClipboard::setNode(WbNode *n, bool persistent) {
   mNodeInfo->protoParentList = n->proto() ? n->proto()->parentProtoNames() : QStringList();
   mNodeInfo->slotType = WbNodeUtilities::slotType(n);
   mNodeInfo->hasADeviceDescendant = WbNodeUtilities::hasADeviceDescendant(n, true);
-  mNodeInfo->hasAConnectorDescendant = mNodeInfo->hasADeviceDescendant || WbNodeUtilities::hasADeviceDescendant(n, false);
+  mNodeInfo->hasAConnectorDescendant =
+      mNodeInfo->hasADeviceDescendant || WbNodeUtilities::hasADeviceDescendant(n, false);
   WbNode::enableDefNodeTrackInWrite(false);
   mNodeExportString = WbVrmlNodeUtilities::exportNodeToString(n);
   QList<std::pair<WbNode *, int>> externalDefNodes(*WbNode::externalUseNodesPositionsInWrite());
@@ -208,17 +206,17 @@ void WbClipboard::replaceAllExternalDefNodesInString() {
 
 QString WbClipboard::computeNodeExportStringForInsertion(WbNode *parentNode, WbField *field, int fieldIndex) const {
   QString nodeString(mNodeExportString);
-  QList<WbNode *> existingDefNodes = WbDictionary::instance()->computeDefForInsertion(parentNode, field, fieldIndex, false);
+  QList<WbNode *> existingDefNodes =
+      WbDictionary::instance()->computeDefForInsertion(parentNode, field, fieldIndex, false);
   const int existingDefNodesSize = existingDefNodes.size();
   for (int i = mLinkedDefNodeDefinitions.size() - 1; i >= 0; --i) {
     bool found = false;
     for (int j = 0; j < existingDefNodesSize && !found; ++j) {
       const WbBaseNode *node = dynamic_cast<WbBaseNode *>(existingDefNodes[j]);
-      found =
-        node->defName() == mLinkedDefNodeDefinitions[i]->defName && node->nodeType() == mLinkedDefNodeDefinitions[i]->type;
+      found = node->defName() == mLinkedDefNodeDefinitions[i]->defName &&
+              node->nodeType() == mLinkedDefNodeDefinitions[i]->type;
     }
-    if (!found)
-      replaceExternalNodeDefinitionInString(nodeString, i);
+    if (!found) replaceExternalNodeDefinitionInString(nodeString, i);
   }
   return nodeString;
 }

@@ -114,8 +114,7 @@ void WbCompass::writeAnswer(WbDataStream &stream) {
     mSensor->resetPendingValue();
   }
 
-  if (mNeedToReconfigure)
-    addConfigure(stream);
+  if (mNeedToReconfigure) addConfigure(stream);
 }
 
 void WbCompass::writeConfigure(WbDataStream &stream) {
@@ -162,11 +161,8 @@ void WbCompass::computeValue() {
 
   // apply resolution if needed
   if (mResolution->value() != -1.0) {
-    if (mXAxis->isTrue())
-      mValues[0] = WbMathsUtilities::discretize(mValues[0], mResolution->value());
-    if (mYAxis->isTrue())
-      mValues[1] = WbMathsUtilities::discretize(mValues[1], mResolution->value());
-    if (mZAxis->isTrue())
-      mValues[2] = WbMathsUtilities::discretize(mValues[2], mResolution->value());
+    if (mXAxis->isTrue()) mValues[0] = WbMathsUtilities::discretize(mValues[0], mResolution->value());
+    if (mYAxis->isTrue()) mValues[1] = WbMathsUtilities::discretize(mValues[1], mResolution->value());
+    if (mZAxis->isTrue()) mValues[2] = WbMathsUtilities::discretize(mValues[2], mResolution->value());
   }
 }

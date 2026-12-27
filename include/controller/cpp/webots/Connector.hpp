@@ -18,19 +18,19 @@
 #include <webots/Device.hpp>
 
 namespace webots {
-  class Connector : public Device {
-  public:
-    explicit Connector(const std::string &name) : Device(name) {}  // Use Robot::getConnector() instead
-    explicit Connector(WbDeviceTag tag) : Device(tag) {}
-    virtual ~Connector() {}
-    virtual void enablePresence(int samplingPeriod);
-    virtual void disablePresence();
-    int getPresenceSamplingPeriod() const;
-    int getPresence() const;
-    bool isLocked() const;
-    virtual void lock();
-    virtual void unlock();
-  };
+class Connector : public Device {
+public:
+  explicit Connector(const std::string &name) : Device(name) {}  // Use Robot::getConnector() instead
+  explicit Connector(WbDeviceTag tag) : Device(tag) {}
+  virtual ~Connector() {}
+  virtual void enablePresence(int samplingPeriod);
+  virtual void disablePresence();
+  int getPresenceSamplingPeriod() const;
+  int getPresence() const;
+  bool isLocked() const;
+  virtual void lock();
+  virtual void unlock();
+};
 }  // namespace webots
 
 #endif  // CONNECTOR_HPP

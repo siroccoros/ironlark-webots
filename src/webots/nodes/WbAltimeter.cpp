@@ -67,8 +67,7 @@ void WbAltimeter::updateResolution() {
 }
 
 bool WbAltimeter::refreshSensorIfNeeded() {
-  if (!isPowerOn() || !mSensor->needToRefresh())
-    return false;
+  if (!isPowerOn() || !mSensor->needToRefresh()) return false;
 
   const WbVector3 &t = matrix().translation();
 
@@ -85,8 +84,7 @@ bool WbAltimeter::refreshSensorIfNeeded() {
 
   mMeasuredAltitude += t[upIndex];  // get exact altitude
   // add noise if necessary
-  if (accuracy != 0.0)
-    mMeasuredAltitude += accuracy * WbRandom::nextGaussian();
+  if (accuracy != 0.0) mMeasuredAltitude += accuracy * WbRandom::nextGaussian();
   // apply resolution if necessary
   if (mResolution->value() != -1.0)
     mMeasuredAltitude = WbMathsUtilities::discretize(mMeasuredAltitude, mResolution->value());

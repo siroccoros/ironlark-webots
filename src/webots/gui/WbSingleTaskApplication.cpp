@@ -48,7 +48,11 @@ void WbSingleTaskApplication::run() {
   else if (mTask == WbGuiApplication::HELP)
     showHelp();
   else if (mTask == WbGuiApplication::VERSION)
-    cout << tr("Ironlark Webots version: %1-ironlark").arg(WbApplicationInfo::version().toString(true, false, true)).toUtf8().constData() << endl;
+    cout << tr("Ironlark Webots version: %1-ironlark")
+                .arg(WbApplicationInfo::version().toString(true, false, true))
+                .toUtf8()
+                .constData()
+         << endl;
   else if (mTask == WbGuiApplication::UPDATE_WORLD)
     WbWorld::instance()->save();
   else if (mTask == WbGuiApplication::CONVERT)
@@ -66,24 +70,23 @@ void WbSingleTaskApplication::convertProto() const {
   cliParser.addOption(QCommandLineOption("p", "Override default PROTO parameters.", "parameter=value"));
   cliParser.process(mTaskArguments);
   const QStringList positionalArguments = cliParser.positionalArguments();
-  if (positionalArguments.size() != 1)
-    cliParser.showHelp(1);
+  if (positionalArguments.size() != 1) cliParser.showHelp(1);
 
   const bool toStdout = cliParser.values("o").size() == 0;
 
   QString outputFile;
-  if (!toStdout)
-    outputFile = cliParser.values("o")[0];
+  if (!toStdout) outputFile = cliParser.values("o")[0];
 
   // Compute absolute paths for input and output files
   QString inputFile = positionalArguments[0];
-  if (QDir::isRelativePath(inputFile))
-    inputFile = mStartupPath + '/' + inputFile;
-  if (!toStdout && QDir::isRelativePath(outputFile))
-    outputFile = mStartupPath + '/' + outputFile;
+  if (QDir::isRelativePath(inputFile)) inputFile = mStartupPath + '/' + inputFile;
+  if (!toStdout && QDir::isRelativePath(outputFile)) outputFile = mStartupPath + '/' + outputFile;
 
   if (!QFile(inputFile).exists()) {
-    cerr << tr("File '%1' is not locally available, the conversion cannot take place.").arg(inputFile).toUtf8().constData()
+    cerr << tr("File '%1' is not locally available, the conversion cannot take place.")
+                .arg(inputFile)
+                .toUtf8()
+                .constData()
          << endl;
     return;
   }
@@ -102,8 +105,7 @@ void WbSingleTaskApplication::convertProto() const {
   // Parse PROTO
   WbNode::setInstantiateMode(false);
   WbProtoModel *model = WbProtoManager::instance()->readModel(inputFile, "");
-  if (!toStdout)
-    cout << tr("Parsing the %1 PROTO...").arg(model->name()).toUtf8().constData() << endl;
+  if (!toStdout) cout << tr("Parsing the %1 PROTO...").arg(model->name()).toUtf8().constData() << endl;
 
   // Combine the user parameters with the default ones
   QVector<WbField *> fields;
@@ -117,11 +119,11 @@ void WbSingleTaskApplication::convertProto() const {
 
     if (!toStdout)
       cout << tr("  field %1 [%2] = %3")
-                .arg(field->name())
-                .arg(field->value()->vrmlTypeName())
-                .arg(field->value()->toString())
-                .toUtf8()
-                .constData()
+                  .arg(field->name())
+                  .arg(field->value()->vrmlTypeName())
+                  .arg(field->value()->toString())
+                  .toUtf8()
+                  .constData()
            << endl;
     fields.append(field);
   }
@@ -132,12 +134,11 @@ void WbSingleTaskApplication::convertProto() const {
   for (WbNode *subNode : node->subNodes(true)) {
     if (dynamic_cast<WbSolidReference *>(subNode))
       cout << tr("Warning: Exporting a Joint node with a SolidReference endpoint (%1) to URDF is not supported.")
-                .arg(static_cast<WbSolidReference *>(subNode)->name())
-                .toUtf8()
-                .constData()
+                  .arg(static_cast<WbSolidReference *>(subNode)->name())
+                  .toUtf8()
+                  .constData()
            << endl;
-    if (dynamic_cast<WbSolid *>(subNode))
-      static_cast<WbSolid *>(subNode)->updateChildren();
+    if (dynamic_cast<WbSolid *>(subNode)) static_cast<WbSolid *>(subNode)->updateChildren();
     if (dynamic_cast<WbBasicJoint *>(subNode)) {
       static_cast<WbBasicJoint *>(subNode)->updateEndPoint();
       static_cast<WbBasicJoint *>(subNode)->updateEndPointZeroTranslationAndRotation();
@@ -164,8 +165,7 @@ void WbSingleTaskApplication::convertProto() const {
     file.close();
   }
 
-  if (!toStdout)
-    cout << tr("The %1 PROTO is written to the file.").arg(model->name()).toUtf8().constData() << endl;
+  if (!toStdout) cout << tr("The %1 PROTO is written to the file.").arg(model->name()).toUtf8().constData() << endl;
 }
 
 void WbSingleTaskApplication::showHelp() const {
@@ -178,7 +178,8 @@ void WbSingleTaskApplication::showHelp() const {
   cerr << "  --sysinfo" << endl;
   cerr << tr("    Display information about the system and exit.").toUtf8().constData() << endl << endl;
   cerr << "  --mode=<mode>" << endl;
-  cerr << tr("    Choose the startup mode, overriding application preferences. The <mode>").toUtf8().constData() << endl;
+  cerr << tr("    Choose the startup mode, overriding application preferences. The <mode>").toUtf8().constData()
+       << endl;
   cerr << tr("    argument must be either pause, realtime or fast.").toUtf8().constData() << endl << endl;
   cerr << "  --no-rendering" << endl;
   cerr << tr("    Disable rendering in the main 3D view.").toUtf8().constData() << endl << endl;
@@ -197,17 +198,23 @@ void WbSingleTaskApplication::showHelp() const {
   cerr << "  --port" << endl;
   cerr << tr("    Change the TCP port used by Webots (default value is 1234).").toUtf8().constData() << endl << endl;
   cerr << "  --stream[=<mode>]" << endl;
-  cerr << tr("    Start the Webots streaming server. The <mode> argument should be either").toUtf8().constData() << endl;
+  cerr << tr("    Start the Webots streaming server. The <mode> argument should be either").toUtf8().constData()
+       << endl;
   cerr << tr("    w3d (default) or mjpeg.").toUtf8().constData() << endl << endl;
   cerr << "  --extern-urls" << endl;
-  cerr << tr("    Print on stdout the URL of extern controllers that should be started.").toUtf8().constData() << endl << endl;
+  cerr << tr("    Print on stdout the URL of extern controllers that should be started.").toUtf8().constData() << endl
+       << endl;
   cerr << "  --heartbeat[=<time>]" << endl;
-  cerr << tr("    Print a dot (.) on stdout every second or <time> milliseconds if specified.").toUtf8().constData() << endl
+  cerr << tr("    Print a dot (.) on stdout every second or <time> milliseconds if specified.").toUtf8().constData()
+       << endl
        << endl;
   cerr << "  --log-performance=<file>[,<steps>]" << endl;
-  cerr << tr("    Measure the performance of Webots and log it in the file specified in the").toUtf8().constData() << endl;
-  cerr << tr("    <file> argument. The optional <steps> argument is an integer value that").toUtf8().constData() << endl;
-  cerr << tr("    specifies how many steps are logged. If the --sysinfo option is used, the").toUtf8().constData() << endl;
+  cerr << tr("    Measure the performance of Webots and log it in the file specified in the").toUtf8().constData()
+       << endl;
+  cerr << tr("    <file> argument. The optional <steps> argument is an integer value that").toUtf8().constData()
+       << endl;
+  cerr << tr("    specifies how many steps are logged. If the --sysinfo option is used, the").toUtf8().constData()
+       << endl;
   cerr << tr("    system information is prepended into the log file.").toUtf8().constData() << endl << endl;
   cerr << "  convert" << endl;
   cerr << tr("    Convert a PROTO file to a URDF file.").toUtf8().constData() << endl << endl;
@@ -222,8 +229,7 @@ void WbSingleTaskApplication::showSysInfo() const {
   QOffscreenSurface surface;
   surface.create();
   QOpenGLContext context;
-  if (!context.create() || !context.makeCurrent(&surface))
-    return;
+  if (!context.create() || !context.makeCurrent(&surface)) return;
   QOpenGLFunctions *gl = context.functions();
   assert(gl);
 

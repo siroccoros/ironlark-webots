@@ -87,16 +87,16 @@
 
 #include <wren/gl_state.h>
 
-WbMainWindow::WbMainWindow(bool minimizedOnStart, QWidget *parent) :
-  QMainWindow(parent),
-  mExitStatus(0),
-  mSimulationView(NULL),
-  mRecentFiles(NULL),
-  mOdeDebugger(NULL),
-  mOverlayMenu(NULL),
-  mWorldLoadingProgressDialog(NULL),
-  mIsFullScreenLocked(false),
-  mMaximizedWidget(NULL) {
+WbMainWindow::WbMainWindow(bool minimizedOnStart, QWidget *parent)
+    : QMainWindow(parent),
+      mExitStatus(0),
+      mSimulationView(NULL),
+      mRecentFiles(NULL),
+      mOdeDebugger(NULL),
+      mOverlayMenu(NULL),
+      mWorldLoadingProgressDialog(NULL),
+      mIsFullScreenLocked(false),
+      mMaximizedWidget(NULL) {
 #ifdef __APPLE__
   // This flag is required to hide a second and useless title bar.
   setUnifiedTitleAndToolBarOnMac(true);
@@ -122,10 +122,13 @@ WbMainWindow::WbMainWindow(bool minimizedOnStart, QWidget *parent) :
           &WbMainWindow::createWorldLoadingProgressDialog);
   connect(WbApplication::instance(), &WbApplication::deleteWorldLoadingProgressDialog, this,
           &WbMainWindow::deleteWorldLoadingProgressDialog);
-  connect(WbApplication::instance(), &WbApplication::worldLoadingHasProgressed, this, &WbMainWindow::setWorldLoadingProgress);
-  connect(WbApplication::instance(), &WbApplication::worldLoadingStatusHasChanged, this, &WbMainWindow::setWorldLoadingStatus);
+  connect(WbApplication::instance(), &WbApplication::worldLoadingHasProgressed, this,
+          &WbMainWindow::setWorldLoadingProgress);
+  connect(WbApplication::instance(), &WbApplication::worldLoadingStatusHasChanged, this,
+          &WbMainWindow::setWorldLoadingStatus);
 
-  connect(WbSimulationState::instance(), &WbSimulationState::enabledChanged, this, &WbMainWindow::simulationEnabledChanged);
+  connect(WbSimulationState::instance(), &WbSimulationState::enabledChanged, this,
+          &WbMainWindow::simulationEnabledChanged);
 
   // listen to log
   connect(WbLog::instance(), &WbLog::logEmitted, this, &WbMainWindow::showStatusBarMessage);
@@ -168,7 +171,8 @@ WbMainWindow::WbMainWindow(bool minimizedOnStart, QWidget *parent) :
 
   WbJoystickInterface::setWindowHandle(winId());
 
-  connect(WbTemplateManager::instance(), &WbTemplateManager::preNodeRegeneration, this, &WbMainWindow::prepareNodeRegeneration);
+  connect(WbTemplateManager::instance(), &WbTemplateManager::preNodeRegeneration, this,
+          &WbMainWindow::prepareNodeRegeneration);
   connect(WbTemplateManager::instance(), &WbTemplateManager::abortNodeRegeneration, this,
           &WbMainWindow::discardNodeRegeneration);
   connect(WbTemplateManager::instance(), &WbTemplateManager::postNodeRegeneration, this,
@@ -197,7 +201,7 @@ bool WbMainWindow::setFullScreen(bool isEnabled, bool isRecording, bool showDial
 
   static const QString fullscreenEsc = tr("Press ESC to quit fullscreen mode.") + "<br/>";
   static const QString movieEsc =
-    "<strong>" + tr("Press ESC to stop recording the movie and quit fullscreen mode.") + "</strong><br/>";
+      "<strong>" + tr("Press ESC to stop recording the movie and quit fullscreen mode.") + "</strong><br/>";
 
   static const QString ctrlZero = tr("Press <i>Ctrl+0</i> to pause the simulation.") + "<br/>";
   static const QString ctrlOne = tr("Press <i>Ctrl+1</i> to execute one basic time step.") + "<br/>";
@@ -212,16 +216,16 @@ bool WbMainWindow::setFullScreen(bool isEnabled, bool isRecording, bool showDial
   static const QString cmdFour = tr("Press <i>Cmd+4</i> to toggle the 3D scene rendering.") + "<br/>" + "<br/>";
 
   static const QString ctrlScreenshot =
-    tr("Press <i>Ctrl+Shift+P</i> to take a screenshot of the 3D screen.") + "<br/>" + "<br/>";
+      tr("Press <i>Ctrl+Shift+P</i> to take a screenshot of the 3D screen.") + "<br/>" + "<br/>";
   static const QString cmdScreenshot =
-    tr("Press <i>Cmd+Shift+P</i> to take a screenshot of the 3D screen.") + "<br/>" + "<br/>";
+      tr("Press <i>Cmd+Shift+P</i> to take a screenshot of the 3D screen.") + "<br/>" + "<br/>";
   static const QString screenshotNotes = tr("<b>Note:</b> When taking a screenshot in fullscreen mode, the resulting "
                                             "screenshot's save path will be chosen automatically.") +
                                          "<br/>";
 
   static QString screenshotPath;
-  screenshotPath =
-    tr("Screenshots will be saved in <i>%1</i>.").arg(WbPreferences::instance()->value("Directories/screenshots").toString());
+  screenshotPath = tr("Screenshots will be saved in <i>%1</i>.")
+                       .arg(WbPreferences::instance()->value("Directories/screenshots").toString());
 
   static bool macos = WbSysInfo::platform() == WbSysInfo::MACOS_PLATFORM;
   static const QString &zero = macos ? cmdZero : ctrlZero;
@@ -233,8 +237,7 @@ bool WbMainWindow::setFullScreen(bool isEnabled, bool isRecording, bool showDial
 
   static QByteArray currentPerspective = *mFactoryLayout;
 
-  if (mIsFullScreenLocked)
-    return false;
+  if (mIsFullScreenLocked) return false;
 
   if (isEnabled) {
     // store actual window geometry and perspective
@@ -333,7 +336,8 @@ void WbMainWindow::createMainTools() {
   connect(mSimulationView, &WbSimulationView::requestOpenUrl, this, &WbMainWindow::openUrl);
   connect(mSimulationView->sceneTree(), &WbSceneTree::editRequested, this, &WbMainWindow::openFileInTextEditor);
 
-  connect(mSimulationView->sceneTree(), &WbSceneTree::documentationRequest, this, &WbMainWindow::showOnlineDocumentation);
+  connect(mSimulationView->sceneTree(), &WbSceneTree::documentationRequest, this,
+          &WbMainWindow::showOnlineDocumentation);
   mOdeDebugger = new WbOdeDebugger();
 }
 
@@ -623,8 +627,7 @@ void WbMainWindow::maximizeDock() {
   // close every other dock widget
   foreach (QWidget *dock, mDockWidgets) {
     WbDockWidget *dockWidget = dynamic_cast<WbDockWidget *>(dock);
-    if (dock != mMaximizedWidget && (dockWidget == NULL || !dockWidget->isFloating()))
-      dock->close();
+    if (dock != mMaximizedWidget && (dockWidget == NULL || !dockWidget->isFloating())) dock->close();
   }
   enableToolsWidgetItems(false);
   setWidgetMaximized(mMaximizedWidget, true);
@@ -658,7 +661,8 @@ QMenu *WbMainWindow::createToolsMenu() {
 
   menu->addAction(WbActionManager::instance()->action(WbAction::CLEAR_CONSOLE));
   menu->addAction(WbActionManager::instance()->action(WbAction::NEW_CONSOLE));
-  connect(WbActionManager::instance()->action(WbAction::NEW_CONSOLE), SIGNAL(triggered()), this, SLOT(openNewConsole()));
+  connect(WbActionManager::instance()->action(WbAction::NEW_CONSOLE), SIGNAL(triggered()), this,
+          SLOT(openNewConsole()));
 
   action = new QAction(this);
   action->setText(tr("Edit &Physics Plugin"));
@@ -843,12 +847,10 @@ void WbMainWindow::createMenus() {
 }
 
 void WbMainWindow::restorePreferredGeometry(bool minimizedOnStart) {
-  if (std::getenv("IRONLARK_NO_WINDOW") && std::getenv("IRONLARK_NO_WINDOW")[0] == '1')
-    return;
+  if (std::getenv("IRONLARK_NO_WINDOW") && std::getenv("IRONLARK_NO_WINDOW")[0] == '1') return;
   WbPreferences *prefs = WbPreferences::instance();
 #ifdef __linux__
-  if (minimizedOnStart && prefs->value("MainWindow/maximized", false).toBool())
-    return;
+  if (minimizedOnStart && prefs->value("MainWindow/maximized", false).toBool()) return;
 #endif
 
   if (prefs->value("MainWindow/maximized", false).toBool()) {
@@ -904,8 +906,7 @@ void WbMainWindow::closeEvent(QCloseEvent *event) {
   // perspective need to be saved before deleting the
   // simulationView (and therefore the sceneTree), otherwise
   // the perspective of the node editor is not correctly saved
-  if (WbApplication::instance())
-    savePerspective(false, true);
+  if (WbApplication::instance()) savePerspective(false, true);
 
   // if there is a pending recording, stop it correctly
   if (WbAnimationRecorder::instance()) {
@@ -961,8 +962,8 @@ void WbMainWindow::editPhysicsPlugin() {
   const QString &pluginName = world->worldInfo()->physics();
   if (pluginName.isEmpty()) {
     if (WbMessageBox::question(
-          tr("This simulation does not currently use a physics plugin.") + "\n" + tr("Would you like to create one?"), this,
-          tr("Question")) == QMessageBox::Ok)
+            tr("This simulation does not currently use a physics plugin.") + "\n" + tr("Would you like to create one?"),
+            this, tr("Question")) == QMessageBox::Ok)
       newPhysicsPlugin();
     return;
   }
@@ -978,8 +979,7 @@ void WbMainWindow::editPhysicsPlugin() {
 
 void WbMainWindow::savePerspective(bool reloading, bool saveToFile, bool isSaveEvent) {
   const WbWorld *world = WbWorld::instance();
-  if (!world || WbFileUtil::isLocatedInInstallationDirectory(world->fileName()))
-    return;
+  if (!world || WbFileUtil::isLocatedInInstallationDirectory(world->fileName())) return;
 
   WbPerspective *perspective = world->perspective();
   if (reloading) {
@@ -1035,8 +1035,7 @@ void WbMainWindow::savePerspective(bool reloading, bool saveToFile, bool isSaveE
     return;
 
   // save our new perspective in the file
-  if (saveToFile)
-    perspective->save();
+  if (saveToFile) perspective->save();
 }
 
 void WbMainWindow::restorePerspective(bool reloading, bool firstLoad, bool loadingFromMemory) {
@@ -1084,8 +1083,8 @@ void WbMainWindow::restorePerspective(bool reloading, bool firstLoad, bool loadi
                                                       perspective->enabledCenterOfBuoyancyNodeNames(),
                                                       perspective->enabledSupportPolygonNodeNames());
 
-  if (firstLoad)  // for the first load we can't restore the rendering devices perspective now because the size of the wren
-                  // window has not be set yet
+  if (firstLoad)  // for the first load we can't restore the rendering devices perspective now because the size of the
+                  // wren window has not be set yet
     connect(mSimulationView->view3D(), &WbView3D::resized, this, &WbMainWindow::restoreRenderingDevicesPerspective);
   else
     restoreRenderingDevicesPerspective();
@@ -1103,8 +1102,7 @@ void WbMainWindow::restoreRenderingDevicesPerspective() {
   for (int i = 0; i < devices.size(); ++i) {
     WbRenderingDevice *device = devices[i];
     QStringList devicePerspective = perspective->renderingDevicePerspective(device->computeShortUniqueName());
-    if (!devicePerspective.isEmpty())
-      device->restorePerspective(devicePerspective);
+    if (!devicePerspective.isEmpty()) device->restorePerspective(devicePerspective);
   }
   disconnect(mSimulationView->view3D(), &WbView3D::resized, this, &WbMainWindow::restoreRenderingDevicesPerspective);
   updateOverlayMenu();
@@ -1117,12 +1115,11 @@ void WbMainWindow::loadDifferentWorld(const QString &fileName) {
 bool WbMainWindow::proposeToSaveWorld(bool reloading) {
   const WbWorld *world = WbWorld::instance();
   if (world != NULL && world->needSaving() && !WbProject::current()->isReadOnly() && WbMessageBox::enabled()) {
-    WbSaveWarningDialog *dialog = new WbSaveWarningDialog(world->fileName(), world->isModifiedFromSceneTree(), reloading, this);
+    WbSaveWarningDialog *dialog =
+        new WbSaveWarningDialog(world->fileName(), world->isModifiedFromSceneTree(), reloading, this);
     int result = dialog->exec();
-    if (result == QMessageBox::Cancel)
-      return false;
-    if (result == QMessageBox::Save)
-      saveWorld();
+    if (result == QMessageBox::Cancel) return false;
+    if (result == QMessageBox::Save) saveWorld();
   }
   return true;
 }
@@ -1135,8 +1132,7 @@ QString WbMainWindow::findHtmlFileName(const char *title) {
   for (int i = 0; i < 1000; ++i) {
     const QString suffix = i == 0 ? "" : QString("_%1").arg(i);
     fileName = WbPreferences::instance()->value("Directories/www").toString() + worldName + suffix + ".html";
-    if (!QFileInfo::exists(fileName))
-      break;
+    if (!QFileInfo::exists(fileName)) break;
   }
 
   fileName = QFileDialog::getSaveFileName(this, tr(title), WbProject::computeBestPathForSaveAs(fileName),
@@ -1146,15 +1142,13 @@ QString WbMainWindow::findHtmlFileName(const char *title) {
     return QString();
   }
 
-  if (!fileName.endsWith(".html", Qt::CaseInsensitive))
-    fileName.append(".html");
+  if (!fileName.endsWith(".html", Qt::CaseInsensitive)) fileName.append(".html");
 
   return fileName;
 }
 
 void WbMainWindow::loadWorld(const QString &fileName, bool reloading) {
-  if (!proposeToSaveWorld(reloading))
-    return;
+  if (!proposeToSaveWorld(reloading)) return;
   if (!WbApplication::instance()->isValidWorldFileName(fileName)) {
     WbApplication::instance()->cancelWorldLoading(true);
     return;
@@ -1187,31 +1181,30 @@ void WbMainWindow::updateBeforeWorldLoading(bool reloading) {
 
 void WbMainWindow::updateAfterWorldLoading(bool reloading, bool firstLoad) {
   const WbWorld *world = WbWorld::instance();
-  if (world->fileName() != WbProject::newWorldPath())
-    mRecentFiles->makeRecent(world->fileName());
+  if (world->fileName() != WbProject::newWorldPath()) mRecentFiles->makeRecent(world->fileName());
 
   mSimulationView->setWorld(WbSimulationWorld::instance());
 
   // update 'view' menu
   const WbPerspective *perspective = world->perspective();
   WbActionManager::instance()
-    ->action(WbAction::LOCK_VIEWPOINT)
-    ->setChecked(perspective->isUserInteractionDisabled(WbAction::LOCK_VIEWPOINT));
+      ->action(WbAction::LOCK_VIEWPOINT)
+      ->setChecked(perspective->isUserInteractionDisabled(WbAction::LOCK_VIEWPOINT));
   WbActionManager::instance()
-    ->action(WbAction::DISABLE_SELECTION)
-    ->setChecked(perspective->isUserInteractionDisabled(WbAction::DISABLE_SELECTION));
+      ->action(WbAction::DISABLE_SELECTION)
+      ->setChecked(perspective->isUserInteractionDisabled(WbAction::DISABLE_SELECTION));
   WbActionManager::instance()
-    ->action(WbAction::DISABLE_3D_VIEW_CONTEXT_MENU)
-    ->setChecked(perspective->isUserInteractionDisabled(WbAction::DISABLE_3D_VIEW_CONTEXT_MENU));
+      ->action(WbAction::DISABLE_3D_VIEW_CONTEXT_MENU)
+      ->setChecked(perspective->isUserInteractionDisabled(WbAction::DISABLE_3D_VIEW_CONTEXT_MENU));
   WbActionManager::instance()
-    ->action(WbAction::DISABLE_OBJECT_MOVE)
-    ->setChecked(perspective->isUserInteractionDisabled(WbAction::DISABLE_OBJECT_MOVE));
+      ->action(WbAction::DISABLE_OBJECT_MOVE)
+      ->setChecked(perspective->isUserInteractionDisabled(WbAction::DISABLE_OBJECT_MOVE));
   WbActionManager::instance()
-    ->action(WbAction::DISABLE_FORCE_AND_TORQUE)
-    ->setChecked(perspective->isUserInteractionDisabled(WbAction::DISABLE_FORCE_AND_TORQUE));
+      ->action(WbAction::DISABLE_FORCE_AND_TORQUE)
+      ->setChecked(perspective->isUserInteractionDisabled(WbAction::DISABLE_FORCE_AND_TORQUE));
   WbActionManager::instance()
-    ->action(WbAction::DISABLE_RENDERING)
-    ->setChecked(perspective->isUserInteractionDisabled(WbAction::DISABLE_RENDERING));
+      ->action(WbAction::DISABLE_RENDERING)
+      ->setChecked(perspective->isUserInteractionDisabled(WbAction::DISABLE_RENDERING));
   mSimulationView->disableRendering(perspective->isUserInteractionDisabled(WbAction::DISABLE_RENDERING));
   if (!WbSysInfo::environmentVariable("WEBOTS_DEBUG").isEmpty()) {
     WbVisualBoundingSphere::enable(perspective->isGlobalOptionalRenderingEnabled("BoundingSphere"), NULL);
@@ -1232,8 +1225,7 @@ void WbMainWindow::updateAfterWorldLoading(bool reloading, bool firstLoad) {
 
   updateWindowTitle();
 
-  if (!reloading)
-    WbActionManager::instance()->resetApplicationActionsState();
+  if (!reloading) WbActionManager::instance()->resetApplicationActionsState();
   // reset focus widget used to identify the actions target widget
   WbActionManager::instance()->setFocusObject(mSimulationView->view3D());
 
@@ -1248,22 +1240,21 @@ void WbMainWindow::openWorld() {
 
   QString fileName = QFileDialog::getOpenFileName(this, tr("Open World File"), WbProject::current()->worldsPath(),
                                                   tr("World Files (*.wbt *.WBT)"));
-  if (!fileName.isEmpty())
-    loadWorld(fileName);
+  if (!fileName.isEmpty()) loadWorld(fileName);
 
   simulationState->resumeSimulation();
 }
 
-void WbMainWindow::openSampleWorld() {
-}
+void WbMainWindow::openSampleWorld() {}
 
 bool WbMainWindow::runSimulationHasRunWarningMessage() {
-  const QString message(tr("The simulation has run!") + "\n" +
-                        tr("Saving the .wbt file will store the current world state: the objects position and rotation and "
-                           "other fields may differ from the original file!") +
-                        "\n" + tr("Do you want to save this modified world?"));
-  return WbMessageBox::question(message, this, tr("Question"), QMessageBox::Cancel, QMessageBox::Cancel | QMessageBox::Save) ==
-         QMessageBox::Save;
+  const QString message(
+      tr("The simulation has run!") + "\n" +
+      tr("Saving the .wbt file will store the current world state: the objects position and rotation and "
+         "other fields may differ from the original file!") +
+      "\n" + tr("Do you want to save this modified world?"));
+  return WbMessageBox::question(message, this, tr("Question"), QMessageBox::Cancel,
+                                QMessageBox::Cancel | QMessageBox::Save) == QMessageBox::Save;
 }
 
 void WbMainWindow::saveWorld() {
@@ -1281,7 +1272,8 @@ void WbMainWindow::saveWorld() {
   mSimulationView->applyChanges();
   if (world->save()) {
     QString thumbnailFileName = worldFileName;
-    const QString thumbnailName = "." + thumbnailFileName.split("/").takeLast().replace(".wbt", ".jpg", Qt::CaseInsensitive);
+    const QString thumbnailName =
+        "." + thumbnailFileName.split("/").takeLast().replace(".wbt", ".jpg", Qt::CaseInsensitive);
     thumbnailFileName.replace(thumbnailFileName.split("/").takeLast(), thumbnailName, Qt::CaseInsensitive);
 
     savePerspective(false, true, true);
@@ -1299,15 +1291,17 @@ void WbMainWindow::saveWorldAs(bool skipSimulationHasRunWarning) {
 
   mSimulationView->applyChanges();
 
-  if (!skipSimulationHasRunWarning && WbSimulationState::instance()->hasStarted() && !runSimulationHasRunWarningMessage()) {
+  if (!skipSimulationHasRunWarning && WbSimulationState::instance()->hasStarted() &&
+      !runSimulationHasRunWarningMessage()) {
     simulationState->resumeSimulation();
     return;
   }
 
   WbWorld *world = WbWorld::instance();
 
-  QString fileName = QFileDialog::getSaveFileName(
-    this, tr("Save World File"), WbProject::computeBestPathForSaveAs(world->fileName()), tr("World Files (*.wbt *.WBT)"));
+  QString fileName =
+      QFileDialog::getSaveFileName(this, tr("Save World File"), WbProject::computeBestPathForSaveAs(world->fileName()),
+                                   tr("World Files (*.wbt *.WBT)"));
 
   if (fileName.isEmpty()) {
     simulationState->resumeSimulation();
@@ -1315,14 +1309,15 @@ void WbMainWindow::saveWorldAs(bool skipSimulationHasRunWarning) {
   }
 
   if (QFileInfo(fileName).dir().dirName() != "worlds") {
-    const QString warning = tr("The selected directory for saving the world file is not named \"worlds\".\n"
-                               "Thus it is not located in a valid Webots project.\n"
-                               "As a consequence, some project-related functionalities may not work.");
+    const QString warning =
+        tr("The selected directory for saving the world file is not named \"worlds\".\n"
+           "Thus it is not located in a valid Webots project.\n"
+           "As a consequence, some project-related functionalities may not work.");
     if (WbMessageBox::enabled()) {
       QMessageBox msgBox(QMessageBox::Warning, tr("Save World File"), warning, QMessageBox::Cancel, this);
       msgBox.addButton(
-        new QPushButton(QApplication::style()->standardIcon(QStyle::SP_DialogOkButton), tr("Save Anyway"), &msgBox),
-        QMessageBox::AcceptRole);
+          new QPushButton(QApplication::style()->standardIcon(QStyle::SP_DialogOkButton), tr("Save Anyway"), &msgBox),
+          QMessageBox::AcceptRole);
       msgBox.setDefaultButton(QMessageBox::Cancel);
       if (msgBox.exec() == QMessageBox::Cancel) {
         simulationState->resumeSimulation();
@@ -1332,13 +1327,13 @@ void WbMainWindow::saveWorldAs(bool skipSimulationHasRunWarning) {
       WbLog::warning(warning);
   }
 
-  if (!fileName.endsWith(".wbt", Qt::CaseInsensitive))
-    fileName.append(".wbt");
+  if (!fileName.endsWith(".wbt", Qt::CaseInsensitive)) fileName.append(".wbt");
 
   mRecentFiles->makeRecent(fileName);
   if (world->saveAs(fileName)) {
     QString thumbnailFileName = fileName;
-    const QString thumbnailName = "." + thumbnailFileName.split("/").takeLast().replace(".wbt", ".jpg", Qt::CaseInsensitive);
+    const QString thumbnailName =
+        "." + thumbnailFileName.split("/").takeLast().replace(".wbt", ".jpg", Qt::CaseInsensitive);
     thumbnailFileName.replace(thumbnailFileName.split("/").takeLast(), thumbnailName, Qt::CaseInsensitive);
 
     savePerspective(false, true, true);
@@ -1379,19 +1374,17 @@ void WbMainWindow::resetGui(bool restartControllers) {
 
 QString WbMainWindow::exportHtmlFiles() {
   QString fileName =
-    mSaveLocally ? findHtmlFileName("Export HTML File") : WbStandardPaths::webotsTmpPath() + "cloud_export.html";
+      mSaveLocally ? findHtmlFileName("Export HTML File") : WbStandardPaths::webotsTmpPath() + "cloud_export.html";
   WbSimulationState::instance()->resumeSimulation();
   return fileName;
 }
 
-void WbMainWindow::ShareMenu() {
-}
+void WbMainWindow::ShareMenu() {}
 
 void WbMainWindow::uploadScene() {
   mUploadType = 'S';
   QString fileName = exportHtmlFiles();
-  if (fileName.isEmpty())
-    return;
+  if (fileName.isEmpty()) return;
   WbWorld *world = WbWorld::instance();
   world->exportAsHtml(fileName, false);
 
@@ -1408,7 +1401,7 @@ void WbMainWindow::uploadScene() {
                "<a style='color: #5DADE2;' href='https://cyberbotics.com/doc/guide/"
                "web-scene#remarks-on-the-used-technologies-and-their-limitations'>User Guide</a> "
                "if your browser prevents local files CORS requests.")
-              .arg(fileName),
+                .arg(fileName),
             tr("Export HTML5 Scene"));
   } else {
     connect(mSimulationView, &WbSimulationView::thumbnailTaken, this, &WbMainWindow::upload);
@@ -1423,25 +1416,23 @@ void WbMainWindow::upload() {
   QHttpMultiPart *multiPart = new QHttpMultiPart(QHttpMultiPart::FormDataType);
 
   QStringList fileNames = QDir(WbStandardPaths::webotsTmpPath() + "textures/")
-                            .entryList(QStringList() << "*.jpg"
-                                                     << "*.jpeg"
-                                                     << "*.png"
-                                                     << "*.hdr",
-                                       QDir::Files);
+                              .entryList(QStringList() << "*.jpg"
+                                                       << "*.jpeg"
+                                                       << "*.png"
+                                                       << "*.hdr",
+                                         QDir::Files);
   if (fileNames.isEmpty())  // add empty texture
     fileNames.append("");
 
   fileNames << QDir(WbStandardPaths::webotsTmpPath() + "meshes/")
-                 .entryList(QStringList() << "*.obj"
-                                          << "*.mtl"
-                                          << "*.dae"
-                                          << "*.stl",
-                            QDir::Files);
+                   .entryList(QStringList() << "*.obj"
+                                            << "*.mtl"
+                                            << "*.dae"
+                                            << "*.stl",
+                              QDir::Files);
 
-  if (mUploadType == 'A' && uploadFileExists("cloud_export.json"))
-    fileNames << "cloud_export.json";
-  if (uploadFileExists("cloud_export.w3d"))
-    fileNames << "cloud_export.w3d";
+  if (mUploadType == 'A' && uploadFileExists("cloud_export.json")) fileNames << "cloud_export.json";
+  if (uploadFileExists("cloud_export.w3d")) fileNames << "cloud_export.w3d";
   if (WbPreferences::instance()->value("General/thumbnail").toBool() && uploadFileExists("cloud_export.jpg"))
     fileNames << "cloud_export.jpg";
 
@@ -1489,7 +1480,8 @@ void WbMainWindow::upload() {
   while (iteratorUploadInfo.hasNext()) {
     iteratorUploadInfo.next();
     QHttpPart infoPart;
-    infoPart.setHeader(QNetworkRequest::ContentDispositionHeader, QVariant("form-data; name=" + iteratorUploadInfo.key()));
+    infoPart.setHeader(QNetworkRequest::ContentDispositionHeader,
+                       QVariant("form-data; name=" + iteratorUploadInfo.key()));
     infoPart.setBody(iteratorUploadInfo.value().toUtf8());
     multiPart->append(infoPart);
   }
@@ -1512,15 +1504,13 @@ void WbMainWindow::upload() {
 }
 
 void WbMainWindow::updateUploadProgressBar(qint64 bytesSent, qint64 bytesTotal) {
-  if (bytesTotal > 0)
-    mUploadProgressDialog->setValue(((double)bytesSent / (double)bytesTotal) * 100.0);
+  if (bytesTotal > 0) mUploadProgressDialog->setValue(((double)bytesSent / (double)bytesTotal) * 100.0);
 }
 
 void WbMainWindow::uploadFinished() {
   QNetworkReply *reply = dynamic_cast<QNetworkReply *>(sender());
   assert(reply);
-  if (!reply)
-    return;
+  if (!reply) return;
 
   disconnect(reply, &QNetworkReply::uploadProgress, this, &WbMainWindow::updateUploadProgressBar);
   disconnect(reply, &QNetworkReply::finished, this, &WbMainWindow::uploadFinished);
@@ -1568,8 +1558,7 @@ void WbMainWindow::uploadFinished() {
 void WbMainWindow::uploadStatus() {
   QNetworkReply *uploadReply = dynamic_cast<QNetworkReply *>(sender());
   assert(uploadReply);
-  if (!uploadReply)
-    return;
+  if (!uploadReply) return;
 
   const QString answer = QString(uploadReply->readAll().data());
   if (answer != "{\"status\": \"uploaded\"}")
@@ -1587,15 +1576,14 @@ bool WbMainWindow::uploadFileExists(const QString &fileName) {
 }
 
 void WbMainWindow::showAboutBox() {
-  WbMessageBox::info(tr("Ironlark Webots (%1-ironlark)\nHigh-performance minimalist Webots fork.").arg(WbApplicationInfo::version().toString(true, false, true)),
+  WbMessageBox::info(tr("Ironlark Webots (%1-ironlark)\nHigh-performance minimalist Webots fork.")
+                         .arg(WbApplicationInfo::version().toString(true, false, true)),
                      this, tr("About Ironlark Webots"));
 }
 
-void WbMainWindow::showUpdatedDialog() {
-}
+void WbMainWindow::showUpdatedDialog() {}
 
-void WbMainWindow::showGuidedTour() {
-}
+void WbMainWindow::showGuidedTour() {}
 
 void WbMainWindow::setView3DSize(const QSize &size) {
   mSimulationView->enableView3DFixedSize(size);
@@ -1603,63 +1591,69 @@ void WbMainWindow::setView3DSize(const QSize &size) {
 
 void WbMainWindow::show3DViewingInfo() {
   const QString info =
-    tr("<strong>Rotate:</strong><br/>"
-       "To rotate the camera around the x and y axis, you have to set the mouse pointer in the 3D scene, press the left mouse "
-       "button and drag the mouse:<br/>"
-       "- if you clicked on an object, the rotation will be centered around the picked point on this object.<br/>"
-       "- if you clicked outside of any object, the rotation will be centered around the position of the camera.<br/>"
-       "Dragging the mouse horizontally will rotate the camera around the world up axis. "
-       "Dragging the mouse vertically will rotate the camera around its horizontal axis.<br/><br/>"
-       "<strong>Translate:</strong><br/>"
-       "To translate the camera in the x and y directions, you have to set the mouse pointer in the 3D scene, press the right "
-       "mouse button and drag the mouse.<br/><br/>"
-       "<strong>Zoom / Tilt:</strong><br/>"
-       "Set the mouse pointer in the 3D scene, then:<br/>"
-       "- if you press both left and right mouse buttons (or the middle button) and drag the mouse vertically, the camera will "
-       "zoom in or out.<br/>"
-       "- if you press both left and right mouse buttons (or the middle button) and drag the mouse horizontally, the camera "
-       "will rotate around the viewing axis (tilt movement).<br/>"
-       "- if you use the wheel of the mouse, the camera will zoom in or out.");
+      tr("<strong>Rotate:</strong><br/>"
+         "To rotate the camera around the x and y axis, you have to set the mouse pointer in the 3D scene, press the "
+         "left mouse "
+         "button and drag the mouse:<br/>"
+         "- if you clicked on an object, the rotation will be centered around the picked point on this object.<br/>"
+         "- if you clicked outside of any object, the rotation will be centered around the position of the camera.<br/>"
+         "Dragging the mouse horizontally will rotate the camera around the world up axis. "
+         "Dragging the mouse vertically will rotate the camera around its horizontal axis.<br/><br/>"
+         "<strong>Translate:</strong><br/>"
+         "To translate the camera in the x and y directions, you have to set the mouse pointer in the 3D scene, press "
+         "the right "
+         "mouse button and drag the mouse.<br/><br/>"
+         "<strong>Zoom / Tilt:</strong><br/>"
+         "Set the mouse pointer in the 3D scene, then:<br/>"
+         "- if you press both left and right mouse buttons (or the middle button) and drag the mouse vertically, the "
+         "camera will "
+         "zoom in or out.<br/>"
+         "- if you press both left and right mouse buttons (or the middle button) and drag the mouse horizontally, the "
+         "camera "
+         "will rotate around the viewing axis (tilt movement).<br/>"
+         "- if you use the wheel of the mouse, the camera will zoom in or out.");
   WbMessageBox::info(info, this, tr("How do I navigate in 3D?"));
 }
 
 void WbMainWindow::show3DMovingInfo() {
-  const QString info =
-    tr("In order to move an object: first <strong>select the object</strong> with a left mouse button click.<br/><br/>"
-       "Then <strong>click and drag the arrow-shaped handles</strong> to translate or "
-       "rotate the object along the corresponding axis.<br/><br/>"
-       "Alternatively, you can hold the shift key and use the mouse:<br/>"
-       "<em>Horizontal translation:</em><br/>"
-       "Use the left mouse button while the shift key is down to drag an object parallel to the ground.<br/>"
-       "<em>Vertical rotation:</em><br/>"
-       "Use the right mouse button while the shift key is down to rotate an object around the world's vertical axis.<br/>"
-       "<em>Lift:</em><br/>"
-       "Press both left and right mouse buttons, press the middle mouse button, or roll the mouse wheel "
-       "while the shift key is down to raise or lower the selected object.");
+  const QString info = tr(
+      "In order to move an object: first <strong>select the object</strong> with a left mouse button click.<br/><br/>"
+      "Then <strong>click and drag the arrow-shaped handles</strong> to translate or "
+      "rotate the object along the corresponding axis.<br/><br/>"
+      "Alternatively, you can hold the shift key and use the mouse:<br/>"
+      "<em>Horizontal translation:</em><br/>"
+      "Use the left mouse button while the shift key is down to drag an object parallel to the ground.<br/>"
+      "<em>Vertical rotation:</em><br/>"
+      "Use the right mouse button while the shift key is down to rotate an object around the world's vertical "
+      "axis.<br/>"
+      "<em>Lift:</em><br/>"
+      "Press both left and right mouse buttons, press the middle mouse button, or roll the mouse wheel "
+      "while the shift key is down to raise or lower the selected object.");
   WbMessageBox::info(info, this, tr("How do I move an object?"));
 }
 
 void WbMainWindow::show3DForceInfo() {
   static const QString infoLinux(
-    tr("<strong>Force:</strong><br/> Place the mouse pointer where the force will apply and hold down the Alt key"
-       " and the left mouse button together while dragging the mouse. In some window managers it might be necessary"
-       " to also hold the Control (ctrl) key together with the Alt key.<br/><br/> <strong>Torque:</strong><br/>"
-       "Place the mouse pointer on the object and hold down the Alt key"
-       " and the right mouse button together while dragging the mouse. In some window managers it might be necessary"
-       " to also hold the Control (ctrl) key together with the Alt key."));
+      tr("<strong>Force:</strong><br/> Place the mouse pointer where the force will apply and hold down the Alt key"
+         " and the left mouse button together while dragging the mouse. In some window managers it might be necessary"
+         " to also hold the Control (ctrl) key together with the Alt key.<br/><br/> <strong>Torque:</strong><br/>"
+         "Place the mouse pointer on the object and hold down the Alt key"
+         " and the right mouse button together while dragging the mouse. In some window managers it might be necessary"
+         " to also hold the Control (ctrl) key together with the Alt key."));
 
   static const QString infoWindows(
-    tr("<strong>Force:</strong><br/> Place the mouse pointer where the force will apply and hold down the Alt key"
-       " and the left mouse button together while dragging the mouse.<br/><br/> <strong>Torque:</strong><br/>"
-       "Place the mouse pointer on the object and hold down the Alt key"
-       " and the right mouse button together while dragging the mouse."));
+      tr("<strong>Force:</strong><br/> Place the mouse pointer where the force will apply and hold down the Alt key"
+         " and the left mouse button together while dragging the mouse.<br/><br/> <strong>Torque:</strong><br/>"
+         "Place the mouse pointer on the object and hold down the Alt key"
+         " and the right mouse button together while dragging the mouse."));
 
   static const QString infoMac(
-    tr("<strong>Force:</strong><br/> Place the mouse pointer where the force will apply and hold down the Alt key"
-       " and the left mouse button together while dragging the mouse.<br/><br/> <strong>Torque:</strong><br/>"
-       "Place the mouse pointer on the object and hold down the Alt key"
-       " and the right mouse button together while dragging the mouse."
-       "<br/><br/>If you have a one-button mouse, hold down also the Control key (Ctrl) to emulate the right mouse button."));
+      tr("<strong>Force:</strong><br/> Place the mouse pointer where the force will apply and hold down the Alt key"
+         " and the left mouse button together while dragging the mouse.<br/><br/> <strong>Torque:</strong><br/>"
+         "Place the mouse pointer on the object and hold down the Alt key"
+         " and the right mouse button together while dragging the mouse."
+         "<br/><br/>If you have a one-button mouse, hold down also the Control key (Ctrl) to emulate the right mouse "
+         "button."));
 
   QString info;
 
@@ -1742,8 +1736,7 @@ void WbMainWindow::showDocument(const QString &url) {
     qputenv("LD_LIBRARY_PATH", ldLibraryPathBackup);
 #endif
   }
-  if (!ret)
-    WbMessageBox::warning(tr("Cannot open the document: '%1'.").arg(url), this, tr("Internal error"));
+  if (!ret) WbMessageBox::warning(tr("Cannot open the document: '%1'.").arg(url), this, tr("Internal error"));
 }
 
 void WbMainWindow::showOnlineDocumentation(const QString &book, const QString &page) {
@@ -1816,7 +1809,8 @@ void WbMainWindow::openWebotsUpdateDialogFromStartup() {}
 void WbMainWindow::openWebotsUpdateDialogFromMenu() {}
 
 void WbMainWindow::updateWindowTitle() {
-  QString webotsNameAndVersion("Ironlark Webots " + WbApplicationInfo::version().toString(true, false, true) + "-ironlark");
+  QString webotsNameAndVersion("Ironlark Webots " + WbApplicationInfo::version().toString(true, false, true) +
+                               "-ironlark");
   QString title;
 
   if (WbWorld::instance()) {
@@ -1839,14 +1833,12 @@ void WbMainWindow::simulationEnabledChanged(bool e) {
 }
 
 void WbMainWindow::showStatusBarMessage(WbLog::Level level, const QString &message) {
-  if (level == WbLog::STATUS)
-    statusBar()->showMessage(message);
+  if (level == WbLog::STATUS) statusBar()->showMessage(message);
 }
 
 void WbMainWindow::editRobotController() {
   WbRobot *robot = mSimulationView->selectedRobot();
-  if (!robot)
-    return;
+  if (!robot) return;
 
   QString controllerName = robot->controllerName();
   if (controllerName.isEmpty()) {
@@ -1880,8 +1872,7 @@ void WbMainWindow::clearOverlaysMenu() {
   QList<QAction *> actions = mOverlayMenu->actions();
   while (actions.size() > 4) {
     QAction *action = actions.last();
-    if (action->menu())
-      mOverlayMenu->removeAction(action);
+    if (action->menu()) mOverlayMenu->removeAction(action);
     actions.removeLast();
   }
 }
@@ -1896,8 +1887,7 @@ void WbMainWindow::updateRobotNameInOverlaysMenu() {
       QString robotName = robot->name();
 #ifdef __linux__
       // fix Unity bug with underscores in menu item text
-      if (qgetenv("XDG_CURRENT_DESKTOP") == "Unity")
-        robotName.replace("_", "__");
+      if (qgetenv("XDG_CURRENT_DESKTOP") == "Unity") robotName.replace("_", "__");
 #endif
       menu->setTitle(tr("'%1' Overlays").arg(robotName));
     }
@@ -1925,8 +1915,7 @@ void WbMainWindow::addRobotInOverlaysMenu(WbRobot *robot) {
   QString robotName = robot->name();
 #ifdef __linux__
   // fix Unity bug with underscores in menu item text
-  if (qgetenv("XDG_CURRENT_DESKTOP") == "Unity")
-    robotName.replace("_", "__");
+  if (qgetenv("XDG_CURRENT_DESKTOP") == "Unity") robotName.replace("_", "__");
 #endif
   QMenu *robotMenu = mOverlayMenu->addMenu(tr("'%1' Overlays").arg(robotName));
   robotMenu->setProperty("robot", QVariant::fromValue(static_cast<void *>(const_cast<WbRobot *>(robot))));
@@ -1938,8 +1927,7 @@ void WbMainWindow::addRobotInOverlaysMenu(WbRobot *robot) {
     QString deviceName = device->name();
 #ifdef __linux__
     // fix Unity bug with underscores in menu item text
-    if (qgetenv("XDG_CURRENT_DESKTOP") == "Unity")
-      deviceName.replace("_", "__");
+    if (qgetenv("XDG_CURRENT_DESKTOP") == "Unity") deviceName.replace("_", "__");
 #endif
     action = new QAction(this);
     action->setText(tr("Show '%1' Overlay").arg(deviceName));
@@ -1947,7 +1935,8 @@ void WbMainWindow::addRobotInOverlaysMenu(WbRobot *robot) {
       action->setStatusTip(tr("Show overlay of camera device '%1' for robot '%2'.").arg(deviceName).arg(robotName));
       cameraActions << action;
     } else if (device->nodeType() == WB_NODE_RANGE_FINDER) {
-      action->setStatusTip(tr("Show overlay of range-finder device '%1' for robot '%2'.").arg(deviceName).arg(robotName));
+      action->setStatusTip(
+          tr("Show overlay of range-finder device '%1' for robot '%2'.").arg(deviceName).arg(robotName));
       rangeFinderActions << action;
     } else if (device->nodeType() == WB_NODE_DISPLAY) {
       action->setStatusTip(tr("Show overlay of display device '%1' for robot '%2'.").arg(deviceName).arg(robotName));
@@ -1960,7 +1949,8 @@ void WbMainWindow::addRobotInOverlaysMenu(WbRobot *robot) {
     action->setCheckable(true);
     action->setChecked(device->isOverlayEnabled());
     action->setEnabled(!device->isWindowActive());
-    action->setProperty("renderingDevice", QVariant::fromValue(static_cast<void *>(const_cast<WbRenderingDevice *>(device))));
+    action->setProperty("renderingDevice",
+                        QVariant::fromValue(static_cast<void *>(const_cast<WbRenderingDevice *>(device))));
     connect(action, &QAction::toggled, mSimulationView->view3D(), &WbView3D::setShowRenderingDevice);
     connect(device, &WbRenderingDevice::overlayVisibilityChanged, action, &QAction::setChecked);
     connect(device, &WbRenderingDevice::overlayStatusChanged, action, &QAction::setEnabled);
@@ -2000,8 +1990,7 @@ void WbMainWindow::addRobotInOverlaysMenu(WbRobot *robot) {
 void WbMainWindow::updateOverlayMenu() {
   clearOverlaysMenu();
 
-  if (!WbWorld::instance())
-    return;
+  if (!WbWorld::instance()) return;
 
   QListIterator<WbRobot *> robotIt(WbWorld::instance()->robots());
   while (robotIt.hasNext())
@@ -2050,8 +2039,7 @@ void WbMainWindow::setWorldLoadingStatus(const QString &status) {
 
 void WbMainWindow::startAnimationRecording() {
   const QString fileName = exportHtmlFiles();
-  if (fileName.isEmpty())
-    return;
+  if (fileName.isEmpty()) return;
 
   QString thumbnailFileName = fileName;
   thumbnailFileName.replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".jpg");
@@ -2143,8 +2131,7 @@ void WbMainWindow::prepareNodeRegeneration(WbNode *node) {
     device = dynamic_cast<WbRenderingDevice *>(n);
     if (device) {
       QStringList perspective = factory->windowPerspective(device);
-      if (perspective.isEmpty())
-        perspective = device->perspective();
+      if (perspective.isEmpty()) perspective = device->perspective();
       const WbRobot *robot = WbNodeUtilities::findRobotAncestor(device);
       assert(robot);
       mTemporaryProtoPerspectives.insert(robot->name() + "\n" + device->name(), perspective);
@@ -2153,8 +2140,7 @@ void WbMainWindow::prepareNodeRegeneration(WbNode *node) {
 }
 
 void WbMainWindow::finalizeNodeRegeneration(WbNode *node) {
-  if (WbTemplateManager::isRegenerating())
-    return;
+  if (WbTemplateManager::isRegenerating()) return;
 
   if (node != NULL && !mTemporaryProtoPerspectives.isEmpty()) {
     // apply temporary saved perspectives
@@ -2168,8 +2154,7 @@ void WbMainWindow::finalizeNodeRegeneration(WbNode *node) {
         assert(robot);
         const QString key = robot->name() + "\n" + device->name();
         QStringList perspective = mTemporaryProtoPerspectives.value(key);
-        if (!perspective.isEmpty())
-          device->restorePerspective(perspective);
+        if (!perspective.isEmpty()) device->restorePerspective(perspective);
         mTemporaryProtoPerspectives.remove(key);
       }
     }

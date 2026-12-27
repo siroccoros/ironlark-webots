@@ -31,15 +31,14 @@
 
 // Drags scaling the cylinder
 
-WbRescaleCylinderEvent::WbRescaleCylinderEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
-                                               WbGeometry *selectedGeometry) :
-  WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
-  mCylinder(static_cast<WbCylinder *>(selectedGeometry)) {
-}
+WbRescaleCylinderEvent::WbRescaleCylinderEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint,
+                                               int handleNumber, WbGeometry *selectedGeometry)
+    : WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
+      mCylinder(static_cast<WbCylinder *>(selectedGeometry)) {}
 
 void WbRescaleCylinderEvent::addActionInUndoStack() {
   WbUndoStack::instance()->push(
-    new WbResizeCommand(mCylinder, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
+      new WbResizeCommand(mCylinder, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
 }
 
 void WbRescaleCylinderEvent::apply(const QPoint &currentMousePosition) {
@@ -67,13 +66,13 @@ void WbRescaleCylinderEvent::apply(const QPoint &currentMousePosition) {
 
 // Drags scaling the capsule
 
-WbRescaleCapsuleEvent::WbRescaleCapsuleEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
-                                             WbGeometry *selectedGeometry) :
-  WbResizeCapsuleEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry) {
-}
+WbRescaleCapsuleEvent::WbRescaleCapsuleEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint,
+                                             int handleNumber, WbGeometry *selectedGeometry)
+    : WbResizeCapsuleEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry) {}
 
 void WbRescaleCapsuleEvent::addActionInUndoStack() {
-  WbUndoStack::instance()->push(new WbResizeCommand(mCapsule, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
+  WbUndoStack::instance()->push(
+      new WbResizeCommand(mCapsule, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
 }
 
 void WbRescaleCapsuleEvent::apply(const QPoint &currentMousePosition) {
@@ -102,12 +101,12 @@ void WbRescaleCapsuleEvent::apply(const QPoint &currentMousePosition) {
 // Drags scaling the box
 
 WbRescaleBoxEvent::WbRescaleBoxEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
-                                     WbGeometry *selectedGeometry) :
-  WbResizeBoxEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry) {
-}
+                                     WbGeometry *selectedGeometry)
+    : WbResizeBoxEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry) {}
 
 void WbRescaleBoxEvent::addActionInUndoStack() {
-  WbUndoStack::instance()->push(new WbResizeCommand(mBox, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
+  WbUndoStack::instance()->push(
+      new WbResizeCommand(mBox, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
 }
 
 void WbRescaleBoxEvent::apply(const QPoint &currentMousePosition) {
@@ -121,12 +120,12 @@ void WbRescaleBoxEvent::apply(const QPoint &currentMousePosition) {
 // Drags scaling the plane
 
 WbRescalePlaneEvent::WbRescalePlaneEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
-                                         WbGeometry *selectedGeometry) :
-  WbResizePlaneEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry) {
-}
+                                         WbGeometry *selectedGeometry)
+    : WbResizePlaneEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry) {}
 
 void WbRescalePlaneEvent::addActionInUndoStack() {
-  WbUndoStack::instance()->push(new WbResizeCommand(mPlane, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
+  WbUndoStack::instance()->push(
+      new WbResizeCommand(mPlane, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
 }
 
 void WbRescalePlaneEvent::apply(const QPoint &currentMousePosition) {
@@ -146,13 +145,13 @@ void WbRescalePlaneEvent::apply(const QPoint &currentMousePosition) {
 // Drags scaling the cone
 
 WbRescaleConeEvent::WbRescaleConeEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint, int handleNumber,
-                                       WbGeometry *selectedGeometry) :
-  WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
-  mCone(static_cast<WbCone *>(selectedGeometry)) {
-}
+                                       WbGeometry *selectedGeometry)
+    : WbRegularResizeEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry),
+      mCone(static_cast<WbCone *>(selectedGeometry)) {}
 
 void WbRescaleConeEvent::addActionInUndoStack() {
-  WbUndoStack::instance()->push(new WbResizeCommand(mCone, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
+  WbUndoStack::instance()->push(
+      new WbResizeCommand(mCone, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
 }
 
 void WbRescaleConeEvent::apply(const QPoint &currentMousePosition) {
@@ -180,13 +179,12 @@ void WbRescaleConeEvent::apply(const QPoint &currentMousePosition) {
 // Drags scaling the elevation grid
 
 WbRescaleElevationGridEvent::WbRescaleElevationGridEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint,
-                                                         int handleNumber, WbGeometry *selectedGeometry) :
-  WbResizeElevationGridEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry) {
-}
+                                                         int handleNumber, WbGeometry *selectedGeometry)
+    : WbResizeElevationGridEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry) {}
 
 void WbRescaleElevationGridEvent::addActionInUndoStack() {
   WbUndoStack::instance()->push(
-    new WbResizeCommand(mElevationGrid, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
+      new WbResizeCommand(mElevationGrid, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
 }
 
 void WbRescaleElevationGridEvent::apply(const QPoint &currentMousePosition) {
@@ -222,13 +220,12 @@ void WbRescaleElevationGridEvent::apply(const QPoint &currentMousePosition) {
 // Drags scaling the indexed face set
 
 WbRescaleIndexedFaceSetEvent::WbRescaleIndexedFaceSetEvent(const QPoint &initialMousePosition, WbViewpoint *viewpoint,
-                                                           int handleNumber, WbGeometry *selectedGeometry) :
-  WbResizeIndexedFaceSetEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry) {
-}
+                                                           int handleNumber, WbGeometry *selectedGeometry)
+    : WbResizeIndexedFaceSetEvent(initialMousePosition, viewpoint, handleNumber, selectedGeometry) {}
 
 void WbRescaleIndexedFaceSetEvent::addActionInUndoStack() {
   WbUndoStack::instance()->push(
-    new WbResizeCommand(mIndexedFaceSet, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
+      new WbResizeCommand(mIndexedFaceSet, WbVector3(mTotalScaleRatio, mTotalScaleRatio, mTotalScaleRatio)));
 }
 
 void WbRescaleIndexedFaceSetEvent::apply(const QPoint &currentMousePosition) {

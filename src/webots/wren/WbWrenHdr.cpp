@@ -22,14 +22,12 @@
 #include <wren/texture.h>
 #include <wren/viewport.h>
 
-WbWrenHdr::WbWrenHdr() : WbWrenAbstractPostProcessingEffect(), mExposure(1.0f) {
-}
+WbWrenHdr::WbWrenHdr() : WbWrenAbstractPostProcessingEffect(), mExposure(1.0f) {}
 
 void WbWrenHdr::setup(WrViewport *viewport) {
   if (mWrenPostProcessingEffect) {
     // In case we want to update the viewport, the old postProcessingEffect has to be removed first
-    if (mWrenViewport == viewport)
-      wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
+    if (mWrenViewport == viewport) wr_viewport_remove_post_processing_effect(mWrenViewport, mWrenPostProcessingEffect);
 
     wr_post_processing_effect_delete(mWrenPostProcessingEffect);
   }
@@ -59,9 +57,9 @@ void WbWrenHdr::setExposure(float exposure) {
 }
 
 void WbWrenHdr::applyParametersToWren() {
-  if (!mWrenPostProcessingEffect)
-    return;
+  if (!mWrenPostProcessingEffect) return;
 
-  wr_post_processing_effect_pass_set_program_parameter(wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect),
-                                                       "exposure", reinterpret_cast<const char *>(&mExposure));
+  wr_post_processing_effect_pass_set_program_parameter(
+      wr_post_processing_effect_get_first_pass(mWrenPostProcessingEffect), "exposure",
+      reinterpret_cast<const char *>(&mExposure));
 }

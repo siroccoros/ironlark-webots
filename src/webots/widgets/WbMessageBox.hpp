@@ -19,19 +19,19 @@
 #include <QtWidgets/QWidget>
 
 namespace WbMessageBox {
-  QMessageBox::StandardButton warning(const QString &warning, QWidget *parent = NULL,
-                                      const QString &title = QObject::tr("Warning"),
-                                      QMessageBox::StandardButton defaultButton = QMessageBox::NoButton,
-                                      QMessageBox::StandardButtons buttons = QMessageBox::Ok);
-  void info(const QString &message, QWidget *parent = NULL, const QString &title = QObject::tr("Information"));
-  QMessageBox::StandardButton question(const QString &question, QWidget *parent = NULL,
-                                       const QString &title = QObject::tr("Question"),
-                                       QMessageBox::StandardButton defaultButton = QMessageBox::Cancel,
-                                       QMessageBox::StandardButtons buttons = QMessageBox::Ok | QMessageBox::Cancel);
-  void critical(const QString &message, QWidget *parent = NULL, const QString &title = QObject::tr("Critical"));
-  void about(const QString &message, QWidget *parent = NULL, const QString &title = QObject::tr("About"));
-  void disable();
-  bool enabled();
+QMessageBox::StandardButton warning(const QString &warning, QWidget *parent = NULL,
+                                    const QString &title = QObject::tr("Warning"),
+                                    QMessageBox::StandardButton defaultButton = QMessageBox::NoButton,
+                                    QMessageBox::StandardButtons buttons = QMessageBox::Ok);
+void info(const QString &message, QWidget *parent = NULL, const QString &title = QObject::tr("Information"));
+QMessageBox::StandardButton question(const QString &question, QWidget *parent = NULL,
+                                     const QString &title = QObject::tr("Question"),
+                                     QMessageBox::StandardButton defaultButton = QMessageBox::Cancel,
+                                     QMessageBox::StandardButtons buttons = QMessageBox::Ok | QMessageBox::Cancel);
+void critical(const QString &message, QWidget *parent = NULL, const QString &title = QObject::tr("Critical"));
+void about(const QString &message, QWidget *parent = NULL, const QString &title = QObject::tr("About"));
+void disable();
+bool enabled();
 };  // namespace WbMessageBox
 
 #endif

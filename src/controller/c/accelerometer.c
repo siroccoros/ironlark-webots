@@ -115,8 +115,7 @@ static void accelerometer_cleanup(WbDevice *d) {
 
 static void accelerometer_toggle_remote(WbDevice *d, WbRequest *r) {
   Accelerometer *acc = d->pdata;
-  if (acc->sampling_period != 0)
-    acc->enable = true;
+  if (acc->sampling_period != 0) acc->enable = true;
 }
 
 void wbr_accelerometer_set_values(WbDeviceTag tag, const double *values) {
@@ -183,7 +182,8 @@ const double *wb_accelerometer_get_values(WbDeviceTag tag) {
   const Accelerometer *acc = accelerometer_get_struct(tag);
   if (acc) {
     if (acc->sampling_period == 0)
-      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_accelerometer_enable().\n", __FUNCTION__);
+      fprintf(stderr, "Error: %s() called for a disabled device! Please use: wb_accelerometer_enable().\n",
+              __FUNCTION__);
     result = acc->values;
   }
   robot_mutex_unlock();

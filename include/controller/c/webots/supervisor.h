@@ -75,8 +75,8 @@ void wb_supervisor_set_label(int id, const char *text, double x, double y, doubl
 
 void wb_supervisor_export_image(const char *filename, int quality);
 
-void wb_supervisor_movie_start_recording(const char *filename, int width, int height, int codec, int quality, int acceleration,
-                                         bool caption);
+void wb_supervisor_movie_start_recording(const char *filename, int width, int height, int codec, int quality,
+                                         int acceleration, bool caption);
 void wb_supervisor_movie_stop_recording();
 bool wb_supervisor_movie_is_ready();
 bool wb_supervisor_movie_failed();
@@ -133,7 +133,8 @@ void wb_supervisor_node_move_viewpoint(WbNodeRef node);
 void wb_supervisor_node_set_visibility(WbNodeRef node, WbNodeRef from, bool visible);
 
 void wb_supervisor_node_add_force(WbNodeRef node, const double force[3], bool relative);
-void wb_supervisor_node_add_force_with_offset(WbNodeRef node, const double force[3], const double offset[3], bool relative);
+void wb_supervisor_node_add_force_with_offset(WbNodeRef node, const double force[3], const double offset[3],
+                                              bool relative);
 void wb_supervisor_node_add_torque(WbNodeRef node, const double torque[3], bool relative);
 
 const char *wb_supervisor_field_get_name(WbFieldRef field);

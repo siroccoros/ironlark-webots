@@ -33,8 +33,7 @@ WbColor::WbColor(const WbNode &other) : WbBaseNode(other) {
   init();
 }
 
-WbColor::~WbColor() {
-}
+WbColor::~WbColor() {}
 
 void WbColor::preFinalize() {
   WbBaseNode::preFinalize();
@@ -49,8 +48,7 @@ void WbColor::postFinalize() {
 }
 
 void WbColor::updateColor() {
-  if (WbFieldChecker::resetMultipleColorIfInvalid(this, mColor))
-    return;
+  if (WbFieldChecker::resetMultipleColorIfInvalid(this, mColor)) return;
   emit changed();
 }
 
