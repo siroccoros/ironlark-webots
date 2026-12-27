@@ -21,13 +21,14 @@ WbSFBool::WbSFBool(const WbSFBool &other) {
 }
 
 void WbSFBool::readSFBool(WbTokenizer *tokenizer, const QString &worldPath) {
-  try {
-    mValue = tokenizer->nextToken()->toBool();
-  } catch (...) {
+  const WbToken *tok = tokenizer->nextToken();
+  if (!tok->isBoolean()) {
     tokenizer->reportError(tr("Expected boolean value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
-    tokenizer->ungetToken();  // unexpected token: keep the tokenizer coherent
-    throw 0;                  // report the exception
+    tokenizer->ungetToken();
+    tokenizer->setError();
+    return;
   }
+  mValue = tok->toBool();
 }
 
 void WbSFBool::setValue(bool b) {

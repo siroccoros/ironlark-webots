@@ -29,8 +29,6 @@
 #include "WbGyro.hpp"
 #include "WbInertialUnit.hpp"
 #include "WbIniParser.hpp"
-#include "WbLanguage.hpp"
-#include "WbLanguageTools.hpp"
 #include "WbLidar.hpp"
 #include "WbLog.hpp"
 #include "WbMFDouble.hpp"
@@ -77,53 +75,9 @@
 
 #include <cassert>
 #include <cmath>
+#include <dlfcn.h>
 #include <iostream>
 #include "../../controller/c/messages.h"
-
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include <dlfcn.h>
-#endif
-
-/*
-#include <iomanip>
-#include <iostream>
-
-static const int maxNumberOfByteDisplayed = 100;
-
-static void printArray(const QByteArray &buffer, const QString &prefix, int id, bool hex, bool ascii) {
-  int bufferSize = buffer.size();
-  std::cout << prefix.toUtf8().constData() << " at time " << WbSimulationState::instance()->time();
-  std::cout << " (id = " << id << ", size = " << bufferSize << ")" << std::endl;
-  int numberOfByteDisplayed = bufferSize < maxNumberOfByteDisplayed ? bufferSize : maxNumberOfByteDisplayed;
-  if (hex) {
-    std::cout << " (Hex) : \"";
-    for (int i = 0; i < numberOfByteDisplayed; i++) {
-      std::cout << std::uppercase << std::setfill('0') << std::setw(2) << std::hex;
-      std::cout << (int)(buffer[i] & 0xFF);
-      std::cout << std::nouppercase << std::setfill(' ') << std::setw(0) << std::dec;
-      std::cout << ';';
-    }
-    if (bufferSize > numberOfByteDisplayed)
-      std::cout << "...";
-    std::cout << "\"" << std::endl;
-  }
-  if (ascii) {
-    std::cout << " (ASCII) : \"";
-    for (int i = 0; i < numberOfByteDisplayed; i++) {
-      char c = (int)(buffer[i] & 0xFF);
-      if (c >= ' ' && c <= '~')
-        std::cout << c;
-      else
-        std::cout << '?';
-    }
-    if (bufferSize > numberOfByteDisplayed)
-      std::cout << "...";
-    std::cout << "\"" << std::endl;
-  }
-}
-*/
 
 namespace {
 
@@ -581,20 +535,14 @@ void inprocSupSetLabel(void *robotPtr, int id, const char *text, double x, doubl
   sup->setInprocLabel(id, QString::fromUtf8(text ? text : ""), x, y, size, argb, QString::fromUtf8(font ? font : "Arial"));
 }
 
-void inprocSupMovieStart(void *, const char *filename, int width, int height,
-                         int codec, int quality, int acceleration, int caption) {
-  WbApplication::instance()->startVideoCapture(QString::fromUtf8(filename ? filename : ""),
-                                               codec, width, height, quality, acceleration, caption != 0);
+void inprocSupMovieStart(void *, const char *, int, int, int, int, int, int) {
 }
 
 void inprocSupMovieStop(void *) {
-  WbApplication::instance()->stopVideoCapture();
 }
 
-int inprocSupMovieGetStatus(void *robotPtr) {
-  WbRobot *robot = static_cast<WbRobot *>(robotPtr);
-  WbSupervisorUtilities *sup = robot ? robot->supervisorUtilities() : NULL;
-  return sup ? sup->inprocMovieStatus() : 0;
+int inprocSupMovieGetStatus(void *) {
+  return 0;
 }
 
 const WbInprocApi gInprocApi = {
@@ -767,12 +715,7 @@ template<class T> void WbController::sendTerminationPacket(const T &socket, cons
   // kill the process
   if (mProcess && mProcess->state() != QProcess::NotRunning && !mProcess->waitForFinished(1000)) {
     WbLog::warning(tr("%1: Forced termination (because process didn't terminate itself after 1 second).").arg(name()));
-#ifdef _WIN32
-    // on Windows, we need to kill the process as it may not handle the WM_CLOSE message sent by terminate()
-    mProcess->kill();
-#else
-    mProcess->terminate();  // on Linux and macOS, we assume the controller will quit on receiving the SIGTERM signal
-#endif
+    mProcess->terminate();
   }
 }
 
@@ -819,12 +762,10 @@ void WbController::cleanupInproc() {
   mInprocCtx = NULL;
   mInprocStep = NULL;
   mInprocDestroy = NULL;
-#ifndef _WIN32
   if (mInprocHandle) {
     dlclose(mInprocHandle);
     mInprocHandle = NULL;
   }
-#endif
 }
 
 void WbRobot::prepareInprocStart() {
@@ -838,10 +779,6 @@ void WbRobot::prepareInprocStart() {
 }
 
 bool WbController::startInprocPlugin(const QString &pluginPath) {
-#ifdef _WIN32
-  Q_UNUSED(pluginPath);
-  return false;
-#else
   void *handle = dlopen(pluginPath.toLocal8Bit().constData(), RTLD_NOW | RTLD_LOCAL);
   if (!handle) {
     warn(tr("Failed to dlopen in-process controller plugin '%1': %2").arg(pluginPath, QString::fromLocal8Bit(dlerror())));
@@ -855,9 +792,6 @@ bool WbController::startInprocPlugin(const QString &pluginPath) {
     dlclose(handle);
     return false;
   }
-
-  mIpcPath = WbStandardPaths::webotsTmpPath() + "ipc/" + mRobot->encodedName();
-  QDir().mkpath(mIpcPath);
 
   // Assign device tags and connect every WbSensor to WbRobot's step signal synchronously (zero dummy serialization).
   mRobot->prepareInprocStart();
@@ -881,7 +815,6 @@ bool WbController::startInprocPlugin(const QString &pluginPath) {
   mDeltaTimeRequested = static_cast<unsigned int>(WbWorld::instance()->basicTimeStep());
   mRequestPending = true;
   return true;
-#endif
 }
 
 // the start() method  never fails: if the controller name is invalid, then the <generic> controller starts instead.
@@ -929,23 +862,8 @@ void WbController::start() {
       case WbFileUtil::EXECUTABLE:
         (name() == "<generic>") ? startGenericExecutable() : startExecutable();
         break;
-      case WbFileUtil::CLASS:
-        startJava();
-        break;
-      case WbFileUtil::JAR:
-        startJava(true);
-        break;
       case WbFileUtil::PYTHON:
         startPython();
-        break;
-      case WbFileUtil::MATLAB:
-        startMatlab();
-        break;
-      case WbFileUtil::BOTSTUDIO:
-        startBotstudio();
-        break;
-      case WbFileUtil::DOCKER:
-        startDocker();
         break;
       default:
         reportControllerNotFound();
@@ -956,20 +874,7 @@ void WbController::start() {
 
   mIpcPath = WbStandardPaths::webotsTmpPath() + "ipc/" + mRobot->encodedName();
   QDir().mkpath(mIpcPath);
-  const QString fileName = mIpcPath + '/' + (mExtern ? "extern" : "intern");
-#ifndef _WIN32
-  const QString &serverName = fileName;
-#else
-  const QString serverName = "webots-" + QString::number(WbStandardPaths::webotsTmpPathId()) + "-" + mRobot->encodedName();
-  // create an empty file, so that the controllers can see an extern controller is available here
-  QFile file(fileName);
-  if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-    WbLog::error(tr("Cannot create empty extern file in '%1'.").arg(fileName));
-    return;
-  }
-  file.write("");
-  file.close();
-#endif
+  const QString serverName = mIpcPath + '/' + (mExtern ? "extern" : "intern");
   // recover from a crash, when the previous server instance has not been cleaned up
   bool success = QLocalServer::removeServer(serverName);
   if (!success) {
@@ -986,10 +891,7 @@ void WbController::start() {
   }
   if (mProcess) {
     info(tr("Starting controller: %1").arg(commandLine()));
-    // for matlab controllers we must change to the lib/matlab directory
-    // other controller types are executed in the controller dir
-    mProcess->setWorkingDirectory((mType == WbFileUtil::MATLAB) ? WbStandardPaths::controllerLibPath() + "matlab" :
-                                                                  mControllerPath);
+    mProcess->setWorkingDirectory(mControllerPath);
     mProcess->start(mCommand, mArguments);
   }
 }
@@ -1054,60 +956,31 @@ void WbController::addToPathEnvironmentVariable(QProcessEnvironment &env, const 
 bool WbController::removeFromPathEnvironmentVariable(QProcessEnvironment &env, const QString &key, const QString &value) {
   const QString path = env.value(key);
   QStringList paths = path.split(QDir::listSeparator());
-#ifdef _WIN32
-  Qt::CaseSensitivity cs = Qt::CaseInsensitive;
-#else
-  Qt::CaseSensitivity cs = Qt::CaseSensitive;
-#endif
-  if (!paths.contains(value, cs))
+  if (!paths.contains(value, Qt::CaseSensitive))
     return false;
   env.remove(key);
   paths.removeAll(QString(""));
   paths.removeDuplicates();
-  QMutableStringListIterator i(paths);
-  while (i.hasNext()) {
-    if (i.next().compare(value, cs) == 0)
-      i.remove();
-  }
-  env.insert(key, paths.join(';'));
+  paths.removeAll(value);
+  env.insert(key, paths.join(':'));
   return true;
 }
 
 void WbController::setProcessEnvironment() {
-#ifdef __linux__
   static const QString ldEnvironmentVariable("LD_LIBRARY_PATH");
-#elif defined(__APPLE__)
-  static const QString ldEnvironmentVariable("DYLD_LIBRARY_PATH");
-#else  // _WIN32
-  static const QString ldEnvironmentVariable("PATH");
-#endif
 
-  // starts from the parent process environment
   QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-
-  // store a unique robot name for the controller
   env.insert("WEBOTS_ROBOT_NAME", mRobot->name());
 
-  // Add the Webots lib path to be able to load (at least) libController
   QString ldLibraryPath = WbStandardPaths::controllerLibPath();
   ldLibraryPath.chop(1);
   addToPathEnvironmentVariable(env, ldEnvironmentVariable, ldLibraryPath, false, true);
-  // Remove paths needed by Webots only
-#ifdef _WIN32
-  const QString msys64 = QDir::toNativeSeparators(WbStandardPaths::webotsMsys64Path());
-  removeFromPathEnvironmentVariable(env, ldEnvironmentVariable, msys64 + "mingw64\\bin");
-  removeFromPathEnvironmentVariable(env, ldEnvironmentVariable, msys64 + "usr\\bin");
-#else
   ldLibraryPath = WbStandardPaths::webotsLibPath();
   ldLibraryPath.chop(1);
   removeFromPathEnvironmentVariable(env, ldEnvironmentVariable, ldLibraryPath);
-  // add the controller path in the PATH-like environment variable
-  // in order to be able to add easily dynamic libraries there
-  // Note: on windows, this is the default behavior
   ldLibraryPath = mControllerPath;
   ldLibraryPath.chop(1);
   addToPathEnvironmentVariable(env, ldEnvironmentVariable, ldLibraryPath, false, true);
-#endif
 
   if (QFile::exists(mControllerPath + "runtime.ini")) {
     WbIniParser iniParser(mControllerPath + "runtime.ini");
@@ -1117,71 +990,29 @@ void WbController::setProcessEnvironment() {
       for (int i = 0; i < iniParser.size(); ++i) {
         const QString &value = iniParser.resolvedValueAt(i, env);
         iniParser.setValue(i, value);
-        if (iniParser.sectionAt(i) == "environment variables with relative paths")
-          warn(
-            "[environment variables with relative path] is deprecated, please use [environment variables with path] instead");
-        if (iniParser.sectionAt(i) == "environment variables with relative paths" ||
-            iniParser.sectionAt(i) == "environment variables with paths")
+        const QString &sec = iniParser.sectionAt(i);
+        if (sec == "environment variables with relative paths" || sec == "environment variables with paths" ||
+            sec == "environment variables for linux" || sec == "environment variables for linux 64")
           addToPathEnvironmentVariable(env, iniParser.keyAt(i), iniParser.valueAt(i), true);
-        if (iniParser.sectionAt(i) == "environment variables")
+        else if (sec == "environment variables")
           env.insert(iniParser.keyAt(i), iniParser.valueAt(i));
-        if (iniParser.sectionAt(i) == "java") {
+        else if (sec == "python") {
           if (iniParser.keyAt(i) == "COMMAND")
-            mJavaCommand = iniParser.valueAt(i);
-          else if (iniParser.keyAt(i) == "OPTIONS")
-            mJavaOptions = iniParser.valueAt(i);
-          else
-            WbLog::warning(tr("Unknown key: %1 in java section").arg(iniParser.keyAt(i)));
-        }
-        if (iniParser.sectionAt(i) == "python") {
-          if (iniParser.keyAt(i) == "COMMAND")
-            mPythonCommand = WbLanguageTools::pythonCommand(mPythonShortVersion, iniParser.valueAt(i), env);
+            mPythonCommand = iniParser.valueAt(i);
           else if (iniParser.keyAt(i) == "OPTIONS")
             mPythonOptions = iniParser.valueAt(i);
-          else
-            WbLog::warning(tr("Unknown key: %1 in python section").arg(iniParser.keyAt(i)));
         }
-        if (iniParser.sectionAt(i) == "matlab") {
-          if (iniParser.keyAt(i) == "COMMAND")
-            mMatlabCommand = iniParser.valueAt(i);
-          else if (iniParser.keyAt(i) == "OPTIONS")
-            mMatlabOptions = iniParser.valueAt(i);
-          else
-            WbLog::warning(tr("Unknown key: %1 in matlab section").arg(iniParser.keyAt(i)));
-        }
-#ifdef _WIN32
-        if (iniParser.sectionAt(i) == "environment variables for windows")
-          addToPathEnvironmentVariable(env, iniParser.keyAt(i), iniParser.valueAt(i), true);
-#elif defined(__APPLE__)
-        if (iniParser.sectionAt(i) == "environment variables for mac os x" ||
-            iniParser.sectionAt(i) == "environment variables for macos")
-          addToPathEnvironmentVariable(env, iniParser.keyAt(i), iniParser.valueAt(i), true);
-#else
-        if (iniParser.sectionAt(i) == "environment variables for linux")
-          addToPathEnvironmentVariable(env, iniParser.keyAt(i), iniParser.valueAt(i), true);
-        if (!WbSysInfo::isPointerSize64bits()) {
-          if (iniParser.sectionAt(i) == "environment variables for linux 32")
-            addToPathEnvironmentVariable(env, iniParser.keyAt(i), iniParser.valueAt(i), true);
-        } else {
-          if (iniParser.sectionAt(i) == "environment variables for linux 64")
-            addToPathEnvironmentVariable(env, iniParser.keyAt(i), iniParser.valueAt(i), true);
-        }
-#endif
       }
     }
   }
-  // WEBOTS_LIBRARY_PATH is an environment variable of Webots that users can edit to
-  // prepend paths to the library path
   if (env.contains("WEBOTS_LIBRARY_PATH"))
     addToPathEnvironmentVariable(env, ldEnvironmentVariable, env.value("WEBOTS_LIBRARY_PATH"), false, true);
 
-  // Add all the libraries subdirectories to the environment
   QStringList librariesSearchPaths;
   if (QFile::exists(WbProject::current()->librariesPath()))
     librariesSearchPaths << WbProject::current()->librariesPath();
 
   if (mRobot->isProtoInstance()) {
-    // search in project folder associated with PROTO instance
     const QString protoLibrariesPath = mRobot->protoModelProjectPath() + "/libraries/";
     if (QDir(protoLibrariesPath).exists())
       librariesSearchPaths << protoLibrariesPath;
@@ -1211,53 +1042,23 @@ void WbController::setProcessEnvironment() {
   }
   if (mType == WbFileUtil::PYTHON) {
     if (mPythonCommand.isEmpty())
-      mPythonCommand = WbLanguageTools::pythonCommand(
-        mPythonShortVersion, WbPreferences::instance()->value("General/pythonCommand", "python").toString(), env);
-    // read the python shebang (first line starting with #!) to possibly override the python command
+      mPythonCommand = WbPreferences::instance()->value("General/pythonCommand", "python3").toString();
     QFile pythonSourceFile(mControllerPath + name() + ".py");
     if (pythonSourceFile.open(QIODevice::ReadOnly)) {
       QTextStream in(&pythonSourceFile);
       const QString &line = in.readLine();
       if (line.startsWith("#!")) {
-#ifndef _WIN32
         if (line.startsWith("#!/usr/bin/env "))
-          mPythonCommand = WbLanguageTools::pythonCommand(mPythonShortVersion, line.mid(15).trimmed(), env);
+          mPythonCommand = line.mid(15).trimmed();
         else
-          mPythonCommand = WbLanguageTools::pythonCommand(mPythonShortVersion, line.mid(2).trimmed(), env);
-#else  // Windows: check that the version specified in the shebang corresponds to the version of Python installed
-        const QString &expectedVersion = line.mid(line.lastIndexOf("python", -1, Qt::CaseInsensitive) + 6);
-        bool mismatch = false;
-        int l = expectedVersion.length();
-        if (l == 1 && expectedVersion[0] != mPythonShortVersion[0])
-          mismatch = true;
-        if (l >= 3 && (expectedVersion[0] != mPythonShortVersion[0] || expectedVersion[2] != mPythonShortVersion[1]))
-          mismatch = true;
-        if (mismatch)
-          warn(tr("Python shebang requests python%1, but current path points to Python%2")
-                 .arg(expectedVersion, mPythonShortVersion));
-#endif
+          mPythonCommand = line.mid(2).trimmed();
       }
       pythonSourceFile.close();
     }
     addToPathEnvironmentVariable(env, "PYTHONPATH", WbStandardPaths::controllerLibPath() + "python", false, true);
     env.insert("PYTHONIOENCODING", "UTF-8");
-  } else if (mType == WbFileUtil::MATLAB) {
-    if (mMatlabCommand.isEmpty())
-      mMatlabCommand = WbPreferences::instance()->value("General/matlabCommand", "").toString();
-    // these variables are read by lib/matlab/launcher.m
-    env.insert("WEBOTS_PROJECT", WbProject::current()->current()->path().toUtf8());
-    env.insert("WEBOTS_CONTROLLER_NAME", name().toUtf8());
-#ifdef _WIN32
-    env.insert("WEBOTS_CONTROLLER_ARGS", mRobot->controllerArgs().join(';').toUtf8());
-#else
-    env.insert("WEBOTS_CONTROLLER_ARGS", mRobot->controllerArgs().join(':').toUtf8());
-#endif
-    env.insert("WEBOTS_VERSION", WbApplicationInfo::version().toString().toUtf8());
   }
   env.insert("WEBOTS_INSTANCE_PATH", WbStandardPaths::webotsTmpPath());
-  // qDebug() << "Environment:";
-  // foreach (const QString &element, env)
-  //  qDebug() << element;
   mProcess->setProcessEnvironment(env);
 }
 
@@ -1289,14 +1090,7 @@ void WbController::readStderr() {
 }
 
 void WbController::appendMessageToBuffer(const QString &message, QString *buffer) {
-#ifdef _WIN32
-  // on windows replace CR+LF by LF
-  QString text = message;
-  text.replace("\r\n", "\n");
-#else
-  const QString &text = message;
-#endif
-  buffer->append(text);
+  buffer->append(message);
   if (*buffer == mStdoutBuffer)
     mStdoutNeedsFlush = true;
   else
@@ -1342,79 +1136,32 @@ void WbController::processFinished(int exitCode, QProcess::ExitStatus exitStatus
 
 void WbController::reportControllerNotFound() {
   warn(tr("Could not find controller file:"));
-  warn(tr("Expected either: %1, %2, %3, %4, %5 or %6")
-         .arg(name() + WbStandardPaths::executableExtension(), name() + ".jar", name() + ".class", name() + ".py",
-              name() + ".m ", "Dockerfile"));
-
-  // try to give a smart advice
+  warn(tr("Expected either: %1 or %2").arg(name() + WbStandardPaths::executableExtension(), name() + ".py"));
   QDir dir(mControllerPath);
   if (dir.exists(name() + ".c") || dir.exists(name() + ".cpp"))
     info(tr("Try to compile the C/C++ source code, to get a new executable file."));
-  else if (dir.exists(name() + ".java"))
-    info(tr("Try to compile the Java source code, to get a new .class or .jar file."));
-
   warn(tr("Starts the <generic> controller instead."));
 }
 
 void WbController::reportMissingCommand(const QString &command) {
-  WbLog::warning(tr("Unable to find the '%1' executable in the current PATH. "
-                    "Please check your %1 installation. "
-                    "It should be possible to launch %1 from a terminal by typing '%1'. "
-                    "It may be necessary to add the %1 bin directory to your PATH environment variable. "
-                    "More information about the %1 installation is available in Webots' User guide.")
-                   .arg(command));
+  WbLog::warning(tr("Unable to find the '%1' executable in the current PATH.").arg(command));
 }
 
 void WbController::reportFailedStart() {
   warn(tr("failed to start: %1").arg(commandLine()));
-  QString matlabDefaultPath = "/usr/local/MATLAB/R20XXx/bin/matlab";
-  QString preferencesLocation = "Tools > Preferences... > General";
   switch (mType) {
     case WbFileUtil::EXECUTABLE: {
       QFileInfo fi(mCommand);
-      if (!fi.isFile()) {
+      if (!fi.isFile())
         warn(tr("This is not a valid file, maybe a directory."));
-        warn(tr("Webots expects a binary executable file at this location."));
-        return;
-      }
-      if (!fi.isExecutable()) {
+      else if (!fi.isExecutable())
         warn(tr("This is not an executable file, try to change its permissions."));
-        return;
-      }
-      warn(tr("This is not a valid executable file."));
-      warn(tr("Maybe it has the wrong binary architecture: try to recompile this controller."));
+      else
+        warn(tr("This is not a valid executable file."));
       return;
     }
-    case WbFileUtil::CLASS:
-    case WbFileUtil::JAR:
-      reportMissingCommand("java");
-      break;
     case WbFileUtil::PYTHON:
-      reportMissingCommand("python");
-      break;
-    case WbFileUtil::MATLAB:
-#ifndef __linux__
-#ifdef __APPLE__
-      matlabDefaultPath = "/Applications/MATLAB_R20XXx.app";
-      preferencesLocation = "Webots > Preferences... > General";
-#else  // _WIN32
-      matlabDefaultPath = "C:\\Program Files\\MATLAB\\R20XXx\\bin\\win64\\MATLAB.exe";
-#endif
-#endif
-      if (mCommand == "!")
-        warn(tr("Webots could not find the MATLAB executable at the default MATLAB installation path. Please provide the "
-                "correct absolute path to the "
-                "MATLAB executable in the Webots preferences (%1).")
-               .arg(preferencesLocation));
-      else
-        warn(tr("The MATLAB executable could not be started. Please provide the correct absolute path to the MATLAB "
-                "executable in the Webots preferences (%1) or leave it empty to use the default MATLAB installation path: %2")
-               .arg(preferencesLocation)
-               .arg(matlabDefaultPath));
-
-      break;
-    case WbFileUtil::DOCKER:
-      reportMissingCommand("docker");
+      reportMissingCommand("python3");
       break;
     default:
       break;
@@ -1447,23 +1194,11 @@ void WbController::processErrorOccurred(QProcess::ProcessError error) {
 WbFileUtil::FileType WbController::findType(const QString &controllerPath) {
   QDir dir(controllerPath);
   const QString &controllerName = (name() == "<generic>") ? "generic" : name();
-  if (dir.exists("Dockerfile"))
-    return WbFileUtil::DOCKER;
-  else if (dir.exists(controllerName + WbStandardPaths::executableExtension()))
+  if (dir.exists(controllerName + WbStandardPaths::executableExtension()) ||
+      dir.exists(QString("build/release/%1%2").arg(controllerName).arg(WbStandardPaths::executableExtension())))
     return WbFileUtil::EXECUTABLE;
-  else if (dir.exists(QString("build/release/%1%2").arg(controllerName).arg(WbStandardPaths::executableExtension())))
-    return WbFileUtil::EXECUTABLE;
-  else if (dir.exists(controllerName + ".class"))
-    return WbFileUtil::CLASS;
-  else if (dir.exists(controllerName + ".jar"))
-    return WbFileUtil::JAR;
-  else if (dir.exists(controllerName + ".py"))
+  if (dir.exists(controllerName + ".py"))
     return WbFileUtil::PYTHON;
-  else if (dir.exists(controllerName + ".m"))
-    return WbFileUtil::MATLAB;
-  else if (dir.exists(controllerName + ".bsg"))
-    return WbFileUtil::BOTSTUDIO;
-
   return WbFileUtil::UNKNOWN;
 }
 
@@ -1471,128 +1206,23 @@ void WbController::startGenericExecutable() {
   updateName("<generic>");
   mControllerPath = WbStandardPaths::resourcesControllersPath() + "generic/";
   mCommand = mControllerPath + "generic" + WbStandardPaths::executableExtension();
-
   copyBinaryAndDependencies(mCommand);
-
-  mCommand = QDir::toNativeSeparators(mCommand);
   mArguments << mRobot->controllerArgs();
 }
 
 void WbController::startExecutable() {
   mCommand = mControllerPath + name() + WbStandardPaths::executableExtension();
-
   copyBinaryAndDependencies(mCommand);
-
-  mCommand = QDir::toNativeSeparators(mCommand);
-  mArguments << mRobot->controllerArgs();
-}
-
-void WbController::startJava(bool jar) {
-  if (mJavaCommand.isEmpty())
-    mCommand = WbLanguageTools::javaCommand();
-  else
-    mCommand = mJavaCommand;
-
-  mArguments = WbLanguageTools::javaArguments();
-  const QProcessEnvironment &env = mProcess->processEnvironment();
-
-  // add -classpath option (which is necessary for load find Controller.jar).
-  // Note: the user cannot specify the "-classpath" java option in the runtime.ini
-  // file, instead (s)he should define a CLASSPATH environment variable.
-  QString classPath(env.value("CLASSPATH"));
-  QString extraClassPath;
-  if (jar)
-    extraClassPath = WbProject::current()->controllersPath() + "/" + name() + "/" + name() + ".jar";
-  else
-    extraClassPath = mControllerPath;
-  WbLanguageTools::prependToPath(WbSysInfo::shortPath(extraClassPath), classPath);
-  WbLanguageTools::prependToPath(WbStandardPaths::controllerLibPath() + "java/Controller.jar", classPath);
-  mArguments << "-classpath" << classPath;
-
-  // add the java.library.path variable based on the custom JAVA_LIBRARY_PATH
-  // environment variable (typically defined in runtime.ini)
-  // in order to find the JNI libraries
-  QString javaLibraryPath = env.value("JAVA_LIBRARY_PATH");
-  WbLanguageTools::prependToPath(WbStandardPaths::controllerLibPath() + "java", javaLibraryPath);
-  mArguments << QString("-Djava.library.path=%1").arg(javaLibraryPath);
-  if (!mJavaOptions.isEmpty())
-    mArguments << mJavaOptions.split(" ");
-  mArguments << name();
   mArguments << mRobot->controllerArgs();
 }
 
 void WbController::startPython() {
-  if (mPythonCommand == "!")  // wrong python version
-    return;
-  mCommand = mPythonCommand;
-  mArguments = WbLanguageTools::pythonArguments();
+  mCommand = mPythonCommand.isEmpty() ? QString("python3") : mPythonCommand;
+  mArguments = QStringList() << "-u";
   if (!mPythonOptions.isEmpty())
     mArguments << mPythonOptions.split(" ");
   mArguments << name() + ".py";
   mArguments << mRobot->controllerArgs();
-}
-
-void WbController::startMatlab() {
-  if (WbSysInfo::isSnap()) {
-    warn(tr("MATLAB controllers should be launched as extern controllers with the snap package of Webots."));
-    return;
-  }
-
-  if (mMatlabCommand.isEmpty()) {
-    mCommand = WbLanguageTools::matlabCommand();
-
-    if (mCommand.isEmpty()) {
-      mCommand = "!";
-      return;
-    }
-  } else
-    mCommand = mMatlabCommand;
-
-  mArguments = WbLanguageTools::matlabArguments();
-  mArguments << "-sd" << WbStandardPaths::controllerLibPath() + "matlab"
-             << "-batch"
-             << "launcher";
-}
-
-void WbController::startBotstudio() {
-  // display a warning if the robot window is not "botstudio"
-  if (mRobot->window() != "botstudio")
-    warn(tr("A BotStudio controller was detected, but the 'window' field of the Robot node is not set to \"botstudio\". "
-            "The controller probably won't work as expected."));
-
-  // start simply the generic controller, but without modifying the controller path
-  QString genericContollerPath = WbStandardPaths::resourcesControllersPath() + "generic/";
-  mCommand = genericContollerPath + "generic" + WbStandardPaths::executableExtension();
-  copyBinaryAndDependencies(mCommand);
-  mCommand = QDir::toNativeSeparators(mCommand);
-}
-
-void WbController::startDocker() {
-#ifndef __linux__
-  warn(tr("Docker controllers are supported only on Linux."));
-#else
-  mCommand = "docker";
-  // execute "docker build -q ." in the controller folder to build the image if needed and retrieve the image id
-  QProcess dockerBuild;
-  dockerBuild.setWorkingDirectory(mControllerPath);
-  dockerBuild.start(mCommand, {"build", "-q", "."});
-  if (!dockerBuild.waitForStarted() || !dockerBuild.waitForFinished()) {
-    warn(tr("Unable to run docker, is docker installed?"));
-    return;
-  }
-  const QString image(dockerBuild.readAll().trimmed());
-  if (image.isEmpty()) {
-    warn(tr("Failed to build the docker image in '%1'.").arg(mControllerPath));
-    return;
-  }
-  const QStringList dockerArguments = {"run",  "--network",
-                                       "none",  // add "--cpu-shares", "512",
-                                       "-v",   WbStandardPaths::webotsTmpPath() + ":" + WbStandardPaths::webotsTmpPath(),
-                                       "-e",   "WEBOTS_INSTANCE_PATH=" + WbStandardPaths::webotsTmpPath(),
-                                       "-e",   "WEBOTS_ROBOT_NAME=" + mRobot->name(),
-                                       image};  // the raw robot name is set, if needed libController will encode it
-  mArguments = dockerArguments + mRobot->controllerArgs();
-#endif
 }
 
 void WbController::copyBinaryAndDependencies(const QString &filename) {
@@ -1600,34 +1230,7 @@ void WbController::copyBinaryAndDependencies(const QString &filename) {
     warn(tr("An error occurred during the copy of controller '%1'. An older version will be executed.\n"
             "Please close any running instances of the controller and reload the world.")
            .arg(filename));
-    return;
   }
-
-#ifdef __APPLE__
-  // silently change RPATH before launching controller, if the controller is not in the installation path.
-  if (WbFileUtil::isLocatedInInstallationDirectory(filename, true) || !QFileInfo(filename).isWritable())
-    return;
-
-  QProcess process;
-  bool success;
-
-  // get current RPATH
-  const QString cmd = QString("otool -l %1 | grep LC_RPATH -A 3 | grep path | cut -c15- | cut -d' ' -f1").arg(filename);
-  process.start("bash", QStringList() << "-c" << cmd);
-  success = process.waitForFinished(500);
-  if (!success || !process.readAllStandardError().isEmpty())
-    return;
-  const QString oldRPath = process.readAllStandardOutput().trimmed();
-
-  // change RPATH
-  QStringList args;
-  if (oldRPath.isEmpty())
-    args << "-add_rpath" << WbStandardPaths::webotsHomePath() << filename;
-  else
-    args << "-rpath" << oldRPath << WbStandardPaths::webotsHomePath() << filename;
-  process.start("install_name_tool", args);
-  process.waitForFinished(-1);
-#endif
 }
 
 int WbController::robotId() const {

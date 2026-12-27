@@ -871,6 +871,63 @@ namespace {
     ::waitpid(pgid, &st, 0);
   }
 
+  pid_t launch_webots_headless(const fs::path &root, const fs::path &world_path, const fs::path &tmp_dir,
+                               const fs::path &log_out, bool no_rendering, const fs::path &probe_out = {},
+                               int probe_steps = 0) {
+    const bool has_display = (std::getenv("DISPLAY") && *std::getenv("DISPLAY"));
+    pid_t pid = ::fork();
+    if (pid != 0)
+      return pid;
+    ::setpgid(0, 0);
+    int log_fd = ::open(log_out.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (log_fd >= 0) {
+      ::dup2(log_fd, STDOUT_FILENO);
+      ::dup2(log_fd, STDERR_FILENO);
+      ::close(log_fd);
+    }
+    ::setenv("IRONLARK_NO_WINDOW", "1", 1);
+    if (!probe_out.empty())
+      ::setenv("IRONLARK_PROBE_OUT", probe_out.c_str(), 1);
+    if (probe_steps > 0) {
+      std::string steps_s = std::to_string(probe_steps);
+      ::setenv("IRONLARK_PROBE_STEPS", steps_s.c_str(), 1);
+    }
+    ::setenv("QT_QPA_PLATFORM", "xcb", 1);
+    ::setenv("XDG_CONFIG_HOME", (tmp_dir / "config").c_str(), 1);
+    std::string wb = (root / "webots").string();
+    std::string wpath = world_path.string();
+    std::vector<const char *> argv_exec;
+    if (!has_display) {
+      argv_exec.push_back("xvfb-run");
+      argv_exec.push_back("-a");
+    }
+    argv_exec.push_back(wb.c_str());
+    argv_exec.push_back("--batch");
+    if (no_rendering)
+      argv_exec.push_back("--no-rendering");
+    argv_exec.push_back("--minimize");
+    argv_exec.push_back("--mode=fast");
+    argv_exec.push_back("--stdout");
+    argv_exec.push_back("--stderr");
+    argv_exec.push_back(wpath.c_str());
+    argv_exec.push_back(nullptr);
+    if (has_display)
+      ::execv(wb.c_str(), const_cast<char *const *>(argv_exec.data()));
+    else
+      ::execvp("xvfb-run", const_cast<char *const *>(argv_exec.data()));
+    ::_exit(127);
+  }
+
+  void write_patched_world(const std::string &base_txt, const fs::path &dst, const char *find_str, const char *repl_str) {
+    std::string s = base_txt;
+    if (auto pos = s.find(find_str); pos != std::string::npos)
+      s.replace(pos, std::strlen(find_str), repl_str);
+    if (FILE *fp = std::fopen(dst.c_str(), "wb")) {
+      std::fwrite(s.data(), 1, s.size(), fp);
+      std::fclose(fp);
+    }
+  }
+
   struct ProbeConfig {
     std::string world_rel = "tests/inproc_probe/worlds/probe.wbt";
     int steps = 500;
@@ -914,45 +971,7 @@ namespace {
     int64_t t_launch_ns =
       std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 
-    bool has_display = (std::getenv("DISPLAY") && *std::getenv("DISPLAY"));
-    pid_t pid = ::fork();
-    if (pid == 0) {
-      ::setpgid(0, 0);
-      int log_fd = ::open(log_out.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
-      if (log_fd >= 0) {
-        ::dup2(log_fd, STDOUT_FILENO);
-        ::dup2(log_fd, STDERR_FILENO);
-        ::close(log_fd);
-      }
-      ::setenv("IRONLARK_NO_WINDOW", "1", 1);
-      ::setenv("IRONLARK_PROBE_OUT", probe_out.c_str(), 1);
-      std::string steps_s = std::to_string(cfg.steps);
-      ::setenv("IRONLARK_PROBE_STEPS", steps_s.c_str(), 1);
-      ::setenv("QT_QPA_PLATFORM", "xcb", 1);
-      ::setenv("XDG_CONFIG_HOME", (tmp_dir / "config").c_str(), 1);
-      std::string wb = (root / "webots").string();
-      std::string wpath = world.string();
-      std::vector<const char *> argv_exec;
-      if (!has_display) {
-        argv_exec.push_back("xvfb-run");
-        argv_exec.push_back("-a");
-      }
-      argv_exec.push_back(wb.c_str());
-      argv_exec.push_back("--batch");
-      if (cfg.no_rendering)
-        argv_exec.push_back("--no-rendering");
-      argv_exec.push_back("--minimize");
-      argv_exec.push_back("--mode=fast");
-      argv_exec.push_back("--stdout");
-      argv_exec.push_back("--stderr");
-      argv_exec.push_back(wpath.c_str());
-      argv_exec.push_back(nullptr);
-      if (has_display)
-        ::execv(wb.c_str(), const_cast<char *const *>(argv_exec.data()));
-      else
-        ::execvp("xvfb-run", const_cast<char *const *>(argv_exec.data()));
-      ::_exit(127);
-    }
+    pid_t pid = launch_webots_headless(root, world, tmp_dir, log_out, cfg.no_rendering, probe_out, cfg.steps);
     if (pid < 0) {
       res.error = "fork() failed";
       return res;
@@ -1113,42 +1132,7 @@ namespace {
     fs::path probe_out = tmp_dir / "verify.json";
     fs::path log_out = tmp_dir / "webots.log";
 
-    bool has_display = (std::getenv("DISPLAY") && *std::getenv("DISPLAY"));
-    pid_t pid = ::fork();
-    if (pid == 0) {
-      ::setpgid(0, 0);
-      int log_fd = ::open(log_out.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
-      if (log_fd >= 0) {
-        ::dup2(log_fd, STDOUT_FILENO);
-        ::dup2(log_fd, STDERR_FILENO);
-        ::close(log_fd);
-      }
-      ::setenv("IRONLARK_NO_WINDOW", "1", 1);
-      ::setenv("IRONLARK_PROBE_OUT", probe_out.c_str(), 1);
-      ::setenv("QT_QPA_PLATFORM", "xcb", 1);
-      ::setenv("XDG_CONFIG_HOME", (tmp_dir / "config").c_str(), 1);
-      std::string wb = (root / "webots").string();
-      std::string wpath = world_path.string();
-      std::vector<const char *> argv_exec;
-      if (!has_display) {
-        argv_exec.push_back("xvfb-run");
-        argv_exec.push_back("-a");
-      }
-      argv_exec.push_back(wb.c_str());
-      argv_exec.push_back("--batch");
-      argv_exec.push_back("--no-rendering");
-      argv_exec.push_back("--minimize");
-      argv_exec.push_back("--mode=fast");
-      argv_exec.push_back("--stdout");
-      argv_exec.push_back("--stderr");
-      argv_exec.push_back(wpath.c_str());
-      argv_exec.push_back(nullptr);
-      if (has_display)
-        ::execv(wb.c_str(), const_cast<char *const *>(argv_exec.data()));
-      else
-        ::execvp("xvfb-run", const_cast<char *const *>(argv_exec.data()));
-      ::_exit(127);
-    }
+    pid_t pid = launch_webots_headless(root, world_path, tmp_dir, log_out, true, probe_out);
     if (pid < 0) {
       res.error = "fork() failed";
       return res;
@@ -1249,41 +1233,7 @@ namespace {
       std::fclose(fp);
     }
 
-    bool has_display = (std::getenv("DISPLAY") && *std::getenv("DISPLAY"));
-    pid_t pid = ::fork();
-    if (pid == 0) {
-      ::setpgid(0, 0);
-      int log_fd = ::open(log_out.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
-      if (log_fd >= 0) {
-        ::dup2(log_fd, STDOUT_FILENO);
-        ::dup2(log_fd, STDERR_FILENO);
-        ::close(log_fd);
-      }
-      ::setenv("IRONLARK_NO_WINDOW", "1", 1);
-      ::setenv("QT_QPA_PLATFORM", "xcb", 1);
-      ::setenv("XDG_CONFIG_HOME", (tmp_dir / "config").c_str(), 1);
-      std::string wb = (root / "webots").string();
-      std::string wpath = bad_wbt.string();
-      std::vector<const char *> argv_exec;
-      if (!has_display) {
-        argv_exec.push_back("xvfb-run");
-        argv_exec.push_back("-a");
-      }
-      argv_exec.push_back(wb.c_str());
-      argv_exec.push_back("--batch");
-      argv_exec.push_back("--no-rendering");
-      argv_exec.push_back("--minimize");
-      argv_exec.push_back("--mode=fast");
-      argv_exec.push_back("--stdout");
-      argv_exec.push_back("--stderr");
-      argv_exec.push_back(wpath.c_str());
-      argv_exec.push_back(nullptr);
-      if (has_display)
-        ::execv(wb.c_str(), const_cast<char *const *>(argv_exec.data()));
-      else
-        ::execvp("xvfb-run", const_cast<char *const *>(argv_exec.data()));
-      ::_exit(127);
-    }
+    pid_t pid = launch_webots_headless(root, bad_wbt, tmp_dir, log_out, true);
     if (pid < 0) {
       detail = "fork failed";
       return false;
@@ -1445,24 +1395,8 @@ int main(int argc, char **argv) {
     const fs::path tmp_wdir = root / "tests/inproc_probe/worlds";
     const fs::path no_shadow_wbt = tmp_wdir / (".tmp_noshadow_" + std::to_string(getpid()) + ".wbt");
     const fs::path sabotaged_lidar_wbt = tmp_wdir / (".tmp_badlidar_" + std::to_string(getpid()) + ".wbt");
-    {
-      std::string s = base_txt;
-      if (auto pos = s.find("castShadows TRUE"); pos != std::string::npos)
-        s.replace(pos, 16, "castShadows FALSE");
-      if (FILE *fp = std::fopen(no_shadow_wbt.c_str(), "wb")) {
-        std::fwrite(s.data(), 1, s.size(), fp);
-        std::fclose(fp);
-      }
-    }
-    {
-      std::string s = base_txt;
-      if (auto pos = s.find("translation 3.0 0 0.5"); pos != std::string::npos)
-        s.replace(pos, 21, "translation 6.0 0 0.5");
-      if (FILE *fp = std::fopen(sabotaged_lidar_wbt.c_str(), "wb")) {
-        std::fwrite(s.data(), 1, s.size(), fp);
-        std::fclose(fp);
-      }
-    }
+    write_patched_world(base_txt, no_shadow_wbt, "castShadows TRUE", "castShadows FALSE");
+    write_patched_world(base_txt, sabotaged_lidar_wbt, "translation 3.0 0 0.5", "translation 6.0 0 0.5");
     const int tmo = ci_mode ? 90 : 30;
     auto r_noshadow = run_verify_world(root, no_shadow_wbt, 301, tmo);
     auto r_badlidar = run_verify_world(root, sabotaged_lidar_wbt, 302, tmo);
@@ -1537,15 +1471,7 @@ int main(int argc, char **argv) {
     const fs::path vworld = root / "tests/inproc_probe/worlds/verify_probe.wbt";
     const fs::path vworld_noshadow =
       root / "tests/inproc_probe/worlds" / (".tmp_v_noshadow_" + std::to_string(getpid()) + ".wbt");
-    {
-      std::string s = read_file(vworld);
-      if (auto pos = s.find("castShadows TRUE"); pos != std::string::npos)
-        s.replace(pos, 16, "castShadows FALSE");
-      if (FILE *fp = std::fopen(vworld_noshadow.c_str(), "wb")) {
-        std::fwrite(s.data(), 1, s.size(), fp);
-        std::fclose(fp);
-      }
-    }
+    write_patched_world(read_file(vworld), vworld_noshadow, "castShadows TRUE", "castShadows FALSE");
     const int tmo = ci_mode ? 90 : 30;
     auto vr_on = run_verify_world(root, vworld, 200, tmo);
     auto vr_off = run_verify_world(root, vworld_noshadow, 201, tmo);

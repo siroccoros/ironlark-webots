@@ -16,7 +16,6 @@
 
 #include "WbOdeContext.hpp"
 #include "WbPreferences.hpp"
-#include "WbSoundEngine.hpp"
 #include "WbSysInfo.hpp"
 
 #include <QtCore/QElapsedTimer>
@@ -74,7 +73,7 @@ double Measurement::totalValue() const {
 static bool gLogSystemInfo = false;
 static const char *const gInfoLabels[] = {"loading",           "prePhysics",
                                           "physics",           "postPhysics",
-                                          "mainRendering",     "virtualRealityHeadsetRendering",
+                                          "mainRendering",
                                           "gpuMemoryTransfer", "trianglesCount",
                                           "deviceRendering",   "deviceWindowRendering",
                                           "controller"};
@@ -135,7 +134,6 @@ void WbPerformanceLog::worldClosed(const QString &worldName, const QString &worl
     out << "System: " << WbSysInfo::sysInfo() << "\n";
     out << "Processor: " << WbSysInfo::processor() << "\n";
     out << "Number of cores: " << WbSysInfo::coreCount() << "\n";
-    out << "OpenAL devices: " << WbSoundEngine::device() << "\n";
     out << "OpenGL vendor: " << WbSysInfo::openGLVendor() << "\n";
     out << "OpenGL renderer: " << WbSysInfo::openGLRenderer() << "\n";
     out << "OpenGL version: " << WbSysInfo::openGLVersion() << "\n";

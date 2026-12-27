@@ -59,7 +59,6 @@
 #include "WbTouchSensor.hpp"
 #include "WbTranslateRotateManipulator.hpp"
 #include "WbVersion.hpp"
-#include "WbVideoRecorder.hpp"
 #include "WbViewpoint.hpp"
 #include "WbVisualBoundingSphere.hpp"
 #include "WbWheelEvent.hpp"
@@ -70,10 +69,6 @@
 #include "WbWrenPicker.hpp"
 #include "WbWrenRenderingContext.hpp"
 #include "WbWrenTextureOverlay.hpp"
-
-#ifdef _WIN32
-#include "WbVirtualRealityHeadset.hpp"
-#endif
 
 #include <QtCore/QTime>
 #include <QtGui/QAction>
@@ -110,7 +105,6 @@ WbView3D::WbView3D() :
   mAspectRatio(1.0),
   mDisabledRenderingOverlay(NULL),
   mLoadingWorldOverlay(NULL),
-  mVirtualRealityHeadsetOverlay(NULL),
   mContactPointsRepresentation(NULL),
   mWrenRenderingContext(NULL),
   mPhysicsRefresh(false),
@@ -200,32 +194,7 @@ WbView3D::WbView3D() :
   connect(actionManager->action(WbAction::PHYSICS_CLUSTERS), &QAction::triggered, this,
           &WbView3D::setShowPhysicsClustersAction);
   connect(actionManager->action(WbAction::BOUNDING_SPHERE), &QAction::triggered, this, &WbView3D::setShowBoundingSphereAction);
-  // virtual reality headset
   const WbPreferences *const prefs = WbPreferences::instance();
-  connect(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_ENABLE), &QAction::triggered, this,
-          &WbView3D::setVirtualRealityHeadset);
-  setVirtualRealityHeadset(WbPreferences::instance()->value("VirtualRealityHeadset/enable").toBool());
-  connect(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_POSITION), &QAction::triggered, this,
-          &WbView3D::setVirtualRealityHeadsetPositionTracking);
-  setVirtualRealityHeadsetPositionTracking(WbPreferences::instance()->value("VirtualRealityHeadset/trackPosition").toBool());
-  connect(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_ORIENTATION), &QAction::triggered, this,
-          &WbView3D::setVirtualRealityHeadsetOrientationTracking);
-  setVirtualRealityHeadsetOrientationTracking(
-    WbPreferences::instance()->value("VirtualRealityHeadset/trackOrientation").toBool());
-  connect(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_LEFT_EYE), &QAction::triggered, this,
-          &WbView3D::setVirtualRealityHeadsetLeftEyeView);
-  setVirtualRealityHeadsetLeftEyeView(WbPreferences::instance()->value("VirtualRealityHeadset/visibleEye").toString() ==
-                                      "left");
-  connect(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_RIGHT_EYE), &QAction::triggered, this,
-          &WbView3D::setVirtualRealityHeadsetRightEyeView);
-  setVirtualRealityHeadsetRightEyeView(WbPreferences::instance()->value("VirtualRealityHeadset/visibleEye").toString() ==
-                                       "right");
-  connect(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_NO_EYE), &QAction::triggered, this,
-          &WbView3D::setVirtualRealityHeadsetNoEyeView);
-  setVirtualRealityHeadsetNoEyeView(WbPreferences::instance()->value("VirtualRealityHeadset/visibleEye").toString() == "none");
-  connect(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_ANTI_ALIASING), &QAction::triggered, this,
-          &WbView3D::setVirtualRealityHeadsetAntiAliasing);
-  setVirtualRealityHeadsetAntiAliasing(WbPreferences::instance()->value("VirtualRealityHeadset/antiAliasing").toBool());
   actionManager->action(WbAction::HIDE_ALL_CAMERA_OVERLAYS)
     ->setChecked(prefs->value("View3d/hideAllCameraOverlays", false).toBool());
   connect(actionManager->action(WbAction::HIDE_ALL_CAMERA_OVERLAYS), &QAction::toggled, this,
@@ -317,9 +286,6 @@ WbView3D::~WbView3D() {
   delete mMousePressTimer;
 
   WbWrenLabelOverlay::cleanup();
-#ifdef _WIN32
-  WbVirtualRealityHeadset::cleanup();
-#endif
 }
 
 void WbView3D::focusInEvent(QFocusEvent *event) {
@@ -348,15 +314,7 @@ void WbView3D::refresh() {
     renderNow(true, true);
   else if (sim->isPaused())
     renderLater();
-  else if (WbVideoRecorder::instance()->isRecording()) {
-    const double time = WbSimulationState::instance()->time();
-    static double lastRefreshTime = time;
-    if (time - lastRefreshTime >= WbVideoRecorder::displayRefresh() || time < lastRefreshTime) {
-      // render main window immediately even if it is not exposed
-      lastRefreshTime = time;
-      renderNow();
-    }
-  } else {
+  else {
     const qint64 nowNs = mLastRefreshTimer.nsecsElapsed();
     const double fps = mWorld->worldInfo()->fps();
     const qint64 frameNs = (fps > 0.0) ? static_cast<qint64>(1e9 / fps) : 16666667LL;
@@ -560,105 +518,6 @@ void WbView3D::setRenderingMode(WrViewportPolygonMode mode, bool updatePerspecti
   renderLater();
 }
 
-void WbView3D::setVirtualRealityHeadset(bool enable) {
-  if (mWorld) {
-    bool sucess = mWorld->viewpoint()->enableVirtualRealityHeadset(enable);
-    if (sucess)
-      renderLater();
-    else
-      enable = !enable;
-  }
-
-  WbPreferences::instance()->setValue("VirtualRealityHeadset/enable", enable);
-  WbActionManager::instance()->action(WbAction::VIRTUAL_REALITY_HEADSET_ENABLE)->setChecked(enable);
-
-  if (enable) {
-    WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_CAMERA, false);
-    WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_RANGE_FINDER, false);
-    WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_DISPLAY, false);
-  } else {
-    if (!WbPreferences::instance()->value("View3d/hideAllCameraOverlays").toBool())
-      WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_CAMERA, true);
-    if (!WbPreferences::instance()->value("View3d/hideAllRangeFinderOverlays").toBool())
-      WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_RANGE_FINDER, true);
-    if (!WbPreferences::instance()->value("View3d/hideAllDisplayOverlays").toBool())
-      WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_DISPLAY, true);
-  }
-
-  updateVirtualRealityHeadsetOverlay();
-}
-
-void WbView3D::setVirtualRealityHeadsetPositionTracking(bool enable) {
-  WbPreferences::instance()->setValue("VirtualRealityHeadset/trackPosition", enable);
-  WbActionManager::instance()->action(WbAction::VIRTUAL_REALITY_HEADSET_POSITION)->setChecked(enable);
-#ifdef _WIN32
-  if (WbVirtualRealityHeadset::isInUse()) {
-    WbVirtualRealityHeadset::instance()->enablePositionTracking(enable);
-    renderLater();
-  }
-#endif
-}
-
-void WbView3D::setVirtualRealityHeadsetOrientationTracking(bool enable) {
-  WbPreferences::instance()->setValue("VirtualRealityHeadset/trackOrientation", enable);
-  WbActionManager::instance()->action(WbAction::VIRTUAL_REALITY_HEADSET_ORIENTATION)->setChecked(enable);
-#ifdef _WIN32
-  if (WbVirtualRealityHeadset::isInUse()) {
-    WbVirtualRealityHeadset::instance()->enableOrientationTracking(enable);
-    renderLater();
-  }
-#endif
-}
-
-void WbView3D::setVirtualRealityHeadsetLeftEyeView(bool enable) {
-  if (enable)
-    WbPreferences::instance()->setValue("VirtualRealityHeadset/visibleEye", "left");
-  WbActionManager::instance()->action(WbAction::VIRTUAL_REALITY_HEADSET_LEFT_EYE)->setChecked(enable);
-#ifdef _WIN32
-  if (WbVirtualRealityHeadset::isInUse() && enable) {
-    WbVirtualRealityHeadset::instance()->setEyeView(WbVirtualRealityHeadset::LEFT);
-    renderLater();
-  }
-#endif
-  updateVirtualRealityHeadsetOverlay();
-}
-
-void WbView3D::setVirtualRealityHeadsetRightEyeView(bool enable) {
-  if (enable)
-    WbPreferences::instance()->setValue("VirtualRealityHeadset/visibleEye", "right");
-  WbActionManager::instance()->action(WbAction::VIRTUAL_REALITY_HEADSET_RIGHT_EYE)->setChecked(enable);
-#ifdef _WIN32
-  if (WbVirtualRealityHeadset::isInUse() && enable) {
-    WbVirtualRealityHeadset::instance()->setEyeView(WbVirtualRealityHeadset::RIGHT);
-    renderLater();
-  }
-#endif
-  updateVirtualRealityHeadsetOverlay();
-}
-
-void WbView3D::setVirtualRealityHeadsetNoEyeView(bool enable) {
-  if (enable)
-    WbPreferences::instance()->setValue("VirtualRealityHeadset/visibleEye", "none");
-  WbActionManager::instance()->action(WbAction::VIRTUAL_REALITY_HEADSET_NO_EYE)->setChecked(enable);
-#ifdef _WIN32
-  if (WbVirtualRealityHeadset::isInUse() && enable) {
-    WbVirtualRealityHeadset::instance()->setEyeView(WbVirtualRealityHeadset::NONE);
-    renderLater();
-  }
-#endif
-  updateVirtualRealityHeadsetOverlay();
-}
-
-void WbView3D::setVirtualRealityHeadsetAntiAliasing(bool enable) {
-  WbPreferences::instance()->setValue("VirtualRealityHeadset/antiAliasing", enable);
-  WbActionManager::instance()->action(WbAction::VIRTUAL_REALITY_HEADSET_ANTI_ALIASING)->setChecked(enable);
-  if (mWorld) {
-    mWorld->viewpoint()->setVirtualRealityHeadsetAntiAliasing(enable);
-    renderLater();
-  }
-  updateVirtualRealityHeadsetOverlay();
-}
-
 void WbView3D::setProjectionMode(WrCameraProjectionMode mode, bool updatePerspective, bool updateAction) {
   mProjectionMode = mode;
   if (mWorld)
@@ -764,40 +623,19 @@ void WbView3D::setShowRenderingDevice(bool checked) {
 
 void WbView3D::setHideAllCameraOverlays(bool hidden) {
   WbPreferences::instance()->setValue("View3d/hideAllCameraOverlays", hidden);
-
-#ifdef _WIN32
-  if (WbVirtualRealityHeadset::isInUse() && hidden)
-    WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_CAMERA, false);
-  else if (!WbVirtualRealityHeadset::isInUse())
-#endif
-    WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_CAMERA, !hidden);
-
+  WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_CAMERA, !hidden);
   renderLater();
 }
 
 void WbView3D::setHideAllRangeFinderOverlays(bool hidden) {
   WbPreferences::instance()->setValue("View3d/hideAllRangeFinderOverlays", hidden);
-
-#ifdef _WIN32
-  if (WbVirtualRealityHeadset::isInUse() && hidden)
-    WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_RANGE_FINDER, false);
-  else if (!WbVirtualRealityHeadset::isInUse())
-#endif
-    WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_RANGE_FINDER, !hidden);
-
+  WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_RANGE_FINDER, !hidden);
   renderLater();
 }
 
 void WbView3D::setHideAllDisplayOverlays(bool hidden) {
   WbPreferences::instance()->setValue("View3d/hideAllDisplayOverlays", hidden);
-
-#ifdef _WIN32
-  if (WbVirtualRealityHeadset::isInUse() && hidden)
-    WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_DISPLAY, false);
-  else if (!WbVirtualRealityHeadset::isInUse())
-#endif
-    WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_DISPLAY, !hidden);
-
+  WbWrenTextureOverlay::setElementsVisible(WbWrenTextureOverlay::OVERLAY_TYPE_DISPLAY, !hidden);
   renderLater();
 }
 
@@ -957,14 +795,7 @@ void WbView3D::prepareWorldLoading() {
     if (!mLoadingWorldOverlay) {
       mLoadingWorldOverlay = new WbWrenFullScreenOverlay(tr("Loading world"), 80, true);
       mLoadingWorldOverlay->attachToViewport(wr_scene_get_viewport(wr_scene_get_instance()));
-#ifdef _WIN32
-      WbVirtualRealityHeadset::setLoadingTexture(mLoadingWorldOverlay->overlayTexture());
-#endif
     }
-#ifdef _WIN32
-    if (WbVirtualRealityHeadset::isInUse())
-      WbVirtualRealityHeadset::instance()->setTextureOverlayVisible(true);
-#endif
     hideBlackRenderingOverlay();
     mLoadingWorldOverlay->setVisible(true);
     WbWrenWindow::renderNow();
@@ -992,7 +823,6 @@ void WbView3D::updateViewport() {
   // Sets the solid follow up according to viewpoint's follow field
   WbViewpoint *const viewpoint = mWorld->viewpoint();
   connect(viewpoint, &WbViewpoint::followTypeChanged, this, &WbView3D::notifyFollowObjectAction);
-  connect(viewpoint, SIGNAL(virtualRealityHeadsetRequiresRender()), this, SLOT(renderNow()));
   if (viewpoint->followedSolid()) {
     if (viewpoint->followType() == WbViewpoint::FOLLOW_NONE)
       WbActionManager::instance()->action(WbAction::FOLLOW_NONE)->setChecked(true);
@@ -1018,10 +848,6 @@ void WbView3D::updateViewport() {
   WbWrenAbstractManipulator::setViewport(viewpoint->viewportWren());
   WbSelection::instance()->updateHandlesScale();
 
-#ifdef _WIN32
-  updateVirtualRealityHeadsetOverlay();
-#endif
-
   // update handles size when viewpoint changes
   connect(viewpoint, &WbViewpoint::cameraParametersChanged, WbSelection::instance(), &WbSelection::updateHandlesScale);
 }
@@ -1039,10 +865,6 @@ void WbView3D::setWorld(WbSimulationWorld *w) {
 
   if (mLoadingWorldOverlay)
     mLoadingWorldOverlay->setVisible(false);
-#ifdef _WIN32
-  if (WbVirtualRealityHeadset::isInUse())
-    WbVirtualRealityHeadset::instance()->setTextureOverlayVisible(false);
-#endif
   mWorld = w;  // world is loaded!
 
   // apply optional rendering
@@ -1066,7 +888,6 @@ void WbView3D::setWorld(WbSimulationWorld *w) {
   // Sets the solid follow up according to viewpoint's follow field
   WbViewpoint *const viewpoint = mWorld->viewpoint();
   connect(viewpoint, &WbViewpoint::followTypeChanged, this, &WbView3D::notifyFollowObjectAction);
-  connect(viewpoint, SIGNAL(virtualRealityHeadsetRequiresRender()), this, SLOT(renderNow()));
   viewpoint->startFollowUpFromField();
   if (viewpoint->followedSolid()) {
     if (viewpoint->followType() == WbViewpoint::FOLLOW_NONE)
@@ -1112,15 +933,6 @@ void WbView3D::setWorld(WbSimulationWorld *w) {
     hideBlackRenderingOverlay();
   else
     showBlackRenderingOverlay();
-
-#ifdef _WIN32
-  // Creates the virtual reality headset overlay
-  if (!mVirtualRealityHeadsetOverlay) {
-    mVirtualRealityHeadsetOverlay = new WbWrenFullScreenOverlay("Headset preview disabled", 64, false);
-    mVirtualRealityHeadsetOverlay->attachToViewport(wr_scene_get_viewport(wr_scene_get_instance()));
-  }
-  updateVirtualRealityHeadsetOverlay();
-#endif
 
   // connect supervisor scene tree modifications to graphical updates
   const QList<WbRobot *> &robots = mWorld->robots();
@@ -1467,9 +1279,6 @@ void WbView3D::resizeWren(int width, int height) {
   if (mLoadingWorldOverlay && mLoadingWorldOverlay->isVisible())
     mLoadingWorldOverlay->adjustSize();
 
-  if (mVirtualRealityHeadsetOverlay && mVirtualRealityHeadsetOverlay->isVisible())
-    mVirtualRealityHeadsetOverlay->adjustSize();
-
   if (!wr_gl_state_is_initialized())
     return;
 
@@ -1489,21 +1298,7 @@ void WbView3D::renderNow(bool culling, bool offScreen) {
 
   if (mWorld) {
     emit mainRenderingStarted(mPhysicsRefresh);
-#ifdef _WIN32
-    if (WbVirtualRealityHeadset::isInUse()) {
-      WbVirtualRealityHeadset::instance()->updateOrientationAndPosition();
-      WbWrenOpenGlContext::makeWrenCurrent();
-      if (mVirtualRealityHeadsetOverlay) {
-        // on quit it might be possible that 'cleanupFullScreenOverlay' is called before the world actual destruction
-        mVirtualRealityHeadsetOverlay->render();
-      }
-      wr_viewport_render_overlays(wr_scene_get_viewport(wr_scene_get_instance()));
-      WbWrenWindow::blitMainFrameBufferToScreen();
-      WbWrenOpenGlContext::instance()->swapBuffers(this);
-      WbWrenOpenGlContext::doneWren();
-    } else
-#endif
-      WbWrenWindow::renderNow(culling, offScreen);
+    WbWrenWindow::renderNow(culling, offScreen);
     emit mainRenderingEnded(mPhysicsRefresh);
 
     // take screenshot if needed
@@ -2507,8 +2302,6 @@ void WbView3D::showBlackRenderingOverlay() {
   renderLater();
 
   WbRenderingDeviceWindowFactory::instance()->setWindowsEnabled(false);
-
-  updateVirtualRealityHeadsetOverlay();
 }
 
 void WbView3D::hideBlackRenderingOverlay() {
@@ -2524,42 +2317,13 @@ void WbView3D::hideBlackRenderingOverlay() {
   renderLater();
 
   WbRenderingDeviceWindowFactory::instance()->setWindowsEnabled(true);
-
-  updateVirtualRealityHeadsetOverlay();
 }
 
 void WbView3D::cleanupFullScreenOverlay() {
   delete mDisabledRenderingOverlay;
   mDisabledRenderingOverlay = NULL;
-  delete mVirtualRealityHeadsetOverlay;
-  mVirtualRealityHeadsetOverlay = NULL;
   delete mLoadingWorldOverlay;
   mLoadingWorldOverlay = NULL;
-}
-
-void WbView3D::updateVirtualRealityHeadsetOverlay() {
-  if (!mWorld || !mVirtualRealityHeadsetOverlay)
-    return;
-
-  if (mDisabledRenderingOverlay->isVisible()) {
-    mVirtualRealityHeadsetOverlay->setVisible(false);
-    return;
-  }
-
-#ifdef _WIN32
-  if (WbVirtualRealityHeadset::isInUse()) {
-    mVirtualRealityHeadsetOverlay->setVisible(true);
-    mVirtualRealityHeadsetOverlay->setExternalTexture(WbVirtualRealityHeadset::instance()->visibleTexture());
-    mParentWidget->setEnabled(false);
-  } else {
-#endif
-    mVirtualRealityHeadsetOverlay->setVisible(false);
-    mParentWidget->setEnabled(true);
-#ifdef _WIN32
-  }
-#endif
-
-  renderLater();
 }
 
 void WbView3D::handleWorldModificationFromSupervisor() {

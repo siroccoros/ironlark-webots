@@ -95,7 +95,13 @@ public:
   const QString &lastWord() const;
 
   // control position in token stream
-  void rewind() { mIndex = 0; }
+  void rewind() {
+    mIndex = 0;
+    mHasError = false;
+  }
+  bool hasError() const { return mHasError; }
+  void setError() { mHasError = true; }
+  void clearError() { mHasError = false; }
   void forward() { mIndex = mVector.size(); }
   void ungetToken() { --mIndex; }
   int pos() const { return mIndex; }
@@ -142,24 +148,14 @@ private:
   QString mInfo;
   std::deque<WbToken> mTokenPool;
   QVector<WbToken *> mVector;
-  QTextStream *mStream;
-  QString mLineString;
-  QChar mChar;
   int mLine, mColumn, mTokenLine, mTokenColumn;
   int mIndex;
-  bool mAtEnd;
+  bool mHasError;
   QString mReferralFile;
   int mErrorOffset;
 
   int tokenizeBuffer(const char *buf, size_t len, bool parseHeader);
-  QString readLine();
-  QChar readChar();
-  QString readWord();
-  void skipWhiteSpace();
-  bool checkFileHeader();
-  bool readFileInfo(bool headerRequired, bool displayWarning, const QString &headerTag, bool isProto = false);
   static void displayHeaderHelp(const QString &fileName, const QString &headerTag);
-  void markTokenStart();
   static FileType fileTypeFromFileName(const QString &fileName);
   void reportError(const QString &message, int line, int column) const;
 };

@@ -75,7 +75,6 @@ public:
   void cleanupEvents();
   void cleanupOptionalRendering();
   void cleanupFullScreenOverlay();
-  void updateVirtualRealityHeadsetOverlay();
   void restoreOptionalRendering(const QStringList &enabledCenterOfMassNodeNames,
                                 const QStringList &enabledCenterOfBuoyancyNodeNames,
                                 const QStringList &enabledSupportPolygonNodeNames) const;
@@ -135,7 +134,6 @@ private:
   double mAspectRatio;
   WbWrenFullScreenOverlay *mDisabledRenderingOverlay;
   WbWrenFullScreenOverlay *mLoadingWorldOverlay;
-  WbWrenFullScreenOverlay *mVirtualRealityHeadsetOverlay;
 
   WbContactPointsRepresentation *mContactPointsRepresentation;
   WbWrenRenderingContext *mWrenRenderingContext;
@@ -219,13 +217,6 @@ private slots:
   void setOrthographicProjection();
   void setPlain();
   void setWireframe();
-  void setVirtualRealityHeadset(bool enable);
-  void setVirtualRealityHeadsetPositionTracking(bool enable);
-  void setVirtualRealityHeadsetOrientationTracking(bool enable);
-  void setVirtualRealityHeadsetLeftEyeView(bool enable);
-  void setVirtualRealityHeadsetRightEyeView(bool enable);
-  void setVirtualRealityHeadsetNoEyeView(bool enable);
-  void setVirtualRealityHeadsetAntiAliasing(bool enable);
   void setShowCoordinateSystem(bool show);
   void setShowBoundingObjects(bool show);
   void setShowContactPoints(bool show);

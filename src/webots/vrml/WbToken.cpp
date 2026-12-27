@@ -98,33 +98,23 @@ WbToken::WbToken(const WbToken &other) :
 }
 
 float WbToken::toFloat() const {
-  if (!isNumeric())
-    throw 0;
-  return static_cast<float>(mNumericValue);
+  return isNumeric() ? static_cast<float>(mNumericValue) : 0.0f;
 }
 
 double WbToken::toDouble() const {
-  if (!isNumeric())
-    throw 0;
-  return mNumericValue;
+  return isNumeric() ? mNumericValue : 0.0;
 }
 
 int WbToken::toInt() const {
-  if (!isNumeric())
-    throw 0;
-  return static_cast<int>(mNumericValue);
+  return isNumeric() ? static_cast<int>(mNumericValue) : 0;
 }
 
 bool WbToken::toBool() const {
-  if (!isBoolean())
-    throw 0;
-  return mWord == QLatin1String("TRUE");
+  return isBoolean() && mWord == QLatin1String("TRUE");
 }
 
 QString WbToken::toString() const {
-  if (!isString())
-    throw 0;
-  return mWord.mid(1, mWord.size() - 2);
+  return isString() ? mWord.mid(1, mWord.size() - 2) : QString();
 }
 
 void WbToken::setInt(int i) {

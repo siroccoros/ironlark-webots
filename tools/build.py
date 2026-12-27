@@ -31,7 +31,6 @@ WEBOTS_SUBDIRS = [
     "control",
     "core",
     "widgets",
-    "editor",
     "engine",
     "external/siphash",
     "gui",
@@ -42,19 +41,14 @@ WEBOTS_SUBDIRS = [
     "wren",
     "plugins",
     "scene_tree",
-    "sound",
     "user_commands",
     "vrml",
     "util",
     "external/compilation_timestamp",
 ]
 
-EXCEPTION_FILES = {
-    "WbWorld.cpp",
-}
-
 HOT_WEBOTS_FILES = {
-    # Per-step physics, sensor/LiDAR compute, mesh & maths inner loops (vrml/* and EXCEPTION_FILES already use common_opt)
+    # Per-step physics, sensor/LiDAR compute, mesh & maths inner loops (vrml/* also uses common_opt)
     "engine/WbSimulationCluster.cpp",
     "control/WbControlledWorld.cpp",
     "control/WbController.cpp",
@@ -420,10 +414,12 @@ def build(args: argparse.Namespace) -> None:
         per_file_flags={"g_image.c": ctrl_cold_flags},
     )
     ctrl_so = ROOT / "lib" / "controller" / "libController.so"
+    ctrl_ver_script = gen_dir / "libController.ver"
+    write_if_changed(ctrl_ver_script, "{\n  global:\n    wb_*;\n    wbu_*;\n  local:\n    *;\n};\n")
     ninja += [
-        f"build {nesc(ctrl_so)}: link_rule {' '.join(nesc(o) for o in ctrl_objs)}",
+        f"build {nesc(ctrl_so)}: link_rule {' '.join(nesc(o) for o in ctrl_objs)} | {nesc(ctrl_ver_script)}",
         f"  linker = {cc}",
-        f"  flags = -shared -Wl,-soname,libController.so -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed",
+        f"  flags = -shared -Wl,-soname,libController.so -Wl,--version-script,{nesc(ctrl_ver_script)} -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed",
         "  libs = -lm -lpthread -ldl -lrt",
         "  desc = libController.so",
     ]
@@ -467,10 +463,12 @@ def build(args: argparse.Namespace) -> None:
         )
     )
     ode_so = ROOT / "lib" / "webots" / "libode.so"
+    ode_ver_script = gen_dir / "libode.ver"
+    write_if_changed(ode_ver_script, "{\n  global:\n    d*;\n  local:\n    *;\n};\n")
     ninja += [
-        f"build {nesc(ode_so)}: link_rule {' '.join(nesc(o) for o in ode_objs)}",
+        f"build {nesc(ode_so)}: link_rule {' '.join(nesc(o) for o in ode_objs)} | {nesc(ode_ver_script)}",
         f"  linker = {cxx}",
-        f"  flags = -shared -Wl,-soname,libode.so -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,-z,pack-relative-relocs",
+        f"  flags = -shared -Wl,-soname,libode.so -Wl,--version-script,{nesc(ode_ver_script)} -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,-z,pack-relative-relocs",
         "  libs = -lpthread -lm",
         "  desc = libode.so",
     ]
@@ -490,7 +488,7 @@ def build(args: argparse.Namespace) -> None:
     # 5. webots-bin (PCH + parallel moc + unity/dev pools)
     qt_inc = " ".join(
         f"-isystem {ROOT}/include/qt/{m}"
-        for m in ("QtCore", "QtGui", "QtWidgets", "QtQml", "QtOpenGL", "QtOpenGLWidgets", "QtNetwork")
+        for m in ("QtCore", "QtGui", "QtWidgets", "QtQml", "QtOpenGL", "QtNetwork")
     )
     wb_inc = (
         " ".join(f"-I{SRC_WEBOTS}/{s}" for s in WEBOTS_SUBDIRS)
@@ -504,22 +502,18 @@ def build(args: argparse.Namespace) -> None:
     wb_base_flags = f"-std=c++17 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -DQT_NO_DEBUG {warn_sup} {wb_inc}"
     wb_hot_flags = f"{wb_base_flags} {common_opt} {no_exc}"
     wb_cold_flags = f"{wb_base_flags} {cold_opt} {no_exc}"
-    wb_exc_flags = f"{wb_base_flags} {common_opt}"
 
     pch_ext = ".pch" if is_clang else ".gch"
-    pch_hot_hpp, pch_cold_hpp, pch_exc_hpp = (
+    pch_hot_hpp, pch_cold_hpp = (
         gen_dir / "webots_pch_hot.hpp",
         gen_dir / "webots_pch_cold.hpp",
-        gen_dir / "webots_pch_exc.hpp",
     )
-    pch_hot_out, pch_cold_out, pch_exc_out = (
+    pch_hot_out, pch_cold_out = (
         bdir / f"webots_pch_hot.hpp{pch_ext}",
         bdir / f"webots_pch_cold.hpp{pch_ext}",
-        bdir / f"webots_pch_exc.hpp{pch_ext}",
     )
     generate_pch(pch_hot_hpp, include_widgets=False)
     generate_pch(pch_cold_hpp, include_widgets=True)
-    generate_pch(pch_exc_hpp, include_widgets=False)
     ninja += [
         f"build {nesc(pch_hot_out)}: pch_rule {nesc(pch_hot_hpp)}",
         f"  flags = {wb_hot_flags}",
@@ -527,14 +521,10 @@ def build(args: argparse.Namespace) -> None:
         f"build {nesc(pch_cold_out)}: pch_rule {nesc(pch_cold_hpp)}",
         f"  flags = {wb_cold_flags}",
         "  desc = webots_pch_cold",
-        f"build {nesc(pch_exc_out)}: pch_rule {nesc(pch_exc_hpp)}",
-        f"  flags = {wb_exc_flags}",
-        "  desc = webots_pch_exc",
     ]
     dep_pch_cold = pch_cold_out
     use_pch_cold = f"-include-pch {pch_cold_out}" if is_clang else f"-include {pch_cold_hpp}"
     use_pch_hot = f"-include-pch {pch_hot_out}" if is_clang else f"-include {pch_hot_hpp}"
-    use_pch_exc = f"-include-pch {pch_exc_out}" if is_clang else f"-include {pch_exc_hpp}"
 
     moc_files: list[pathlib.Path] = []
     for hpp in qt_headers:
@@ -562,19 +552,13 @@ def build(args: argparse.Namespace) -> None:
             f"  desc = moc_u{bi} ({len(grp)} mocs)",
         ]
 
-    hot_cpp, cold_cpp, exc_cpp = [], [], []
+    hot_cpp, cold_cpp = [], []
     for p in all_wb_cpp:
-        if p.parent.name == "vrml" or p.name in EXCEPTION_FILES:
-            exc_cpp.append(p)
-        elif str(p.relative_to(SRC_WEBOTS)) in HOT_WEBOTS_FILES:
+        if p.parent.name == "vrml" or str(p.relative_to(SRC_WEBOTS)) in HOT_WEBOTS_FILES:
             hot_cpp.append(p)
         else:
             cold_cpp.append(p)
 
-    wb_objs += emit_compile_pool(
-        ninja, gen_dir, obj_dir, "wb_exc", exc_cpp, "cxx_rule", f"{wb_exc_flags} {use_pch_exc}", ".cpp", unity, 4,
-        implicit_dep=pch_exc_out,
-    )
     wb_objs += emit_compile_pool(
         ninja, gen_dir, obj_dir, "wb_hot", hot_cpp, "cxx_rule", f"{wb_hot_flags} {use_pch_hot}", ".cpp", unity, args.hot_batches,
         implicit_dep=pch_hot_out,
@@ -587,7 +571,7 @@ def build(args: argparse.Namespace) -> None:
     webots_bin = ROOT / "bin" / "webots-bin"
     wb_libs = (
         f"{wren_a} {glad_a} -Wl,-rpath,'$$ORIGIN/../lib/webots' -L{ROOT}/lib/webots "
-        "-lQt6Core -lQt6Network -lQt6Gui -lQt6OpenGL -lQt6OpenGLWidgets "
+        "-lQt6Core -lQt6Network -lQt6Gui -lQt6OpenGL "
         "-lQt6Widgets -lQt6Qml "
         "-lGL -ldl -lfreetype -lpng16 -ljpeg -lz -lassimp -lrt -lode -lpthread"
     )

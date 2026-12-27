@@ -67,18 +67,11 @@ WbPreferences::WbPreferences(const QString &companyName, const QString &applicat
   setDefault("General/checkWebotsUpdateOnStartup", true);
   setDefault("General/disableSaveWarning", false);
   setDefault("General/thumbnail", true);
-  setDefault("Sound/mute", true);
-  setDefault("Sound/volume", 80);
   setDefault("OpenGL/disableShadows", false);
   setDefault("OpenGL/disableAntiAliasing", false);
   setDefault("OpenGL/GTAO", 2);
   setDefault("OpenGL/textureQuality", 4);
   setDefault("OpenGL/textureFiltering", 4);
-  setDefault("VirtualRealityHeadset/enable", false);
-  setDefault("VirtualRealityHeadset/trackPosition", true);
-  setDefault("VirtualRealityHeadset/trackOrientation", true);
-  setDefault("VirtualRealityHeadset/visibleEye", "left");
-  setDefault("VirtualRealityHeadset/antiAliasing", false);
   setDefault("View3d/hideAllCameraOverlays", false);
   setDefault("View3d/hideAllRangeFinderOverlays", false);
   setDefault("View3d/hideAllDisplayOverlays", false);

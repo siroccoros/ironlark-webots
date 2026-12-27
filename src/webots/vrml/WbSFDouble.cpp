@@ -19,13 +19,14 @@
 #include <cmath>
 
 void WbSFDouble::readSFDouble(WbTokenizer *tokenizer, const QString &worldPath) {
-  try {
-    mValue = tokenizer->nextToken()->toDouble();
-  } catch (...) {
+  const WbToken *tok = tokenizer->nextToken();
+  if (!tok->isNumeric()) {
     tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
-    tokenizer->ungetToken();  // unexpected token: keep the tokenizer coherent
-    throw 0;                  // report the exception
+    tokenizer->ungetToken();
+    tokenizer->setError();
+    return;
   }
+  mValue = tok->toDouble();
 }
 
 void WbSFDouble::makeAbsolute() {

@@ -50,10 +50,6 @@
 #include "WbWrenLabelOverlay.hpp"
 #include "WbWrenOpenGlContext.hpp"
 
-#ifdef _WIN32
-#include "WbVirtualRealityHeadset.hpp"
-#endif
-
 #include "../../../include/controller/c/webots/supervisor.h"
 #include "../../controller/c/messages.h"
 
@@ -753,14 +749,10 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       stream >> quality;
       stream >> acceleration;
       stream >> caption;
-      QString filename = readString(stream);
-      makeFilenameAbsolute(filename);
-      // cppcheck-suppress knownConditionTrueFalse
-      WbApplication::instance()->startVideoCapture(filename, codec, width, height, quality, acceleration, caption == 1);
+      (void)readString(stream);
       return;
     }
     case C_SUPERVISOR_STOP_MOVIE:
-      WbApplication::instance()->stopVideoCapture();
       return;
     case C_SUPERVISOR_START_ANIMATION: {
       QString filename = readString(stream);
@@ -1847,31 +1839,15 @@ void WbSupervisorUtilities::handleMessage(QDataStream &stream) {
       mVirtualRealityHeadsetIsUsedRequested = true;
       return;
     }
-    case C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_GET_POSITION: {
-#ifdef _WIN32
-      if (!WbVirtualRealityHeadset::isInUse())
-#endif
-        mRobot->warn(tr(
-          "wb_supervisor_virtual_reality_headset_get_position() called but no virtual reality headset is currently in use."));
-#ifdef _WIN32
-      else if (WbVirtualRealityHeadset::instance()->isPositionTrackingEnabled())
-        mVirtualRealityHeadsetPositionRequested = true;
-#endif
+    case C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_GET_POSITION:
+      mRobot->warn(tr(
+        "wb_supervisor_virtual_reality_headset_get_position() called but no virtual reality headset is currently in use."));
       return;
-    }
-    case C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_GET_ORIENTATION: {
-#ifdef _WIN32
-      if (!WbVirtualRealityHeadset::isInUse())
-#endif
-        mRobot->warn(
-          tr("wb_supervisor_virtual_reality_headset_get_orientation() called but no virtual reality headset is currently in "
-             "use."));
-#ifdef _WIN32
-      else if (WbVirtualRealityHeadset::instance()->isOrientationTrackingEnabled())
-        mVirtualRealityHeadsetOrientationRequested = true;
-#endif
+    case C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_GET_ORIENTATION:
+      mRobot->warn(
+        tr("wb_supervisor_virtual_reality_headset_get_orientation() called but no virtual reality headset is currently in "
+           "use."));
       return;
-    }
     default:
       assert(0);
   }
@@ -2312,20 +2288,11 @@ void WbSupervisorUtilities::writeAnswer(WbDataStream &stream) {
   if (mVirtualRealityHeadsetIsUsedRequested) {
     stream << (short unsigned int)0;
     stream << (unsigned char)C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_IS_USED;
-#ifdef _WIN32
-    stream << (unsigned char)WbVirtualRealityHeadset::isInUse();
-#else
     stream << (unsigned char)0;
-#endif
     mVirtualRealityHeadsetIsUsedRequested = false;
   }
   if (mVirtualRealityHeadsetPositionRequested) {
-#ifdef _WIN32
-    const WbVector3 position =
-      WbVirtualRealityHeadset::isInUse() ? WbVirtualRealityHeadset::instance()->currentPosition() : WbVector3();
-#else
     const WbVector3 position = WbVector3();
-#endif
     stream << (short unsigned int)0;
     stream << (unsigned char)C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_GET_POSITION;
     for (int i = 0; i < 3; ++i)
@@ -2333,12 +2300,7 @@ void WbSupervisorUtilities::writeAnswer(WbDataStream &stream) {
     mVirtualRealityHeadsetPositionRequested = false;
   }
   if (mVirtualRealityHeadsetOrientationRequested) {
-#ifdef _WIN32
-    const WbMatrix3 orientation =
-      WbVirtualRealityHeadset::isInUse() ? WbVirtualRealityHeadset::instance()->currentOrientation() : WbMatrix3();
-#else
     const WbMatrix3 orientation = WbMatrix3();
-#endif
     stream << (short unsigned int)0;
     stream << (unsigned char)C_SUPERVISOR_VIRTUAL_REALITY_HEADSET_GET_ORIENTATION;
     for (int i = 0; i < 3; ++i) {

@@ -19,17 +19,18 @@
 #include <cassert>
 
 void WbSFRotation::readSFRotation(WbTokenizer *tokenizer, const QString &worldPath) {
-  try {
-    double xCoordinate = tokenizer->nextToken()->toDouble();
-    double yCoordinate = tokenizer->nextToken()->toDouble();
-    double zCoordinate = tokenizer->nextToken()->toDouble();
-    double angleValue = tokenizer->nextToken()->toDouble();
-    mValue.setAxisAngle(xCoordinate, yCoordinate, zCoordinate, angleValue);
-  } catch (...) {
-    tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
-    tokenizer->ungetToken();  // unexpected token: keep the tokenizer coherent
-    throw 0;                  // report the exception
+  double v[4];
+  for (int i = 0; i < 4; ++i) {
+    const WbToken *tok = tokenizer->nextToken();
+    if (!tok->isNumeric()) {
+      tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
+      tokenizer->ungetToken();
+      tokenizer->setError();
+      return;
+    }
+    v[i] = tok->toDouble();
   }
+  mValue.setAxisAngle(v[0], v[1], v[2], v[3]);
 }
 
 void WbSFRotation::setValue(const WbRotation &v) {

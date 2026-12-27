@@ -45,11 +45,6 @@ public:
   // return immediate screenshot
   QImage grabWindowBufferNow();
 
-  // read pixels asynchronously (faster)
-  void initVideoPBO();
-  void completeVideoPBOProcessing(bool canceled);
-  void requestGrabWindowBuffer();
-
   void updateWrenViewportDimensions();
   void updateRenderingState();
 
@@ -59,7 +54,6 @@ public slots:
   virtual void renderLater();
 
 signals:
-  void videoImageReady(unsigned char *frame);
   void resized();
 
 protected:
@@ -71,7 +65,6 @@ protected:
 private:
   static WbWrenWindow *cInstance;
 
-  void processVideoPBO();
   void updateFrameBuffer();
   void readPixels(int width, int height, unsigned int format, void *buffer);
 
@@ -79,19 +72,12 @@ private:
   unsigned char *mSnapshotBuffer;
   int mSnapshotBufferWidth;
   int mSnapshotBufferHeight;
-  GLuint mVideoPBOIds[2];
-  int mVideoWidth;
-  int mVideoHeight;
-  int mVideoPBOIndex;
 
   // proxy framebuffer for post-processing effects
   WrFrameBuffer *mWrenMainFrameBuffer;
   WrTextureRtt *mWrenMainFrameBufferTexture;
   WrTextureRtt *mWrenNormalFrameBufferTexture;
   WrTextureRtt *mWrenDepthFrameBufferTexture;
-
-private slots:
-  void feedMultimediaStreamer();
 };
 
 #endif

@@ -42,10 +42,6 @@
 #include "WbWrenShaders.hpp"
 #include "WbWrenSmaa.hpp"
 
-#ifdef _WIN32
-#include "WbVirtualRealityHeadset.hpp"
-#endif
-
 #include <wren/camera.h>
 #include <wren/node.h>
 #include <wren/scene.h>
@@ -80,7 +76,6 @@ void WbViewpoint::init() {
   mFollowChangedBySolidName = false;
   mNeedToUpdateFollowSolidState = false;
   mCoordinateSystem = NULL;
-  mVirtualRealityHeadset = NULL;
   mFromOrthographic = false;
   mTranslateAnimation = NULL;
   mRotateAnimation = NULL;
@@ -134,17 +129,6 @@ void WbViewpoint::init() {
       followOrientation->setValue(false);
     }
   }
-
-#ifdef _WIN32
-  if (WbPreferences::instance()->value("VirtualRealityHeadset/enable").toBool()) {
-    mVirtualRealityHeadset = WbVirtualRealityHeadset::instance();
-    if (!mVirtualRealityHeadset || !mVirtualRealityHeadset->isValid())
-      mVirtualRealityHeadset = NULL;
-    else
-      connect(mVirtualRealityHeadset, &WbVirtualRealityHeadset::renderRequired, this,
-              &WbViewpoint::virtualRealityHeadsetRequiresRender);
-  }
-#endif
 }
 
 WbViewpoint::WbViewpoint(WbTokenizer *tokenizer) : WbBaseNode("Viewpoint", tokenizer) {
@@ -209,11 +193,6 @@ void WbViewpoint::postFinalize() {
 }
 
 void WbViewpoint::deleteWrenObjects() {
-#ifdef _WIN32
-  if (mVirtualRealityHeadset)
-    mVirtualRealityHeadset->deleteWrenObjects();
-#endif
-
   if (lensFlare())
     lensFlare()->detachFromViewport();
 
@@ -348,10 +327,6 @@ void WbViewpoint::updateFollowType() {
 void WbViewpoint::updateLensFlare() {
   if (lensFlare() && areWrenObjectsInitialized()) {
     lensFlare()->setup(mWrenViewport);
-#ifdef _WIN32
-    if (mVirtualRealityHeadset)
-      mVirtualRealityHeadset->setupLensFlare(lensFlare());
-#endif
   }
 }
 
@@ -502,12 +477,6 @@ void WbViewpoint::lookAt(const WbVector3 &target, const WbVector3 &upVector) {
 void WbViewpoint::createWrenObjects() {
   WbBaseNode::createWrenObjects();
 
-#ifdef _WIN32
-  if (mVirtualRealityHeadset)
-    mVirtualRealityHeadset->createWrenObjects(wrenNode(),
-                                              WbPreferences::instance()->value("VirtualRealityHeadset/antiAliasing").toBool());
-#endif
-
   connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::optionalRenderingChanged, this,
           &WbViewpoint::updateOptionalRendering);
   connect(WbWrenRenderingContext::instance(), &WbWrenRenderingContext::renderingModeChanged, this,
@@ -550,7 +519,7 @@ void WbViewpoint::createWrenObjects() {
 }
 
 void WbViewpoint::createCoordinateSystem() {
-  if (mCoordinateSystem != NULL || mVirtualRealityHeadset)
+  if (mCoordinateSystem != NULL)
     return;
 
   mCoordinateSystem = new WbCoordinateSystem(WbWrenRenderingContext::instance());
@@ -625,15 +594,6 @@ void WbViewpoint::updateFar() {
 void WbViewpoint::updateExposure() {
   if (WbFieldChecker::resetDoubleIfNegative(this, mExposure, 1.0))
     return;
-
-#ifdef _WIN32
-  if (mVirtualRealityHeadset) {
-    if (mVirtualRealityHeadset->leftEyeHdr())
-      mVirtualRealityHeadset->leftEyeHdr()->setExposure(mExposure->value());
-    if (mVirtualRealityHeadset->rightEyeHdr())
-      mVirtualRealityHeadset->rightEyeHdr()->setExposure(mExposure->value());
-  }
-#endif
 
   if (areWrenObjectsInitialized() && mWrenHdr)
     mWrenHdr->setExposure(mExposure->value());
@@ -844,11 +804,6 @@ void WbViewpoint::applyFieldOfViewToWren() {
 }
 
 void WbViewpoint::applyOrientationToWren() {
-#ifdef _WIN32
-  if (mVirtualRealityHeadset)
-    mVirtualRealityHeadset->setOrientation(mOrientation->value());
-#endif
-
   const WbRotation fluRotation(mOrientation->value().toMatrix3() * WbMatrix3(M_PI_2, -M_PI_2, 0));
   float angleAxis[] = {static_cast<float>(fluRotation.angle()), static_cast<float>(fluRotation.x()),
                        static_cast<float>(fluRotation.y()), static_cast<float>(fluRotation.z())};
@@ -856,34 +811,15 @@ void WbViewpoint::applyOrientationToWren() {
 }
 
 void WbViewpoint::applyPositionToWren() {
-#ifdef _WIN32
-  if (mVirtualRealityHeadset)
-    mVirtualRealityHeadset->setPosition(mPosition->value());
-#endif
-
   float p[] = {static_cast<float>(mPosition->x()), static_cast<float>(mPosition->y()), static_cast<float>(mPosition->z())};
   wr_camera_set_position(mWrenCamera, p);
 }
 
 void WbViewpoint::applyNearToWren() {
-#ifdef _WIN32
-  if (mVirtualRealityHeadset)
-    mVirtualRealityHeadset->setNear(mNear->value());
-#endif
-
   wr_camera_set_near(mWrenCamera, mNear->value());
 }
 
 void WbViewpoint::applyFarToWren() {
-#ifdef _WIN32
-  if (mVirtualRealityHeadset) {
-    if (mFar->value() > 0.0)
-      mVirtualRealityHeadset->setFar(mFar->value());
-    else
-      mVirtualRealityHeadset->setFar(DEFAULT_FAR);
-  }
-#endif
-
   if (mFar->value() > 0.0)
     wr_camera_set_far(mWrenCamera, mFar->value());
   else
@@ -1077,50 +1013,6 @@ void WbViewpoint::eyeToPixels(const WbVector3 &eyePosition, WbVector2 &P) const 
 double WbViewpoint::zEye(const WbVector3 &pos) const {
   const WbVector3 &direction = mOrientation->value().direction();
   return direction.dot(pos - mPosition->value());
-}
-
-bool WbViewpoint::enableVirtualRealityHeadset(bool enable) {
-#ifdef _WIN32
-  if (enable && !mVirtualRealityHeadset) {
-    mVirtualRealityHeadset = WbVirtualRealityHeadset::instance();
-    if (!mVirtualRealityHeadset || !mVirtualRealityHeadset->isValid()) {
-      mVirtualRealityHeadset = NULL;
-      return false;
-    } else {
-      mVirtualRealityHeadset->createWrenObjects(
-        wrenNode(), WbPreferences::instance()->value("VirtualRealityHeadset/antiAliasing").toBool());
-      applyPositionToWren();
-      applyOrientationToWren();
-      applyNearToWren();
-      applyFarToWren();
-      updateLensFlare();
-      connect(mVirtualRealityHeadset, &WbVirtualRealityHeadset::renderRequired, this,
-              &WbViewpoint::virtualRealityHeadsetRequiresRender);
-    }
-  } else if (mVirtualRealityHeadset) {
-    WbVirtualRealityHeadset::cleanup();
-    mVirtualRealityHeadset = NULL;
-  }
-  return true;
-#else
-  return false;
-#endif
-}
-
-void WbViewpoint::setVirtualRealityHeadsetAntiAliasing(bool enable) {
-#ifdef _WIN32
-  if (mVirtualRealityHeadset) {
-    deleteWrenObjects();
-    mVirtualRealityHeadset->createWrenObjects(wrenNode(), enable);
-    applyPositionToWren();
-    applyOrientationToWren();
-    applyNearToWren();
-    applyFarToWren();
-    updateLensFlare();
-    connect(mVirtualRealityHeadset, &WbVirtualRealityHeadset::renderRequired, this,
-            &WbViewpoint::virtualRealityHeadsetRequiresRender);
-  }
-#endif
 }
 
 void WbViewpoint::updatePostProcessingEffects() {

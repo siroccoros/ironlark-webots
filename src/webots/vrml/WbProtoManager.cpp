@@ -132,15 +132,14 @@ WbProtoModel *WbProtoManager::readModel(const QString &url, const QString &world
     parser.skipExternProto();
 
   const bool prevInstantiateMode = WbNode::instantiateMode();
-  try {
-    WbNode::setInstantiateMode(false);
-    WbProtoModel *model = new WbProtoModel(&tokenizer, worldPath, url, prefix, baseTypeList);
-    WbNode::setInstantiateMode(prevInstantiateMode);
-    return model;
-  } catch (...) {
-    WbNode::setInstantiateMode(prevInstantiateMode);
+  WbNode::setInstantiateMode(false);
+  WbProtoModel *model = new WbProtoModel(&tokenizer, worldPath, url, prefix, baseTypeList);
+  WbNode::setInstantiateMode(prevInstantiateMode);
+  if (tokenizer.hasError()) {
+    model->destroy();
     return NULL;
   }
+  return model;
 }
 
 WbProtoModel *WbProtoManager::findModel(const QString &modelName, const QString &worldPath, const QString &parentFilePath,
@@ -779,15 +778,13 @@ WbProtoInfo *WbProtoManager::generateInfoFromProtoFile(const QString &protoFileN
   WbProtoModel *protoModel = NULL;
   const bool previousInstantiateMode = WbNode::instantiateMode();
   WbNode *previousParent = WbNode::globalParentNode();
-  try {
-    WbNode::setGlobalParentNode(NULL);
-    WbNode::setInstantiateMode(false);
-    protoModel = new WbProtoModel(&tokenizer, mCurrentWorld, url);
-    WbNode::setInstantiateMode(previousInstantiateMode);
-    WbNode::setGlobalParentNode(previousParent);
-  } catch (...) {
-    WbNode::setInstantiateMode(previousInstantiateMode);
-    WbNode::setGlobalParentNode(previousParent);
+  WbNode::setGlobalParentNode(NULL);
+  WbNode::setInstantiateMode(false);
+  protoModel = new WbProtoModel(&tokenizer, mCurrentWorld, url);
+  WbNode::setInstantiateMode(previousInstantiateMode);
+  WbNode::setGlobalParentNode(previousParent);
+  if (tokenizer.hasError()) {
+    protoModel->destroy();
     return NULL;
   }
 

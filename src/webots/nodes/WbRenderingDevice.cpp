@@ -23,10 +23,6 @@
 #include "WbWrenRenderingContext.hpp"
 #include "WbWrenTextureOverlay.hpp"
 
-#ifdef _WIN32
-#include "WbVirtualRealityHeadset.hpp"
-#endif
-
 QList<WbRenderingDevice *> WbRenderingDevice::cRenderingDevices;
 
 void WbRenderingDevice::init() {
@@ -241,11 +237,6 @@ void WbRenderingDevice::enableExternalWindow(bool enabled) {
 }
 
 bool WbRenderingDevice::areOverlaysEnabled() const {
-#ifdef _WIN32
-  if (WbVirtualRealityHeadset::isInUse())
-    return false;
-#endif
-  // cppcheck-suppress knownConditionTrueFalse
   if (nodeType() == WB_NODE_CAMERA)
     return !WbPreferences::instance()->value("View3d/hideAllCameraOverlays").toBool();
   // cppcheck-suppress knownConditionTrueFalse

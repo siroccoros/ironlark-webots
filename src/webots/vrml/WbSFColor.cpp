@@ -17,25 +17,27 @@
 #include "WbTokenizer.hpp"
 
 void WbSFColor::readSFColor(WbTokenizer *tokenizer, const QString &worldPath) {
-  try {
-    const double r = tokenizer->nextToken()->toDouble();
-    const double g = tokenizer->nextToken()->toDouble();
-    const double b = tokenizer->nextToken()->toDouble();
-    mValue.setValue(r, g, b);
-    if (mValue.clampValuesIfNeeded())
-      tokenizer->reportError(
-        tr("Expected positive color values in range [0.0, 1.0], found [%1 %2 %3]. SFColor field reset to [%4 %5 %6]")
-          .arg(r)
-          .arg(g)
-          .arg(b)
-          .arg(mValue.red())
-          .arg(mValue.green())
-          .arg(mValue.blue()));
-  } catch (...) {
-    tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
-    tokenizer->ungetToken();  // unexpected token: keep the tokenizer coherent
-    throw 0;                  // report the exception
+  double c[3];
+  for (int i = 0; i < 3; ++i) {
+    const WbToken *tok = tokenizer->nextToken();
+    if (!tok->isNumeric()) {
+      tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
+      tokenizer->ungetToken();
+      tokenizer->setError();
+      return;
+    }
+    c[i] = tok->toDouble();
   }
+  mValue.setValue(c[0], c[1], c[2]);
+  if (mValue.clampValuesIfNeeded())
+    tokenizer->reportError(
+      tr("Expected positive color values in range [0.0, 1.0], found [%1 %2 %3]. SFColor field reset to [%4 %5 %6]")
+        .arg(c[0])
+        .arg(c[1])
+        .arg(c[2])
+        .arg(mValue.red())
+        .arg(mValue.green())
+        .arg(mValue.blue()));
 }
 
 void WbSFColor::setValue(const WbRgb &c) {
