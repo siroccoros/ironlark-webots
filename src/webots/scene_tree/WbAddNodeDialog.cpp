@@ -29,7 +29,6 @@
 #include "WbNodeUtilities.hpp"
 #include "WbPreferences.hpp"
 #include "WbProject.hpp"
-#include "WbProjectRelocationDialog.hpp"
 #include "WbProtoIcon.hpp"
 #include "WbProtoManager.hpp"
 #include "WbProtoModel.hpp"

@@ -83,15 +83,10 @@ private:
   bool mExtern;
   QString mControllerPath;  // path where the controller file is located
   QString mName;            // controller name, e.g. "<generic>"
-  QString mCommand;         // command to be executed, e.g. "java"
+  QString mCommand;         // command to be executed
   QStringList mArguments;   // command arguments
-  QString mJavaCommand;
-  QString mJavaOptions;
   QString mPythonCommand;
-  QString mPythonShortVersion;
   QString mPythonOptions;
-  QString mMatlabCommand;
-  QString mMatlabOptions;
   QProcess *mProcess;
   QString mIpcPath;  // path where the socket and memory mapped files are located
   QLocalServer *mServer;
@@ -131,11 +126,7 @@ private:
   WbFileUtil::FileType findType(const QString &controllerPath);
   void startExecutable();
   void startGenericExecutable();
-  void startJava(bool jar = false);
   void startPython();
-  void startMatlab();
-  void startBotstudio();
-  void startDocker();
   void copyBinaryAndDependencies(const QString &filename);
   void appendMessageToBuffer(const QString &message, QString *buffer);
   void flushBuffer(QString *buffer);

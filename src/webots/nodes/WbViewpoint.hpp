@@ -33,7 +33,6 @@ class WbLensFlare;
 class WbRay;
 class WbSolid;
 class WbVector2;
-class WbVirtualRealityHeadset;
 class WbWrenBloom;
 class WbWrenGtao;
 class WbWrenSmaa;
@@ -146,10 +145,6 @@ public:
 
   bool moveViewpointToObject(WbBaseNode *node);  // return true if node was valid
 
-  // Virtual reality headset
-  bool enableVirtualRealityHeadset(bool enable);
-  void setVirtualRealityHeadsetAntiAliasing(bool enable);
-
   WbLensFlare *lensFlare() const;
   void updatePostProcessingEffects();
   void updatePostProcessingParameters();
@@ -213,7 +208,6 @@ private:
   double mFieldOfViewY;
   double mTanHalfFieldOfViewY;
   double mOrthographicViewHeight;
-  WbVirtualRealityHeadset *mVirtualRealityHeadset;
   bool mFromOrthographic;
 
   bool mIsLocked;
@@ -336,7 +330,6 @@ signals:
   void cameraParametersChanged();
   void refreshRequired();
   void nodeVisibilityChanged(const WbNode *node, bool visibility);
-  void virtualRealityHeadsetRequiresRender();
   void cameraModeChanged();
 };
 

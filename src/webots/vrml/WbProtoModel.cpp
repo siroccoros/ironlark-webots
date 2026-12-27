@@ -72,11 +72,18 @@ static void markTemplateRegeneratorsInSpan(const QString &s, int from, int to, c
 }
 
 WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, const QString &url, const QString &prefix,
-                           QStringList baseTypeList) {
+                           QStringList baseTypeList) :
+  mTemplate(false),
+  mIsDeterministic(true),
+  mHasIndirectFieldAccess(false),
+  mRefCount(0),
+  mAncestorRefCount(0),
+  mContentStartingLine(0),
+  mDerived(false),
+  mAncestorProtoModel(NULL) {
   // nodes in proto parameters or proto body should not be instantiated
   assert(!WbNode::instantiateMode());
 
-  mDerived = false;
   QString baseTypeSlotType;
 
   mFileVersion = tokenizer->fileVersion();
@@ -111,12 +118,14 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
   // check recursive definition
   if (baseTypeList.contains(mName)) {
     tokenizer->reportError(tr("Recursive definition of PROTO node '%1' is not supported").arg(baseTypeList.first()));
-    throw 0;
+    tokenizer->setError();
+    return;
   }
   // check if PROTO name is not an existing base node name
   if (WbNodeModel::baseModelNames().contains(mName)) {
     tokenizer->reportError(tr("PROTO node '%1' cannot have a base node name").arg(mName));
-    throw 0;
+    tokenizer->setError();
+    return;
   }
 
   mRefCount = 0;
@@ -130,20 +139,22 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
 
   if (!mUrl.endsWith(mName + ".proto", Qt::CaseInsensitive)) {
     tokenizer->reportFileError(tr("'%1' PROTO identifier does not match filename").arg(mName));
-    throw 0;
+    tokenizer->setError();
+    return;
   }
 
   // start proto parameters list
   tokenizer->skipToken("[");
+  if (tokenizer->hasError())
+    return;
 
   // read proto parameters
   while (tokenizer->hasMoreTokens() && tokenizer->peekWord() != "]") {
-    WbFieldModel *parameter = NULL;
-    try {
-      parameter = new WbFieldModel(tokenizer, worldPath);
-    } catch (...) {
+    WbFieldModel *parameter = new WbFieldModel(tokenizer, worldPath);
+    if (tokenizer->hasError()) {
+      parameter->destroy();
       tokenizer->reportError(tr("Errors when parsing the PROTO parameters"), tokenizer->peekToken());
-      throw 0;
+      return;
     }
     // qDebug() << parameter->name() << ((parameter->defaultValue() != NULL) ? parameter->defaultValue()->vrmlTypeName() :
     // "NULL");
@@ -213,7 +224,8 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
       mContent = mContent.left(lastClosingBracket);
     else {
       tokenizer->reportFileError(tr("Bracket issue"));
-      throw 0;
+      tokenizer->setError();
+      return;
     }
     file.close();
   }
@@ -264,33 +276,28 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
       readBaseType = false;
 
       if (mDerived) {
-        bool error = false;
-        try {
-          baseTypeList.append(mName);
-          WbProtoModel *baseProtoModel = WbProtoManager::instance()->findModel(mBaseType, worldPath, url, baseTypeList);
-          mAncestorProtoModel = baseProtoModel;
-          if (baseProtoModel) {
-            mAncestorProtoName = mBaseType;
-            mBaseType = baseProtoModel->baseType();
-            QStringList derivedParameterNames = parameterNames();
-            QStringList baseParameterNames = baseProtoModel->parameterNames();
-            baseTypeSlotType = baseProtoModel->slotType();
-            foreach (const QString &derivedName, derivedParameterNames) {
-              if (baseParameterNames.contains(derivedName))
-                sharedParameterNames.append(derivedName);
-            }
-          } else
-            error = true;
-        } catch (...) {
-          error = true;
+        baseTypeList.append(mName);
+        WbProtoModel *baseProtoModel = WbProtoManager::instance()->findModel(mBaseType, worldPath, url, baseTypeList);
+        mAncestorProtoModel = baseProtoModel;
+        bool error = !baseProtoModel;
+        if (baseProtoModel) {
+          mAncestorProtoName = mBaseType;
+          mBaseType = baseProtoModel->baseType();
+          QStringList derivedParameterNames = parameterNames();
+          QStringList baseParameterNames = baseProtoModel->parameterNames();
+          baseTypeSlotType = baseProtoModel->slotType();
+          foreach (const QString &derivedName, derivedParameterNames) {
+            if (baseParameterNames.contains(derivedName))
+              sharedParameterNames.append(derivedName);
+          }
         }
+        baseTypeList.removeLast();
 
         if (error) {
           tokenizer->reportError(tr("Errors when parsing the base PROTO"), token);
-          throw 0;
+          tokenizer->setError();
+          return;
         }
-
-        baseTypeList.removeLast();
       }
     } else if (sharedParameterNames.contains(token->word()) && !previousRedirectedFieldName.isEmpty()) {
       // check that derived parameter is only redirected to corresponding base parameter
@@ -300,7 +307,8 @@ WbProtoModel::WbProtoModel(WbTokenizer *tokenizer, const QString &worldPath, con
         tokenizer->reportError(
           tr("Derived and base PROTO can use the same parameter name only if it is linked directly, like '%1 IS %1'")
             .arg(parameterName));
-        throw 0;
+        tokenizer->setError();
+        return;
       }
     } else if (token->isString()) {
       const QString &w = token->word();
@@ -498,11 +506,12 @@ WbNode *WbProtoModel::generateRoot(const QVector<WbField *> &parameters, const Q
 
   // read node in a local DEF/USE scope
   WbNode *root = NULL;
-
-  try {
+  {
     WbNodeReader reader(WbNodeReader::PROTO_MODEL);
     root = reader.readNode(activeTokenizer, worldPath);
-  } catch (...) {
+  }
+  if (activeTokenizer->hasError()) {
+    delete root;
     activeTokenizer->reportFileError(tr("Cannot create the '%1' PROTO").arg(mName));
     return NULL;
   }

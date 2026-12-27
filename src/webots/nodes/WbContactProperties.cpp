@@ -14,15 +14,8 @@
 
 #include "WbContactProperties.hpp"
 
-#include "WbDownloadManager.hpp"
-#include "WbDownloader.hpp"
 #include "WbFieldChecker.hpp"
-#include "WbNetwork.hpp"
-#include "WbSoundEngine.hpp"
-#include "WbUrl.hpp"
 #include "WbWorld.hpp"
-
-static const QString gUrlNames[3] = {"bumpSound", "rollSound", "slideSound"};
 
 void WbContactProperties::init() {
   mMaterial1 = findSFString("material1");
@@ -39,12 +32,6 @@ void WbContactProperties::init() {
   mRollSound = findSFString("rollSound");
   mSlideSound = findSFString("slideSound");
   mMaxContactJoints = findSFInt("maxContactJoints");
-
-  mBumpSoundClip = NULL;
-  mRollSoundClip = NULL;
-  mSlideSoundClip = NULL;
-  for (int i = 0; i < 3; ++i)
-    mDownloader[i] = NULL;
 }
 
 WbContactProperties::WbContactProperties(WbTokenizer *tokenizer) : WbBaseNode("ContactProperties", tokenizer) {
@@ -62,29 +49,7 @@ WbContactProperties::WbContactProperties(const WbNode &other) : WbBaseNode(other
 WbContactProperties::~WbContactProperties() {
 }
 
-void WbContactProperties::downloadAsset(const QString &url, int index) {
-  if (url.isEmpty())
-    return;
-
-  const QString &completeUrl = WbUrl::computePath(this, gUrlNames[index], url);
-  if (!WbUrl::isWeb(completeUrl) || WbNetwork::instance()->isCachedWithMapUpdate(completeUrl))
-    return;
-
-  delete mDownloader[index];
-  mDownloader[index] = WbDownloadManager::instance()->createDownloader(QUrl(completeUrl), this);
-  if (isPostFinalizedCalled()) {
-    void (WbContactProperties::*callback)(void);
-    callback = index == 0 ? &WbContactProperties::updateBumpSound :
-                            (index == 1 ? &WbContactProperties::updateRollSound : &WbContactProperties::updateSlideSound);
-    connect(mDownloader[index], &WbDownloader::complete, this, callback);
-  }
-  mDownloader[index]->download();
-}
-
 void WbContactProperties::downloadAssets() {
-  downloadAsset(mBumpSound->value(), 0);
-  downloadAsset(mRollSound->value(), 1);
-  downloadAsset(mSlideSound->value(), 2);
 }
 
 void WbContactProperties::preFinalize() {
@@ -220,54 +185,13 @@ void WbContactProperties::updateMaxContactJoints() {
   WbFieldChecker::resetIntIfNonPositive(this, mMaxContactJoints, 10);
 }
 
-void WbContactProperties::loadSound(int index, const QString &sound, const QString &name, const WbSoundClip **clip) {
-  if (sound.isEmpty()) {
-    *clip = NULL;
-    return;
-  }
-
-  const QString completeUrl = WbUrl::computePath(this, gUrlNames[index], sound, true);
-  if (WbUrl::isWeb(completeUrl)) {
-    if (mDownloader[index] && !mDownloader[index]->error().isEmpty()) {
-      warn(mDownloader[index]->error());  // failure downloading or file does not exist (404)
-      *clip = NULL;
-      // downloader needs to be deleted in case the URL is switched back to something valid
-      delete mDownloader[index];
-      mDownloader[index] = NULL;
-      return;
-    }
-    if (!WbNetwork::instance()->isCachedWithMapUpdate(completeUrl)) {
-      downloadAsset(completeUrl, index);  // changed by supervisor
-      return;
-    }
-  }
-
-  WbSoundEngine::clearAllContactSoundSources();
-  // determine extension from URL since for remotely defined assets the cached version doesn't retain this information
-  const QString extension = sound.mid(sound.lastIndexOf('.') + 1).toLower();
-
-  if (WbUrl::isWeb(completeUrl)) {
-    assert(WbNetwork::instance()->isCachedNoMapUpdate(completeUrl));  // by this point, the asset should be cached
-    *clip = WbSoundEngine::sound(WbNetwork::instance()->get(completeUrl), extension);
-  }
-  // completeUrl can contain missing_texture.png if the user inputs an invalid .png or .jpg file in the field. In this case,
-  // clip should be set to NULL
-  else if (!(completeUrl.isEmpty() || completeUrl == WbUrl::missingTexture()))
-    *clip = WbSoundEngine::sound(WbUrl::computePath(this, name, completeUrl, true), extension);
-  else
-    *clip = NULL;
-}
-
 void WbContactProperties::updateBumpSound() {
-  loadSound(0, mBumpSound->value(), "bumpSound", &mBumpSoundClip);
 }
 
 void WbContactProperties::updateRollSound() {
-  loadSound(1, mRollSound->value(), "rollSound", &mRollSoundClip);
 }
 
 void WbContactProperties::updateSlideSound() {
-  loadSound(2, mSlideSound->value(), "slideSound", &mSlideSoundClip);
 }
 
 void WbContactProperties::enableBodies() {

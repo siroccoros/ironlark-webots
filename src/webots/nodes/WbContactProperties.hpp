@@ -23,9 +23,6 @@
 #include "WbSFVector2.hpp"
 #include "WbSFVector3.hpp"
 
-class WbSoundClip;
-class WbDownloader;
-
 class WbContactProperties : public WbBaseNode {
   Q_OBJECT
 
@@ -55,9 +52,6 @@ public:
   double forceDependentSlip(int index) const { return mForceDependentSlip->item(index); }
   double softERP() const { return mSoftErp->value(); }
   double softCFM() const { return mSoftCfm->value(); }
-  const WbSoundClip *bumpSoundClip() const { return mBumpSoundClip; }
-  const WbSoundClip *rollSoundClip() const { return mRollSoundClip; }
-  const WbSoundClip *slideSoundClip() const { return mSlideSoundClip; }
   int maxContactJoints() const { return mMaxContactJoints->value(); }
 
 signals:
@@ -80,15 +74,9 @@ private:
   WbSFString *mRollSound;
   WbSFString *mSlideSound;
   WbSFInt *mMaxContactJoints;
-  const WbSoundClip *mBumpSoundClip;
-  const WbSoundClip *mRollSoundClip;
-  const WbSoundClip *mSlideSoundClip;
-  WbDownloader *mDownloader[3];
   WbContactProperties &operator=(const WbContactProperties &);  // non copyable
   WbNode *clone() const override { return new WbContactProperties(*this); }
   void init();
-  void downloadAsset(const QString &url, int index);
-  void loadSound(int index, const QString &sound, const QString &name, const WbSoundClip **clip);
 
 private slots:
   void updateCoulombFriction();

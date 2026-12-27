@@ -33,23 +33,19 @@
 #include "WbSimulationStateIndicator.hpp"
 #include "WbSimulationWorld.hpp"
 #include "WbSolid.hpp"
-#include "WbSoundEngine.hpp"
 #include "WbStandardPaths.hpp"
 #include "WbSysInfo.hpp"
-#include "WbVideoRecorder.hpp"
 #include "WbView3D.hpp"
 #include "WbViewpoint.hpp"
 #include "WbWorld.hpp"
 #include "WbWorldInfo.hpp"
 
 #include <QtCore/QFileInfo>
-#include <QtCore/QTimer>
 #include <QtGui/QAction>
 #include <QtGui/QImage>
 #include <QtGui/QResizeEvent>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMenu>
-#include <QtWidgets/QSlider>
 #include <QtWidgets/QSplitter>
 #include <QtWidgets/QToolBar>
 #include <QtWidgets/QToolButton>
@@ -66,8 +62,7 @@ WbSimulationView::WbSimulationView(QWidget *parent, const QString &toolBarAlign)
   mSelection(new WbSelection()),
   mSplitter(new QSplitter()),
   mSceneTree(new WbSceneTree(mSplitter)),
-  mSplitterStatus(0),
-  mSupervisorMovieRecordingEnabled(false) {
+  mSplitterStatus(0) {
   // add container widget to 'hide' the black window by forcing it to
   // have the same position of the rendering window
   QWidget *const view3DVideoResizeWidget = new QWidget(mSplitter);
@@ -140,17 +135,7 @@ WbSimulationView::WbSimulationView(QWidget *parent, const QString &toolBarAlign)
           &WbSimulationView::disableRendering);
   connect(mView3D, &WbView3D::applicationActionsUpdateRequested, mSceneTree, &WbSceneTree::updateApplicationActions);
 
-  // video recording
-  mRecordingTimer = new QTimer(this);
-  connect(mRecordingTimer, &QTimer::timeout, this, &WbSimulationView::toggleRecordingIcon);
   connect(WbApplication::instance(), &WbApplication::requestScreenshot, this, &WbSimulationView::takeScreenshotAndSaveAs);
-  connect(WbApplication::instance(), SIGNAL(videoCaptureStarted(const QString &, int, int, int, int, int, bool)), this,
-          SLOT(startVideoCapture(const QString &, int, int, int, int, int, bool)));
-  connect(WbApplication::instance(), &WbApplication::videoCaptureStopped, this, &WbSimulationView::stopVideoCapture);
-
-  WbMainWindow *mainWindow = dynamic_cast<WbMainWindow *>(parent);
-  assert(mainWindow);
-  WbVideoRecorder::setMainWindow(mainWindow);
   mWasMinimized = false;
 }
 
@@ -246,33 +231,9 @@ QToolBar *WbSimulationView::createToolBar() {
   mToolBar->addAction(mTakeScreenshotAction);
   mToolBar->widgetForAction(mTakeScreenshotAction)->setObjectName("menuButton");
 
-  mToolBar->addAction(mMovieAction);
-  mToolBar->widgetForAction(mMovieAction)->setObjectName("menuButton");
-
   action = manager->action(WbAction::ANIMATION);
   mToolBar->addAction(action);
   mToolBar->widgetForAction(action)->setObjectName("menuButton");
-
-  mToolBar->addSeparator();
-
-  action = mSoundAnchor = new QAction(this);  // anchor to help replacing actions
-  mToolBar->addAction(action);
-  mToolBar->widgetForAction(action)->setObjectName("invisibleButton");
-  mToolBar->widgetForAction(action)->setVisible("false");
-
-  mSoundVolumeSlider = new QSlider(Qt::Horizontal, this);
-
-  if (WbPreferences::instance()->value("Sound/mute", false).toBool())
-    mSoundVolumeSlider->setSliderPosition(0);
-  else
-    mSoundVolumeSlider->setSliderPosition(WbPreferences::instance()->value("Sound/volume", 80).toInt());
-
-  mSoundVolumeSlider->setFocusPolicy(Qt::ClickFocus);
-  mSoundVolumeSlider->setFixedWidth(102);
-  mToolBar->addWidget(mSoundVolumeSlider);
-  connect(mSoundVolumeSlider, &QSlider::valueChanged, this, &WbSimulationView::updateSoundVolume);
-
-  updateSoundButtons();
 
   return mToolBar;
 }
@@ -317,16 +278,10 @@ void WbSimulationView::createActions() {
   addAction(manager->action(WbAction::DEL));
   addAction(manager->action(WbAction::MOVE_VIEWPOINT_TO_OBJECT));
 
-  mMovieAction = new QAction(this);
-  toggleMovieAction(false);
-
   mTakeScreenshotAction = manager->action(WbAction::TAKE_SCREENSHOT);
   connect(mTakeScreenshotAction, &QAction::triggered, this, &WbSimulationView::takeScreenshot);
   // so taking screenshots can be done in full-screen mode, when the toolbar is hidden
   addAction(mTakeScreenshotAction);
-
-  connect(manager->action(WbAction::SOUND_UNMUTE), &QAction::triggered, this, &WbSimulationView::unmuteSound);
-  connect(manager->action(WbAction::SOUND_MUTE), &QAction::triggered, this, &WbSimulationView::muteSound);
 }
 
 void WbSimulationView::setMaximized(bool maximized) {
@@ -476,151 +431,15 @@ void WbSimulationView::updateVisibility() {
     setMinimumSize(tempMinimumSize);
 }
 
-void WbSimulationView::unmuteSound() {
-  if (!WbSoundEngine::openAL()) {
-    WbLog::warning("no audio device found.");
-    return;
-  }
-  WbPreferences::instance()->setValue("Sound/mute", false);
-  const WbSimulationState::Mode mode = WbSimulationState::instance()->mode();
-  if (mode != WbSimulationState::FAST && WbSimulationState::instance()->isRendering())
-    WbSoundEngine::setMute(false);
-  mSoundVolumeSlider->setSliderPosition(WbPreferences::instance()->value("Sound/volume", 80).toInt());
-  connect(mSoundVolumeSlider, &QSlider::valueChanged, this, &WbSimulationView::updateSoundVolume);
-  updateSoundButtons();
-}
-
-void WbSimulationView::muteSound() {
-  WbPreferences::instance()->setValue("Sound/mute", true);
-  disconnect(mSoundVolumeSlider, &QSlider::valueChanged, this, &WbSimulationView::updateSoundVolume);
-  mSoundVolumeSlider->setSliderPosition(0);
-  WbSoundEngine::setMute(true);
-  updateSoundButtons();
-}
-
-void WbSimulationView::updateSoundVolume(int volume) {
-  WbSoundEngine::setVolume(volume);
-  WbPreferences::instance()->setValue("Sound/volume", volume);
-}
-
 void WbSimulationView::hideInappropriateToolBarItems() {
   foreach (QAction *const action, mToolBarExtensionMenu->actions()) {
-    // widgets that aren't de facto menu actions (speedometer and volume slider)
+    // widgets that aren't de facto menu actions (speedometer)
     // have blank action text and aren't parented by the toolbar. We need to check
     // the parent as menu separators have blank text but are always parented by the
     // QToolBar instance
     if (action->text().isEmpty() && qobject_cast<QWidget *>(action->parent()) != mToolBar)
       action->setVisible(false);
   }
-}
-
-void WbSimulationView::toggleMovieAction(bool isRecording) {
-  if (isRecording) {
-    mMovieAction->setText(tr("Stop &Movie..."));
-    mMovieAction->setStatusTip(tr("Stop video recording."));
-    mMovieAction->setIcon(QIcon("enabledIcons:movie_red_button.png"));
-    disconnect(mMovieAction, &QAction::triggered, this, &WbSimulationView::makeMovie);
-    connect(mMovieAction, &QAction::triggered, this, &WbSimulationView::stopMovie);
-  } else {
-    mMovieAction->setText(tr("Make &Movie..."));
-    mMovieAction->setStatusTip(tr("Start video recording of the current simulation."));
-    mMovieAction->setIcon(QIcon("enabledIcons:movie_black_button.png"));
-    disconnect(mMovieAction, &QAction::triggered, this, &WbSimulationView::stopMovie);
-    connect(mMovieAction, &QAction::triggered, this, &WbSimulationView::makeMovie);
-  }
-
-  mMovieAction->setToolTip(mMovieAction->statusTip());
-}
-
-void WbSimulationView::toggleRecordingIcon() {
-  static bool isRecOn = false;
-
-  if (!isRecOn) {
-    mMovieAction->setIcon(QIcon("enabledIcons:movie_red_button.png"));
-    isRecOn = true;
-  } else {
-    mMovieAction->setIcon(QIcon("enabledIcons:movie_black_button.png"));
-    isRecOn = false;
-  }
-}
-
-void WbSimulationView::startVideoCapture(const QString &fileName, int codec, int width, int height, int quality,
-                                         int acceleration, bool showCaption) {
-  showRenderingIfNecessary();
-  WbImageTexture::flushDeferredTextures();
-  WbVideoRecorder *videoRecorder = WbVideoRecorder::instance();
-  const bool success = videoRecorder->initRecording(this, WbWorld::instance()->worldInfo()->basicTimeStep(),
-                                                    QSize(width, height), quality, codec, acceleration, showCaption, fileName);
-  if (success) {
-    mSupervisorMovieRecordingEnabled = true;
-    mRecordingTimer->start(800);
-    toggleMovieAction(true);
-    mTakeScreenshotAction->setEnabled(false);
-    WbMainWindow *mainWindow = dynamic_cast<WbMainWindow *>(parentWidget());
-    if (mainWindow->isMinimized()) {
-      mWasMinimized = true;
-      mainWindow->showMaximized();
-    }
-  } else {
-    restoreNoRenderingIfNecessary();
-  }
-}
-
-void WbSimulationView::stopVideoCapture(bool canceled) {
-  WbVideoRecorder::instance()->stopRecording(canceled);
-  restoreNoRenderingIfNecessary();
-  if (mWasMinimized) {
-    WbMainWindow *mainWindow = dynamic_cast<WbMainWindow *>(parentWidget());
-    mainWindow->showMinimized();
-    mWasMinimized = false;
-  }
-  // re-enable take screenshot action
-  mTakeScreenshotAction->setEnabled(true);
-  mRecordingTimer->stop();
-  toggleMovieAction(false);
-  mSupervisorMovieRecordingEnabled = false;
-}
-
-void WbSimulationView::cancelSupervisorMovieRecording() {
-  if (mSupervisorMovieRecordingEnabled) {
-    mView3D->resetScreenshotRequest();
-    stopVideoCapture(true);
-  }
-}
-
-void WbSimulationView::stopMovie() {
-  stopVideoCapture();
-  WbMainWindow *mainWindow = dynamic_cast<WbMainWindow *>(parentWidget());
-  mainWindow->restorePerspective(false, false, true);
-}
-
-void WbSimulationView::makeMovie() {
-  if (!WbSimulationState::instance()->isRendering()) {
-    WbLog::warning(tr("Impossible to record a movie while rendering is turned off."), true);
-    return;
-  }
-
-  // pause simulation before recording video
-  WbSimulationState::Mode currentMode = WbSimulationState::instance()->mode();
-  if (!WbSimulationState::instance()->isPaused())
-    pause();
-
-  // store our perspective for when we stop
-  WbMainWindow *mainWindow = dynamic_cast<WbMainWindow *>(parentWidget());
-  mainWindow->savePerspective(false, false);
-
-  WbVideoRecorder *videoRecorder = WbVideoRecorder::instance();
-  bool success = videoRecorder->initRecording(this, WbWorld::instance()->worldInfo()->basicTimeStep());
-  if (success) {
-    mRecordingTimer->start(800);
-    toggleMovieAction(true);
-    // disable take screenshot action
-    mTakeScreenshotAction->setEnabled(false);
-  }
-
-  // reset current simulation mode
-  WbSimulationState::instance()->setMode(currentMode);
-  updateBlackRenderingOverlay();
 }
 
 void WbSimulationView::showRenderingIfNecessary() {
@@ -1002,34 +821,6 @@ void WbSimulationView::updateRendering() {
   WbActionManager::instance()->updateRenderingButton();
   updateBlackRenderingOverlay();
   mView3D->updateRenderingState();
-}
-
-void WbSimulationView::updateSoundButtons() {
-  mToolBar->setUpdatesEnabled(false);
-
-  WbActionManager *manager = WbActionManager::instance();
-
-  QAction *soundUnmuteAction = manager->action(WbAction::SOUND_UNMUTE);
-  QAction *soundMuteAction = manager->action(WbAction::SOUND_MUTE);
-
-  mToolBar->removeAction(soundUnmuteAction);
-  mToolBar->removeAction(soundMuteAction);
-
-  bool mute = WbPreferences::instance()->value("Sound/mute", true).toBool();
-  mSoundVolumeSlider->setEnabled(!mute);
-  mToolBar->insertAction(mSoundAnchor, mute ? soundUnmuteAction : soundMuteAction);
-
-  // setObjectName (used by the stylesheet)
-  QWidget *soundEnableWidget = mToolBar->widgetForAction(soundUnmuteAction);
-  QWidget *soundDisableWidget = mToolBar->widgetForAction(soundMuteAction);
-  if (soundEnableWidget)
-    soundEnableWidget->setObjectName("menuButton");
-  if (soundDisableWidget)
-    soundDisableWidget->setObjectName("menuButton");
-
-  mToolBar->setUpdatesEnabled(true);
-
-  mToolBar->update();
 }
 
 QList<QByteArray> WbSimulationView::saveState() const {

@@ -25,7 +25,6 @@
 #include "WbPerformanceLog.hpp"
 #include "WbPreferences.hpp"
 #include "WbSysInfo.hpp"
-#include "WbVideoRecorder.hpp"
 #include "WbViewpoint.hpp"
 #include "WbWorld.hpp"
 #include "WbWrenBloom.hpp"
@@ -75,8 +74,6 @@ static void ironlarkEffectiveSize(int winW, int winH, int &outW, int &outH) {
 
 WbWrenWindow *WbWrenWindow::cInstance = NULL;
 
-const int PBO_COUNT = 2;
-
 WbWrenWindow *WbWrenWindow::instance() {
   assert(cInstance);
   return cInstance;
@@ -88,7 +85,6 @@ WbWrenWindow::WbWrenWindow() :
   mSnapshotBuffer(NULL),
   mSnapshotBufferWidth(0),
   mSnapshotBufferHeight(0),
-  mVideoPBOIndex(-1),
   mWrenMainFrameBuffer(NULL),
   mWrenMainFrameBufferTexture(NULL),
   mWrenNormalFrameBufferTexture(NULL),
@@ -214,7 +210,6 @@ void WbWrenWindow::initialize() {
 void WbWrenWindow::updateWrenViewportDimensions() {
   const int ratio = (int)devicePixelRatio();
   wr_viewport_set_pixel_ratio(wr_scene_get_viewport(wr_scene_get_instance()), ratio);
-  WbVideoRecorder::instance()->setScreenPixelRatio(ratio);
 }
 
 void WbWrenWindow::updateRenderingState() {
@@ -373,49 +368,6 @@ QImage WbWrenWindow::grabWindowBufferNow() {
   return QImage(mSnapshotBuffer, mSnapshotBufferWidth, mSnapshotBufferHeight, QImage::Format_RGB32);
 }
 
-void WbWrenWindow::initVideoPBO() {
-  WbWrenOpenGlContext::makeWrenCurrent();
-
-  WrViewport *vp = wr_scene_get_viewport(wr_scene_get_instance());
-  mVideoWidth = std::max(1, wr_viewport_get_width(vp));
-  mVideoHeight = std::max(1, wr_viewport_get_height(vp));
-  const int size = 4 * mVideoWidth * mVideoHeight;
-  wr_scene_init_frame_capture(wr_scene_get_instance(), PBO_COUNT, mVideoPBOIds, size);
-  mVideoPBOIndex = -1;
-
-  WbWrenOpenGlContext::doneWren();
-}
-
-void WbWrenWindow::completeVideoPBOProcessing(bool canceled) {
-  WbWrenOpenGlContext::makeWrenCurrent();
-
-  // process last frame
-  if (!canceled)
-    processVideoPBO();
-  mVideoPBOIndex = -1;
-  wr_scene_terminate_frame_capture(wr_scene_get_instance());
-
-  WbWrenOpenGlContext::doneWren();
-}
-
-void WbWrenWindow::processVideoPBO() {
-  if (mVideoPBOIndex < 0)
-    return;
-
-  WbWrenOpenGlContext::makeWrenCurrent();
-
-  // Process previously copied pixels
-  WrScene *scene = wr_scene_get_instance();
-  wr_scene_bind_pixel_buffer(scene, mVideoPBOIds[mVideoPBOIndex]);
-  unsigned char *buffer = static_cast<unsigned char *>(wr_scene_map_pixel_buffer(scene, GL_READ_ONLY));
-  if (buffer) {
-    emit videoImageReady(buffer);
-    wr_scene_unmap_pixel_buffer(scene);
-  }
-
-  WbWrenOpenGlContext::doneWren();
-}
-
 void WbWrenWindow::updateFrameBuffer() {
   WbWrenOpenGlContext::makeWrenCurrent();
 
@@ -460,36 +412,12 @@ void WbWrenWindow::updateFrameBuffer() {
   WbWrenOpenGlContext::doneWren();
 }
 
-void WbWrenWindow::requestGrabWindowBuffer() {
-  WbWrenOpenGlContext::makeWrenCurrent();
-
-  // Asynchronous pixels copy from GPU
-  if (mVideoPBOIndex >= 0)
-    // process previous frame image stored in PBO
-    processVideoPBO();
-
-  WrScene *scene = wr_scene_get_instance();
-
-  mVideoPBOIndex = (mVideoPBOIndex + 1) % PBO_COUNT;
-  // Request pixels copy
-  // read pixels from framebuffer to PBO: wr_scene_get_main_buffer() should return immediately
-  wr_scene_bind_pixel_buffer(scene, mVideoPBOIds[mVideoPBOIndex]);
-  readPixels(mVideoWidth, mVideoHeight, GL_BGRA, 0);
-  wr_scene_bind_pixel_buffer(scene, 0);
-
-  WbWrenOpenGlContext::doneWren();
-}
-
 QSize WbWrenWindow::minimumSize() const {
   return QSize(1, 1);
 }
 
 QSize WbWrenWindow::sizeHint() const {
   return QSize(400, 400);
-}
-
-void WbWrenWindow::feedMultimediaStreamer() {
-  renderNow();
 }
 
 void WbWrenWindow::readPixels(int width, int height, unsigned int format, void *buffer) {

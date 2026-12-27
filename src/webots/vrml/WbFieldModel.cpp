@@ -42,12 +42,22 @@
 
 #include <cassert>
 
-WbFieldModel::WbFieldModel(WbTokenizer *tokenizer, const QString &worldPath) {
+WbFieldModel::WbFieldModel(WbTokenizer *tokenizer, const QString &worldPath) :
+  mNameToken(NULL),
+  mDefaultValue(NULL),
+  mRefCount(0),
+  mIsW3d(false),
+  mIsDeprecated(false),
+  mIsHiddenField(false),
+  mIsHiddenParameter(false),
+  mIsUnconnected(false),
+  mIsTemplateRegenerator(false) {
   QString nw(tokenizer->nextWord());
   if (nw != "field" && nw != "w3dField" && nw != "hiddenField" && nw != "hidden" && nw != "deprecatedField" &&
       nw != "unconnectedField") {
     tokenizer->reportError(QObject::tr("Expected field type but found '%2'").arg(nw), tokenizer->lastToken());
-    throw 0;
+    tokenizer->setError();
+    return;
   }
 
   mIsW3d = nw == "w3dField";
@@ -55,8 +65,6 @@ WbFieldModel::WbFieldModel(WbTokenizer *tokenizer, const QString &worldPath) {
   mIsHiddenField = mIsDeprecated || nw == "hiddenField";
   mIsHiddenParameter = nw == "hidden";
   mIsUnconnected = nw == "unconnectedField";
-  mRefCount = 0;
-  mIsTemplateRegenerator = false;
 
   QString typeName;
   if (mIsHiddenParameter) {
@@ -74,7 +82,8 @@ WbFieldModel::WbFieldModel(WbTokenizer *tokenizer, const QString &worldPath) {
       typeName = "SFVec3f";
     else {
       tokenizer->reportError(QObject::tr("Expected hidden field identifier but found '%2'").arg(nw), tokenizer->lastToken());
-      throw 0;
+      tokenizer->setError();
+      return;
     }
   } else
     typeName = tokenizer->nextWord();
@@ -83,6 +92,8 @@ WbFieldModel::WbFieldModel(WbTokenizer *tokenizer, const QString &worldPath) {
     QString singleTypeName = typeName;
     singleTypeName.replace("MF", "SF");
     mAcceptedValues = getAcceptedValues(singleTypeName, tokenizer, worldPath);
+    if (tokenizer->hasError())
+      return;
   } else
     tokenizer->ungetToken();
 
@@ -90,9 +101,12 @@ WbFieldModel::WbFieldModel(WbTokenizer *tokenizer, const QString &worldPath) {
   mNameToken = new WbToken(*(tokenizer->nextToken()));
   mName = mNameToken->word();
   mDefaultValue = createValueForVrmlType(typeName, tokenizer, worldPath);
+  if (tokenizer->hasError())
+    return;
   if (mDefaultValue == NULL) {
     tokenizer->reportError(QObject::tr("Expected VRML97 type but found '%2'").arg(typeName), tokenizer->lastToken());
-    throw 0;
+    tokenizer->setError();
+    return;
   }
 
   if (hasRestrictedValues()) {

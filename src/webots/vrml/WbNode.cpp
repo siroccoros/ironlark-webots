@@ -181,11 +181,8 @@ WbNode::WbNode(const QString &modelName, const QString &worldPath, WbTokenizer *
     mFields.append(new WbField(fieldModel, this));
 
   if (tokenizer) {
-    // Catch VRML parse errors inside WbNode (compiled with -fexceptions) so throw 0
-    // never unwinds across -fno-exceptions node subclass constructors into std::terminate().
-    try {
-      readFields(tokenizer, worldPath);
-    } catch (...) {
+    readFields(tokenizer, worldPath);
+    if (tokenizer->hasError()) {
       gParent = parentNode();
       mParseFailed = true;
       return;
@@ -870,8 +867,12 @@ void WbNode::readFieldValue(WbField *field, WbTokenizer *tokenizer, const QStrin
 void WbNode::readFields(WbTokenizer *tokenizer, const QString &worldPath) {
   gParent = this;
   tokenizer->skipToken("{");
+  if (tokenizer->hasError()) {
+    gParent = parentNode();
+    return;
+  }
 
-  while (tokenizer->peekWord() != "}") {
+  while (!tokenizer->hasError() && tokenizer->peekWord() != "}") {
     const QString &w(tokenizer->nextWord());
     WbField *const f = findField(w);
     if (!f)
@@ -882,6 +883,8 @@ void WbNode::readFields(WbTokenizer *tokenizer, const QString &worldPath) {
 
       if (tokenizer->peekWord() == "IS") {
         tokenizer->skipToken("IS");
+        if (tokenizer->hasError())
+          break;
         const QString &alias = tokenizer->nextWord();
         bool exists = false;
         foreach (const WbField *p, *(gProtoParameterList.last()->params)) {
@@ -900,7 +903,8 @@ void WbNode::readFields(WbTokenizer *tokenizer, const QString &worldPath) {
     }
   }
 
-  tokenizer->skipToken("}");
+  if (!tokenizer->hasError())
+    tokenizer->skipToken("}");
   gParent = parentNode();
 }
 

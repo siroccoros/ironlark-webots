@@ -99,10 +99,13 @@ WbNode *WbNodeReader::readNode(WbTokenizer *tokenizer, const QString &worldPath)
   const QString &modelName = tokenizer->nextWord();
   const QString &parentFilePath = tokenizer->fileName().isEmpty() ? tokenizer->referralFile() : tokenizer->fileName();
   WbNode *const node = createNode(WbNodeModel::compatibleNodeName(modelName), tokenizer, worldPath, parentFilePath);
-  if (node && node->hasParseFailed()) {
+  if (node && (node->hasParseFailed() || tokenizer->hasError())) {
     delete node;
-    throw 0;
+    tokenizer->setError();
+    return NULL;
   }
+  if (tokenizer->hasError())
+    return NULL;
   if (!node) {
     if (tokenizer->lastWord() != "}")
       tokenizer->skipNode();
@@ -134,11 +137,9 @@ QList<WbNode *> WbNodeReader::readNodes(WbTokenizer *tokenizer, const QString &w
       mReadNodesCanceled = false;
       return nodes;
     }
-    // cppcheck-suppress constVariablePointer
-    WbNode *node = NULL;
-    try {
-      node = readNode(tokenizer, worldPath);
-    } catch (...) {
+    WbNode *node = readNode(tokenizer, worldPath);
+    if (tokenizer->hasError()) {
+      delete node;
       return nodes;
     }
     if (node) {

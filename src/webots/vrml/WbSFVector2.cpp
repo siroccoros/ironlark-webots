@@ -17,16 +17,22 @@
 #include "WbTokenizer.hpp"
 
 void WbSFVector2::readSFVector2(WbTokenizer *tokenizer, const QString &worldPath) {
-  try {
-    double xCoordinate = tokenizer->nextToken()->toDouble();
-    double yCoordinate = tokenizer->nextToken()->toDouble();
-    mValue.setXy(xCoordinate, yCoordinate);
-    mValue.clamp();
-  } catch (...) {
+  const WbToken *tx = tokenizer->nextToken();
+  if (!tx->isNumeric()) {
     tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
-    tokenizer->ungetToken();  // unexpected token: keep the tokenizer coherent
-    throw 0;                  // report the exception
+    tokenizer->ungetToken();
+    tokenizer->setError();
+    return;
   }
+  const WbToken *ty = tokenizer->nextToken();
+  if (!ty->isNumeric()) {
+    tokenizer->reportError(tr("Expected floating point value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
+    tokenizer->ungetToken();
+    tokenizer->setError();
+    return;
+  }
+  mValue.setXy(tx->toDouble(), ty->toDouble());
+  mValue.clamp();
 }
 
 void WbSFVector2::setValue(const WbVector2 &v) {

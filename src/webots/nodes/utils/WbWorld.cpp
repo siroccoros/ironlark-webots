@@ -320,14 +320,11 @@ bool WbWorld::exportAsHtml(const QString &fileName, bool animation) const {
   QString cssFileName = fileName;
   cssFileName.replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".css");
 
-  bool success = true;
-
-  try {
-    // export w3d file
-    success = exportAsW3d(w3dFilename);
-    if (!success)
-      throw tr("Cannot export the w3d file to '%1'").arg(w3dFilename);
-
+  QString errorMsg;
+  bool success = exportAsW3d(w3dFilename);
+  if (!success) {
+    errorMsg = tr("Cannot export the w3d file to '%1'").arg(w3dFilename);
+  } else {
     // export css file
     QString typeString = (animation) ? "Animation" : "Scene";
     QString titleString(WbWorld::instance()->worldInfo()->title());
@@ -339,51 +336,52 @@ bool WbWorld::exportAsHtml(const QString &fileName, bool animation) const {
 
     success = WbFileUtil::copyAndReplaceString(WbStandardPaths::resourcesWebPath() + "templates/w3d_playback.css", cssFileName,
                                                cssTemplateValues);
-    if (!success)
-      throw tr("Cannot copy the 'w3d_playback.css' file to '%1'").arg(cssFileName);
+    if (!success) {
+      errorMsg = tr("Cannot copy the 'w3d_playback.css' file to '%1'").arg(cssFileName);
+    } else {
+      // export html file
+      QString infoString;
+      const WbMFString &info = WbWorld::instance()->worldInfo()->info();
+      for (int i = 0; i < info.size(); ++i) {
+        QString line = info.itemToString(i, WbPrecision::DOUBLE_MAX);
+        line.replace(QRegularExpression("^\""), "");
+        line.replace(QRegularExpression("\"$"), "");
+        infoString += line + "\n";
+      }
 
-    // export html file
-    QString infoString;
-    const WbMFString &info = WbWorld::instance()->worldInfo()->info();
-    for (int i = 0; i < info.size(); ++i) {
-      QString line = info.itemToString(i, WbPrecision::DOUBLE_MAX);
-      line.replace(QRegularExpression("^\""), "");
-      line.replace(QRegularExpression("\"$"), "");
-      infoString += line + "\n";
-    }
+      infoString = infoString.toHtmlEscaped();
+      infoString.replace("\n", "<br/>");
 
-    infoString = infoString.toHtmlEscaped();
-    infoString.replace("\n", "<br/>");
-
-    QList<std::pair<QString, QString>> templateValues;
-    templateValues << std::pair<QString, QString>("%w3dFilename%", QFileInfo(w3dFilename).fileName());
-    templateValues << std::pair<QString, QString>("%type%", typeString);
-    templateValues << std::pair<QString, QString>("%title%", titleString);
-    templateValues << std::pair<QString, QString>("%description%", infoString);
-    templateValues << std::pair<QString, QString>(
-      "%w3dName%",
-      fileName.split('/').last().replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".w3d"));
-    templateValues << std::pair<QString, QString>(
-      "%jpgName%",
-      fileName.split('/').last().replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".jpg"));
-    templateValues << std::pair<QString, QString>(
-      "%cssName%",
-      fileName.split('/').last().replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".css"));
-    if (animation)
+      QList<std::pair<QString, QString>> templateValues;
+      templateValues << std::pair<QString, QString>("%w3dFilename%", QFileInfo(w3dFilename).fileName());
+      templateValues << std::pair<QString, QString>("%type%", typeString);
+      templateValues << std::pair<QString, QString>("%title%", titleString);
+      templateValues << std::pair<QString, QString>("%description%", infoString);
       templateValues << std::pair<QString, QString>(
-        "%jsonName%",
-        fileName.split('/').last().replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".json"));
-    else
-      templateValues << std::pair<QString, QString>("%jsonName%", "");
+        "%w3dName%",
+        fileName.split('/').last().replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".w3d"));
+      templateValues << std::pair<QString, QString>(
+        "%jpgName%",
+        fileName.split('/').last().replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".jpg"));
+      templateValues << std::pair<QString, QString>(
+        "%cssName%",
+        fileName.split('/').last().replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".css"));
+      if (animation)
+        templateValues << std::pair<QString, QString>(
+          "%jsonName%",
+          fileName.split('/').last().replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".json"));
+      else
+        templateValues << std::pair<QString, QString>("%jsonName%", "");
 
-    success = WbFileUtil::copyAndReplaceString(WbStandardPaths::resourcesWebPath() + "templates/w3d_playback.html", fileName,
-                                               templateValues);
-    if (!success)
-      throw tr("Cannot copy 'w3d_playback.html' to '%1'").arg(fileName);
-
-  } catch (const QString &e) {
-    WbLog::error(tr("Cannot export html: '%1'").arg(e), true);
+      success = WbFileUtil::copyAndReplaceString(WbStandardPaths::resourcesWebPath() + "templates/w3d_playback.html", fileName,
+                                                 templateValues);
+      if (!success)
+        errorMsg = tr("Cannot copy 'w3d_playback.html' to '%1'").arg(fileName);
+    }
   }
+
+  if (!errorMsg.isEmpty())
+    WbLog::error(tr("Cannot export html: '%1'").arg(errorMsg), true);
 
   simulationState->resumeSimulation();
   return success;

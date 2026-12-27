@@ -34,7 +34,6 @@
 #include "WbRobot.hpp"
 #include "WbSimulationCluster.hpp"
 #include "WbSimulationState.hpp"
-#include "WbSoundEngine.hpp"
 #include "WbTemplateManager.hpp"
 #include "WbTokenizer.hpp"
 #include "WbViewpoint.hpp"
@@ -145,8 +144,6 @@ WbSimulationWorld::WbSimulationWorld(WbTokenizer *tokenizer) :
   WbPaintTexture::init();
   WbRadio::createAndSetupPluginObjects();
 
-  WbSoundEngine::setWorld(this);
-
   if (log)
     log->stopMeasure(WbPerformanceLog::LOADING);
 
@@ -179,7 +176,6 @@ WbSimulationWorld::~WbSimulationWorld() {
   delete mTimer;
 
   WbPaintTexture::cleanup();
-  WbSoundEngine::setWorld(NULL);
 
   // this must be done before deleting mCluster, because ODE
   // objects must be still existing during webots_physics_cleanup()
@@ -268,8 +264,6 @@ void WbSimulationWorld::step() {
     log->startMeasure(WbPerformanceLog::POST_PHYSICS_STEP);
   }
 
-  WbSoundEngine::updateAfterPhysicsStep();
-
   WbOdeDebugger::instance()->step();
 
   // give a chance to read the dJointFeedback structs
@@ -349,25 +343,18 @@ void WbSimulationWorld::modeChanged() {
     case WbSimulationState::PAUSE:
       mTimer->stop();
       mRealTimeDeadlineActive = false;
-      WbSoundEngine::setPause(true);
-      WbSoundEngine::setMute(WbPreferences::instance()->value("Sound/mute").toBool());
       if (log)
         log->stopMeasure(WbPerformanceLog::SPEED_FACTOR);
       break;
     case WbSimulationState::STEP:
-      WbSoundEngine::setMute(WbPreferences::instance()->value("Sound/mute").toBool());
       break;
     case WbSimulationState::REALTIME:
       mNextStepDeadline = std::chrono::steady_clock::now();
       mRealTimeDeadlineActive = true;
-      WbSoundEngine::setPause(false);
-      WbSoundEngine::setMute(WbPreferences::instance()->value("Sound/mute").toBool());
       mTimer->start(1);
       break;
     case WbSimulationState::FAST:
       mRealTimeDeadlineActive = false;
-      WbSoundEngine::setPause(false);
-      WbSoundEngine::setMute(true);
       mTimer->start(0);  // the 0 argument here is important, don't remove it
       break;
     case WbSimulationState::NONE:
@@ -441,7 +428,6 @@ void WbSimulationWorld::reset(bool restartControllers) {
   mImmersionGeoms.clear();
   mCluster->handleInitialCollisions();
   dImmersionLinkGroupEmpty(mCluster->immersionLinkGroup());
-  WbSoundEngine::stopAllSources();
   if (restartControllers) {
     foreach (WbRobot *const robot, robots()) {
       if (robot->isControllerStarted())

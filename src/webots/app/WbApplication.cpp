@@ -311,15 +311,6 @@ void WbApplication::simulationReset(bool restartControllers) {
   emit simulationResetRequested(restartControllers);
 }
 
-void WbApplication::startVideoCapture(const QString &fileName, int type, int width, int height, int quality, int acceleration,
-                                      bool showCaption) {
-  emit videoCaptureStarted(fileName, type, width, height, quality, acceleration, showCaption);
-}
-
-void WbApplication::stopVideoCapture() {
-  emit videoCaptureStopped(false);
-}
-
 void WbApplication::startAnimationCapture(const QString &fileName) {
   emit animationCaptureStarted(fileName);
 }

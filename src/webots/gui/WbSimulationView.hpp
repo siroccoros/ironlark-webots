@@ -58,8 +58,6 @@ public:
 
   QAction *toggleView3DAction() const { return mToggleView3DAction; }
   QAction *toggleSceneTreeAction() const { return mToggleSceneTreeAction; }
-  QAction *movieAction() const { return mMovieAction; }
-  void cancelSupervisorMovieRecording();
 
   void modeKeyPressed(QKeyEvent *event);
 
@@ -109,12 +107,6 @@ protected slots:
   void showMenu(const QPoint &position, QWidget *parentWidget);
 
 private slots:
-  void makeMovie();
-  void stopMovie();
-  void toggleRecordingIcon();
-  void startVideoCapture(const QString &fileName, int codec, int width, int height, int quality, int acceleration,
-                         bool showCaption);
-  void stopVideoCapture(bool canceled = false);
   void takeScreenshotAndSaveAs(const QString &fileName, int quality = -1);
   void takeScreenshot();
   void takeScreesnhotForThumbnail();
@@ -130,19 +122,15 @@ private slots:
   void updateTitleBarTitle();
   void updatePlayButtons();
   void updateRendering();
-  void updateSoundButtons();
   void needsActionsUpdate(int position, int index);
   void toggleSceneTreeVisibility();
-  void unmuteSound();
-  void muteSound();
-  void updateSoundVolume(int volume);
   void hideInappropriateToolBarItems();
 
 private:
   bool mWasMinimized;
   bool mIsScreenshotRequestedFromGui;
   bool mIsDecorationVisible;
-  QAction *mPlayAnchor, *mSoundAnchor;
+  QAction *mPlayAnchor;
   QMenu *mToolBarExtensionMenu;
 
   WbSelection *mSelection;
@@ -160,16 +148,12 @@ private:
   QToolBar *mToolBar;
   QHBoxLayout *mToolsLayout;
   QLabel *mMessageLabel;
-  QSlider *mSoundVolumeSlider;
   bool mNeedToRestoreBlackRenderingOverlay;
   bool mNeedToRestoreRendering;
 
   QAction *mToggleView3DAction, *mToggleSceneTreeAction;
   QToolButton *mShowSceneTreeButton;
-  QAction *mMovieAction, *mTakeScreenshotAction;
-
-  QTimer *mRecordingTimer;
-  bool mSupervisorMovieRecordingEnabled;
+  QAction *mTakeScreenshotAction;
 
   QList<int> mScreenshotQualityList;
   QStringList mScreenshotFileNameList;
@@ -184,7 +168,6 @@ private:
   void retrieveSimulationView();
   void showRenderingIfNecessary();
   void restoreNoRenderingIfNecessary();
-  void toggleMovieAction(bool isRecording);
   void updateSceneTreeActions(bool enabled);
   void updateToggleView3DAction(bool enabled);
   void setView3DVisibility(bool visible);

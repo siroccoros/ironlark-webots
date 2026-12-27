@@ -18,13 +18,14 @@
 #include "WbTokenizer.hpp"
 
 void WbSFString::readSFString(WbTokenizer *tokenizer, const QString &worldPath) {
-  try {
-    mValue = tokenizer->nextToken()->toString();
-  } catch (...) {
+  const WbToken *tok = tokenizer->nextToken();
+  if (!tok->isString()) {
     tokenizer->reportError(tr("Expected string value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
-    tokenizer->ungetToken();  // unexpected token: keep the tokenizer coherent
-    throw 0;                  // report the exception
+    tokenizer->ungetToken();
+    tokenizer->setError();
+    return;
   }
+  mValue = tok->toString();
 }
 
 void WbSFString::setValue(const QString &s) {

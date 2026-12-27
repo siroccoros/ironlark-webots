@@ -64,11 +64,6 @@ public:
   // reset the simulation
   void simulationReset(bool restartControllers);
 
-  // start/stop video capture
-  void startVideoCapture(const QString &fileName, int type, int width, int height, int quality, int acceleration,
-                         bool showCaption);
-  void stopVideoCapture();
-
   // start/stop animation capture
   void startAnimationCapture(const QString &fileName);
   void stopAnimationCapture();
@@ -86,9 +81,6 @@ signals:
   void simulationQuitRequested(int exitStatus);
   void worldReloadRequested();
   void simulationResetRequested(bool restartControllers);
-  void videoCaptureStarted(const QString &fileName, int type, int width, int height, int quality, int acceleration,
-                           bool showCaption);
-  void videoCaptureStopped(bool canceled);
   void videoCreationStatusChanged(int status);
 
   void animationCaptureStarted(const QString &fileName);

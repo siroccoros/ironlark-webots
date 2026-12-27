@@ -212,22 +212,6 @@ void WbActionManager::populateActions() {
   mActions[RENDERING] = newAction;
 
   newAction = new QAction(this);
-  newAction->setText(tr("&Unmute sound"));
-  newAction->setStatusTip(tr("Unmute the sound on the main audio device of the computer."));
-  newAction->setToolTip(newAction->statusTip());
-  // the icon is inverted there to respect the other applications behavior
-  newAction->setIcon(singleIcon("enabledIcons:sound_mute_button.png"));
-  mActions[SOUND_UNMUTE] = newAction;
-
-  newAction = new QAction(this);
-  newAction->setText(tr("&Mute sound"));
-  newAction->setStatusTip(tr("Mute the sound on the main audio device of the computer."));
-  newAction->setToolTip(newAction->statusTip());
-  // the icon is inverted there to respect the other applications behavior
-  newAction->setIcon(singleIcon("enabledIcons:sound_unmute_button.png"));
-  mActions[SOUND_MUTE] = newAction;
-
-  newAction = new QAction(this);
   mActions[ANIMATION] = newAction;
 
   newAction = new QAction(this);
@@ -973,61 +957,6 @@ void WbActionManager::populateActions() {
   newAction->setShortcut(Qt::SHIFT | Qt::Key_F12);
   newAction->setCheckable(true);
   mActions[HIDE_ALL_DISPLAY_OVERLAYS] = newAction;
-
-  /* VIRTUAL REALITY HEADSET */
-  newAction = new QAction(this);
-  newAction->setText(tr("&Enable"));
-  newAction->setStatusTip(tr("View simulation in a virtual reality headset."));
-  newAction->setToolTip(newAction->statusTip());
-  newAction->setCheckable(true);
-  mActions[VIRTUAL_REALITY_HEADSET_ENABLE] = newAction;
-
-  newAction = new QAction(this);
-  newAction->setText(tr("Track headset &position"));
-  newAction->setStatusTip(tr("Enable virtual reality headset position tracking."));
-  newAction->setToolTip(newAction->statusTip());
-  newAction->setCheckable(true);
-  mActions[VIRTUAL_REALITY_HEADSET_POSITION] = newAction;
-
-  newAction = new QAction(this);
-  newAction->setText(tr("Track headset &orientation"));
-  newAction->setStatusTip(tr("Enable virtual reality headset orientation tracking."));
-  newAction->setToolTip(newAction->statusTip());
-  newAction->setCheckable(true);
-  mActions[VIRTUAL_REALITY_HEADSET_ORIENTATION] = newAction;
-
-  newAction = new QAction(this);
-  newAction->setText(tr("View left eye"));
-  newAction->setStatusTip(tr("View the left eye image in the main 3D window."));
-  newAction->setToolTip(newAction->statusTip());
-  newAction->setCheckable(true);
-  mActions[VIRTUAL_REALITY_HEADSET_LEFT_EYE] = newAction;
-
-  newAction = new QAction(this);
-  newAction->setText(tr("View right eye"));
-  newAction->setStatusTip(tr("View the right eye image in the main 3D window."));
-  newAction->setToolTip(newAction->statusTip());
-  newAction->setCheckable(true);
-  mActions[VIRTUAL_REALITY_HEADSET_RIGHT_EYE] = newAction;
-
-  newAction = new QAction(this);
-  newAction->setText(tr("Empty view"));
-  newAction->setStatusTip(tr("View nothing in the main 3D window."));
-  newAction->setToolTip(newAction->statusTip());
-  newAction->setCheckable(true);
-  mActions[VIRTUAL_REALITY_HEADSET_NO_EYE] = newAction;
-
-  actionGroup = new QActionGroup(this);
-  actionGroup->addAction(mActions[VIRTUAL_REALITY_HEADSET_LEFT_EYE]);
-  actionGroup->addAction(mActions[VIRTUAL_REALITY_HEADSET_RIGHT_EYE]);
-  actionGroup->addAction(mActions[VIRTUAL_REALITY_HEADSET_NO_EYE]);
-
-  newAction = new QAction(this);
-  newAction->setText(tr("Anti-aliasing"));
-  newAction->setStatusTip(tr("Enable the anti-aliasing."));
-  newAction->setToolTip(newAction->statusTip());
-  newAction->setCheckable(true);
-  mActions[VIRTUAL_REALITY_HEADSET_ANTI_ALIASING] = newAction;
 
   /* ROBOT ACTIONS */
   newAction = new QAction(tr("Edit &Controller"), this);

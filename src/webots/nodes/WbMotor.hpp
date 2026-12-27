@@ -28,7 +28,6 @@
 
 class WbDownloader;
 class WbSensor;
-class WbSoundClip;
 
 class WbMotor : public WbJointDevice {
   Q_OBJECT
@@ -49,7 +48,6 @@ public:
   void setMinPosition(double position) { mMinPosition->setValue(position); }
   void setMaxPosition(double position) { mMaxPosition->setValue(position); }
   const QString &sound() const { return mSound->value(); }
-  const WbSoundClip *soundClip() const { return mSoundClip; }
   double computeCurrentDynamicVelocity(double ms, double position);
   bool runKinematicControl(double ms, double &position);
   double currentVelocity() const { return mCurrentVelocity; }
@@ -145,7 +143,6 @@ private:
   double mForceOrTorqueLastValue;
   WbSFString *mSound;
   WbMFNode *mMuscles;
-  WbSoundClip *mSoundClip;
   double mTargetVelocity;
   double mTargetPosition;
   double mCurrentVelocity;

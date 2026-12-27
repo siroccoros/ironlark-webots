@@ -38,7 +38,6 @@
 #include "WbPreferences.hpp"
 #include "WbPreferencesDialog.hpp"
 #include "WbProject.hpp"
-#include "WbProjectRelocationDialog.hpp"
 #include "WbProtoIcon.hpp"
 #include "WbProtoManager.hpp"
 #include "WbRecentFilesList.hpp"
@@ -55,17 +54,12 @@
 #include "WbSysInfo.hpp"
 #include "WbTemplateManager.hpp"
 #include "WbUrl.hpp"
-#include "WbVideoRecorder.hpp"
 #include "WbView3D.hpp"
 #include "WbVisualBoundingSphere.hpp"
 #include "WbWrenOpenGlContext.hpp"
 #include "WbWrenTextureOverlay.hpp"
 
 #include <cstdlib>
-
-#ifdef _WIN32
-#include "WbVirtualRealityHeadset.hpp"
-#endif
 
 #include <QtCore/QDir>
 #include <QtCore/QJsonDocument>
@@ -190,12 +184,7 @@ void WbMainWindow::lockFullScreen(bool isLocked) {
 }
 
 void WbMainWindow::exitFullScreen() {
-  if (mIsFullScreenLocked) {
-    // stop video recording
-    mSimulationView->movieAction()->trigger();
-    mIsFullScreenLocked = false;
-  }
-
+  mIsFullScreenLocked = false;
   mToggleFullScreenAction->setChecked(false);
 }
 
@@ -424,7 +413,6 @@ QMenu *WbMainWindow::createFileMenu() {
   menu->addSeparator();
 
   menu->addAction(manager->action(WbAction::TAKE_SCREENSHOT));
-  menu->addAction(mSimulationView->movieAction());
   menu->addAction(manager->action(WbAction::ANIMATION));
   connect(manager->action(WbAction::ANIMATION), &QAction::triggered, this, &WbMainWindow::ShareMenu);
 
@@ -527,31 +515,6 @@ QMenu *WbMainWindow::createViewMenu() {
   // otherwise it will be disabled when hiding the menu
   addAction(mToggleFullScreenAction);
   addAction(mExitFullScreenAction);
-
-#ifdef _WIN32
-  menu->addSeparator();
-  subMenu = menu->addMenu(tr("&Virtual Reality Headset"));
-  if (!WbVirtualRealityHeadset::isSteamVRInstalled()) {
-    subMenu->setStatusTip(tr("Please install SteamVR to use a virtual reality headset."));
-    subMenu->setToolTip(subMenu->statusTip());
-    subMenu->setEnabled(false);
-  } else if (!WbVirtualRealityHeadset::isHeadsetConnected()) {
-    subMenu->setStatusTip(tr("No virtual reality headset connected."));
-    subMenu->setToolTip(subMenu->statusTip());
-    subMenu->setEnabled(false);
-  }
-
-  subMenu->addAction(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_ENABLE));
-  subMenu->addSeparator();
-  subMenu->addAction(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_POSITION));
-  subMenu->addAction(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_ORIENTATION));
-  subMenu->addSeparator();
-  subMenu->addAction(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_LEFT_EYE));
-  subMenu->addAction(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_RIGHT_EYE));
-  subMenu->addAction(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_NO_EYE));
-  subMenu->addSeparator();
-  subMenu->addAction(actionManager->action(WbAction::VIRTUAL_REALITY_HEADSET_ANTI_ALIASING));
-#endif
 
   menu->addSeparator();
   menu->addAction(actionManager->action(WbAction::PERSPECTIVE_PROJECTION));
@@ -1196,7 +1159,6 @@ void WbMainWindow::loadWorld(const QString &fileName, bool reloading) {
     WbApplication::instance()->cancelWorldLoading(true);
     return;
   }
-  mSimulationView->cancelSupervisorMovieRecording();
   if (WbWorld::instance()) {
     disconnect(WbWorld::instance(), &WbWorld::robotAdded, this, &WbMainWindow::addRobotInOverlaysMenu);
     disconnect(WbWorld::instance(), &WbWorld::robotRemoved, this, &WbMainWindow::removeRobotInOverlaysMenu);
@@ -1316,11 +1278,6 @@ void WbMainWindow::saveWorld() {
 
   QString worldFileName = world->fileName();
 
-  if (!WbProjectRelocationDialog::validateLocation(this, worldFileName)) {
-    simulationState->resumeSimulation();
-    return;
-  }
-
   mSimulationView->applyChanges();
   if (world->save()) {
     QString thumbnailFileName = worldFileName;
@@ -1378,19 +1335,17 @@ void WbMainWindow::saveWorldAs(bool skipSimulationHasRunWarning) {
   if (!fileName.endsWith(".wbt", Qt::CaseInsensitive))
     fileName.append(".wbt");
 
-  if (WbProjectRelocationDialog::validateLocation(this, fileName)) {
-    mRecentFiles->makeRecent(fileName);
-    if (world->saveAs(fileName)) {
-      QString thumbnailFileName = fileName;
-      const QString thumbnailName = "." + thumbnailFileName.split("/").takeLast().replace(".wbt", ".jpg", Qt::CaseInsensitive);
-      thumbnailFileName.replace(thumbnailFileName.split("/").takeLast(), thumbnailName, Qt::CaseInsensitive);
+  mRecentFiles->makeRecent(fileName);
+  if (world->saveAs(fileName)) {
+    QString thumbnailFileName = fileName;
+    const QString thumbnailName = "." + thumbnailFileName.split("/").takeLast().replace(".wbt", ".jpg", Qt::CaseInsensitive);
+    thumbnailFileName.replace(thumbnailFileName.split("/").takeLast(), thumbnailName, Qt::CaseInsensitive);
 
-      savePerspective(false, true, true);
-      updateWindowTitle();
-      mSimulationView->takeThumbnail(thumbnailFileName);
-    } else
-      WbMessageBox::warning(tr("Unable to save '%1'.").arg(fileName));
-  }
+    savePerspective(false, true, true);
+    updateWindowTitle();
+    mSimulationView->takeThumbnail(thumbnailFileName);
+  } else
+    WbMessageBox::warning(tr("Unable to save '%1'.").arg(fileName));
 
   simulationState->resumeSimulation();
 }
@@ -1416,9 +1371,8 @@ void WbMainWindow::resetWorldFromGui() {
 }
 
 void WbMainWindow::resetGui(bool restartControllers) {
+  Q_UNUSED(restartControllers);
   toggleAnimationAction(false);
-  if (WbWorld::instance() && restartControllers)
-    mSimulationView->cancelSupervisorMovieRecording();
   mSimulationView->view3D()->renderLater();
   mSimulationView->disableStepButton(false);
 }
@@ -1444,7 +1398,7 @@ void WbMainWindow::uploadScene() {
   QString thumbnailFileName = fileName;
   thumbnailFileName.replace(QRegularExpression(".html$", QRegularExpression::CaseInsensitiveOption), ".jpg");
 
-  if (mSaveLocally && WbProjectRelocationDialog::validateLocation(this, fileName)) {
+  if (mSaveLocally) {
     const QFileInfo info(fileName);
     WbPreferences::instance()->setValue("Directories/www", info.absolutePath() + "/");
     mSimulationView->takeThumbnail(thumbnailFileName);

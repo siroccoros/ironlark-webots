@@ -21,7 +21,6 @@
 #include "WbProtoModel.hpp"
 #include "WbSolid.hpp"
 #include "WbSolidReference.hpp"
-#include "WbSoundEngine.hpp"
 #include "WbSysInfo.hpp"
 #include "WbTokenizer.hpp"
 #include "WbVersion.hpp"
@@ -31,10 +30,9 @@
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
 #include <QtCore/QRegularExpression>
+#include <QtGui/QOffscreenSurface>
 #include <QtGui/QOpenGLContext>
 #include <QtGui/QOpenGLFunctions>
-#include <QtOpenGLWidgets/QOpenGLWidget>
-#include <QtWidgets/QMainWindow>
 
 #ifdef __APPLE__
 #include <OpenGL/gl.h>
@@ -220,44 +218,19 @@ void WbSingleTaskApplication::showSysInfo() const {
   cout << tr("System: %1").arg(WbSysInfo::sysInfo()).toUtf8().constData() << endl;
   cout << tr("Processor: %1").arg(WbSysInfo::processor()).toUtf8().constData() << endl;
   cout << tr("Number of cores: %1").arg(WbSysInfo::coreCount()).toUtf8().constData() << endl;
-  cout << tr("OpenAL device: %1").arg(WbSoundEngine::device()).toUtf8().constData() << endl;
 
-  // create simply an OpenGL context
-  QMainWindow mainWindow;
-  QOpenGLWidget openGlWidget(&mainWindow);
-  mainWindow.setCentralWidget(&openGlWidget);
-  mainWindow.show();
-
-  // An OpenGL context is required there for the OpenGL calls like `glGetString`.
-  // The format is QSurfaceFormat::defaultFormat() => OpenGL 3.3 defined in main.cpp.
-  QOpenGLContext *context = new QOpenGLContext();
-  if (!context->create())
-    assert(false);
-  QOpenGLFunctions *gl = context->functions();  // QOpenGLFunctions_3_3_Core cannot be initialized here on some systems like
-                                                // macOS High Sierra and some Ubuntu environments.
+  QOffscreenSurface surface;
+  surface.create();
+  QOpenGLContext context;
+  if (!context.create() || !context.makeCurrent(&surface))
+    return;
+  QOpenGLFunctions *gl = context.functions();
   assert(gl);
-#ifdef _WIN32
-  const quint32 vendorId = WbSysInfo::gpuVendorId(gl);
-  const quint32 rendererId = WbSysInfo::gpuDeviceId(gl);
-#else
-  const quint32 vendorId = 0;
-  const quint32 rendererId = 0;
-#endif
 
   const char *vendor = reinterpret_cast<const char *>(gl->glGetString(GL_VENDOR));
   const char *renderer = reinterpret_cast<const char *>(gl->glGetString(GL_RENDERER));
-  // cppcheck-suppress knownConditionTrueFalse
-  if (vendorId == 0)
-    cout << tr("OpenGL vendor: %1").arg(vendor).toUtf8().constData() << endl;
-  else
-    cout << tr("OpenGL vendor: %1 (0x%2)").arg(vendor).arg(vendorId, 0, 16).toUtf8().constData() << endl;
-  // cppcheck-suppress knownConditionTrueFalse
-  if (rendererId == 0)
-    cout << tr("OpenGL renderer: %1").arg(renderer).toUtf8().constData() << endl;
-  else
-    cout << tr("OpenGL renderer: %1 (0x%2)").arg(renderer).arg(rendererId, 0, 16).toUtf8().constData() << endl;
+  cout << tr("OpenGL vendor: %1").arg(vendor ? vendor : "").toUtf8().constData() << endl;
+  cout << tr("OpenGL renderer: %1").arg(renderer ? renderer : "").toUtf8().constData() << endl;
   cout << tr("OpenGL version: %1").arg(reinterpret_cast<const char *>(gl->glGetString(GL_VERSION))).toUtf8().constData()
        << endl;
-
-  delete context;
 }

@@ -1,28 +1,28 @@
 {
   "elf": {
     "bin/webots-bin": {
-      "dt_needed_count": 18,
-      "eh_frame_bytes": 143616,
-      "exported_dynsyms": 14,
-      "file_bytes": 3993480,
+      "dt_needed_count": 16,
+      "eh_frame_bytes": 256,
+      "exported_dynsyms": 12,
+      "file_bytes": 3780000,
       "rela_dyn_bytes": 161208,
-      "text_bytes": 3101609
+      "text_bytes": 2980000
     },
     "lib/controller/libController.so": {
       "dt_needed_count": 2,
       "eh_frame_bytes": 51368,
-      "exported_dynsyms": 936,
-      "file_bytes": 405176,
-      "rela_dyn_bytes": 7800,
-      "text_bytes": 232115
+      "exported_dynsyms": 715,
+      "file_bytes": 385000,
+      "rela_dyn_bytes": 6000,
+      "text_bytes": 225000
     },
     "lib/webots/libode.so": {
       "dt_needed_count": 3,
       "eh_frame_bytes": 16,
-      "exported_dynsyms": 2253,
-      "file_bytes": 1060808,
-      "rela_dyn_bytes": 34768,
-      "text_bytes": 835965
+      "exported_dynsyms": 705,
+      "file_bytes": 760000,
+      "rela_dyn_bytes": 8000,
+      "text_bytes": 680000
     },
     "tests/inproc_probe/controllers/probe_ctrl/probe_ctrl.wbplugin.so": {
       "dt_needed_count": 3,

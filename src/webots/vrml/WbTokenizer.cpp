@@ -41,13 +41,12 @@ const WbVersion &WbTokenizer::worldFileVersion() {
 WbTokenizer::WbTokenizer() :
   mFileType(UNKNOWN),
   mFileVersion(WbApplicationInfo::version()),
-  mStream(NULL),
   mLine(1),
   mColumn(0),
   mTokenLine(1),
   mTokenColumn(-1),
   mIndex(-1),
-  mAtEnd(false),
+  mHasError(false),
   mErrorOffset(0) {
 }
 
@@ -60,19 +59,21 @@ void WbTokenizer::clear() {
   mVector.squeeze();
   mTokenPool.clear();
   mIndex = 0;
+  mHasError = false;
 }
 
 void WbTokenizer::skipToken(const char *expectedWord) {
   if (!hasMoreTokens()) {
     reportError(QObject::tr("Expected '%1' but reached the end of the file").arg(expectedWord), lastToken());
-    throw 0;
+    setError();
+    return;
   }
 
   const WbToken *token = nextToken();
 
   if (token->word() != expectedWord) {
     reportError(QObject::tr("Expected '%1' but found '%2'").arg(expectedWord).arg(token->word()), token);
-    throw 0;
+    setError();
   }
 }
 
@@ -102,284 +103,11 @@ const QString &WbTokenizer::peekWord() const {
   return peekToken()->word();
 }
 
-void WbTokenizer::markTokenStart() {
-  mTokenLine = mLine;
-  mTokenColumn = mColumn;
-}
-
 void WbTokenizer::displayHeaderHelp(const QString &fileName, const QString &headerTag) {
   const WbVersion &v = WbApplicationInfo::version();
   WbLog::info(
     QObject::tr("Please modify the first line of '%1' to \"#%2 %3 utf8\".").arg(fileName).arg(headerTag).arg(v.toString(false)),
     false, WbLog::PARSING);
-}
-
-bool WbTokenizer::readFileInfo(bool headerRequired, bool displayWarning, const QString &headerTag, bool isProto) {
-  // reset version
-  const WbVersion &webotsVersion = WbApplicationInfo::version();
-  mFileVersion = webotsVersion;
-
-  // store all the comments into mInfo
-  while (true) {
-    qint64 savedPos = mStream->pos();
-    QString line = readLine();
-    if (line.startsWith('#')) {
-      line = line.mid(1).trimmed();  // remove '#' and whitespace at the beginning and end
-      mInfo.append(line + '\n');
-    } else {
-      mStream->seek(savedPos);
-      mLine--;        // one extra line was read
-      mInfo.chop(1);  // remove last '\n'
-      break;
-    }
-  }
-
-  // empty info case
-  if (mInfo.isEmpty()) {
-    if (headerRequired) {
-      WbLog::error(QObject::tr("'%1': error: Missing header.").arg(mFileName), false, WbLog::PARSING);
-      displayHeaderHelp(mFileName, headerTag);
-      return false;
-    } else
-      return true;
-  }
-  // get the first line
-  QStringList splittedInfo = mInfo.split('\n');
-  QString header = splittedInfo[0];
-
-  // check if the first line is an header
-
-  // matches examples:
-  //   "#VRML_SIM R2018a utf8"
-  //   "#VRML_SIM V6.0 utf8"
-  bool found = mFileVersion.fromString(header, "^VRML_SIM ", " utf8$");
-
-  if (found) {
-    if (mFileType == WORLD)
-      cWorldFileVersion = mFileVersion;
-    // remove the header and trim whitespaces from mInfo
-    mInfo.clear();
-    for (int i = 1; i < splittedInfo.size(); ++i)
-      mInfo.append(splittedInfo[i].trimmed() + '\n');
-    mInfo.chop(1);  // remove last '\n'
-
-    if (mFileType == MODEL)
-      return true;
-
-    // do a forward compatibility test based on the file and webots versions without the maintenance id
-    WbVersion forwardCompatiblityFileVersion = mFileVersion;
-    forwardCompatiblityFileVersion.setRevision(0);
-    WbVersion forwardCompatiblityWebotsVersion = webotsVersion;
-    forwardCompatiblityWebotsVersion.setRevision(0);
-    const WbVersion r2021b(2021, 1, 0);
-    if (forwardCompatiblityFileVersion > forwardCompatiblityWebotsVersion)
-      WbLog::warning(QObject::tr("'%1': This file was created by Webots %2 while you are using Webots %3. "
-                                 "Forward compatibility may not work.")
-                       .arg(mFileName)
-                       .arg(mFileVersion.toString())
-                       .arg(webotsVersion.toString()),
-                     false, WbLog::PARSING);
-    else if (forwardCompatiblityFileVersion < r2021b && forwardCompatiblityWebotsVersion >= r2021b)
-      WbLog::warning(
-        QObject::tr("'%1': This file was created with Webots %2 while you are using Webots %3. "
-                    "You may need to adjust urls for textures and meshes, see details in the change log of Webots R2021b.")
-          .arg(mFileName)
-          .arg(mFileVersion.toString())
-          .arg(webotsVersion.toString()),
-        false, WbLog::PARSING);
-
-    return true;
-  } else {
-    if (headerRequired) {
-      WbLog::error(QObject::tr("'%1': Invalid header.").arg(mFileName), false, WbLog::PARSING);
-      displayHeaderHelp(mFileName, headerTag);
-      return false;
-    } else {
-      if (displayWarning) {
-        WbLog::warning(QObject::tr("'%1': Missing header.").arg(mFileName), false, WbLog::PARSING);
-        displayHeaderHelp(mFileName, headerTag);
-      }
-      return true;
-    }
-  }
-}
-
-bool WbTokenizer::checkFileHeader() {
-  switch (mFileType) {
-    case WORLD:
-      return readFileInfo(true, true, "VRML_SIM");
-    case PROTO:
-      return readFileInfo(true, true, "VRML_SIM", true);
-    case MODEL:
-      return readFileInfo(false, false, "VRML");
-    default:
-      return true;
-  }
-}
-
-QString WbTokenizer::readLine() {
-  mLine++;
-  mColumn = 0;
-  return mStream->readLine();
-}
-
-QChar WbTokenizer::readChar() {
-  if (mStream->atEnd()) {
-    if (!mAtEnd) {
-      mAtEnd = true;
-      return '\n';
-    }
-    throw 0;
-  }
-
-  QChar c;
-  *mStream >> c;
-  mColumn++;
-
-  if (c == '\n') {
-    mLine++;
-    mColumn = 0;
-  }
-
-  return c;
-}
-
-void WbTokenizer::skipWhiteSpace() {
-  while (WbToken::isSpace(mChar) || mChar == '#') {
-    // skip comments
-    if (mChar == '#') {
-      mChar = readChar();
-      while (mChar != '\n')
-        mChar = readChar();
-    } else
-      mChar = readChar();
-  }
-}
-
-QString WbTokenizer::readWord() {
-  skipWhiteSpace();
-
-  QString word;
-  word.append(mChar);
-  markTokenStart();
-
-  // handle string literals
-  if (mChar == '"') {
-    mChar = readChar();
-    // we must find the closing double quotes
-    while (mChar != '"') {
-      if (mChar == '\\') {
-        mChar = readChar();
-        if (mChar == 'n')  // '\n' is allowed to create new line in SFString
-          word.append('\\');
-        else if (mChar != '\\' && mChar != '"')  // only allowed to escape double quotes and backslash
-          reportError(QObject::tr("Invalid escaped character"), mLine, mColumn);
-      }
-      if (mChar == '\n') {
-        reportError(QObject::tr("Unclosed string literal"), mTokenLine, mTokenColumn);
-        mChar = '"';
-        break;
-      }
-      word.append(mChar);
-      mChar = readChar();
-    }
-    word.append(mChar);
-    mChar = readChar();
-    return word;
-  }
-
-  const QString &open = WbProtoTemplateEngine::openingToken();
-  const QString &close = WbProtoTemplateEngine::closingToken();
-  // tokenize template code but skip comments
-  if (mChar == open[0]) {
-    int nOpen = open.size();
-
-    for (int i = 1; i < nOpen; ++i) {
-      mChar = readChar();
-      word.append(mChar);
-      if (mChar != open[i]) {
-        reportError(QObject::tr("Unexpected template statement opening. Expected='%1', Received='%2'").arg(open[i]).arg(mChar),
-                    mTokenLine, mTokenColumn);
-        return word;
-      }
-    }
-
-    // skip comments:
-    // * single line comment starting with '--'
-    // * multi line comment between '--[[' and '--]]'
-    int commentCharIndex = 0;  // count consecutive '-' characters
-    bool shortComment = false;
-    bool longComment = false;
-    QChar stringStart = '\0';
-    int finalEscapeCharactersCount = 0;
-    while (!word.endsWith(close)) {
-      mChar = readChar();
-
-      // short or long comment found
-      if (stringStart == 0) {  // ignore comment prefix in strings
-        if (commentCharIndex == 2) {
-          // sequence '--'
-          shortComment = !longComment;
-          if (longComment && mChar == ']') {
-            mChar = readChar();
-            if (mChar == ']') {  // sequence '--]]'
-              longComment = false;
-              mChar = readChar();
-            }
-          } else if (!longComment && mChar == '[') {
-            mChar = readChar();
-            if (mChar == '[') {  // sequence '--[['
-              longComment = true;
-              mChar = readChar();
-            }
-          }
-
-          if (shortComment) {
-            word.remove(-2, 2);  // remove '--'
-            if (longComment)
-              shortComment = false;
-          }
-          commentCharIndex = 0;
-        }
-
-        if (!shortComment && mChar == '-')
-          ++commentCharIndex;
-        else
-          // count consecutive '-' characters only
-          commentCharIndex = 0;
-      }
-
-      if (!shortComment && !longComment) {
-        if (stringStart == mChar && finalEscapeCharactersCount % 2 == 0)
-          stringStart = '\0';
-        else if (stringStart == '\0' && (mChar == '\'' || mChar == '\"'))
-          stringStart = mChar;
-        if (mChar == '\\')
-          finalEscapeCharactersCount += 1;
-        else
-          finalEscapeCharactersCount = 0;
-        word.append(mChar);
-      }
-
-      if (shortComment && mChar == '\n')
-        shortComment = false;
-    }
-  }
-
-  // handle "[]{}"
-  if (WbToken::isPunctuation(mChar)) {
-    mChar = readChar();
-    return word;
-  }
-
-  mChar = readChar();
-
-  while (!WbToken::isSpace(mChar) && !WbToken::isPunctuation(mChar) && mChar != '#') {
-    word.append(mChar);
-    mChar = readChar();
-  }
-
-  return word;
 }
 
 static inline bool isFastSpace(unsigned char c) {
@@ -842,7 +570,8 @@ void WbTokenizer::skipNode(bool deleteTokens) {
 void WbTokenizer::skipField(bool deleteTokens) {
   if (!hasMoreTokens()) {
     reportError(QObject::tr("End of file reached while a token is expected"), lastToken());
-    throw 0;
+    setError();
+    return;
   }
 
   // skip node

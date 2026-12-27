@@ -21,13 +21,14 @@ WbSFInt::WbSFInt(const WbSFInt &other) {
 }
 
 void WbSFInt::readSFInt(WbTokenizer *tokenizer, const QString &worldPath) {
-  try {
-    mValue = tokenizer->nextToken()->toInt();
-  } catch (...) {
+  const WbToken *tok = tokenizer->nextToken();
+  if (!tok->isNumeric()) {
     tokenizer->reportError(tr("Expected integer value, found %1").arg(tokenizer->lastWord()), tokenizer->lastToken());
-    tokenizer->ungetToken();  // unexpected token: keep the tokenizer coherent
-    throw 0;                  // report the exception
+    tokenizer->ungetToken();
+    tokenizer->setError();
+    return;
   }
+  mValue = tok->toInt();
 }
 
 void WbSFInt::setValue(int i) {
