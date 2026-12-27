@@ -1,0 +1,3 @@
+# Bulk formatting commits ignored by git blame (and GitHub blame view)
+# Format all non-vendor C/C++ sources with clang-format
+5c91786f08890c9b70a7778383e8e602a39c542e
