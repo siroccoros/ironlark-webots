@@ -11,7 +11,9 @@
 #include <unordered_set>
 #include <vector>
 
+#ifndef WB_FAST_IMAGE_DECODER_CORE_ONLY
 #include <QtCore/QString>
+#endif
 
 class WbGroup;
 class WbImageTexture;
@@ -29,7 +31,9 @@ struct WbDecodedImage {
 
 namespace WbFastImageDecoder {
 
+#ifndef WB_FAST_IMAGE_DECODER_CORE_ONLY
   uint8_t detectTextureMode(const WbImageTexture *tex, const QString &completeUrl);
+#endif
   bool decodeFile(const std::string &filePath, int quality, uint8_t mode, WbDecodedImage &out);
 
   class PreloadPool {
@@ -87,11 +91,13 @@ namespace WbFastImageDecoder {
 #include <algorithm>
 #include <csetjmp>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #include <png.h>
 #include <jpeglib.h>
 
+#ifndef WB_FAST_IMAGE_DECODER_CORE_ONLY
 #include "WbBaseNode.hpp"
 #include "WbField.hpp"
 #include "WbGroup.hpp"
@@ -102,6 +108,7 @@ namespace WbFastImageDecoder {
 #include "WbPreferences.hpp"
 #include "WbProtoModel.hpp"
 #include "WbUrl.hpp"
+#endif
 
 namespace WbFastImageDecoder {
 
@@ -119,7 +126,8 @@ namespace WbFastImageDecoder {
     return v > 0 && (v & (v - 1)) == 0;
   }
 
-  uint8_t detectTextureMode(const WbImageTexture *tex, const QString &completeUrl) {
+#ifndef WB_FAST_IMAGE_DECODER_CORE_ONLY
+  uint8_t detectTextureMode(const WbImageTexture *tex, const QString & /*completeUrl*/) {
     for (int pass = 0; tex && pass < 2; ++pass) {
       const WbField *pf = tex->parentField(pass == 0);
       if (!pf)
@@ -129,14 +137,12 @@ namespace WbFastImageDecoder {
         return 1;
       if (n == "roughnessMap" || n == "metalnessMap" || n == "occlusionMap")
         return 2;
+      if (n == "baseColorMap" || n == "emissiveColorMap" || n == "texture")
+        return 0;
     }
-    if (completeUrl.contains("normal", Qt::CaseInsensitive))
-      return 1;
-    if (completeUrl.contains("roughness", Qt::CaseInsensitive) || completeUrl.contains("metalness", Qt::CaseInsensitive) ||
-        completeUrl.contains("occlusion", Qt::CaseInsensitive))
-      return 2;
     return 0;
   }
+#endif
 
   static inline void computeTargetSize(int srcW, int srcH, int quality, int &dstW, int &dstH) {
     dstW = WbMathsUtilities::nextPowerOf2(srcW);
@@ -171,47 +177,57 @@ namespace WbFastImageDecoder {
     }
   }
 
-  static inline bool decodePng(FILE *fp, int quality, uint8_t mode, WbDecodedImage &out) {
+  struct PngDecodeState {
+    png_structp png = NULL;
+    png_infop info = NULL;
+    uint8_t *rawBuf = NULL;
+    png_bytep *rows = NULL;
+    int w = 0;
+    int h = 0;
+    int dstW = 0;
+    int dstH = 0;
+    int ch = 4;
+    bool hasAlpha = false;
+    bool extractRed = false;
+  };
+
+  // Pure C-lifetime setjmp wrapper (noinline): zero local C++ objects with destructors across longjmp.
+  static __attribute__((noinline)) bool decodePngRaw(FILE *fp, int quality, uint8_t mode, PngDecodeState *st) {
     const bool isNormal = (mode == 1);
     const bool isSingle = (mode == 2);
-    png_structp png = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-    if (!png)
+    st->png = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+    if (!st->png)
       return false;
-    png_infop info = png_create_info_struct(png);
-    if (!info) {
-      png_destroy_read_struct(&png, NULL, NULL);
+    st->info = png_create_info_struct(st->png);
+    if (!st->info)
       return false;
-    }
-    if (setjmp(png_jmpbuf(png))) {
-      png_destroy_read_struct(&png, &info, NULL);
+    if (setjmp(png_jmpbuf(st->png)))
       return false;
-    }
-    png_init_io(png, fp);
-    png_read_info(png, info);
 
-    const int w = static_cast<int>(png_get_image_width(png, info));
-    const int h = static_cast<int>(png_get_image_height(png, info));
-    const png_byte color_type = png_get_color_type(png, info);
-    const png_byte bit_depth = png_get_bit_depth(png, info);
+    png_init_io(st->png, fp);
+    png_read_info(st->png, st->info);
 
-    if (w <= 0 || h <= 0 || !isPowerOfTwo(w) || !isPowerOfTwo(h)) {
-      png_destroy_read_struct(&png, &info, NULL);
+    const int w = static_cast<int>(png_get_image_width(st->png, st->info));
+    const int h = static_cast<int>(png_get_image_height(st->png, st->info));
+    const png_byte color_type = png_get_color_type(st->png, st->info);
+    const png_byte bit_depth = png_get_bit_depth(st->png, st->info);
+
+    if (w <= 0 || h <= 0 || w > 16384 || h > 16384 || !isPowerOfTwo(w) || !isPowerOfTwo(h))
       return false;
-    }
 
     int dstW = w, dstH = h;
     computeTargetSize(w, h, quality, dstW, dstH);
     const bool hasAlpha = (!isNormal && !isSingle) &&
-                          (((color_type & PNG_COLOR_MASK_ALPHA) != 0) || (png_get_valid(png, info, PNG_INFO_tRNS) != 0));
+                          (((color_type & PNG_COLOR_MASK_ALPHA) != 0) || (png_get_valid(st->png, st->info, PNG_INFO_tRNS) != 0));
     const bool nativeGray = !hasAlpha && color_type == PNG_COLOR_TYPE_GRAY;
     const bool wantR8 = isSingle || nativeGray;
 
     if (bit_depth == 16)
-      png_set_strip_16(png);
+      png_set_strip_16(st->png);
     if (color_type == PNG_COLOR_TYPE_PALETTE)
-      png_set_palette_to_rgb(png);
+      png_set_palette_to_rgb(st->png);
     if (color_type == PNG_COLOR_TYPE_GRAY && bit_depth < 8)
-      png_set_expand_gray_1_2_4_to_8(png);
+      png_set_expand_gray_1_2_4_to_8(st->png);
 
     int ch = 4;
     bool extractRed = false;
@@ -219,62 +235,92 @@ namespace WbFastImageDecoder {
       if (color_type == PNG_COLOR_TYPE_GRAY) {
         ch = 1;
       } else if (color_type == PNG_COLOR_TYPE_GRAY_ALPHA) {
-        png_set_strip_alpha(png);
+        png_set_strip_alpha(st->png);
         ch = 1;
       } else {
         // RGB/RGBA/Palette PNG used as single-channel roughness/metalness/occlusion map: extract exact .r byte.
-        if (png_get_valid(png, info, PNG_INFO_tRNS))
-          png_set_tRNS_to_alpha(png);
-        if ((color_type & PNG_COLOR_MASK_ALPHA) != 0 || png_get_valid(png, info, PNG_INFO_tRNS))
-          png_set_strip_alpha(png);
+        if (png_get_valid(st->png, st->info, PNG_INFO_tRNS))
+          png_set_tRNS_to_alpha(st->png);
+        if ((color_type & PNG_COLOR_MASK_ALPHA) != 0 || png_get_valid(st->png, st->info, PNG_INFO_tRNS))
+          png_set_strip_alpha(st->png);
         ch = 3;
         extractRed = true;
       }
     } else {
-      if (png_get_valid(png, info, PNG_INFO_tRNS))
-        png_set_tRNS_to_alpha(png);
+      if (png_get_valid(st->png, st->info, PNG_INFO_tRNS))
+        png_set_tRNS_to_alpha(st->png);
       if (color_type == PNG_COLOR_TYPE_GRAY || color_type == PNG_COLOR_TYPE_GRAY_ALPHA)
-        png_set_gray_to_rgb(png);
-      if (((color_type & PNG_COLOR_MASK_ALPHA) == 0) && (png_get_valid(png, info, PNG_INFO_tRNS) == 0))
-        png_set_filler(png, 0xFF, PNG_FILLER_AFTER);
-      png_set_bgr(png);
+        png_set_gray_to_rgb(st->png);
+      if (((color_type & PNG_COLOR_MASK_ALPHA) == 0) && (png_get_valid(st->png, st->info, PNG_INFO_tRNS) == 0))
+        png_set_filler(st->png, 0xFF, PNG_FILLER_AFTER);
+      png_set_bgr(st->png);
       ch = 4;
     }
 
-    png_read_update_info(png, info);
+    png_read_update_info(st->png, st->info);
 
-    std::vector<uint8_t> buf(static_cast<size_t>(w) * h * ch);
-    std::vector<png_bytep> rows(h);
+    st->w = w;
+    st->h = h;
+    st->dstW = dstW;
+    st->dstH = dstH;
+    st->ch = ch;
+    st->hasAlpha = hasAlpha;
+    st->extractRed = extractRed;
+
+    const size_t stride = static_cast<size_t>(w) * ch;
+    st->rawBuf = static_cast<uint8_t *>(std::malloc(stride * h));
+    st->rows = static_cast<png_bytep *>(std::malloc(static_cast<size_t>(h) * sizeof(png_bytep)));
+    if (!st->rawBuf || !st->rows)
+      return false;
     for (int y = 0; y < h; ++y)
-      rows[y] = buf.data() + static_cast<size_t>(y) * w * ch;
+      st->rows[y] = st->rawBuf + static_cast<size_t>(y) * stride;
 
-    png_read_image(png, rows.data());
-    png_read_end(png, NULL);
-    png_destroy_read_struct(&png, &info, NULL);
+    png_read_image(st->png, st->rows);
+    png_read_end(st->png, NULL);
+    return true;
+  }
 
-    if (extractRed) {
-      const size_t nPix = static_cast<size_t>(w) * h;
-      std::vector<uint8_t> rbuf(nPix);
-      const uint8_t *src = buf.data();
-      uint8_t *dst = rbuf.data();
-      for (size_t i = 0; i < nPix; ++i)
-        dst[i] = src[i * 3];
-      buf.swap(rbuf);
-      ch = 1;
+  static inline bool decodePng(FILE *fp, int quality, uint8_t mode, WbDecodedImage &out) {
+    PngDecodeState st;
+    const bool ok = decodePngRaw(fp, quality, mode, &st);
+    if (st.png)
+      png_destroy_read_struct(&st.png, st.info ? &st.info : NULL, NULL);
+    std::free(st.rows);
+    st.rows = NULL;
+    if (!ok) {
+      std::free(st.rawBuf);
+      return false;
     }
 
-    int curW = w, curH = h;
-    while (curW > dstW && curH > dstH && (curW & 1) == 0 && (curH & 1) == 0) {
+    int ch = st.ch;
+    std::vector<uint8_t> buf;
+    if (st.extractRed) {
+      const size_t nPix = static_cast<size_t>(st.w) * st.h;
+      buf.resize(nPix);
+      const uint8_t *src = st.rawBuf;
+      uint8_t *dst = buf.data();
+      for (size_t i = 0; i < nPix; ++i)
+        dst[i] = src[i * 3];
+      ch = 1;
+    } else {
+      const size_t bytes = static_cast<size_t>(st.w) * st.h * ch;
+      buf.assign(st.rawBuf, st.rawBuf + bytes);
+    }
+    std::free(st.rawBuf);
+    st.rawBuf = NULL;
+
+    int curW = st.w, curH = st.h;
+    while (curW > st.dstW && curH > st.dstH && (curW & 1) == 0 && (curH & 1) == 0) {
       std::vector<uint8_t> half;
       downsampleBox2x(buf.data(), curW, curH, ch, half, curW, curH);
       buf.swap(half);
     }
-    if (curW != dstW || curH != dstH)
+    if (curW != st.dstW || curH != st.dstH)
       return false;
 
     out.width = curW;
     out.height = curH;
-    out.hasAlpha = hasAlpha;
+    out.hasAlpha = st.hasAlpha;
     out.mode = mode;
     out.channels = ch;
     out.pixels.swap(buf);
@@ -282,89 +328,114 @@ namespace WbFastImageDecoder {
     return true;
   }
 
-  static inline bool decodeJpeg(FILE *fp, int quality, uint8_t mode, WbDecodedImage &out) {
-    const bool isSingle = (mode == 2);
+  struct JpegDecodeState {
     struct jpeg_decompress_struct cinfo;
     JpegErrMgr jerr;
-    cinfo.err = jpeg_std_error(&jerr.pub);
-    jerr.pub.error_exit = jpegErrExit;
-    if (setjmp(jerr.setjmp_buffer)) {
-      jpeg_destroy_decompress(&cinfo);
-      return false;
-    }
-    jpeg_create_decompress(&cinfo);
-    jpeg_stdio_src(&cinfo, fp);
-    if (jpeg_read_header(&cinfo, TRUE) != JPEG_HEADER_OK) {
-      jpeg_destroy_decompress(&cinfo);
-      return false;
-    }
+    bool created = false;
+    uint8_t *rawBuf = NULL;
+    int w = 0;
+    int h = 0;
+    int ch = 4;
+  };
 
-    const int srcW = static_cast<int>(cinfo.image_width);
-    const int srcH = static_cast<int>(cinfo.image_height);
-    if (srcW <= 0 || srcH <= 0 || !isPowerOfTwo(srcW) || !isPowerOfTwo(srcH)) {
-      jpeg_destroy_decompress(&cinfo);
+  // Pure C-lifetime setjmp wrapper (noinline): zero local C++ objects with destructors across longjmp.
+  static __attribute__((noinline)) bool decodeJpegRaw(FILE *fp, int quality, uint8_t mode, JpegDecodeState *st) {
+    const bool isSingle = (mode == 2);
+    st->cinfo.err = jpeg_std_error(&st->jerr.pub);
+    st->jerr.pub.error_exit = jpegErrExit;
+    if (setjmp(st->jerr.setjmp_buffer))
       return false;
-    }
+
+    jpeg_create_decompress(&st->cinfo);
+    st->created = true;
+    jpeg_stdio_src(&st->cinfo, fp);
+    if (jpeg_read_header(&st->cinfo, TRUE) != JPEG_HEADER_OK)
+      return false;
+
+    const int srcW = static_cast<int>(st->cinfo.image_width);
+    const int srcH = static_cast<int>(st->cinfo.image_height);
+    if (srcW <= 0 || srcH <= 0 || srcW > 16384 || srcH > 16384 || !isPowerOfTwo(srcW) || !isPowerOfTwo(srcH))
+      return false;
 
     int dstW = srcW, dstH = srcH;
     computeTargetSize(srcW, srcH, quality, dstW, dstH);
-    const bool wantR8 = isSingle || cinfo.jpeg_color_space == JCS_GRAYSCALE;
+    const bool wantR8 = isSingle || st->cinfo.jpeg_color_space == JCS_GRAYSCALE;
 
     if (srcW / dstW == 4 && srcH / dstH == 4) {
-      cinfo.scale_num = 1;
-      cinfo.scale_denom = 4;
+      st->cinfo.scale_num = 1;
+      st->cinfo.scale_denom = 4;
     } else if (srcW / dstW == 2 && srcH / dstH == 2) {
-      cinfo.scale_num = 1;
-      cinfo.scale_denom = 2;
+      st->cinfo.scale_num = 1;
+      st->cinfo.scale_denom = 2;
     }
 
     int ch = 4;
     if (wantR8) {
-      cinfo.out_color_space = JCS_GRAYSCALE;
+      st->cinfo.out_color_space = JCS_GRAYSCALE;
       ch = 1;
     } else {
 #ifdef JCS_EXTENSIONS
       // Native 4-byte GPU DMA format: zero CPU BGR swap, zero NVIDIA 3->4 byte re-pack!
-      cinfo.out_color_space = JCS_EXT_BGRA;
+      st->cinfo.out_color_space = JCS_EXT_BGRA;
       ch = 4;
 #else
-      cinfo.out_color_space = JCS_RGB;
+      st->cinfo.out_color_space = JCS_RGB;
       ch = 3;
 #endif
     }
 
-    jpeg_start_decompress(&cinfo);
-    const int w = static_cast<int>(cinfo.output_width);
-    const int h = static_cast<int>(cinfo.output_height);
-    if (w != dstW || h != dstH) {
-      jpeg_finish_decompress(&cinfo);
-      jpeg_destroy_decompress(&cinfo);
+    jpeg_start_decompress(&st->cinfo);
+    const int w = static_cast<int>(st->cinfo.output_width);
+    const int h = static_cast<int>(st->cinfo.output_height);
+    if (w != dstW || h != dstH)
+      return false;
+
+    st->w = w;
+    st->h = h;
+    st->ch = ch;
+    const size_t stride = static_cast<size_t>(w) * ch;
+    st->rawBuf = static_cast<uint8_t *>(std::malloc(stride * h));
+    if (!st->rawBuf)
+      return false;
+
+    JSAMPROW rowPtrs[16];
+    while (st->cinfo.output_scanline < st->cinfo.output_height) {
+      const int rem = static_cast<int>(st->cinfo.output_height - st->cinfo.output_scanline);
+      const int batch = rem < 16 ? rem : 16;
+      for (int k = 0; k < batch; ++k)
+        rowPtrs[k] = st->rawBuf + static_cast<size_t>(st->cinfo.output_scanline + k) * stride;
+      jpeg_read_scanlines(&st->cinfo, rowPtrs, batch);
+    }
+    jpeg_finish_decompress(&st->cinfo);
+    return true;
+  }
+
+  static inline bool decodeJpeg(FILE *fp, int quality, uint8_t mode, WbDecodedImage &out) {
+    JpegDecodeState st;
+    const bool ok = decodeJpegRaw(fp, quality, mode, &st);
+    if (st.created)
+      jpeg_destroy_decompress(&st.cinfo);
+    if (!ok) {
+      std::free(st.rawBuf);
       return false;
     }
 
-    std::vector<uint8_t> buf(static_cast<size_t>(w) * h * ch);
-    JSAMPROW rowPtrs[16];
-    while (cinfo.output_scanline < cinfo.output_height) {
-      const int rem = static_cast<int>(cinfo.output_height - cinfo.output_scanline);
-      const int batch = rem < 16 ? rem : 16;
-      for (int k = 0; k < batch; ++k)
-        rowPtrs[k] = buf.data() + static_cast<size_t>(cinfo.output_scanline + k) * w * ch;
-      jpeg_read_scanlines(&cinfo, rowPtrs, batch);
-    }
-    jpeg_finish_decompress(&cinfo);
-    jpeg_destroy_decompress(&cinfo);
+    const size_t bytes = static_cast<size_t>(st.w) * st.h * st.ch;
+    std::vector<uint8_t> buf(st.rawBuf, st.rawBuf + bytes);
+    std::free(st.rawBuf);
+    st.rawBuf = NULL;
 
-    out.width = w;
-    out.height = h;
+    out.width = st.w;
+    out.height = st.h;
     out.hasAlpha = false;
     out.mode = mode;
 #ifndef JCS_EXTENSIONS
-    if (ch == 3) {
-      for (size_t i = 0; i < static_cast<size_t>(w) * h; ++i)
+    if (st.ch == 3) {
+      for (size_t i = 0; i < static_cast<size_t>(st.w) * st.h; ++i)
         std::swap(buf[3 * i], buf[3 * i + 2]);
     }
 #endif
-    out.channels = ch;
+    out.channels = st.ch;
     out.pixels.swap(buf);
     out.ok = true;
     return true;
@@ -386,6 +457,7 @@ namespace WbFastImageDecoder {
     return ok;
   }
 
+#ifndef WB_FAST_IMAGE_DECODER_CORE_ONLY
   PreloadPool &PreloadPool::instance() {
     static PreloadPool p;
     return p;
@@ -412,15 +484,27 @@ namespace WbFastImageDecoder {
       mWorkers.emplace_back([this]() { workerLoop(); });
   }
 
+  static inline std::string poolKey(const std::string &diskPath, uint8_t mode) {
+    if (mode == 0)
+      return diskPath;
+    std::string k;
+    k.reserve(diskPath.size() + 3);
+    k.append(diskPath);
+    k.append("#m");
+    k.push_back(static_cast<char>('0' + mode));
+    return k;
+  }
+
   void PreloadPool::enqueue(const std::string &diskPath, uint8_t mode) {
     if (!mActive.load(std::memory_order_acquire) || diskPath.empty())
       return;
+    const std::string key = poolKey(diskPath, mode);
     {
       std::lock_guard<std::mutex> lk(mMutex);
-      auto it = mState.find(diskPath);
+      auto it = mState.find(key);
       if (it != mState.end())
         return;
-      mState[diskPath] = {STATUS_QUEUED, mode};
+      mState[key] = {STATUS_QUEUED, mode};
       mFiles.emplace_back(diskPath, mode);
     }
     mCvWork.notify_one();
@@ -435,11 +519,14 @@ namespace WbFastImageDecoder {
     const QString raw = url->item(0);
     if (raw.isEmpty())
       return;
+    const uint8_t mode = detectTextureMode(tex, QString());
     const WbNode *protoNode = tex->containingProto(false);
     const QString scope = (protoNode && protoNode->proto()) ? protoNode->proto()->url() : QString();
     std::string rawKey;
-    rawKey.reserve(scope.size() + 1 + raw.size());
+    rawKey.reserve(scope.size() + 3 + raw.size());
     rawKey.append(scope.toUtf8().constData());
+    rawKey.push_back('|');
+    rawKey.push_back(static_cast<char>('0' + mode));
     rawKey.push_back('|');
     rawKey.append(raw.toUtf8().constData());
     {
@@ -461,7 +548,7 @@ namespace WbFastImageDecoder {
     const std::string key = diskPath.toStdString();
     if (key.empty())
       return;
-    enqueue(key, detectTextureMode(tex, completeUrl));
+    enqueue(key, mode);
   }
 
   void PreloadPool::enqueueSubtree(WbNode *node) {
@@ -490,8 +577,9 @@ namespace WbFastImageDecoder {
   }
 
   bool PreloadPool::take(const std::string &diskPath, uint8_t expectedMode, WbDecodedImage &out) {
+    const std::string key = poolKey(diskPath, expectedMode);
     std::unique_lock<std::mutex> lk(mMutex);
-    auto st = mState.find(diskPath);
+    auto st = mState.find(key);
     if (st == mState.end())
       return false;
     if (st->second.status == STATUS_QUEUED) {
@@ -502,7 +590,7 @@ namespace WbFastImageDecoder {
     while (st->second.status == STATUS_DECODING && !mStop.load(std::memory_order_relaxed))
       mCvReady.wait(lk);
     if (st->second.status == STATUS_READY) {
-      auto it = mReady.find(diskPath);
+      auto it = mReady.find(key);
       st->second.status = STATUS_CONSUMED;
       if (it != mReady.end()) {
         const size_t sz = it->second.pixels.size();
@@ -562,12 +650,13 @@ namespace WbFastImageDecoder {
           break;
         while (mNextIdx < mFiles.size()) {
           const size_t idx = mNextIdx++;
-          auto st = mState.find(mFiles[idx].first);
+          const std::string key = poolKey(mFiles[idx].first, mFiles[idx].second);
+          auto st = mState.find(key);
           if (st != mState.end() && st->second.status == STATUS_QUEUED) {
             st->second.status = STATUS_DECODING;
             ++mInFlight;
             path = mFiles[idx].first;
-            mode = st->second.mode;
+            mode = mFiles[idx].second;
             break;
           }
         }
@@ -579,15 +668,16 @@ namespace WbFastImageDecoder {
       }
       WbDecodedImage img;
       const bool ok = decodeFile(path, mQuality, mode, img);
+      const std::string key = poolKey(path, mode);
       {
         std::lock_guard<std::mutex> lk(mMutex);
         if (mInFlight > 0)
           --mInFlight;
-        auto st = mState.find(path);
+        auto st = mState.find(key);
         if (st != mState.end() && st->second.status == STATUS_DECODING) {
           if (ok) {
             mReadyBytes += img.pixels.size();
-            mReady.emplace(path, std::move(img));
+            mReady.emplace(key, std::move(img));
             st->second.status = STATUS_READY;
           } else {
             st->second.status = STATUS_CONSUMED;
@@ -598,6 +688,7 @@ namespace WbFastImageDecoder {
       mCvReady.notify_all();
     }
   }
+#endif  // !WB_FAST_IMAGE_DECODER_CORE_ONLY
 
 }  // namespace WbFastImageDecoder
 

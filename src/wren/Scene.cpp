@@ -380,6 +380,8 @@ namespace wren {
         continue;
 
       if (mesh->isDynamic()) {
+        DynamicMesh *dm = static_cast<DynamicMesh *>(mesh);
+        dm->applySkeletonTransform();
         const primitive::Aabb &wb = r->aabb();
         const auto &coords = mesh->coords();
         const auto &indices = mesh->indices();
@@ -396,7 +398,13 @@ namespace wren {
       if (sm->rayIndices().size() < 3)
         continue;
 
-      if (isUnderSensorRoot(r) || mLidarRaycaster.isMarkedDynamic(r)) {
+      if (isUnderSensorRoot(r)) {
+        // Persist sensor-robot meshes as dynamic so multi-LiDAR scenes never thrash mStaticBvh.
+        mLidarRaycaster.markDynamic(r);
+        addStaticAsDynamic(r, sm);
+        continue;
+      }
+      if (mLidarRaycaster.isMarkedDynamic(r)) {
         addStaticAsDynamic(r, sm);
         continue;
       }
@@ -581,9 +589,8 @@ namespace wren {
     DEBUG("Rendering opaque renderables");
     const int shadowDirLightIdx =
       (config::areShadowsEnabled() && mCurrentViewport->areShadowsEnabled()) ? findShadowDirectionalLight() : -1;
-    if (shadowDirLightIdx >= 0) {
-      renderShadowMaps(shadowDirLightIdx);
-
+    const bool shadowsActive = (shadowDirLightIdx >= 0) && renderShadowMaps(shadowDirLightIdx);
+    if (shadowsActive) {
       RenderQueueIterator firstShadowReceiver = partitionByShadowReceiving(firstOpaqueRenderable, firstCulledRenderable);
       if (firstOpaqueRenderable != firstShadowReceiver) {
         mShadowMapData.mCascadeSplits.z = 0.0f;
@@ -605,7 +612,12 @@ namespace wren {
 
     if (firstOpaqueRenderable - renderQueue->begin()) {
       DEBUG("Rendering translucent renderables");
-      renderTranslucent(renderQueue->begin(), firstOpaqueRenderable);
+      renderTranslucent(renderQueue->begin(), firstOpaqueRenderable, false, shadowsActive);
+    }
+
+    if (mShadowMapData.mCascadeSplits.z != 0.0f) {
+      mShadowMapData.mCascadeSplits.z = 0.0f;
+      glstate::uniformBuffer(WR_GLSL_LAYOUT_UNIFORM_BUFFER_SHADOW_MAP)->writeValue(&mShadowMapData);
     }
 
     // Draw bounding volumes if enabled
@@ -756,8 +768,10 @@ namespace wren {
     return -1;
   }
 
-  void Scene::renderShadowMaps(int dirLightIdx) {
+  bool Scene::renderShadowMaps(int dirLightIdx) {
     initShadowMap();
+    if (!mShadowMapFbo || !mShadowDepthProgram)
+      return false;
 
     constexpr int kShadowRes = 2048;
     constexpr float kSplit0 = 22.0f;
@@ -875,6 +889,8 @@ namespace wren {
         if (std::abs(lsPos.x) > radius + bs.mRadius || std::abs(lsPos.y) > radius + bs.mRadius || -lsPos.z - bs.mRadius > zFarL)
           continue;
 
+        glstate::setCullFace(r->faceCulling());
+        glstate::setFrontFace(r->invertFrontFace() ? GL_CW : GL_CCW);
         const glm::mat4 mvp = lightVP * r->parentMatrix();
         glUniformMatrix4fv(mShadowLightMvpLoc, 1, GL_FALSE, glm::value_ptr(mvp));
         r->mesh()->render(r->drawingMode());
@@ -885,6 +901,8 @@ namespace wren {
     mShadowMapData.mTexelSizeAndBias =
       glm::vec4(1.0f / static_cast<float>(kShadowRes), cascadeTexel[0], cascadeTexel[1], 0.0004f);
 
+    glstate::setCullFace(true);
+    glstate::setFrontFace(GL_CCW);
     glstate::setPolygonOffset(false, 0.0f, 0.0f);
     glstate::setDepthClamp(false);
     glstate::setColorMask(true, true, true, true);
@@ -894,6 +912,7 @@ namespace wren {
 
     // Restore viewport framebuffer, glViewport, frontFace, and polygonMode
     mCurrentViewport->bind();
+    return true;
   }
 
   void Scene::updateFogUniformBuffer() {
@@ -928,11 +947,6 @@ namespace wren {
     std::string useMaterial(Renderable::useMaterial());
     return std::partition(first, last,
                           [&useMaterial](const Renderable *r) -> bool { return r->optionalMaterial(useMaterial); });
-  }
-
-  Scene::RenderQueueIterator Scene::partitionByStencilProgram(RenderQueueIterator first, RenderQueueIterator last) {
-    return std::partition(first, last,
-                          [](const Renderable *r) -> bool { return r->effectiveMaterial()->stencilAmbientEmissiveProgram(); });
   }
 
   Scene::RenderQueueIterator Scene::partitionByShadowReceiving(RenderQueueIterator first, RenderQueueIterator last) {
@@ -974,7 +988,7 @@ namespace wren {
     }
   }
 
-  void Scene::renderTranslucent(RenderQueueIterator first, RenderQueueIterator last, bool disableDepthTest) {
+  void Scene::renderTranslucent(RenderQueueIterator first, RenderQueueIterator last, bool disableDepthTest, bool shadowsActive) {
     glstate::setBlend(true);
     glstate::setBlendEquation(GL_FUNC_ADD);
     glstate::setBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -989,6 +1003,12 @@ namespace wren {
     for (auto it = first; it < last; ++it) {
       if (!(*it)->effectiveMaterial())
         continue;
+
+      const float wantShadow = (shadowsActive && (*it)->receiveShadows()) ? 1.0f : 0.0f;
+      if (mShadowMapData.mCascadeSplits.z != wantShadow) {
+        mShadowMapData.mCascadeSplits.z = wantShadow;
+        glstate::uniformBuffer(WR_GLSL_LAYOUT_UNIFORM_BUFFER_SHADOW_MAP)->writeValue(&mShadowMapData);
+      }
 
       (*it)->effectiveMaterial()->setEffectiveProgram(Material::MATERIAL_PROGRAM_DEFAULT);
       (*it)->render();

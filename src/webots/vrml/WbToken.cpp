@@ -97,6 +97,24 @@ WbToken::WbToken(const WbToken &other) :
   mType(other.mType) {
 }
 
+float WbToken::toFloat() const {
+  if (!isNumeric())
+    throw 0;
+  return static_cast<float>(mNumericValue);
+}
+
+double WbToken::toDouble() const {
+  if (!isNumeric())
+    throw 0;
+  return mNumericValue;
+}
+
+int WbToken::toInt() const {
+  if (!isNumeric())
+    throw 0;
+  return static_cast<int>(mNumericValue);
+}
+
 bool WbToken::toBool() const {
   if (!isBoolean())
     throw 0;

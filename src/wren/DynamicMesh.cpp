@@ -130,7 +130,7 @@ namespace wren {
     mAabbDirty = false;
 
     const glm::vec3 center = scale * 0.5f * (mAabb.mBounds[0] + mAabb.mBounds[1]);
-    const glm::vec3 extents = scale * 0.5f * (mAabb.mBounds[1] - mAabb.mBounds[0]);
+    const glm::vec3 extents = glm::abs(scale) * 0.5f * (mAabb.mBounds[1] - mAabb.mBounds[0]);
 
     return primitive::Aabb(center - extents, center + extents);
   }
@@ -147,8 +147,9 @@ namespace wren {
 
     mBoundingSphereDirty = false;
 
+    const glm::vec3 absScale = glm::abs(scale);
     const glm::vec3 center = mBoundingSphere.mCenter * scale;
-    const float radius = mBoundingSphere.mRadius * std::max(std::max(scale.x, scale.y), scale.z);
+    const float radius = mBoundingSphere.mRadius * std::max(std::max(absScale.x, absScale.y), absScale.z);
 
     return primitive::Sphere(center, radius);
   }
@@ -206,20 +207,24 @@ namespace wren {
   }
 
   void DynamicMesh::applySkeletonTransform() {
-    if (!mSkeleton || !mSkeletonDirty)
+    if (!mSkeleton || !mSkeletonDirty || mSkinCoords.size() != mCoords.size())
       return;
 
-    glBindBuffer(GL_ARRAY_BUFFER, mGlNameBufferCoords);
-    glBufferData(GL_ARRAY_BUFFER, mCoords.size() * sizeof(glm::vec3), NULL, GL_STREAM_DRAW);
-    float *vertexData = static_cast<float *>(
-      glMapBufferRange(GL_ARRAY_BUFFER, 0, mCoords.size() * sizeof(glm::vec3), GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT));
-
+    const bool uploadGl = glstate::isContextActive() && mGlNameBufferCoords != 0 && !mCoords.empty();
+    float *vertexData = NULL;
     float *normalData = NULL;
-    if (mHasNormals) {
-      glBindBuffer(GL_ARRAY_BUFFER, mGlNameBufferNormals);
-      glBufferData(GL_ARRAY_BUFFER, mNormals.size() * sizeof(glm::vec3), NULL, GL_STREAM_DRAW);
-      normalData = static_cast<float *>(glMapBufferRange(GL_ARRAY_BUFFER, 0, mNormals.size() * sizeof(glm::vec3),
-                                                         GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT));
+    if (uploadGl) {
+      glBindBuffer(GL_ARRAY_BUFFER, mGlNameBufferCoords);
+      glBufferData(GL_ARRAY_BUFFER, mCoords.size() * sizeof(glm::vec3), NULL, GL_STREAM_DRAW);
+      vertexData = static_cast<float *>(
+        glMapBufferRange(GL_ARRAY_BUFFER, 0, mCoords.size() * sizeof(glm::vec3), GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT));
+
+      if (mHasNormals && mGlNameBufferNormals != 0) {
+        glBindBuffer(GL_ARRAY_BUFFER, mGlNameBufferNormals);
+        glBufferData(GL_ARRAY_BUFFER, mNormals.size() * sizeof(glm::vec3), NULL, GL_STREAM_DRAW);
+        normalData = static_cast<float *>(glMapBufferRange(GL_ARRAY_BUFFER, 0, mNormals.size() * sizeof(glm::vec3),
+                                                           GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT));
+      }
     }
 
     mAabb = gAabbEmpty;
@@ -228,33 +233,39 @@ namespace wren {
       mCoords[i] = matrix * glm::vec4(mSkinCoords[i], 1.0f);
 
       const size_t index = i * 3;
-      vertexData[index] = mCoords[i][0];
-      vertexData[index + 1] = mCoords[i][1];
-      vertexData[index + 2] = mCoords[i][2];
+      if (vertexData) {
+        vertexData[index] = mCoords[i][0];
+        vertexData[index + 1] = mCoords[i][1];
+        vertexData[index + 2] = mCoords[i][2];
+      }
 
       if (mHasNormals) {
         mNormals[i] = matrix * glm::vec4(mSkinNormals[i], 0.0f);
-        normalData[index] = mNormals[i][0];
-        normalData[index + 1] = mNormals[i][1];
-        normalData[index + 2] = mNormals[i][2];
+        if (normalData) {
+          normalData[index] = mNormals[i][0];
+          normalData[index + 1] = mNormals[i][1];
+          normalData[index + 2] = mNormals[i][2];
+        }
       }
 
       mAabb.extend(mCoords[i]);
     }
 
-    if (mHasNormals) {
-      glUnmapBuffer(GL_ARRAY_BUFFER);
-      glBindBuffer(GL_ARRAY_BUFFER, mGlNameBufferCoords);
+    if (uploadGl) {
+      if (normalData) {
+        glUnmapBuffer(GL_ARRAY_BUFFER);
+        glBindBuffer(GL_ARRAY_BUFFER, mGlNameBufferCoords);
+      }
+      if (vertexData)
+        glUnmapBuffer(GL_ARRAY_BUFFER);
+      glBindBuffer(GL_ARRAY_BUFFER, 0);
     }
-
-    glUnmapBuffer(GL_ARRAY_BUFFER);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
 
     mBoundingSphereDirty = true;
     mAabbComputed = true;
     mAabbDirty = true;
-    mCoordsDirty = false;
-    mNormalsDirty = false;
+    mCoordsDirty = !vertexData;
+    mNormalsDirty = mHasNormals && !normalData;
     mSkeletonDirty = false;
   }
 

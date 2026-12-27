@@ -355,19 +355,35 @@ namespace {
     std::vector<std::string> leak_hits;
   };
 
-  std::string builder_home_prefix() {
-    const char *h = std::getenv("HOME");
-    if (!h || !*h)
-      return {};
-    std::string s(h);
-    while (s.size() > 1 && s.back() == '/')
-      s.pop_back();
-    if (s.rfind("/home/", 0) == 0 || s.rfind("/Users/", 0) == 0)
-      return s;
-    return {};
+  std::vector<std::string> builder_leak_prefixes(const fs::path &root) {
+    std::vector<std::string> out;
+    auto add_norm = [&](std::string s) {
+      while (s.size() > 1 && s.back() == '/')
+        s.pop_back();
+      if (s.size() <= 1)
+        return;
+      if (std::find(out.begin(), out.end(), s) == out.end())
+        out.push_back(std::move(s));
+    };
+    if (const char *h = std::getenv("HOME"); h && *h) {
+      std::string s(h);
+      if (s.rfind("/home/", 0) == 0 || s.rfind("/Users/", 0) == 0)
+        add_norm(std::move(s));
+    }
+    if (const char *gw = std::getenv("GITHUB_WORKSPACE"); gw && *gw)
+      add_norm(gw);
+    if (!root.empty()) {
+      std::string rs = root.string();
+      // Always guard actual checkout/build root (covers CI containers where HOME=/root).
+      if (rs.size() > 1 && rs != "/root")
+        add_norm(std::move(rs));
+    }
+    if (fs::exists("/github/workspace"))
+      add_norm("/github/workspace");
+    return out;
   }
 
-  std::vector<std::string> scan_bytes_for_leaks(std::string_view raw, const std::string &home_prefix) {
+  std::vector<std::string> scan_bytes_for_leaks(std::string_view raw, const std::vector<std::string> &leak_prefixes) {
     std::vector<std::string> hits;
     auto is_ident = [](unsigned char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; };
     auto is_alnum = [](unsigned char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); };
@@ -390,8 +406,8 @@ namespace {
         pos += needle.size();
       }
     };
-    if (!home_prefix.empty())
-      check_needle(home_prefix + "/", "builder-home-path", false, 0);
+    for (const auto &pfx : leak_prefixes)
+      check_needle(pfx + "/", "builder-path", false, 0);
     // Secret prefixes (split so gate.cpp itself contains zero literal matches)
     check_needle(std::string("gh") + "p_", "secret-prefix", true, 10);
     check_needle(std::string("github_") + "pat_", "secret-prefix", true, 10);
@@ -401,14 +417,15 @@ namespace {
     return hits;
   }
 
-  ElfMetrics inspect_elf64_bytes(std::string_view raw, const std::string &label, const std::string &home_prefix) {
+  ElfMetrics inspect_elf64_bytes(std::string_view raw, const std::string &label,
+                                 const std::vector<std::string> &leak_prefixes) {
     ElfMetrics m;
     if (raw.size() < sizeof(Elf64_Ehdr)) {
       m.error = "missing or truncated ELF: " + label;
       return m;
     }
     m.file_bytes = static_cast<int64_t>(raw.size());
-    m.leak_hits = scan_bytes_for_leaks(raw, home_prefix);
+    m.leak_hits = scan_bytes_for_leaks(raw, leak_prefixes);
     const auto *bytes = reinterpret_cast<const uint8_t *>(raw.data());
     const auto *eh = reinterpret_cast<const Elf64_Ehdr *>(bytes);
     if (std::memcmp(eh->e_ident, ELFMAG, SELFMAG) != 0 || eh->e_ident[EI_CLASS] != ELFCLASS64) {
@@ -484,9 +501,9 @@ namespace {
     return m;
   }
 
-  ElfMetrics inspect_elf64(const fs::path &path, const std::string &home_prefix) {
+  ElfMetrics inspect_elf64(const fs::path &path, const std::vector<std::string> &leak_prefixes) {
     std::string raw = read_file(path);
-    return inspect_elf64_bytes(raw, path.string(), home_prefix);
+    return inspect_elf64_bytes(raw, path.string(), leak_prefixes);
   }
 
   // ============================================================================
@@ -1063,10 +1080,261 @@ namespace {
   }
 
   // ============================================================================
+  // Comprehensive LiDAR + BVH + Lazy-PBR + Shadow Differential + Malformed VRML
+  // ============================================================================
+
+  struct VerifyResult {
+    bool ok = false;
+    std::string error;
+    int64_t pre_enable_null_ok = 0;
+    double d_pos_x_init = -1.0;
+    double d_pos_y_init = -1.0;
+    double d_neg_x_init = -1.0;
+    double d_neg_y_init = -1.0;
+    double d_pos_x_after = -1.0;
+    double d_pos_y_after = -1.0;
+    double d_neg_x_after = -1.0;
+    double d_neg_y_after = -1.0;
+    double d_gpu_pos_x = -1.0;
+    int64_t cam_w = 0;
+    int64_t cam_h = 0;
+    int64_t cam_unique = 0;
+    double ground_luma_mean = 0.0;
+    int64_t ground_max_chroma = 0;
+    std::string cam_hash;
+  };
+
+  VerifyResult run_verify_world(const fs::path &root, const fs::path &world_path, int tag, int timeout_sec) {
+    VerifyResult res;
+    fs::path tmp_dir = fs::temp_directory_path() / ("wb-verify-" + std::to_string(getpid()) + "-" + std::to_string(tag));
+    std::error_code ec;
+    fs::remove_all(tmp_dir, ec);
+    fs::create_directories(tmp_dir / "config/Cyberbotics", ec);
+    fs::path probe_out = tmp_dir / "verify.json";
+    fs::path log_out = tmp_dir / "webots.log";
+
+    bool has_display = (std::getenv("DISPLAY") && *std::getenv("DISPLAY"));
+    pid_t pid = ::fork();
+    if (pid == 0) {
+      ::setpgid(0, 0);
+      int log_fd = ::open(log_out.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+      if (log_fd >= 0) {
+        ::dup2(log_fd, STDOUT_FILENO);
+        ::dup2(log_fd, STDERR_FILENO);
+        ::close(log_fd);
+      }
+      ::setenv("IRONLARK_NO_WINDOW", "1", 1);
+      ::setenv("IRONLARK_PROBE_OUT", probe_out.c_str(), 1);
+      ::setenv("QT_QPA_PLATFORM", "xcb", 1);
+      ::setenv("XDG_CONFIG_HOME", (tmp_dir / "config").c_str(), 1);
+      std::string wb = (root / "webots").string();
+      std::string wpath = world_path.string();
+      std::vector<const char *> argv_exec;
+      if (!has_display) {
+        argv_exec.push_back("xvfb-run");
+        argv_exec.push_back("-a");
+      }
+      argv_exec.push_back(wb.c_str());
+      argv_exec.push_back("--batch");
+      argv_exec.push_back("--no-rendering");
+      argv_exec.push_back("--minimize");
+      argv_exec.push_back("--mode=fast");
+      argv_exec.push_back("--stdout");
+      argv_exec.push_back("--stderr");
+      argv_exec.push_back(wpath.c_str());
+      argv_exec.push_back(nullptr);
+      if (has_display)
+        ::execv(wb.c_str(), const_cast<char *const *>(argv_exec.data()));
+      else
+        ::execvp("xvfb-run", const_cast<char *const *>(argv_exec.data()));
+      ::_exit(127);
+    }
+    if (pid < 0) {
+      res.error = "fork() failed";
+      return res;
+    }
+    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(timeout_sec);
+    bool done = false;
+    while (std::chrono::steady_clock::now() < deadline) {
+      done = fs::is_regular_file(probe_out);
+      if (done)
+        break;
+      int st = 0;
+      if (::waitpid(pid, &st, WNOHANG) == pid)
+        break;
+      ::usleep(10000);
+    }
+    kill_pgrp(pid);
+
+    if (!done) {
+      res.error = "verify probe did not finish (log: " + read_file(log_out).substr(0, 400) + ")";
+      fs::remove_all(tmp_dir, ec);
+      return res;
+    }
+    try {
+      JVal j = JParser(read_file(probe_out)).parse();
+      res.pre_enable_null_ok = j.at("pre_enable_null_ok").i64();
+      res.d_pos_x_init = j.at("d_pos_x_init").num();
+      res.d_pos_y_init = j.at("d_pos_y_init").num();
+      res.d_neg_x_init = j.at("d_neg_x_init").num();
+      res.d_neg_y_init = j.at("d_neg_y_init").num();
+      res.d_pos_x_after = j.at("d_pos_x_after").num();
+      res.d_pos_y_after = j.at("d_pos_y_after").num();
+      res.d_neg_x_after = j.at("d_neg_x_after").num();
+      res.d_neg_y_after = j.at("d_neg_y_after").num();
+      res.d_gpu_pos_x = j.at("d_gpu_pos_x").num();
+      res.cam_w = j.at("cam_w").i64();
+      res.cam_h = j.at("cam_h").i64();
+      res.cam_unique = j.at("cam_unique").i64();
+      res.ground_luma_mean = j.at("ground_luma_mean").num();
+      res.ground_max_chroma = j.at("ground_max_chroma").i64();
+      res.cam_hash = j.at("cam_hash").str();
+      res.ok = true;
+    } catch (const std::exception &ex) {
+      res.error = std::string("parse verify json failed: ") + ex.what();
+    }
+    fs::remove_all(tmp_dir, ec);
+    return res;
+  }
+
+  bool verify_lidar_and_pbr_contract(const VerifyResult &r, std::vector<std::string> &failures_out) {
+    auto req = [&](bool cond, const std::string &msg) {
+      if (!cond)
+        failures_out.push_back(msg);
+    };
+    req(r.ok, "verify_probe boot: " + r.error);
+    if (!r.ok)
+      return false;
+    req(r.pre_enable_null_ok == 1, "inprocLidarGetPointCloud before device_enable must return NULL");
+    req(std::fabs(r.d_pos_x_init - 2.80) < 0.04, "static +X box expected ~2.80m, got " + std::to_string(r.d_pos_x_init));
+    req(std::fabs(r.d_pos_y_init - 3.80) < 0.04, "dynamic +Y box init expected ~3.80m, got " + std::to_string(r.d_pos_y_init));
+    req(std::fabs(r.d_pos_y_after - 2.30) < 0.04, "dynamic +Y box moved expected ~2.30m, got " + std::to_string(r.d_pos_y_after));
+    req(std::fabs(r.d_neg_x_init - 4.207) < 0.05, "det<0 rotated -X init expected ~4.207m, got " + std::to_string(r.d_neg_x_init));
+    req(std::fabs(r.d_neg_x_after - 3.907) < 0.05, "det<0 rotated -X moved expected ~3.907m, got " + std::to_string(r.d_neg_x_after));
+    req(std::fabs(r.d_neg_y_init - 2.80) < 0.05, "runtime capsule -Y init expected ~2.80m, got " + std::to_string(r.d_neg_y_init));
+    req(std::fabs(r.d_neg_y_after - 2.40) < 0.05,
+        "runtime-rebuilt StaticMesh capsule -Y under --no-rendering expected ~2.40m, got " + std::to_string(r.d_neg_y_after));
+    req(std::fabs(r.d_pos_x_after - r.d_gpu_pos_x) < 0.04,
+        "CPU vs GPU LiDAR +X parity failed: cpu=" + std::to_string(r.d_pos_x_after) + " gpu=" + std::to_string(r.d_gpu_pos_x));
+    req(r.cam_w == 64 && r.cam_h == 48 && r.cam_unique >= 8,
+        "lazy PBR camera flush failed: " + std::to_string(r.cam_w) + "x" + std::to_string(r.cam_h) + " unique=" +
+          std::to_string(r.cam_unique));
+    req(r.ground_max_chroma >= 35,
+        "normal_albedo.png must stay RGB color (not R8/normal from URL), max_chroma=" + std::to_string(r.ground_max_chroma));
+    return failures_out.empty();
+  }
+
+  bool verify_shadow_differential(const VerifyResult &on, const VerifyResult &off, std::string &detail) {
+    if (!on.ok || !off.ok) {
+      detail = !on.ok ? on.error : off.error;
+      return false;
+    }
+    const double delta = off.ground_luma_mean - on.ground_luma_mean;
+    char buf[192];
+    std::snprintf(buf, sizeof(buf), "ground_luma(off=%.2f - on=%.2f) = %+.2f (min>=8.0), hash_diff=%s",
+                  off.ground_luma_mean, on.ground_luma_mean, delta, (on.cam_hash != off.cam_hash) ? "yes" : "NO");
+    detail = buf;
+    return delta >= 8.0 && on.cam_hash != off.cam_hash;
+  }
+
+  bool test_malformed_vrml_graceful(const fs::path &root, const std::string &wbt_content, int tag, std::string &detail) {
+    fs::path tmp_dir = fs::temp_directory_path() / ("wb-badwbt-" + std::to_string(getpid()) + "-" + std::to_string(tag));
+    std::error_code ec;
+    fs::remove_all(tmp_dir, ec);
+    fs::create_directories(tmp_dir / "config/Cyberbotics", ec);
+    fs::path bad_wbt = tmp_dir / "malformed.wbt";
+    fs::path log_out = tmp_dir / "webots.log";
+    if (FILE *fp = std::fopen(bad_wbt.c_str(), "wb")) {
+      std::fwrite(wbt_content.data(), 1, wbt_content.size(), fp);
+      std::fclose(fp);
+    }
+
+    bool has_display = (std::getenv("DISPLAY") && *std::getenv("DISPLAY"));
+    pid_t pid = ::fork();
+    if (pid == 0) {
+      ::setpgid(0, 0);
+      int log_fd = ::open(log_out.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+      if (log_fd >= 0) {
+        ::dup2(log_fd, STDOUT_FILENO);
+        ::dup2(log_fd, STDERR_FILENO);
+        ::close(log_fd);
+      }
+      ::setenv("IRONLARK_NO_WINDOW", "1", 1);
+      ::setenv("QT_QPA_PLATFORM", "xcb", 1);
+      ::setenv("XDG_CONFIG_HOME", (tmp_dir / "config").c_str(), 1);
+      std::string wb = (root / "webots").string();
+      std::string wpath = bad_wbt.string();
+      std::vector<const char *> argv_exec;
+      if (!has_display) {
+        argv_exec.push_back("xvfb-run");
+        argv_exec.push_back("-a");
+      }
+      argv_exec.push_back(wb.c_str());
+      argv_exec.push_back("--batch");
+      argv_exec.push_back("--no-rendering");
+      argv_exec.push_back("--minimize");
+      argv_exec.push_back("--mode=fast");
+      argv_exec.push_back("--stdout");
+      argv_exec.push_back("--stderr");
+      argv_exec.push_back(wpath.c_str());
+      argv_exec.push_back(nullptr);
+      if (has_display)
+        ::execv(wb.c_str(), const_cast<char *const *>(argv_exec.data()));
+      else
+        ::execvp("xvfb-run", const_cast<char *const *>(argv_exec.data()));
+      ::_exit(127);
+    }
+    if (pid < 0) {
+      detail = "fork failed";
+      return false;
+    }
+
+    int st = 0;
+    bool exited = false;
+    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(6);
+    while (std::chrono::steady_clock::now() < deadline) {
+      if (::waitpid(pid, &st, WNOHANG) == pid) {
+        exited = true;
+        break;
+      }
+      std::string log_now = read_file(log_out);
+      if (log_now.find("Failed to load") != std::string::npos || log_now.find("Skipped") != std::string::npos ||
+          log_now.find("terminate called") != std::string::npos) {
+        ::usleep(150000);
+        if (::waitpid(pid, &st, WNOHANG) == pid)
+          exited = true;
+        break;
+      }
+      ::usleep(20000);
+    }
+    if (!exited)
+      kill_pgrp(pid);
+
+    std::string log_txt = read_file(log_out);
+    fs::remove_all(tmp_dir, ec);
+
+    bool crashed = false;
+    if (exited && WIFSIGNALED(st)) {
+      int sig = WTERMSIG(st);
+      if (sig == SIGABRT || sig == SIGSEGV || sig == SIGBUS || sig == SIGILL)
+        crashed = true;
+    }
+    if (exited && WIFEXITED(st) && (WEXITSTATUS(st) == 134 || WEXITSTATUS(st) == 139))
+      crashed = true;
+    if (log_txt.find("terminate called") != std::string::npos || log_txt.find("Aborted") != std::string::npos ||
+        log_txt.find("Segmentation fault") != std::string::npos)
+      crashed = true;
+
+    detail = crashed ? ("CRASHED (" + log_txt.substr(0, 200) + ")") : "graceful parse error (no std::terminate/SIGABRT)";
+    return !crashed;
+  }
+
+  // ============================================================================
   // Tracked-Repo Leak Scanner (zero Python, uses git ls-files)
   // ============================================================================
 
-  std::vector<std::string> scan_tracked_repo_leaks(const fs::path &root, const std::string &home_prefix, int &scanned_files) {
+  std::vector<std::string> scan_tracked_repo_leaks(const fs::path &root, const std::vector<std::string> &leak_prefixes,
+                                                   int &scanned_files) {
     std::vector<std::string> violations;
     scanned_files = 0;
     std::vector<std::string> rels;
@@ -1095,7 +1363,7 @@ namespace {
         continue;
       std::string raw = read_file(full);
       ++scanned_files;
-      auto hits = scan_bytes_for_leaks(raw, home_prefix);
+      auto hits = scan_bytes_for_leaks(raw, leak_prefixes);
       for (const auto &h : hits)
         violations.push_back(rel + ": " + h);
     }
@@ -1114,6 +1382,7 @@ int main(int argc, char **argv) {
   bool dump_measured = false;
   bool ci_mode = false;
   bool render_probe = false;
+  bool verify_checks = false;
   int samples = 3;
 
   for (int i = 1; i < argc; ++i) {
@@ -1124,6 +1393,8 @@ int main(int argc, char **argv) {
       fast_only = false;
     else if (a == "--render-probe")
       render_probe = true;
+    else if (a == "--verify-checks")
+      verify_checks = true;
     else if (a == "--ratchet")
       ratchet = true;
     else if (a == "--dump")
@@ -1140,7 +1411,7 @@ int main(int argc, char **argv) {
       samples = std::max(1, std::atoi(argv[++i]));
     else {
       std::fprintf(stderr,
-                   "Usage: %s [--fast|--runtime] [--render-probe] [--ratchet] [--dump] [--ci] "
+                   "Usage: %s [--fast|--runtime] [--render-probe] [--verify-checks] [--ratchet] [--dump] [--ci] "
                    "[--check-monotone BASE_JSON] [--root DIR] [--budgets FILE] [--samples N]\n",
                    argv[0]);
       return 2;
@@ -1160,8 +1431,72 @@ int main(int argc, char **argv) {
   if (budget_path.empty())
     budget_path = root / "budgets.json";
 
+  if (verify_checks) {
+    std::printf("=== Planted-Bug Self-Verification (--verify-checks) ===\n");
+    int pfail = 0, pchecks = 0;
+    auto pcheck = [&](const std::string &lbl, bool ok, const std::string &det) {
+      ++pchecks;
+      if (!ok)
+        ++pfail;
+      std::printf("  [%s] %-42s %s\n", ok ? " ok " : "FAIL", lbl.c_str(), det.c_str());
+    };
+    const fs::path base_world = root / "tests/inproc_probe/worlds/verify_probe.wbt";
+    const std::string base_txt = read_file(base_world);
+    const fs::path tmp_wdir = root / "tests/inproc_probe/worlds";
+    const fs::path no_shadow_wbt = tmp_wdir / (".tmp_noshadow_" + std::to_string(getpid()) + ".wbt");
+    const fs::path sabotaged_lidar_wbt = tmp_wdir / (".tmp_badlidar_" + std::to_string(getpid()) + ".wbt");
+    {
+      std::string s = base_txt;
+      if (auto pos = s.find("castShadows TRUE"); pos != std::string::npos)
+        s.replace(pos, 16, "castShadows FALSE");
+      if (FILE *fp = std::fopen(no_shadow_wbt.c_str(), "wb")) {
+        std::fwrite(s.data(), 1, s.size(), fp);
+        std::fclose(fp);
+      }
+    }
+    {
+      std::string s = base_txt;
+      if (auto pos = s.find("translation 3.0 0 0.5"); pos != std::string::npos)
+        s.replace(pos, 21, "translation 6.0 0 0.5");
+      if (FILE *fp = std::fopen(sabotaged_lidar_wbt.c_str(), "wb")) {
+        std::fwrite(s.data(), 1, s.size(), fp);
+        std::fclose(fp);
+      }
+    }
+    const int tmo = ci_mode ? 90 : 30;
+    auto r_noshadow = run_verify_world(root, no_shadow_wbt, 301, tmo);
+    auto r_badlidar = run_verify_world(root, sabotaged_lidar_wbt, 302, tmo);
+    std::error_code ec;
+    fs::remove(no_shadow_wbt, ec);
+    fs::remove(sabotaged_lidar_wbt, ec);
+
+    // 1. Shadow differential MUST fail when castShadows is broken/disabled on both runs.
+    std::string sdet;
+    const bool shadow_caught = r_noshadow.ok && !verify_shadow_differential(r_noshadow, r_noshadow, sdet);
+    pcheck("planted_bug shadow_disabled_caught", shadow_caught, "rejected: " + sdet);
+
+    // 2. LiDAR contract MUST fail when obstacle distance is wrong.
+    std::vector<std::string> lfails;
+    const bool lidar_caught = r_badlidar.ok && !verify_lidar_and_pbr_contract(r_badlidar, lfails);
+    pcheck("planted_bug lidar_shift_caught", lidar_caught,
+           lfails.empty() ? "FAILED TO CATCH!" : ("rejected: " + lfails[0]));
+
+    // 3. Monotone budget check MUST fail when a ceiling is loosened.
+    JVal base_b = JParser("{\"a\": 100}").parse();
+    JVal loose_b = JParser("{\"a\": 101}").parse();
+    int checked = 0;
+    std::vector<std::string> mviol;
+    check_monotone_obj(base_b, loose_b, "", checked, mviol);
+    pcheck("planted_bug monotone_loosening_caught", !mviol.empty(),
+           mviol.empty() ? "FAILED TO CATCH!" : ("rejected: " + mviol[0]));
+
+    double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_start).count();
+    std::printf("\nverify-checks: %s (%d checks, %d failed) in %.1f ms\n", pfail == 0 ? "PASS" : "FAIL", pchecks, pfail, ms);
+    return pfail == 0 ? 0 : 1;
+  }
+
   if (render_probe) {
-    std::printf("=== WREN Offscreen Render + Shadow + --twice Determinism Probe ===\n");
+    std::printf("=== WREN Offscreen Render + LiDAR/BVH + Lazy-PBR + Shadow Diff + VRML Probe ===\n");
     ProbeConfig cfg;
     cfg.world_rel = "tests/inproc_probe/worlds/render_probe.wbt";
     cfg.steps = 20;
@@ -1197,6 +1532,52 @@ int main(int argc, char **argv) {
       rcheck("render_probe --twice determinism", !r1.cam_hash.empty() && r1.cam_hash == r2.cam_hash,
              "hash=" + r1.cam_hash + (r1.cam_hash == r2.cam_hash ? " (exact match)" : (" != " + r2.cam_hash)));
     }
+
+    // 2. LiDAR + BVH + negative-scale + runtime StaticMesh + Lazy-PBR + CSM Shadow Differential
+    const fs::path vworld = root / "tests/inproc_probe/worlds/verify_probe.wbt";
+    const fs::path vworld_noshadow =
+      root / "tests/inproc_probe/worlds" / (".tmp_v_noshadow_" + std::to_string(getpid()) + ".wbt");
+    {
+      std::string s = read_file(vworld);
+      if (auto pos = s.find("castShadows TRUE"); pos != std::string::npos)
+        s.replace(pos, 16, "castShadows FALSE");
+      if (FILE *fp = std::fopen(vworld_noshadow.c_str(), "wb")) {
+        std::fwrite(s.data(), 1, s.size(), fp);
+        std::fclose(fp);
+      }
+    }
+    const int tmo = ci_mode ? 90 : 30;
+    auto vr_on = run_verify_world(root, vworld, 200, tmo);
+    auto vr_off = run_verify_world(root, vworld_noshadow, 201, tmo);
+    std::error_code ec;
+    fs::remove(vworld_noshadow, ec);
+
+    std::vector<std::string> vfails;
+    const bool lidar_ok = verify_lidar_and_pbr_contract(vr_on, vfails);
+    if (lidar_ok) {
+      char buf[256];
+      std::snprintf(buf, sizeof(buf),
+                    "static=%.3f dyn=%.3f->%.3f negScale=%.3f->%.3f rtMesh=%.3f->%.3f gpu=%.3f chroma=%lld",
+                    vr_on.d_pos_x_init, vr_on.d_pos_y_init, vr_on.d_pos_y_after, vr_on.d_neg_x_init, vr_on.d_neg_x_after,
+                    vr_on.d_neg_y_init, vr_on.d_neg_y_after, vr_on.d_gpu_pos_x,
+                    static_cast<long long>(vr_on.ground_max_chroma));
+      rcheck("verify_probe lidar_bvh_pbr_contract", true, buf);
+    } else {
+      for (const auto &f : vfails)
+        rcheck("verify_probe lidar_bvh_pbr_contract", false, f);
+    }
+    std::string sdiff_det;
+    rcheck("verify_probe csm_shadow_differential", verify_shadow_differential(vr_on, vr_off, sdiff_det), sdiff_det);
+
+    // 3. Malformed VRML parse tests (must report error gracefully, never std::terminate/SIGABRT)
+    std::string vdet1, vdet2;
+    rcheck("malformed_vrml syntax_error_graceful",
+           test_malformed_vrml_graceful(root, "#VRML_SIM R2025a utf8\nShape { bad_syntax @@@\n", 210, vdet1), vdet1);
+    rcheck("malformed_vrml node_field_throw_graceful",
+           test_malformed_vrml_graceful(
+             root, "#VRML_SIM R2025a utf8\nSolid { children [ Shape { geometry Box { size \"not_a_vec\" } } ] }\n", 211, vdet2),
+           vdet2);
+
     double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_start).count();
     std::printf("\nrender-probe: %s (%d checks, %d failed) in %.1f ms\n", rfail == 0 ? "PASS" : "FAIL", rchecks, rfail,
                 ms);
@@ -1263,7 +1644,7 @@ int main(int argc, char **argv) {
     std::printf("  [%s] %-42s %s\n", ok ? " ok " : "FAIL", label.c_str(), detail.c_str());
   };
 
-  const std::string home_prefix = builder_home_prefix();
+  const std::vector<std::string> leak_prefixes = builder_leak_prefixes(root);
 
   // ==========================================================================
   // 1. Direct ELF64 Binary, Leak & Dependency Gate
@@ -1281,7 +1662,7 @@ int main(int argc, char **argv) {
 
   std::map<std::string, ElfMetrics> elf_res;
   for (const auto &rel : elf_targets) {
-    ElfMetrics m = inspect_elf64(root / rel, home_prefix);
+    ElfMetrics m = inspect_elf64(root / rel, leak_prefixes);
     elf_res[rel] = m;
     if (!m.ok) {
       check_bool(rel, false, m.error);
@@ -1301,7 +1682,7 @@ int main(int argc, char **argv) {
     }
     if (has_budgets && budgets.has("elf") && budgets.at("elf").has(rel)) {
       const auto &b = budgets.at("elf").at(rel);
-      const double sz_mul = ci_mode ? 1.18 : 1.0;
+      const double sz_mul = ci_mode ? 1.10 : 1.0;
       const int64_t small_pad = ci_mode ? 256 : 0;
       check_max_i64(rel + " file_bytes", m.file_bytes, static_cast<int64_t>(std::llround(b.at("file_bytes").num() * sz_mul)));
       check_max_i64(rel + " text_bytes", m.text_bytes, static_cast<int64_t>(std::llround(b.at("text_bytes").num() * sz_mul)));
@@ -1337,6 +1718,8 @@ int main(int argc, char **argv) {
       }
     };
     collect(root / "src/webots");
+    collect(root / "src/wren");
+    collect(root / "src/controller");
     files.push_back(root / "tools/build.py");
 
     std::atomic<size_t> next_idx{0};
@@ -1390,7 +1773,7 @@ int main(int argc, char **argv) {
     }
 
     int repo_scanned = 0;
-    auto repo_leaks = scan_tracked_repo_leaks(root, home_prefix, repo_scanned);
+    auto repo_leaks = scan_tracked_repo_leaks(root, leak_prefixes, repo_scanned);
     if (repo_leaks.empty()) {
       check_bool("tracked_repo_leak_scan (" + std::to_string(repo_scanned) + " files)", true, "0 leaks");
     } else {
@@ -1455,22 +1838,22 @@ int main(int argc, char **argv) {
     check_max_i64("runtime controller_child_procs", rt_med.max_controller_children, 0);
     if (has_budgets && budgets.has("runtime")) {
       const auto &rb = budgets.at("runtime");
-      const double rt_mul = ci_mode ? 2.5 : 1.0;  // shared CI runners may run on software llvmpipe/Xvfb
+      const double rt_mul = ci_mode ? 1.75 : 1.0;  // shared CI runners may run on software llvmpipe/Xvfb
       check_max_dbl("runtime load_to_first_step_ms", rt_med.load_to_first_step_ms,
                     rb.at("load_to_first_step_ms").num() * rt_mul);
       check_max_dbl("runtime step_us_mean", rt_med.step_us_mean, rb.at("step_us_mean").num() * rt_mul);
       if (rb.has("cpu_ms"))
-        check_max_dbl("runtime cpu_ms", rt_med.cpu_ms, rb.at("cpu_ms").num() * (ci_mode ? 4.5 : 1.0));
-      // Under --ci, headless Xvfb runs software Mesa llvmpipe (libLLVM ~180 MB PSS + worker threads).
-      check_max_i64("runtime peak_pss_kb", rt_med.peak_pss_kb, rb.at("peak_pss_kb").i64() + (ci_mode ? 240000 : 0));
+        check_max_dbl("runtime cpu_ms", rt_med.cpu_ms, rb.at("cpu_ms").num() * (ci_mode ? 2.0 : 1.0));
+      // Under --ci, headless Xvfb runs software Mesa llvmpipe (libLLVM ~130 MB PSS + worker threads).
+      check_max_i64("runtime peak_pss_kb", rt_med.peak_pss_kb, rb.at("peak_pss_kb").i64() + (ci_mode ? 160000 : 0));
       if (rb.has("peak_vram_kb") && !ci_mode && rt_med.peak_vram_kb > 0)
         check_max_i64("runtime peak_vram_kb", rt_med.peak_vram_kb, rb.at("peak_vram_kb").i64());
       else if (rb.has("peak_vram_kb"))
         std::printf("  [skip] %-42s (no hardware GPU VRAM counter / --ci)\n", "runtime peak_vram_kb");
-      check_max_i64("runtime max_threads", rt_med.max_threads, rb.at("max_threads").i64() + (ci_mode ? 12 : 0));
+      check_max_i64("runtime max_threads", rt_med.max_threads, rb.at("max_threads").i64() + (ci_mode ? 6 : 0));
       if (rb.has("peak_threads"))
-        check_max_i64("runtime peak_threads", rt_med.peak_threads, rb.at("peak_threads").i64() + (ci_mode ? 12 : 0));
-      check_max_i64("runtime max_fds", rt_med.max_fds, rb.at("max_fds").i64() + (ci_mode ? 8 : 0));
+        check_max_i64("runtime peak_threads", rt_med.peak_threads, rb.at("peak_threads").i64() + (ci_mode ? 6 : 0));
+      check_max_i64("runtime max_fds", rt_med.max_fds, rb.at("max_fds").i64() + (ci_mode ? 6 : 0));
     } else {
       std::printf("  [info] load_ms=%.2f step_us=%.2f cpu_ms=%.1f pss_kb=%lld vram_kb=%lld threads=%lld "
                   "peak_threads=%lld fds=%lld children=%lld\n",

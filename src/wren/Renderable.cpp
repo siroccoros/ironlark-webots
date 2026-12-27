@@ -147,7 +147,7 @@ namespace wren {
 
     const primitive::Aabb local = mMesh->recomputeAabb(mParent->scale());
     const glm::vec3 localCenter = 0.5f * (local.mBounds[0] + local.mBounds[1]);
-    const glm::vec3 localHalf = 0.5f * (local.mBounds[1] - local.mBounds[0]);
+    const glm::vec3 localHalf = glm::abs(0.5f * (local.mBounds[1] - local.mBounds[0]));
     const glm::mat3 rot = glm::mat3_cast(mParent->orientation());
     const glm::vec3 worldCenter = rot * localCenter + mParent->position();
     const glm::vec3 worldHalf(
@@ -237,6 +237,7 @@ namespace wren {
   }
 
   Renderable::~Renderable() {
+    Scene::notifyRenderableDestroyed(this);
   }
 
   void Renderable::setupAndRender(const ShaderProgram *program) {

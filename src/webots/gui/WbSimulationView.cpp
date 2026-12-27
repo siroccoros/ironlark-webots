@@ -546,6 +546,8 @@ void WbSimulationView::toggleRecordingIcon() {
 
 void WbSimulationView::startVideoCapture(const QString &fileName, int codec, int width, int height, int quality,
                                          int acceleration, bool showCaption) {
+  showRenderingIfNecessary();
+  WbImageTexture::flushDeferredTextures();
   WbVideoRecorder *videoRecorder = WbVideoRecorder::instance();
   const bool success = videoRecorder->initRecording(this, WbWorld::instance()->worldInfo()->basicTimeStep(),
                                                     QSize(width, height), quality, codec, acceleration, showCaption, fileName);
@@ -554,12 +556,13 @@ void WbSimulationView::startVideoCapture(const QString &fileName, int codec, int
     mRecordingTimer->start(800);
     toggleMovieAction(true);
     mTakeScreenshotAction->setEnabled(false);
-    showRenderingIfNecessary();
     WbMainWindow *mainWindow = dynamic_cast<WbMainWindow *>(parentWidget());
     if (mainWindow->isMinimized()) {
       mWasMinimized = true;
       mainWindow->showMaximized();
     }
+  } else {
+    restoreNoRenderingIfNecessary();
   }
 }
 
@@ -678,7 +681,8 @@ void WbSimulationView::takeScreenshotAndSaveAs(const QString &fileName, int qual
   // we must ensure the OpenGL context is correct, delaying the screenshot like
   // we do for movies. We can only ask for a screenshot if the view3D is definitely
   // ready.
-  if (WbSimulationState::instance()->isPaused() && mIsDecorationVisible) {
+  WbImageTexture::flushDeferredTextures();
+  if (WbSimulationState::instance()->isPaused() && mIsDecorationVisible && WbSimulationState::instance()->isRendering()) {
     writeScreenshot();
     return;
   }

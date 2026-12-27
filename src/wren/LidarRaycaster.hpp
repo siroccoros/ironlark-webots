@@ -17,7 +17,7 @@
 #include <thread>
 #include <vector>
 
-#ifdef __AVX2__
+#if defined(__AVX2__) && defined(__FMA__)
 #include <immintrin.h>
 #endif
 
@@ -90,7 +90,7 @@ namespace wren {
         const glm::vec3 e1 = p1 - p0;
         const glm::vec3 e2 = p2 - p0;
         const glm::vec3 cr = glm::cross(e1, e2);
-        if (glm::dot(cr, cr) <= 1e-20f)
+        if (glm::dot(cr, cr) <= 1e-24f)
           continue;
 
         InputTri bt;
@@ -304,7 +304,8 @@ namespace wren {
     const float tz0 = (bmin[2] - o[2]) * invD[2];
     const float tz1 = (bmax[2] - o[2]) * invD[2];
     const float t0 = std::max({tMin, std::min(tx0, tx1), std::min(ty0, ty1), std::min(tz0, tz1)});
-    const float t1 = std::min({tMax, std::max(tx0, tx1), std::max(ty0, ty1), std::max(tz0, tz1)});
+    const float t1Box = std::min({std::max(tx0, tx1), std::max(ty0, ty1), std::max(tz0, tz1)}) * 1.00000024f;
+    const float t1 = std::min(tMax, t1Box);
     return (t1 >= t0) ? t0 : 1e30f;
   }
 
@@ -337,7 +338,7 @@ namespace wren {
           const float py = d[2] * tr.e2[0] - d[0] * tr.e2[2];
           const float pz = d[0] * tr.e2[1] - d[1] * tr.e2[0];
           const float det = tr.e1[0] * px + tr.e1[1] * py + tr.e1[2] * pz;
-          if (fc ? ((fl ? -det : det) < 1e-8f) : (std::abs(det) < 1e-8f))
+          if (fc ? ((fl ? -det : det) < 1e-12f) : (std::abs(det) < 1e-12f))
             continue;
           const float invDet = 1.0f / det;
           const float tx = o[0] - tr.v0[0];
@@ -382,7 +383,7 @@ namespace wren {
     }
   }
 
-#ifdef __AVX2__
+#if defined(__AVX2__) && defined(__FMA__)
   // AVX2 8-ray coherent packet traversal (shared origin, 8 adjacent azimuth rays).
   inline int packetBoxHitMask(const float bmin[3], const float bmax[3], __m256 ox, __m256 oy, __m256 oz, __m256 ix, __m256 iy,
                               __m256 iz, __m256 tNearV, __m256 tBestV, float &minT0) {
@@ -395,8 +396,10 @@ namespace wren {
 
     const __m256 t0 = _mm256_max_ps(
       tNearV, _mm256_max_ps(_mm256_min_ps(tx0, tx1), _mm256_max_ps(_mm256_min_ps(ty0, ty1), _mm256_min_ps(tz0, tz1))));
-    const __m256 t1 = _mm256_min_ps(
-      tBestV, _mm256_min_ps(_mm256_max_ps(tx0, tx1), _mm256_min_ps(_mm256_max_ps(ty0, ty1), _mm256_max_ps(tz0, tz1))));
+    const __m256 t1Box = _mm256_mul_ps(
+      _mm256_min_ps(_mm256_max_ps(tx0, tx1), _mm256_min_ps(_mm256_max_ps(ty0, ty1), _mm256_max_ps(tz0, tz1))),
+      _mm256_set1_ps(1.00000024f));
+    const __m256 t1 = _mm256_min_ps(tBestV, t1Box);
     const __m256 hit = _mm256_cmp_ps(t1, t0, _CMP_GE_OQ);
     const int mask = _mm256_movemask_ps(hit);
     if (!mask) {
@@ -439,8 +442,8 @@ namespace wren {
       return;
 
     const __m256 zeroV = _mm256_setzero_ps();
-    const __m256 epsPosV = _mm256_set1_ps(1e-8f);
-    const __m256 epsNegV = _mm256_set1_ps(-1e-8f);
+    const __m256 epsPosV = _mm256_set1_ps(1e-12f);
+    const __m256 epsNegV = _mm256_set1_ps(-1e-12f);
     const __m256 signMask = _mm256_set1_ps(-0.0f);
 
     const RayTri *tris = bvh.tris.data();
@@ -569,32 +572,50 @@ namespace wren {
         mDynamicKeys.insert(it, renderable);
     }
 
+    void forgetRenderable(const void *renderable) {
+      auto it = std::lower_bound(mDynamicKeys.begin(), mDynamicKeys.end(), renderable);
+      if (it != mDynamicKeys.end() && *it == renderable)
+        mDynamicKeys.erase(it);
+    }
+
+    static bool mat4Equal(const glm::mat4 &a, const glm::mat4 &b) {
+      const float *pa = &a[0][0];
+      const float *pb = &b[0][0];
+      for (int k = 0; k < 16; ++k) {
+        if (pa[k] != pb[k])  // float compare treats -0.0f == +0.0f
+          return false;
+      }
+      return true;
+    }
+
     // Check if the static renderable list & matrices still match what was baked into mStaticBvh.
     // Any renderable whose matrix changed is automatically promoted to dynamic so it never triggers future rebuilds!
     bool checkStaticValid(const std::vector<StaticRecord> &cur) {
       if (!mBuiltStatic)
         return false;
-      if (cur.size() != mStaticRecords.size()) {
-        for (const auto &c : cur) {
-          auto it = std::lower_bound(mStaticRecords.begin(), mStaticRecords.end(), c.renderable,
-                                     [](const StaticRecord &r, const void *key) { return r.renderable < key; });
-          if (it != mStaticRecords.end() && it->renderable == c.renderable &&
-              std::memcmp(&it->model, &c.model, sizeof(glm::mat4)) != 0)
-            markDynamic(c.renderable);
+      bool valid = (cur.size() == mStaticRecords.size());
+      if (valid) {
+        for (size_t i = 0; i < cur.size(); ++i) {
+          if (cur[i].renderable != mStaticRecords[i].renderable || cur[i].meshKey != mStaticRecords[i].meshKey ||
+              cur[i].flags != mStaticRecords[i].flags) {
+            valid = false;
+            break;
+          }
+          if (!mat4Equal(cur[i].model, mStaticRecords[i].model)) {
+            markDynamic(cur[i].renderable);
+            valid = false;
+          }
         }
-        return false;
+        if (valid)
+          return true;
       }
-      bool promoted = false;
-      for (size_t i = 0; i < cur.size(); ++i) {
-        if (cur[i].renderable != mStaticRecords[i].renderable || cur[i].meshKey != mStaticRecords[i].meshKey ||
-            cur[i].flags != mStaticRecords[i].flags)
-          return false;
-        if (std::memcmp(&cur[i].model, &mStaticRecords[i].model, sizeof(glm::mat4)) != 0) {
-          markDynamic(cur[i].renderable);
-          promoted = true;
-        }
+      for (const auto &c : cur) {
+        auto it = std::lower_bound(mStaticRecords.begin(), mStaticRecords.end(), c.renderable,
+                                   [](const StaticRecord &r, const void *key) { return r.renderable < key; });
+        if (it != mStaticRecords.end() && it->renderable == c.renderable && !mat4Equal(it->model, c.model))
+          markDynamic(c.renderable);
       }
-      return !promoted;
+      return false;
     }
 
     void setStaticBvh(std::vector<StaticRecord> &&records, const std::vector<FlatBvh::InputTri> &worldTris) {
@@ -650,7 +671,7 @@ namespace wren {
 
       auto runRange = [&](int beg, int end) {
         int i = beg;
-#ifdef __AVX2__
+#if defined(__AVX2__) && defined(__FMA__)
         const __m256 ox = _mm256_set1_ps(origin[0]);
         const __m256 oy = _mm256_set1_ps(origin[1]);
         const __m256 oz = _mm256_set1_ps(origin[2]);
@@ -699,8 +720,11 @@ namespace wren {
             float d = tBest[k];
             if (d < minRange || d >= maxRange)
               d = INFINITY;
-            else if (quantize)
+            else if (quantize) {
               d = std::floor(d * invRes + 0.5f) * rangeResolution;
+              if (d < minRange || d >= maxRange)
+                d = INFINITY;
+            }
             outRanges[i + k] = d;
           }
         }
@@ -736,8 +760,11 @@ namespace wren {
           float d = tBest;
           if (d < minRange || d >= maxRange)
             d = INFINITY;
-          else if (quantize)
+          else if (quantize) {
             d = std::floor(d * invRes + 0.5f) * rangeResolution;
+            if (d < minRange || d >= maxRange)
+              d = INFINITY;
+          }
           outRanges[i] = d;
         }
       };

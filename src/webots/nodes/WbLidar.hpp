@@ -176,9 +176,10 @@ private:
   void applyCpuRangeNoise(float *data, int count);
 
   WbLidarPoint *pointArray() {
-    return mIsRemoteExternController ?
-             mTcpCloudPoints :
-             reinterpret_cast<WbLidarPoint *>(lidarImage() + actualHorizontalResolution() * actualNumberOfLayers());
+    if (mIsRemoteExternController)
+      return mTcpCloudPoints;
+    float *img = lidarImage();
+    return img ? reinterpret_cast<WbLidarPoint *>(img + actualHorizontalResolution() * actualNumberOfLayers()) : NULL;
   }
 
   // WREN methods

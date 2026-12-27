@@ -16,6 +16,7 @@
 #include "WbSimulationState.hpp"
 
 #include "WbDragSolidEvent.hpp"
+#include "WbImageTexture.hpp"
 #include "WbIronlarkProf.hpp"
 #include "WbLensFlare.hpp"
 #include "WbLightRepresentation.hpp"
@@ -243,6 +244,8 @@ void WbWrenWindow::renderNow(bool culling, bool offScreen) {
     return;
   if (!offScreen && !WbSimulationState::instance()->isRendering())
     return;
+  if (offScreen)
+    WbImageTexture::flushDeferredTextures();
 
   static int first = true;
 #ifdef __APPLE__
@@ -350,8 +353,9 @@ void WbWrenWindow::flipAndScaleDownImageBuffer(const unsigned char *source, unsi
 QImage WbWrenWindow::grabWindowBufferNow() {
   WbWrenOpenGlContext::makeWrenCurrent();
 
-  const int destinationWidth = width();
-  const int destinationHeight = height();
+  WrViewport *vp = wr_scene_get_viewport(wr_scene_get_instance());
+  const int destinationWidth = std::max(1, wr_viewport_get_width(vp));
+  const int destinationHeight = std::max(1, wr_viewport_get_height(vp));
   if (mSnapshotBuffer == NULL || destinationWidth != mSnapshotBufferWidth || destinationHeight != mSnapshotBufferHeight) {
     delete[] mSnapshotBuffer;
     mSnapshotBufferWidth = destinationWidth;
@@ -372,8 +376,9 @@ QImage WbWrenWindow::grabWindowBufferNow() {
 void WbWrenWindow::initVideoPBO() {
   WbWrenOpenGlContext::makeWrenCurrent();
 
-  mVideoWidth = width();
-  mVideoHeight = height();
+  WrViewport *vp = wr_scene_get_viewport(wr_scene_get_instance());
+  mVideoWidth = std::max(1, wr_viewport_get_width(vp));
+  mVideoHeight = std::max(1, wr_viewport_get_height(vp));
   const int size = 4 * mVideoWidth * mVideoHeight;
   wr_scene_init_frame_capture(wr_scene_get_instance(), PBO_COUNT, mVideoPBOIds, size);
   mVideoPBOIndex = -1;

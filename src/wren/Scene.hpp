@@ -47,7 +47,15 @@ namespace wren {
     enum FogDepthType { FOG_DEPTH_TYPE_PLANE, FOG_DEPTH_TYPE_POINT };
 
     static Scene *instance();
-    static void destroy() { delete cInstance; }
+    static void destroy() {
+      Scene *inst = cInstance;
+      cInstance = NULL;
+      delete inst;
+    }
+    static void notifyRenderableDestroyed(const Renderable *r) {
+      if (cInstance)
+        cInstance->mLidarRaycaster.forgetRenderable(r);
+    }
 
     static void init();
     void reset();
@@ -110,20 +118,20 @@ namespace wren {
     void initShadowMap();
     void cleanupShadowMap();
     int findShadowDirectionalLight() const;
-    void renderShadowMaps(int dirLightIdx);
+    bool renderShadowMaps(int dirLightIdx);
 
     RenderQueueIterator partitionByVisibility(RenderQueueIterator first, RenderQueueIterator last);
     RenderQueueIterator partitionByViewability(RenderQueueIterator first, RenderQueueIterator last);
     static RenderQueueIterator partitionByTranslucency(RenderQueueIterator first, RenderQueueIterator last);
     static RenderQueueIterator partitionByUseMaterial(RenderQueueIterator first, RenderQueueIterator last);
-    static RenderQueueIterator partitionByStencilProgram(RenderQueueIterator first, RenderQueueIterator last);
     static RenderQueueIterator partitionByShadowReceiving(RenderQueueIterator first, RenderQueueIterator last);
 
     static void sortRenderQueueByState(RenderQueueIterator first, RenderQueueIterator last);
     void sortRenderQueueByDistance(RenderQueueIterator first, RenderQueueIterator last) const;
 
     static void renderDefault(RenderQueueIterator first, RenderQueueIterator last, bool disableDepthTest = false);
-    static void renderTranslucent(RenderQueueIterator first, RenderQueueIterator last, bool disableDepthTest = false);
+    void renderTranslucent(RenderQueueIterator first, RenderQueueIterator last, bool disableDepthTest = false,
+                           bool shadowsActive = false);
 
     static Scene *cInstance;
 

@@ -94,11 +94,7 @@ enum SHADER {
   SHADER_OVERLAY,
   SHADER_PASS_THROUGH,
   SHADER_PBR,
-  SHADER_PBR_STENCIL_AMBIENT_EMISSIVE,
-  SHADER_PBR_STENCIL_DIFFUSE_SPECULAR,
   SHADER_PHONG,
-  SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE,
-  SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR,
   SHADER_PICKING,
   SHADER_POINT_SET,
   SHADER_RANGE_NOISE,
@@ -848,95 +844,6 @@ WrShaderProgram *WbWrenShaders::pbrShader() {
   return gShaders[SHADER_PBR];
 }
 
-WrShaderProgram *WbWrenShaders::pbrStencilAmbientEmissiveShader() {
-  if (!gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE]) {
-    gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE] = wr_shader_program_new();
-
-    // base color texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE0);
-    // roughness texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE1);
-    // metalness texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE2);
-    // occlusion map
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE3);
-    // normal map
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE4);
-    // BRDF LUT
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE5);
-    // emissive texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE6);
-    // background texture (for displays)
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE7);
-    // pen texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE8);
-    // irradiance cubemap
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE_CUBE0);
-    // specular cubemap
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM);
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE_TRANSFORM);
-
-    const bool defaultBoolValue = false;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], "reverseNormals",
-                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_BOOL,
-                                            reinterpret_cast<const char *>(&defaultBoolValue));
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], "wireframeRendering",
-                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_BOOL,
-                                            reinterpret_cast<const char *>(&defaultBoolValue));
-
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE],
-                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_MATERIAL_PBR);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE],
-                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
-
-    ::buildShader(gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE], QFileInfo("gl:shaders/pbr_stencil_ambient_emissive.vert"),
-                  QFileInfo("gl:shaders/pbr_stencil_ambient_emissive.frag"));
-  }
-
-  return gShaders[SHADER_PBR_STENCIL_AMBIENT_EMISSIVE];
-}
-
-WrShaderProgram *WbWrenShaders::pbrStencilDiffuseSpecularShader() {
-  if (!gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR]) {
-    gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR] = wr_shader_program_new();
-
-    // base color texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE0);
-    // roughness texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE1);
-    // metalness texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE2);
-    // occlusion map
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE3);
-    // normal map
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE4);
-    // background texture (for displays)
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE7);
-    // pen texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE8);
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM);
-    wr_shader_program_use_uniform(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE_TRANSFORM);
-
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR],
-                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_MATERIAL_PBR);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_BUFFER_LIGHTS);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR],
-                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_LIGHT_RENDERABLE);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR],
-                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
-
-    const bool defaultBoolValue = false;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR], "reverseNormals",
-                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_BOOL,
-                                            reinterpret_cast<const char *>(&defaultBoolValue));
-
-    ::buildShader(gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR], QFileInfo("gl:shaders/pbr_stencil_diffuse_specular.vert"),
-                  QFileInfo("gl:shaders/pbr_stencil_diffuse_specular.frag"));
-  }
-
-  return gShaders[SHADER_PBR_STENCIL_DIFFUSE_SPECULAR];
-}
-
 WrShaderProgram *WbWrenShaders::phongShader() {
   if (!gShaders[SHADER_PHONG]) {
     gShaders[SHADER_PHONG] = wr_shader_program_new();
@@ -960,70 +867,6 @@ WrShaderProgram *WbWrenShaders::phongShader() {
   }
 
   return gShaders[SHADER_PHONG];
-}
-
-WrShaderProgram *WbWrenShaders::phongStencilAmbientEmissiveShader() {
-  if (!gShaders[SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE]) {
-    gShaders[SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE] = wr_shader_program_new();
-
-    // main texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE0);
-    // pen texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE1);
-    // background texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE2);
-    wr_shader_program_use_uniform(gShaders[SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM);
-    wr_shader_program_use_uniform(gShaders[SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_TEXTURE_TRANSFORM);
-
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE],
-                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_MATERIAL_PHONG);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE], WR_GLSL_LAYOUT_UNIFORM_BUFFER_LIGHTS);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE],
-                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
-
-    const bool defaultBoolValue = false;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE], "reverseNormals",
-                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_BOOL,
-                                            reinterpret_cast<const char *>(&defaultBoolValue));
-
-    ::buildShader(gShaders[SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE], QFileInfo("gl:shaders/phong_stencil_ambient_emissive.vert"),
-                  QFileInfo("gl:shaders/phong_stencil_ambient_emissive.frag"));
-  }
-
-  return gShaders[SHADER_PHONG_STENCIL_AMBIENT_EMISSIVE];
-}
-
-WrShaderProgram *WbWrenShaders::phongStencilDiffuseSpecularShader() {
-  if (!gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR]) {
-    gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR] = wr_shader_program_new();
-
-    // main texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE0);
-    // pen texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE1);
-    // background texture
-    wr_shader_program_use_uniform(gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE2);
-    wr_shader_program_use_uniform(gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_MODEL_TRANSFORM);
-    wr_shader_program_use_uniform(gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_TEXTURE_TRANSFORM);
-
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR],
-                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_MATERIAL_PHONG);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR], WR_GLSL_LAYOUT_UNIFORM_BUFFER_LIGHTS);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR],
-                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_LIGHT_RENDERABLE);
-    wr_shader_program_use_uniform_buffer(gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR],
-                                         WR_GLSL_LAYOUT_UNIFORM_BUFFER_CAMERA_TRANSFORMS);
-
-    const bool defaultBoolValue = false;
-    wr_shader_program_create_custom_uniform(gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR], "reverseNormals",
-                                            WR_SHADER_PROGRAM_UNIFORM_TYPE_BOOL,
-                                            reinterpret_cast<const char *>(&defaultBoolValue));
-
-    ::buildShader(gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR], QFileInfo("gl:shaders/phong_stencil_diffuse_specular.vert"),
-                  QFileInfo("gl:shaders/phong_stencil_diffuse_specular.frag"));
-  }
-
-  return gShaders[SHADER_PHONG_STENCIL_DIFFUSE_SPECULAR];
 }
 
 WrShaderProgram *WbWrenShaders::pickingShader() {

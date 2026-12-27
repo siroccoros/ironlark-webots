@@ -55,11 +55,7 @@ namespace WbWrenShaders {
   WrShaderProgram *overlayShader();
   WrShaderProgram *passThroughShader();
   WrShaderProgram *pbrShader();
-  WrShaderProgram *pbrStencilAmbientEmissiveShader();
-  WrShaderProgram *pbrStencilDiffuseSpecularShader();
   WrShaderProgram *phongShader();
-  WrShaderProgram *phongStencilAmbientEmissiveShader();
-  WrShaderProgram *phongStencilDiffuseSpecularShader();
   WrShaderProgram *pickingShader();
   WrShaderProgram *pointSetShader();
   WrShaderProgram *rangeNoiseShader();

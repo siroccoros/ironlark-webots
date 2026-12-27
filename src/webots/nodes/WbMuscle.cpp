@@ -298,8 +298,6 @@ void WbMuscle::createWrenObjects() {
   wr_phong_material_set_ambient(mMaterial, ambientColor);
   wr_material_set_texture(mMaterial, WR_TEXTURE(mTexture), 0);
   wr_material_set_default_program(mMaterial, WbWrenShaders::phongShader());
-  wr_material_set_stencil_ambient_emissive_program(mMaterial, WbWrenShaders::phongStencilAmbientEmissiveShader());
-  wr_material_set_stencil_diffuse_specular_program(mMaterial, WbWrenShaders::phongStencilDiffuseSpecularShader());
 
   mRenderable = wr_renderable_new();
   wr_renderable_set_mesh(mRenderable, WR_MESH(mMesh));

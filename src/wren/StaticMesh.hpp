@@ -61,6 +61,7 @@ namespace wren {
     int vertexCount() const;
     int indexCount() const;
 
+    void setup();
     void bind() override;
     void release() override;
     void render(unsigned int drawingMode) override;
@@ -71,15 +72,20 @@ namespace wren {
     primitive::Sphere recomputeBoundingSphere(const glm::vec3 &scale = gVec3Ones) override;
     void computeBoundingVolumes();
 
-    const std::vector<glm::vec3> &rayCoords() const { return mCacheData->mRayCoords; }
-    const std::vector<unsigned int> &rayIndices() const { return mCacheData->mRayIndices; }
+    const std::vector<glm::vec3> &rayCoords() const {
+      return (mCacheData && !mCacheData->mRayCoords.empty()) ? mCacheData->mRayCoords : mCoords;
+    }
+    const std::vector<unsigned int> &rayIndices() const {
+      return (mCacheData && !mCacheData->mRayIndices.empty()) ? mCacheData->mRayIndices : mIndices;
+    }
     const FlatBvh *lazyBlas() const {
-      if (!mCacheData || mCacheData->mRayIndices.size() < 3)
+      const auto &rc = rayCoords();
+      const auto &ri = rayIndices();
+      if (!mCacheData || ri.size() < 3)
         return NULL;
       if (!mCacheData->mBlas) {
         auto b = std::make_unique<FlatBvh>();
-        b->buildSingleMesh(mCacheData->mRayCoords.data(), mCacheData->mRayCoords.size(), mCacheData->mRayIndices.data(),
-                           mCacheData->mRayIndices.size());
+        b->buildSingleMesh(rc.data(), rc.size(), ri.data(), ri.size());
         mCacheData->mBlas = std::move(b);
       }
       return mCacheData->mBlas->empty() ? NULL : mCacheData->mBlas.get();
