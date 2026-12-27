@@ -410,13 +410,28 @@ void WbLidar::applyCpuRangeNoise(float *data, int count) {
   uint64_t s3 = mNoiseRngState[3];
   const float minR = static_cast<float>(minRange());
   const float maxR = static_cast<float>(maxRange());
+  const float res = static_cast<float>(mResolution->value());
+  const bool quantize = (res > 0.0f);
+  const float invRes = quantize ? (1.0f / res) : 0.0f;
+
+  auto next24 = [&]() -> uint32_t {
+    const uint64_t r = s0 + s3;
+    const uint64_t t = s1 << 17;
+    s2 ^= s0;
+    s3 ^= s1;
+    s1 ^= s2;
+    s0 ^= s3;
+    s2 ^= t;
+    s3 = rotl64(s3, 45);
+    return static_cast<uint32_t>(r >> 40);
+  };
 
   bool hasSpare = false;
   float spare = 0.0f;
 
   for (int i = 0; i < count; ++i) {
     const float d = data[i];
-    if (!(d > minR && d < maxR))
+    if (!(d >= minR && d < maxR))
       continue;
     float g;
     if (hasSpare) {
@@ -425,16 +440,8 @@ void WbLidar::applyCpuRangeNoise(float *data, int count) {
     } else {
       float u1, u2, s;
       do {
-        const uint64_t r = s0 + s3;
-        const uint64_t t = s1 << 17;
-        s2 ^= s0;
-        s3 ^= s1;
-        s1 ^= s2;
-        s0 ^= s3;
-        s2 ^= t;
-        s3 = rotl64(s3, 45);
-        u1 = static_cast<float>(r & 0xFFFFFFu) * (2.0f / 16777216.0f) - 1.0f;
-        u2 = static_cast<float>((r >> 24) & 0xFFFFFFu) * (2.0f / 16777216.0f) - 1.0f;
+        u1 = static_cast<float>(next24()) * (2.0f / 16777216.0f) - 1.0f;
+        u2 = static_cast<float>(next24()) * (2.0f / 16777216.0f) - 1.0f;
         s = u1 * u1 + u2 * u2;
       } while (s >= 1.0f || s <= 1e-30f);
       const float fac = sigma * std::sqrt(-2.0f * std::log(s) / s);
@@ -442,8 +449,17 @@ void WbLidar::applyCpuRangeNoise(float *data, int count) {
       spare = u2 * fac;
       hasSpare = true;
     }
-    const float nd = d + g;
-    data[i] = (nd >= minR && nd < maxR) ? nd : INFINITY;
+    float nd = d + g;
+    if (nd < minR || nd >= maxR) {
+      data[i] = INFINITY;
+      continue;
+    }
+    if (quantize) {
+      nd = std::floor(nd * invRes + 0.5f) * res;
+      if (nd < minR || nd >= maxR)
+        nd = INFINITY;
+    }
+    data[i] = nd;
   }
 
   mNoiseRngState[0] = s0;
@@ -475,7 +491,7 @@ void WbLidar::ensureRayTable() {
   mRayDirZ.resize(total);
 
   const double dphi = (numberOfLayers > 1) ? (-vFov / (numberOfLayers - 1)) : 0.0;
-  const double phi0 = ((numberOfLayers > 1) ? (vFov * 0.5) : 0.0) + mCurrentTiltAngle;
+  const double phi0 = (numberOfLayers > 1) ? (vFov * 0.5) : 0.0;
   const double w = width();
   const double dtheta = mIsActuallyRotating ? (-2.0 * M_PI / static_cast<double>(resolution)) : (-hFov / w);
   const double thetaBase = mIsActuallyRotating ? (-M_PI) : (hFov * 0.5 + dtheta * 0.5);
@@ -488,16 +504,32 @@ void WbLidar::ensureRayTable() {
     sinTheta[x] = std::sin(theta);
   }
 
+  const bool hasTilt = (mCurrentTiltAngle != 0.0);
+  const double cosTilt = hasTilt ? std::cos(mCurrentTiltAngle) : 1.0;
+  const double sinTilt = hasTilt ? std::sin(mCurrentTiltAngle) : 0.0;
+
   for (int i = 0; i < numberOfLayers; ++i) {
     const double phi = phi0 + i * dphi;
     const double cosPhi = std::cos(phi);
     const double sinPhi = std::sin(phi);
     const size_t row = static_cast<size_t>(i) * static_cast<size_t>(resolution);
-    const float sz = static_cast<float>(sinPhi);
-    for (int x = 0; x < resolution; ++x) {
-      mRayDirX[row + x] = static_cast<float>(cosTheta[x] * cosPhi);
-      mRayDirY[row + x] = static_cast<float>(sinTheta[x] * cosPhi);
-      mRayDirZ[row + x] = sz;
+    if (!hasTilt) {
+      const float sz = static_cast<float>(sinPhi);
+      for (int x = 0; x < resolution; ++x) {
+        mRayDirX[row + x] = static_cast<float>(cosTheta[x] * cosPhi);
+        mRayDirY[row + x] = static_cast<float>(sinTheta[x] * cosPhi);
+        mRayDirZ[row + x] = sz;
+      }
+    } else {
+      // Match GPU cubemap Y-axis pitch rotation: R_y(tilt) * (rx, ry, rz).
+      for (int x = 0; x < resolution; ++x) {
+        const double rx = cosTheta[x] * cosPhi;
+        const double ry = sinTheta[x] * cosPhi;
+        const double rz = sinPhi;
+        mRayDirX[row + x] = static_cast<float>(rx * cosTilt + rz * sinTilt);
+        mRayDirY[row + x] = static_cast<float>(ry);
+        mRayDirZ[row + x] = static_cast<float>(-rx * sinTilt + rz * cosTilt);
+      }
     }
   }
 }
@@ -533,10 +565,11 @@ void WbLidar::computeValue() {
   ensureRayTable();
   float *data = mIsRemoteExternController ? mTcpImage : lidarImage();
   const int count = actualHorizontalResolution() * actualNumberOfLayers();
+  // When noise > 0, defer quantization until after applyCpuRangeNoise() (matching GPU order).
+  const float rayRes = (mNoise->value() > 0.0) ? -1.0f : static_cast<float>(mResolution->value());
   wr_scene_raycast_depth(wr_scene_get_instance(), wrenNode(), WbWrenRenderingContext::VM_WEBOTS_RANGE_CAMERA, mRayDirX.data(),
                          mRayDirY.data(), mRayDirZ.data(), count, static_cast<float>(nearValue()),
-                         static_cast<float>(minRange()), static_cast<float>(maxRange()),
-                         static_cast<float>(mResolution->value()), data);
+                         static_cast<float>(minRange()), static_cast<float>(maxRange()), rayRes, data);
   if (mNoise->value() > 0.0)
     applyCpuRangeNoise(data, count);
 
@@ -688,6 +721,12 @@ void WbLidar::createWrenCamera() {
   mIsActuallyRotating = mType->value().startsWith('r', Qt::CaseInsensitive);
 
   if (useCpuRaycaster()) {
+    if (mWrenCamera) {
+      disconnect(mWrenCamera, &WbWrenCamera::cameraInitialized, this, &WbLidar::applyCameraSettingsToWren);
+      disconnect(mWrenCamera, &WbWrenCamera::cameraInitialized, this, &WbLidar::updateOrientation);
+      delete mWrenCamera;
+      mWrenCamera = NULL;
+    }
     mCurrentTiltAngle = mTiltAngle->value();
     return;
   }

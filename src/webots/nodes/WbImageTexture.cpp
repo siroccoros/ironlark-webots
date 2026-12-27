@@ -28,6 +28,7 @@
 #include "WbMFString.hpp"
 #include "WbMathsUtilities.hpp"
 #include "WbNetwork.hpp"
+#include "WbPbrAppearance.hpp"
 #include "WbPreferences.hpp"
 #include "WbRgb.hpp"
 #include "WbSFBool.hpp"
@@ -62,26 +63,31 @@ void WbImageTexture::resetDeferredState() {
   gDeferredTextures.clear();
 }
 
+bool WbImageTexture::isDeferringLoads() {
+  return gDeferTextureLoads;
+}
+
 void WbImageTexture::flushDeferredTextures() {
-  if (!gDeferTextureLoads && gDeferredTextures.isEmpty())
-    return;
+  const bool wasDeferring = gDeferTextureLoads;
   gDeferTextureLoads = false;
-  if (gDeferredTextures.isEmpty())
-    return;
-  QList<WbImageTexture *> pending;
-  pending.swap(gDeferredTextures);
-  WbFastImageDecoder::PreloadPool::instance().beginAsync();
-  for (WbImageTexture *tex : pending)
-    WbFastImageDecoder::PreloadPool::instance().enqueueTextureNode(tex);
-  WbWrenOpenGlContext::makeWrenCurrent();
-  for (WbImageTexture *tex : pending) {
-    tex->mDeferredLoad = false;
-    tex->updateWrenTexture();
-    if (tex->isPostFinalizedCalled())
-      emit tex->changed();
+  if (!gDeferredTextures.isEmpty()) {
+    QList<WbImageTexture *> pending;
+    pending.swap(gDeferredTextures);
+    WbFastImageDecoder::PreloadPool::instance().beginAsync();
+    for (WbImageTexture *tex : pending)
+      WbFastImageDecoder::PreloadPool::instance().enqueueTextureNode(tex);
+    WbWrenOpenGlContext::makeWrenCurrent();
+    for (WbImageTexture *tex : pending) {
+      tex->mDeferredLoad = false;
+      tex->updateWrenTexture();
+      if (tex->isPostFinalizedCalled())
+        emit tex->changed();
+    }
+    WbWrenOpenGlContext::doneWren();
+    WbFastImageDecoder::PreloadPool::instance().finish();
   }
-  WbWrenOpenGlContext::doneWren();
-  WbFastImageDecoder::PreloadPool::instance().finish();
+  if (wasDeferring)
+    WbPbrAppearance::flushBrdfTexture();
 }
 
 void WbImageTexture::init() {
@@ -285,8 +291,13 @@ void WbImageTexture::updateWrenTexture() {
   if (completeUrl.isEmpty())
     return;
 
+  // Include PBR channel/format mode in WREN cache key so reusing one file in two roles never collides.
+  const uint8_t mode = WbFastImageDecoder::detectTextureMode(this, completeUrl);
+  const QByteArray cacheKey =
+    (mode == 0) ? completeUrl.toUtf8() : (completeUrl + QStringLiteral("#m") + QChar('0' + mode)).toUtf8();
+
   // Only load the image from disk if the texture isn't already in the cache
-  WrTexture2d *texture = wr_texture_2d_copy_from_cache(completeUrl.toUtf8().constData());
+  WrTexture2d *texture = wr_texture_2d_copy_from_cache(cacheKey.constData());
   if (!texture) {
     WbIronlarkProf &prof = WbIronlarkProf::instance();
     const uint64_t t0 = prof.enabled ? WbIronlarkProf::now_ns() : 0;
@@ -301,7 +312,6 @@ void WbImageTexture::updateWrenTexture() {
     const int quality = WbPreferences::instance()->value("OpenGL/textureQuality", 4).toInt();
 
     WbDecodedImage fastImg;
-    const uint8_t mode = WbFastImageDecoder::detectTextureMode(this, completeUrl);
     bool fromPool = WbFastImageDecoder::PreloadPool::instance().take(diskPath.toStdString(), mode, fastImg);
     bool gotFast = fromPool;
     if (!gotFast)
@@ -320,7 +330,7 @@ void WbImageTexture::updateWrenTexture() {
                                 (fastImg.channels == 3 ? WR_TEXTURE_INTERNAL_FORMAT_RGB8 : WR_TEXTURE_INTERNAL_FORMAT_RGBA8);
       wr_texture_set_internal_format(WR_TEXTURE(texture), fmt);
       wr_texture_2d_set_data(texture, reinterpret_cast<const char *>(fastImg.pixels.data()));
-      wr_texture_2d_set_file_path(texture, completeUrl.toUtf8().constData());
+      wr_texture_2d_set_file_path(texture, cacheKey.constData());
       wr_texture_setup(WR_TEXTURE(texture));
 
       WbWrenOpenGlContext::doneWren();
@@ -341,7 +351,7 @@ void WbImageTexture::updateWrenTexture() {
       wr_texture_set_size(WR_TEXTURE(texture), mImage->width(), mImage->height());
       wr_texture_set_translucent(WR_TEXTURE(texture), mIsMainTextureTransparent);
       wr_texture_2d_set_data(texture, reinterpret_cast<const char *>(mImage->bits()));
-      wr_texture_2d_set_file_path(texture, completeUrl.toUtf8().constData());
+      wr_texture_2d_set_file_path(texture, cacheKey.constData());
       wr_texture_setup(WR_TEXTURE(texture));
 
       WbWrenOpenGlContext::doneWren();
@@ -529,6 +539,8 @@ int WbImageTexture::height() const {
 }
 
 void WbImageTexture::pickColor(const WbVector2 &uv, WbRgb &pickedColor) {
+  if (mDeferredLoad)
+    flushDeferredTextures();
   if (!mWrenTexture)
     return;
 

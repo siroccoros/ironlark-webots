@@ -45,21 +45,9 @@ public:
   bool isTemplateStatement() const { return mType == TEMPLATE_STATEMENT; }
   bool isEof() const { return mType == END; }
 
-  float toFloat() const {
-    if (!isNumeric())
-      throw 0;
-    return static_cast<float>(mNumericValue);
-  }
-  double toDouble() const {
-    if (!isNumeric())
-      throw 0;
-    return mNumericValue;
-  }
-  int toInt() const {
-    if (!isNumeric())
-      throw 0;
-    return static_cast<int>(mNumericValue);
-  }
+  float toFloat() const;
+  double toDouble() const;
+  int toInt() const;
 
   bool toBool() const;
   QString toString() const;

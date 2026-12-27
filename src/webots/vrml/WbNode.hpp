@@ -138,6 +138,7 @@ public:
 
   // destruction
   bool isBeingDeleted() const { return mIsBeingDeleted; }
+  bool hasParseFailed() const { return mParseFailed; }
 
   // DEF-USE mechanism
 
@@ -358,6 +359,7 @@ private:
   QString mUseName;  // for USE nodes
   WbNode *mDefNode;
   bool mHasUseAncestor;
+  bool mParseFailed;
 
   // for proto instances only
   WbProtoModel *mProto;

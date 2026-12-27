@@ -144,8 +144,6 @@ WrMaterial *WbAppearance::modifyWrenMaterial(WrMaterial *wrenMaterial) {
 
   if (material()) {
     wr_material_set_default_program(wrenMaterial, WbWrenShaders::phongShader());
-    wr_material_set_stencil_ambient_emissive_program(wrenMaterial, WbWrenShaders::phongStencilAmbientEmissiveShader());
-    wr_material_set_stencil_diffuse_specular_program(wrenMaterial, WbWrenShaders::phongStencilDiffuseSpecularShader());
 
     material()->modifyWrenMaterial(wrenMaterial, texture() && texture()->wrenTexture());
   } else

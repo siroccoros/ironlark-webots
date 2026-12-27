@@ -145,6 +145,7 @@ void WbNode::init() {
   mIsShallowNode = false;
   mDefNode = NULL;
   mHasUseAncestor = false;
+  mParseFailed = false;
   setParentNode(gParent);
   gParent = this;
   mIsBeingDeleted = false;
@@ -179,8 +180,17 @@ WbNode::WbNode(const QString &modelName, const QString &worldPath, WbTokenizer *
   foreach (WbFieldModel *const fieldModel, mModel->fieldModels())
     mFields.append(new WbField(fieldModel, this));
 
-  if (tokenizer)
-    readFields(tokenizer, worldPath);
+  if (tokenizer) {
+    // Catch VRML parse errors inside WbNode (compiled with -fexceptions) so throw 0
+    // never unwinds across -fno-exceptions node subclass constructors into std::terminate().
+    try {
+      readFields(tokenizer, worldPath);
+    } catch (...) {
+      gParent = parentNode();
+      mParseFailed = true;
+      return;
+    }
+  }
 
   foreach (const WbField *const f, mFields)
     connect(f, &WbField::valueChanged, this, &WbNode::notifyFieldChanged);

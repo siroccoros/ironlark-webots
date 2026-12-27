@@ -1687,6 +1687,16 @@ namespace wren {
     mCacheData->mIsCachePersistent = persistent;
   }
 
+  void StaticMesh::setup() {
+    // Populate CPU raycast geometry immediately at mesh setup time so CPU BVH LiDAR
+    // works even for runtime-spawned meshes under --no-rendering (before prepareGl()).
+    if (mCacheData && mIndices.size() >= 3 && (mIndices.size() % 3 == 0) && mCacheData->mRayCoords.empty()) {
+      mCacheData->mRayCoords = mCoords;
+      mCacheData->mRayIndices = mIndices;
+    }
+    Mesh::setup();
+  }
+
   void StaticMesh::bind() {
     assert(mCacheData);
 
@@ -1721,7 +1731,7 @@ namespace wren {
 
     const primitive::Aabb aabb(mCacheData->mAabb);
     const glm::vec3 center = scale * 0.5f * (aabb.mBounds[0] + aabb.mBounds[1]);
-    const glm::vec3 extents = scale * 0.5f * (aabb.mBounds[1] - aabb.mBounds[0]);
+    const glm::vec3 extents = glm::abs(scale) * 0.5f * (aabb.mBounds[1] - aabb.mBounds[0]);
 
     return primitive::Aabb(center - extents, center + extents);
   }
@@ -1729,8 +1739,9 @@ namespace wren {
   primitive::Sphere StaticMesh::recomputeBoundingSphere(const glm::vec3 &scale) {
     assert(mCacheData);
 
+    const glm::vec3 absScale = glm::abs(scale);
     const glm::vec3 center = mCacheData->mBoundingSphere.mCenter * scale;
-    const float radius = mCacheData->mBoundingSphere.mRadius * std::max(std::max(scale.x, scale.y), scale.z);
+    const float radius = mCacheData->mBoundingSphere.mRadius * std::max(std::max(absScale.x, absScale.y), absScale.z);
 
     return primitive::Sphere(center, radius);
   }

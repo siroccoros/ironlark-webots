@@ -23,6 +23,7 @@
 #include "WbRgb.hpp"
 #include "WbSFColor.hpp"
 #include "WbSFNode.hpp"
+#include "WbSimulationState.hpp"
 #include "WbTextureTransform.hpp"
 #include "WbWorld.hpp"
 #include "WbWrenOpenGlContext.hpp"
@@ -38,7 +39,27 @@
 #include <assimp/material.h>
 
 static WrTextureRtt *cBrdfTexture = NULL;
-static int cInstanceCounter = 0;
+static QList<WbPbrAppearance *> cPbrInstances;
+
+static void bakeBrdfLutNow() {
+  if (cBrdfTexture)
+    return;
+  WbWrenOpenGlContext::makeWrenCurrent();
+  const int quality = WbPreferences::instance()->value("OpenGL/textureQuality", 4).toInt() / 2;
+  const int resolution = pow(2, 6 + quality);  // 0: 64, 1: 128, 2: 256
+  cBrdfTexture = wr_texture_cubemap_bake_brdf(WbWrenShaders::iblBrdfBakingShader(), resolution);
+  WbWrenOpenGlContext::doneWren();
+}
+
+void WbPbrAppearance::flushBrdfTexture() {
+  if (cBrdfTexture || cPbrInstances.isEmpty())
+    return;
+  bakeBrdfLutNow();
+  for (WbPbrAppearance *app : cPbrInstances) {
+    if (app->isPostFinalizedCalled())
+      emit app->changed();
+  }
+}
 
 void WbPbrAppearance::init() {
   mBaseColor = findSFColor("baseColor");
@@ -146,10 +167,9 @@ WbPbrAppearance::WbPbrAppearance(const aiMaterial *material, const QString &file
 }
 
 WbPbrAppearance::~WbPbrAppearance() {
-  if (isPostFinalizedCalled())
-    --cInstanceCounter;
+  cPbrInstances.removeOne(this);
 
-  if (cInstanceCounter == 0) {
+  if (cPbrInstances.isEmpty() && cBrdfTexture) {
     wr_texture_delete(WR_TEXTURE(cBrdfTexture));
     cBrdfTexture = NULL;
   }
@@ -223,14 +243,10 @@ void WbPbrAppearance::preFinalize() {
   updateOcclusionMap();
   updateEmissiveColorMap();
 
-  if (cInstanceCounter == 0) {
-    WbWrenOpenGlContext::makeWrenCurrent();
-    const int quality = WbPreferences::instance()->value("OpenGL/textureQuality", 4).toInt() / 2;
-    const int resolution = pow(2, 6 + quality);  // 0: 64, 1: 128, 2: 256
-    cBrdfTexture = wr_texture_cubemap_bake_brdf(WbWrenShaders::iblBrdfBakingShader(), resolution);
-    WbWrenOpenGlContext::doneWren();
-  }
-  ++cInstanceCounter;
+  if (!cPbrInstances.contains(this))
+    cPbrInstances.append(this);
+  if (!cBrdfTexture && (WbSimulationState::instance()->isRendering() || !WbImageTexture::isDeferringLoads()))
+    bakeBrdfLutNow();
 
   mInitialEmissiveColor = mEmissiveColor->value();
 }
@@ -340,8 +356,6 @@ WrMaterial *WbPbrAppearance::modifyWrenMaterial(WrMaterial *wrenMaterial) {
 
   // set up shaders
   wr_material_set_default_program(wrenMaterial, WbWrenShaders::pbrShader());
-  wr_material_set_stencil_ambient_emissive_program(wrenMaterial, WbWrenShaders::pbrStencilAmbientEmissiveShader());
-  wr_material_set_stencil_diffuse_specular_program(wrenMaterial, WbWrenShaders::pbrStencilDiffuseSpecularShader());
 
   // apply textures
   if (baseColorMap())

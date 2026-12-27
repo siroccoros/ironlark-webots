@@ -1,0 +1,181 @@
+#VRML_SIM R2025a utf8
+
+WorldInfo {
+  title "Ironlark Webots LiDAR + BVH + Lazy-PBR + Shadow Verification Probe"
+  basicTimeStep 2
+  FPS 30
+  randomSeed 7
+}
+Viewpoint {
+  orientation -0.2 0.3 0.9 1.0
+  position -3 -3 2
+}
+Background {
+  skyColor [ 0.45 0.62 0.85 ]
+}
+DirectionalLight {
+  direction -0.6 -0.35 -0.8
+  intensity 1.6
+  castShadows TRUE
+}
+Solid {
+  translation 0 0 -0.1
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 1 1 1
+        baseColorMap ImageTexture {
+          url [ "../textures/normal_albedo.png" ]
+        }
+        roughness 1.0
+        roughnessMap ImageTexture {
+          url [ "../textures/test_roughness.png" ]
+        }
+        metalness 0
+      }
+      geometry Box { size 14 14 0.2 }
+    }
+  ]
+  name "ground"
+}
+Solid {
+  translation 3.0 0 0.5
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 1 1 1
+        baseColorMap ImageTexture {
+          url [ "../textures/test_albedo.jpg" ]
+        }
+        roughness 0.7
+        metalness 0
+      }
+      geometry Box { size 0.4 2.0 2.0 }
+      castShadows TRUE
+    }
+  ]
+  name "static_box_pos_x"
+}
+Solid {
+  translation 2.1 0.45 0.75
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.8 0.3 0.25
+        roughness 0.6
+        metalness 0
+      }
+      geometry Box { size 0.4 0.5 1.5 }
+      castShadows TRUE
+    }
+  ]
+  name "shadow_pillar"
+}
+Solid {
+  translation 4.5 2.0 0.5
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 1 1 1
+        baseColorMap ImageTexture {
+          url [ "../textures/corrupt.png" ]
+        }
+        roughness 0.8
+        metalness 0
+      }
+      geometry Box { size 0.4 0.4 0.4 }
+    }
+  ]
+  name "corrupt_tex_box"
+}
+DEF DYN_BOX Solid {
+  translation 0 4.0 0.5
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.2 0.7 0.4
+        roughness 0.8
+        metalness 0
+      }
+      geometry Box { size 2.0 0.4 2.0 }
+    }
+  ]
+  name "dyn_box_pos_y"
+}
+DEF NEG_SCALE_BOX Transform {
+  translation -3.5 0 0.5
+  rotation 0 0 1 0.785398163
+  scale -1 1 1
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.7 0.7 0.2
+        roughness 0.8
+        metalness 0
+      }
+      geometry Box { size 1.0 1.0 2.0 }
+    }
+  ]
+}
+DEF DYN_CAPSULE Solid {
+  translation 0 -3.0 0.5
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.6 0.3 0.8
+        roughness 0.7
+        metalness 0
+      }
+      geometry DEF CAP_GEOM Capsule {
+        radius 0.2
+        height 1.5
+        subdivision 16
+      }
+    }
+  ]
+  name "dyn_capsule_neg_y"
+}
+DEF VERIFY_BOT Robot {
+  translation 0 0 0.5
+  name "verify_bot"
+  supervisor TRUE
+  controller "verify_ctrl"
+  children [
+    Lidar {
+      name "lidar_cpu"
+      horizontalResolution 360
+      numberOfLayers 3
+      fieldOfView 6.283185307179586
+      verticalFieldOfView 0.2
+      minRange 0.1
+      maxRange 15.0
+      near 0.05
+      projection "cylindrical"
+      type "fixed"
+      noise 0.0
+      resolution -1
+    }
+    Lidar {
+      name "lidar_gpu"
+      horizontalResolution 64
+      numberOfLayers 1
+      fieldOfView 0.5
+      verticalFieldOfView 0.05
+      minRange 0.1
+      maxRange 15.0
+      near 0.05
+      projection "planar"
+      type "fixed"
+      noise 0.0
+      resolution -1
+    }
+    Camera {
+      translation 0.05 0 0.45
+      rotation 0 1 0 0.32
+      name "cam"
+      width 64
+      height 48
+      fieldOfView 1.15
+    }
+  ]
+}

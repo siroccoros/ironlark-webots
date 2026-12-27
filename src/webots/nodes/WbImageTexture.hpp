@@ -74,6 +74,7 @@ public:
 
   static void flushDeferredTextures();
   static void resetDeferredState();
+  static bool isDeferringLoads();
 
   QStringList fieldsToSynchronizeWithW3d() const override;
 

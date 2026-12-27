@@ -72,6 +72,7 @@ public:
 
   QStringList fieldsToSynchronizeWithW3d() const override;
   void exportShallowNode(const WbWriter &writer) const;
+  static void flushBrdfTexture();
 
 protected:
   bool exportNodeHeader(WbWriter &writer) const override;

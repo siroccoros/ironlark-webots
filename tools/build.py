@@ -50,19 +50,7 @@ WEBOTS_SUBDIRS = [
 ]
 
 EXCEPTION_FILES = {
-    "WbApplication.cpp",
-    "WbConcreteNodeFactory.cpp",
-    "WbMesh.cpp",
-    "WbNodeEditor.cpp",
-    "WbNodeOperations.cpp",
-    "WbNodeUtilities.cpp",
-    "WbRobot.cpp",
-    "WbSimulationWorld.cpp",
-    "WbSingleTaskApplication.cpp",
-    "WbSolid.cpp",
-    "WbSphere.cpp",
     "WbWorld.cpp",
-    "WbWorldInfo.cpp",
 }
 
 HOT_WEBOTS_FILES = {
@@ -629,21 +617,22 @@ def build(args: argparse.Namespace) -> None:
         ]
         default_targets.append(gate_bin)
 
-    probe_src = ROOT / "tests" / "inproc_probe" / "controllers" / "probe_ctrl" / "probe_ctrl.cpp"
-    if probe_src.exists():
-        probe_o = obj_dir / "probe_ctrl.o"
-        probe_so = probe_src.with_name("probe_ctrl.wbplugin.so")
-        ninja += [
-            f"build {nesc(probe_o)}: cxx_rule {nesc(probe_src)}",
-            f"  flags = -std=c++20 -fPIC {cold_opt} {no_exc} -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wextra -Werror -Wno-unknown-warning-option -Wno-invalid-feature-combination -I{ROOT}/include/controller/c",
-            "  desc = probe_ctrl.cpp",
-            f"build {nesc(probe_so)}: link_rule {nesc(probe_o)}",
-            f"  linker = {cxx}",
-            f"  flags = -shared -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,-z,pack-relative-relocs",
-            "  libs = -lm",
-            "  desc = probe_ctrl.wbplugin.so",
-        ]
-        default_targets.append(probe_so)
+    for plugin_name in ("probe_ctrl", "verify_ctrl"):
+        probe_src = ROOT / "tests" / "inproc_probe" / "controllers" / plugin_name / f"{plugin_name}.cpp"
+        if probe_src.exists():
+            probe_o = obj_dir / f"{plugin_name}.o"
+            probe_so = probe_src.with_name(f"{plugin_name}.wbplugin.so")
+            ninja += [
+                f"build {nesc(probe_o)}: cxx_rule {nesc(probe_src)}",
+                f"  flags = -std=c++20 -fPIC {cold_opt} {no_exc} -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wextra -Werror -Wno-unknown-warning-option -Wno-invalid-feature-combination -I{ROOT}/include/controller/c",
+                f"  desc = {plugin_name}.cpp",
+                f"build {nesc(probe_so)}: link_rule {nesc(probe_o)}",
+                f"  linker = {cxx}",
+                f"  flags = -shared -s -fuse-ld=lld -Wl,--gc-sections -Wl,--as-needed -Wl,-z,pack-relative-relocs",
+                "  libs = -lm",
+                f"  desc = {plugin_name}.wbplugin.so",
+            ]
+            default_targets.append(probe_so)
 
     ninja.append("default " + " ".join(nesc(t) for t in default_targets))
 
